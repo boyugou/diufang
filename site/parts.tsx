@@ -166,6 +166,27 @@ export function Opening({ name, alt, title, children }: { name: 'brick' | 'slate
   );
 }
 
+/** A sheet of A4 that site/boards.mjs has made, to be printed or kept as a picture. */
+export const Printed = ({ name, words }: { name: 'board' | 'ask'; words: Record<'title' | 'lead' | 'link' | 'save' | 'file' | 'picture', string> }) => (
+  <section class="black printed" id="sheet">
+    <div class="wrap">
+      <div class="lead">
+        <h2 class="big">{words.title}</h2>
+        <div>
+          <p>{words.lead}</p>
+          <p class="press">
+            <a class="plaque cell d" href={to(`${name}.pdf`)} download={`${words.file}.pdf`}>
+              {words.link}
+            </a>
+          </p>
+          <small>{words.save}</small>
+        </div>
+      </div>
+      <img class="preview" src={to(`${name}.png`)} width="1588" height="2246" alt={words.picture} loading="lazy" decoding="async" />
+    </div>
+  </section>
+);
+
 /**
  * What somebody said, and who. In Chinese it is written upright, in columns that end with a comma or where the text has
  * a |. Upright writing has quotation marks of its own, and its commas stand at the upper right.

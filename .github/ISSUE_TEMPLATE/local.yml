@@ -52,7 +52,7 @@ body:
   - type: input
     id: again
     attributes:
-      label: 一个方拆开又合上，还掐不掐？ / A square that opens and closes again: does it take once more?
+      label: 一个方拆开又合上，还掐不掐？ / If a square is opened and closed again?
   - type: input
     id: step
     attributes:
@@ -64,12 +64,12 @@ body:
   - type: input
     id: end
     attributes:
-      label: 谁也成不了方了，咋算？ / And if nobody can make a square any more?
+      label: 谁也成不了方了，咋算？ / And if nobody can make a square?
       description: 算和，还是数子？ / Was it a draw, or did you count?
   - type: input
     id: surround
     attributes:
-      label: 下过“围方”没有？ / Could you take stones by surrounding them?
+      label: 下过“围方”没有？ / Could stones be taken by surrounding?
       description: 跟围棋一样，把对家围死了提走。 / As in Go
   - type: input
     id: by

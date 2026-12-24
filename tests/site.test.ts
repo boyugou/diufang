@@ -93,11 +93,11 @@ describe('the website', () => {
     for (const l of LANGUAGES) expect(text(`${l.path}index.html`)).toContain('5.6 MB');
   });
 
-  it('has a sheet to print in every language, made from its present text', () => {
+  it('has two sheets to print in every language, made from their present texts', () => {
     for (const [address, file] of boards()) {
       expect(existsSync(file), file).toBe(true);
-      const how = address.replace(/board\..+/, 'how/index.html');
-      expect(every(text(how), /(?:href|src)="(\.[^"]+)"/g).map((link) => follow(how, link).file)).toContain(address);
+      const page = address.replace(/board\..+/, 'how/index.html').replace(/ask\..+/, 'yours/index.html');
+      expect(every(text(page), /(?:href|src)="(\.[^"]+)"/g).map((link) => follow(page, link).file)).toContain(address);
     }
     const made = JSON.parse(readFileSync('site/boards/boards.json', 'utf8'));
     for (const [name, { html }] of sheets(names)) expect(made[name], `${name}: run node site/boards.mjs`).toBe(mark(html));

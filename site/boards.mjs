@@ -2,7 +2,7 @@
 //
 //   node site/boards.mjs
 //
-// They are committed. Run it after changing the sheet; a test tells if they are older than its text.
+// They are committed. Run it after changing a sheet; a test tells if they are older than their texts.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,9 +49,15 @@ for (const [name, { html }] of sheets(names)) {
   });
   await page.goto('http://site.test/board.html');
   await page.evaluate(() => document.fonts.ready);
-  const [beside, rules, foot] = await page.evaluate(() => ['.beside figure:last-child', '.rules', 'footer'].map((s) => document.querySelector(s).getBoundingClientRect()).map((b) => [b.top, b.bottom]));
-  if (beside[1] > rules[0]) throw new Error(`${name}: what stands beside the board is ${Math.ceil(beside[1] - rules[0])} pixels too long`);
-  if (rules[1] > foot[0]) throw new Error(`${name}: the rules are ${Math.ceil(rules[1] - foot[0])} pixels too long`);
+  const over = await page.evaluate(() => {
+    const at = (s) => document.querySelector(s)?.getBoundingClientRect();
+    const [beside, rules, foot, fits] = ['.beside figure:last-child', '.rules', 'footer', '.fits'].map(at);
+    if (!fits) return { 'what stands beside the board': beside.bottom - rules.top, 'the rules': rules.bottom - foot.top };
+    // What does not fit into two columns begins a third.
+    const { scrollWidth, clientWidth } = document.querySelector('.fits');
+    return { 'the questions': scrollWidth - clientWidth, 'their columns': fits.bottom - foot.top };
+  });
+  for (const [what, by] of Object.entries(over)) if (by > 0) throw new Error(`${name}: ${what}, too long by ${Math.ceil(by)} pixels`);
 
   const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
   const pages = String(pdf).match(/\/Type\s*\/Page\b/g).length;
@@ -71,7 +77,7 @@ for (const [name, { html }] of sheets(names)) {
   const picture = png(WIDTH * SCALE, HEIGHT * SCALE, Buffer.from(grey, 'base64'));
   for (const [ext, data] of [['pdf', pdf], ['png', picture]]) {
     writeFileSync(`site/boards/${name}.${ext}`, data);
-    console.log(`${name}.${ext}`.padEnd(10), `${Math.round(data.length / 1024)} KB`);
+    console.log(`${name}.${ext}`.padEnd(14), `${Math.round(data.length / 1024)} KB`);
   }
   marks[name] = mark(html);
 }

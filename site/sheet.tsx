@@ -1,6 +1,7 @@
 import { qr } from '../src/net/qr';
 import { presetById } from '../src/engine/rules';
 import { Drawing, around, pebble } from './board';
+import { ASKED } from './pages/yours';
 import { page, t } from './site';
 
 /** The small board: it fits on a sheet of paper with room for a bottle cap on every point, and a game takes minutes. */
@@ -26,6 +27,75 @@ function Shape({ cells }: { cells: number[] }) {
         <path d={pebble(p % 4, Math.floor(p / 4), p)} />
       ))}
     </Drawing>
+  );
+}
+
+/** Points as faint as they may be, for lines that somebody is going to draw. */
+const Dots = ({ count }: { count: number }) => (
+  <svg viewBox={`-1 -1 ${count + 1} ${count + 1}`} aria-hidden="true">
+    {Array.from({ length: count * count }, (_, i) => (
+      <circle cx={i % count} cy={Math.floor(i / count)} r="0.035" />
+    ))}
+  </svg>
+);
+
+/** The questions of the website on paper: boxes to tick, lines to write on, and room for the board. */
+export function Asking() {
+  const { yours } = t();
+  const { sheet } = yours;
+  const questions = yours.questions as Record<string, { ask: string; hint: string; answers: string[] }>;
+  return (
+    <article class="sheet asking">
+      <header>
+        <b lang="zh-CN">丢方</b>
+        <div>
+          <h1>{sheet.head}</h1>
+          <p>{sheet.line}</p>
+        </div>
+        <small>
+          {sheet.when}
+          <hr />
+        </small>
+      </header>
+      <div class="fits">
+        {Object.values(ASKED)
+          .flatMap((group) => Object.keys(group))
+          .map((id) => {
+            const { ask, hint, answers } = questions[id];
+            return (
+              <section>
+                <h2>{ask}</h2>
+                {hint && <small>{hint}</small>}
+                {id === 'board' ? (
+                  <figure>
+                    <Dots count={9} />
+                    <figcaption>{sheet.draw}</figcaption>
+                  </figure>
+                ) : (
+                  answers.length > 0 && (
+                    <ul>
+                      {answers.map((a) => (
+                        <li>
+                          <span>{a}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                )}
+                <hr />
+                {id === 'more' && <hr />}
+              </section>
+            );
+          })}
+      </div>
+      <footer>
+        <Code text={`${page().site.home + page().language.path}yours/`} />
+        <div>
+          <b class="d">{sheet.done}</b>
+          <p>{sheet.scan}</p>
+        </div>
+      </footer>
+    </article>
   );
 }
 

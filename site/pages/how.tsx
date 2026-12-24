@@ -1,7 +1,7 @@
 import { describeRule, type Section } from '../../src/content/rules';
 import { tr } from '../../src/i18n';
 import { Drawing, around, pebble } from '../board';
-import { Onward, Opening, Seal, Shell } from '../parts';
+import { Onward, Opening, Printed, Seal, Shell } from '../parts';
 import { SMALL } from '../sheet';
 import { Photo, play, say, t, to, type ShotName } from '../site';
 
@@ -50,23 +50,7 @@ export function How() {
           );
         })}
       </div>
-      <section class="black printed" id="sheet">
-        <div class="wrap">
-          <div class="lead">
-            <h2 class="big">{how.sheet.title}</h2>
-            <div>
-              <p>{how.sheet.lead}</p>
-              <p class="press">
-                <a class="plaque cell d" href={to('board.pdf')} download={`${how.sheet.file}.pdf`}>
-                  {how.sheet.link}
-                </a>
-              </p>
-              <small>{how.sheet.save}</small>
-            </div>
-          </div>
-          <img class="preview" src={to('board.png')} width="1588" height="2246" alt={how.sheet.picture} loading="lazy" decoding="async" />
-        </div>
-      </section>
+      <Printed name="board" words={how.sheet} />
       <section class="now wrap">
         <div>
           <h2>{how.learn.title}</h2>

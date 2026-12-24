@@ -1,5 +1,5 @@
 import { SOURCE } from '../../src/content/credits';
-import { Arrow, Onward, Opening, Seal, Shell } from '../parts';
+import { Arrow, Onward, Opening, Printed, Seal, Shell } from '../parts';
 import { say, t, to } from '../site';
 
 /**
@@ -107,6 +107,7 @@ export function Yours() {
           ))}
         </ul>
       </section>
+      <Printed name="ask" words={yours.sheet} />
       <section class="now wrap">
         <div>
           <h2>{now.title}</h2>

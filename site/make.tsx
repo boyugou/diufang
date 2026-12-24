@@ -15,7 +15,7 @@ import { Rules, Way } from './pages/rules';
 import { Story } from './pages/story';
 import { Yours } from './pages/yours';
 import { render, type Page } from './render';
-import { Sheet } from './sheet';
+import { Asking, Sheet } from './sheet';
 import { enter, type Site } from './site';
 import type { WayId } from './ways';
 
@@ -110,29 +110,30 @@ export function pages(names: Record<string, string>, sizes: { html: number; apk:
   return out;
 }
 
-/** The sheets to print: their address on the site, and where they are kept here. */
-export const boards = () => new Map(LANGUAGES.flatMap((l) => ['pdf', 'png'].map((kind) => [`${l.path}board.${kind}`, `site/boards/${l.code}.${kind}`])));
+/** The sheets to print: a board with its rules, and the questions for those who know the game. */
+const SHEETS = ['board', 'ask'] as const;
+/** Their addresses on the site, and where they are kept here. */
+export const boards = () => new Map(SHEETS.flatMap((sheet) => LANGUAGES.flatMap((l) => ['pdf', 'png'].map((kind) => [`${l.path + sheet}.${kind}`, `site/boards/${sheet}-${l.code}.${kind}`]))));
 
-/** The pages that site/boards.mjs makes them from, by the language they are in. */
+/** The pages that site/boards.mjs makes them from, by the names of their files. */
 export function sheets(names: Record<string, string>): Map<string, Page> {
   const site = about(names, { html: 0, apk: null });
   return new Map(
-    LANGUAGES.map((language) => {
+    SHEETS.flatMap((sheet) => LANGUAGES.map((language) => ({ sheet, language }))).map(({ sheet, language }) => {
       enter(site, language, '', true);
-      const sheet = render(
+      const { how, yours } = language.texts;
+      const written = render(
         <html lang={language.tag} data-lang={language.code}>
           <head>
             <meta charset="utf-8" />
-            <title>{language.texts.how.sheet.file}</title>
+            <title>{(sheet === 'board' ? how : yours).sheet.file}</title>
             <link rel="stylesheet" href={`/${names['site.css']}`} />
             <style dangerouslySetInnerHTML={{ __html: readFileSync(join(root, 'site/sheet.css'), 'utf8') }} />
           </head>
-          <body>
-            <Sheet />
-          </body>
+          <body>{sheet === 'board' ? <Sheet /> : <Asking />}</body>
         </html>,
       );
-      return [language.code, sheet];
+      return [`${sheet}-${language.code}`, written];
     }),
   );
 }
