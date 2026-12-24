@@ -68,7 +68,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Shell {
 
   // ---- the menu bar, in the language of the game ----
 
-  private var english: Bool { game.store.all?["diufang.lang"] == "en" }
+  /// Chinese until the player chooses another language; the menus know no third one.
+  private var english: Bool { !(game.store.all?["diufang.lang"] ?? "zh").hasPrefix("zh") }
 
   /// What a Mac app cannot do without. The game has everything else on its pages.
   private func menus() {
