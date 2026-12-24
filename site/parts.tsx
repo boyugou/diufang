@@ -107,12 +107,15 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
 }
 
 function Foot() {
-  const { language, path, lost } = page();
+  const { site, language, path, lost } = page();
   const { footer, pages, play: start, menu } = t();
   return (
     <footer class="foot" id="menu">
       <div class="wrap">
-        <p class="last d">{footer.line}</p>
+        {/* on paper, the address stands below */}
+        <p class="last d" data-at={(site.home + language.path).replace('https://', '')}>
+          {footer.line}
+        </p>
         <nav aria-label={menu}>
           <a class="d" href={to('')}>
             {t().name}

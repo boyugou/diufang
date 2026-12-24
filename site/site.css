@@ -834,3 +834,45 @@ main:focus { outline: 0; }
   :root { --k: 1.55; }
   .wrap { max-width: 1560px; }
 }
+
+/* ---- on paper: large black fields turn into ink on white, and what would have to be pressed stays away ---- */
+
+@media print {
+  html, body { background: none; }
+  .black, .foot { --white: var(--ink); --soft: var(--pale); --rule: var(--line); --red-lit: var(--red); background: none; }
+  .black::before, .black::after, .leaf figure::after { display: none; }
+  /* Rubbings, slips and the stones that lie on a photograph are printed as they are. The rest of the ground stays blank. */
+  .plaque, .slip, .thing, .pick[aria-pressed='true'] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .plaque, .slip { --white: #f5f1e9; --soft: rgb(245 241 233 / 0.74); --rule: rgb(245 241 233 / 0.22); --red-lit: #ff6da3; }
+  .plaque, .slip { box-shadow: none; border-image-outset: 0; }
+  .pick { box-shadow: 0 0 0 1px var(--line); }
+  .skip, .strip, .stele .cell, .says, .take .plaque, .printed, .said, .now, .foot nav, #languages, .seal, .more { display: none !important; }
+
+  /* The picture on top was chosen for the window, and the paper has another shape: it keeps its own, without the stones. */
+  .hero { height: auto; min-height: 0; background: none; }
+  .hero .thing { display: none; }
+  .layers { position: static; width: auto; height: auto; }
+  .layers img { width: auto; max-width: 100%; height: auto; max-height: 900px; }
+  .stele, [data-lang] .stele { left: auto; right: 20px; bottom: 20px; width: auto; max-width: 340px; }
+
+  .wrap { width: 100%; }
+  .shot, .try, .leaf figure, .chapter .shot + .text + .shot { margin-left: 0; margin-right: 0; }
+  .shot figcaption, .chapter .shot + .text + .shot figcaption { padding-left: 0; padding-right: 0; }
+  .shot .slip, .try .slip { left: 14px; top: 14px; }
+  .how, .chapter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 28px; }
+  .how .lead { grid-column: 1 / -1; }
+  .step { margin: 0; }
+  .chapter { grid-template-rows: auto 1fr; padding-top: 44px; }
+  .chapter .shot.first { grid-column: 1; }
+  .chapter .text, .chapter .text:last-child { grid-column: 2; grid-row: 1 / 3; padding: 0; }
+  .chapter .shot + .text + .shot { grid-column: 1; margin-top: 0; }
+  .night, .evening { height: 480px; min-height: 0; }
+  .evening { break-before: page; }
+  .book .shapes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .slip, .step, .shot, .chapter, .shapes li, .ways li, .ledger li, .facts dl > div, .years li, .legends li, .quotes figure, .evening, .night, .asked, .book > section { break-inside: avoid; }
+  h2, h3, h4, .then, .mind { break-after: avoid; }
+
+  .sources a::after { content: ' ' attr(href); font-size: 12px; word-break: break-all; }
+  .foot { padding: 40px 0 0; }
+  .foot .last::after { content: attr(data-at); display: block; margin: 6px 0 14px; font: 400 17px/1.5 var(--text); }
+}
