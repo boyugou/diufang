@@ -86,11 +86,11 @@ describe('the website', () => {
 
   it('speaks of the Android app only if there is one', () => {
     for (const [name, { html }] of site) expect(html, name).not.toMatch(/\bAPK\b|\.apk/i);
-    for (const l of LANGUAGES) expect(withApp.get(`${l.path}index.html`)!.html).toMatch(/href="[^"]*diufang\.apk"[\s\S]*3 MB|3 MB[\s\S]*href="[^"]*diufang\.apk"/);
+    for (const l of LANGUAGES) expect(withApp.get(`${l.path}index.html`)!.html).toMatch(/href="[^"]*diufang\.apk"[\s\S]*3\u00a0MB|3\u00a0MB[\s\S]*href="[^"]*diufang\.apk"/);
   });
 
   it('says how large the file is that one takes home', () => {
-    for (const l of LANGUAGES) expect(text(`${l.path}index.html`)).toContain('5.6 MB');
+    for (const l of LANGUAGES) expect(text(`${l.path}index.html`)).toContain('5.6\u00a0MB');
   });
 
   it('has two sheets to print in every language, made from their present texts', () => {
