@@ -71,20 +71,39 @@ export class Stones {
     public set: PieceSet,
   ) {}
 
-  /** Gives every stone the shape of other pieces, or of the same ones at another quality. */
-  dress(set: PieceSet) {
-    const old = this.set;
-    this.set = set;
+  /** They are drawn together, for there are many. */
+  many = false;
+
+  /** Gives every stone the shape of other pieces, or of the same ones at another quality, or draws them in the other way. */
+  dress(set: PieceSet, many: boolean) {
+    const old = { set: this.set, meshes: this.bodies.map((b) => b.mesh) };
+    if (this.many) this.scene.remove(old.set.crowd.group);
+    // Some may be there that were only to try it out.
+    if (many) {
+      set.crowd.drop();
+      this.scene.add(set.crowd.group);
+    }
+    Object.assign(this, { set, many });
     for (const b of this.bodies) {
-      const m = this.set.make(b.side, seedOf(b));
-      m.position.copy(b.mesh.position);
-      m.quaternion.copy(b.mesh.quaternion);
-      this.scene.remove(b.mesh);
-      this.scene.add(m);
+      const { position, quaternion, scale } = b.mesh;
+      const m = this.make(b.side, b.mesh.userData.seed);
+      m.position.copy(position);
+      m.quaternion.copy(quaternion);
+      m.scale.copy(scale);
       b.mesh = m;
       if (b.dead) m.userData.dust(0.8, this.env.look.dust);
     }
-    old.dispose();
+    this.scene.remove(...old.meshes);
+    if (old.set !== set) old.set.dispose();
+    else for (const m of old.meshes) set.drop(m);
+    if (!many && old.set === set) set.crowd.drop();
+  }
+
+  private make(side: Side, seed: number) {
+    if (this.many) return this.set.crowd.make(side, seed);
+    const m = this.set.make(side, seed);
+    this.scene.add(m);
+    return m;
   }
 
   /** The dust on dead stones has the colour of the place. */
@@ -92,44 +111,56 @@ export class Stones {
     for (const b of this.bodies) if (b.dead) b.mesh.userData.dust(0.8, this.env.look.dust);
   }
 
-  private put(b: Body) {
-    const s = this.rest(b);
+  private put(b: Body, s = this.rest(b)) {
     b.mesh.position.copy(s.pos);
     b.mesh.quaternion.copy(s.rot);
+    b.mesh.scale.setScalar(this.layout.size);
     b.mesh.userData.dust(b.dead ? 0.8 : 0, this.env.look.dust);
   }
 
-  /** Where a stone lies when nothing is happening to it. */
-  private rest(b: Body) {
+  /** The stones of a side in one of its heaps, the lowest first. */
+  private heap(side: Side, k: Where['k']) {
+    return this.bodies.filter((b) => b.side === side && b.where.k === k).sort((a, b) => a.where.i - b.where.i);
+  }
+
+  /** Where a stone lies when nothing is happening to it. Whoever asks for many of one heap can bring the `heap`. */
+  private rest(b: Body, heap?: Body[]) {
     const { k, i } = b.where;
+    const { pitch, size } = this.layout;
     if (k === 'board') {
       const pos = this.layout.point(i);
       const r = rand(i * 13 + b.side + 3);
-      pos.x += (r() - 0.5) * 0.07;
-      pos.z += (r() - 0.5) * 0.07;
-      if (b.dead) pos.y = -b.mesh.userData.height * 0.42;
+      pos.x += (r() - 0.5) * 0.07 * pitch;
+      pos.z += (r() - 0.5) * 0.07 * pitch;
+      if (b.dead) pos.y = -b.mesh.userData.height * 0.42 * size;
       const rot = new THREE.Quaternion().setFromAxisAngle(UP, b.yaw);
       if (b.dead) rot.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0.4).normalize(), 0.22));
       return { pos, rot };
     }
     const holder = (k === 'hand' ? b.side : 1 - b.side) as Side;
-    const heap = this.bodies.filter((x) => x.side === b.side && x.where.k === k && x.where.i <= i).sort((x, y) => x.where.i - y.where.i);
-    return this.layout.spot(holder, k === 'lost', this.set.id, heap.map((x) => x.mesh));
+    const below = (heap ?? this.heap(b.side, k)).filter((x) => x.where.i <= i);
+    return this.layout.spot(holder, k === 'lost', this.set.id, below.map((x) => x.mesh));
   }
 
   /** Every stone goes where it should lie now, gliding there over `seconds`. */
   tidy(seconds = 0) {
+    const { size } = this.layout;
+    const heaps = new Map(([0, 1] as Side[]).flatMap((s) => (['hand', 'lost'] as const).map((k) => [k + s, this.heap(s, k)] as const)));
     for (const b of this.bodies) {
       if (this.held?.body === b) continue;
       const a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
-      const z = this.rest(b);
+      const z = this.rest(b, heaps.get(b.where.k + b.side));
       const d = a.pos.distanceTo(z.pos);
       if (!seconds || d < 0.01) {
-        this.put(b);
+        this.put(b, z);
         continue;
       }
-      const lift = Math.min(0.9, 0.2 + d * 0.12);
-      this.time.add(0, seconds, (k) => this.fly(b, a, z, inOut(k), lift), { end: () => this.put(b) });
+      const lift = Math.min(0.9, 0.2 * size + d * 0.12);
+      const was = b.mesh.scale.x;
+      this.time.add(0, seconds, (k) => {
+        this.fly(b, a, z, inOut(k), lift);
+        b.mesh.scale.setScalar(THREE.MathUtils.lerp(was, size, k));
+      }, { end: () => this.put(b) });
     }
   }
 
@@ -157,7 +188,7 @@ export class Stones {
     }
     // Stones already in the right place stay; the rest fill the gaps. The first ones go to the hand, so that its heap is
     // made of the same stones when a game goes on after a reload.
-    const left = [...this.bodies].sort((a, b) => seedOf(a) - seedOf(b));
+    const left = [...this.bodies].sort((a, b) => a.mesh.userData.seed - b.mesh.userData.seed);
     const next: Body[] = [];
     const open = want.filter((w) => {
       const i = left.findIndex((b) => b.side === w.side && b.where.k === w.where.k && b.where.i === w.where.i);
@@ -176,7 +207,7 @@ export class Stones {
     }
     for (const b of left) {
       this.scene.remove(b.mesh);
-      this.set.drop(b.mesh);
+      (this.many ? this.set.crowd : this.set).drop(b.mesh);
     }
     this.bodies = next;
     this.tidy(seconds);
@@ -184,9 +215,7 @@ export class Stones {
 
   private create(side: Side, i: number): Body {
     const seed = i * 2 + side + 1;
-    const mesh = this.set.make(side, seed);
-    mesh.userData.seed = seed;
-    this.scene.add(mesh);
+    const mesh = this.make(side, seed);
     // Never along a line, where a twig would lie hidden in the furrow.
     const r = rand(seed + 40);
     const yaw = (Math.floor(r() * 4) + 0.2 + 0.6 * r()) * (Math.PI / 2);
@@ -221,7 +250,7 @@ export class Stones {
   private land(b: Body, strength: number) {
     const p = b.mesh.position;
     this.sound('place', p, b.side, { gain: 0.75 + strength * 0.25 });
-    if (!this.time.skipping) this.dust.puff(p, strength, b.mesh.userData.radius * 0.8);
+    if (!this.time.skipping) this.dust.puff(p, strength, b.mesh.userData.radius * 0.8 * this.layout.size);
   }
 
   /** A short rock from side to side before the stone lies still. */
@@ -231,7 +260,7 @@ export class Stones {
       const r = this.rest(b);
       const w = Math.sin(k * Math.PI * 3) * (1 - k) ** 2;
       b.mesh.position.copy(r.pos);
-      b.mesh.position.y += Math.abs(w) * 0.05;
+      b.mesh.position.y += Math.abs(w) * 0.05 * this.layout.size;
       b.mesh.quaternion.copy(r.rot).premultiply(new THREE.Quaternion().setFromAxisAngle(axis, w * 0.16));
     });
   }
@@ -263,7 +292,7 @@ export class Stones {
     const d = a.pos.distanceTo(z.pos);
     const seconds = 0.3 + d * 0.022;
     const spin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(z.pos.z - a.pos.z, 0, a.pos.x - z.pos.x).normalize(), 0.9);
-    this.time.add(t, seconds, (k) => this.fly(b, a, z, inOutSine(k) * 0.35 + k * 0.65, 0.75 + d * 0.1, spin), {
+    this.time.add(t, seconds, (k) => this.fly(b, a, z, inOutSine(k) * 0.35 + k * 0.65, 0.75 * this.layout.size + d * 0.1, spin), {
       start: () => {
         a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
         this.sound('lift', a.pos, side);
@@ -276,7 +305,7 @@ export class Stones {
 
   private isOver(b: Body, p: number) {
     const [at, to] = [b.mesh.position, this.layout.point(p)];
-    return Math.hypot(at.x - to.x, at.z - to.z) < 0.75;
+    return Math.hypot(at.x - to.x, at.z - to.z) < 0.75 * this.layout.pitch;
   }
 
   private move(from: number, to: number, t: number) {
@@ -303,7 +332,7 @@ export class Stones {
     const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(z.pos.z - a.pos.z, 0, a.pos.x - z.pos.x).normalize(), -0.12);
     this.time.add(t, seconds, (k) => {
       const e = inOut(k);
-      this.fly(b, a, z, e, 0.05, lean);
+      this.fly(b, a, z, e, 0.05 * this.layout.size, lean);
       if (!this.time.skipping) this.dust.trail(b.mesh.position, 0.7);
     }, { start: () => { start(); this.sound('slide', a.pos, b.side, { duration: seconds }); }, end: () => this.land(b, 0.6) });
     this.settle(b, t + seconds);
@@ -311,7 +340,7 @@ export class Stones {
   }
 
   private form(cells: number[], by: number, big: boolean, t: number) {
-    const th = new Thread(cells.map((p) => this.layout.point(p)), this.layout.point(by), threadTexture());
+    const th = new Thread(cells.map((p) => this.layout.point(p)), this.layout.point(by), threadTexture(), this.layout.pitch);
     this.scene.add(th.mesh);
     this.threads.push(th);
     return t + th.tie(this.time, t, () => this.sound(big ? 'line' : 'form', this.layout.point(by), 0));
@@ -331,17 +360,19 @@ export class Stones {
     if (!b) return t;
     const a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
     b.dead = true;
+    const { size } = this.layout;
     const z = this.rest(b);
     this.time.add(t, 0.22, (k) => {
       b.mesh.position.lerpVectors(a.pos, z.pos, inCubic(k));
-      b.mesh.position.x += Math.sin(k * 40) * 0.012 * (1 - k);
+      b.mesh.position.x += Math.sin(k * 40) * 0.012 * size * (1 - k);
       b.mesh.quaternion.slerpQuaternions(a.rot, z.rot, k);
       b.mesh.userData.dust(outCubic(k) * 0.8, this.env.look.dust);
-    }, { start: () => this.sound('bury', a.pos, b.side), end: () => { if (!this.time.skipping) this.dust.puff(z.pos, 0.8, 0.3); } });
+    }, { start: () => this.sound('bury', a.pos, b.side), end: () => { if (!this.time.skipping) this.dust.puff(z.pos, 0.8, 0.3 * size); } });
     return t + 0.3;
   }
 
   private take(points: number[], t: number) {
+    const { size } = this.layout;
     let end = t;
     points.forEach((p, i) => {
       const b = this.at(p);
@@ -355,16 +386,16 @@ export class Stones {
       const d = Math.hypot(z.pos.x - this.layout.point(p).x, z.pos.z - this.layout.point(p).z);
       const seconds = 0.38 + d * 0.028;
       const spin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0.3, 0.5).normalize(), 1.4);
-      this.time.add(s, 0.1, (k) => (b.mesh.position.y = a.pos.y + outCubic(k) * 0.16), {
+      this.time.add(s, 0.1, (k) => (b.mesh.position.y = a.pos.y + outCubic(k) * 0.16 * size), {
         start: () => {
           a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
           this.sound('pinch', a.pos, b.side, { gain: i ? 0.6 : 1 });
-          if (wasDead && !this.time.skipping) this.dust.puff(a.pos, 0.5, 0.22);
+          if (wasDead && !this.time.skipping) this.dust.puff(a.pos, 0.5, 0.22 * size);
         },
-        end: () => (a.pos.y += 0.16),
+        end: () => (a.pos.y += 0.16 * size),
       });
       this.time.add(s + 0.1, seconds, (k) => {
-        this.fly(b, a, z, inOutSine(k) * 0.5 + k * 0.5, 0.9 + d * 0.06, spin);
+        this.fly(b, a, z, inOutSine(k) * 0.5 + k * 0.5, 0.9 * size + d * 0.06, spin);
         if (wasDead) b.mesh.userData.dust(0.8 * (1 - k), this.env.look.dust);
       }, { end: () => { this.put(b); this.sound('toss', z.pos, b.side, { gain: i ? 0.6 : 1 }); } });
       end = Math.max(end, s + 0.1 + seconds * 0.7);
@@ -389,9 +420,10 @@ export class Stones {
 
   /** Where the hand wants the stone to be. */
   private reach({ body, hold }: Held, { ground, finger }: Pointer) {
+    const { pitch, size } = this.layout;
     if (hold === 'rise') {
       const at = this.rest(body).pos;
-      at.y += 0.34;
+      at.y += 0.34 * size;
       return at;
     }
     let at: THREE.Vector3;
@@ -402,16 +434,16 @@ export class Stones {
       if (hold.snap !== null) {
         // Drawn towards the point it would land on, the more so the closer it is.
         const to = this.layout.point(hold.snap);
-        at.sub(to).multiplyScalar(Math.min(1, Math.hypot(at.x, at.z) / 0.5)).add(to);
+        at.sub(to).multiplyScalar(Math.min(1, Math.hypot(at.x, at.z) / (0.5 * pitch))).add(to);
       }
     }
     // Clear of every stone it passes over. Under a finger it hangs higher, to be seen.
-    at.y = finger ? 0.8 : 0.42;
+    at.y = (finger ? 0.8 : 0.42) * size;
     for (const b of this.bodies) {
       if (b === body) continue;
       const p = b.mesh.position;
-      const over = 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - at.x, p.z - at.z), 0.45, 0.95);
-      if (over > 0) at.y = Math.max(at.y, 0.42 + (p.y + b.mesh.userData.height * 0.9) * over);
+      const over = 1 - THREE.MathUtils.smoothstep(Math.hypot(p.x - at.x, p.z - at.z), 0.45 * pitch, 0.95 * pitch);
+      if (over > 0) at.y = Math.max(at.y, 0.42 * size + (p.y + b.mesh.userData.height * 0.9 * size) * over);
     }
     return at;
   }
@@ -431,7 +463,7 @@ export class Stones {
     lean.lerp(pull.clampLength(0, 0.4), k);
     const moving = p.distanceTo(to) > 0.004 || lean.length() > 0.004;
     p.lerp(to, k);
-    if (clock !== null) p.y += Math.sin(clock * 2.6) * 0.0015;
+    if (clock !== null) p.y += Math.sin(clock * 2.6) * 0.0015 * this.layout.size;
     const angle = lean.length();
     const turn = new THREE.Quaternion().setFromAxisAngle(UP, body.yaw);
     if (angle > 1e-3) turn.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(lean.y / angle, 0, -lean.x / angle), angle));
@@ -459,7 +491,7 @@ export class Stones {
     const r = this.rest(b);
     this.time.add(0, 0.3, (k) => {
       b.mesh.position.copy(r.pos);
-      b.mesh.position.x += Math.sin(k * Math.PI * 6) * 0.045 * (1 - k);
+      b.mesh.position.x += Math.sin(k * Math.PI * 6) * 0.045 * this.layout.size * (1 - k);
     });
   }
 
@@ -471,10 +503,8 @@ export class Stones {
       const r = this.rest(b);
       this.time.add(i * 0.035, 0.34, (k) => {
         b.mesh.position.copy(r.pos);
-        b.mesh.position.y += Math.sin(Math.PI * k) * 0.16;
+        b.mesh.position.y += Math.sin(Math.PI * k) * 0.16 * this.layout.size;
       }, { end: () => this.put(b) });
     }
   }
 }
-
-const seedOf = (b: Body) => (b.mesh.userData as unknown as { seed: number }).seed;

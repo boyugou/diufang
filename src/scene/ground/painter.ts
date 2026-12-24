@@ -24,9 +24,14 @@ export interface Rect {
   z1: number;
 }
 
+/** The most lines a board can have in one direction. */
+const LINES = 15;
+
 /** Everything people have drawn on the ground. */
 export interface Marks {
   uGrid: { value: THREE.Vector2 };
+  uPitch: { value: number };
+  uThin: { value: number };
   uRows: { value: THREE.Vector4[] };
   uCols: { value: THREE.Vector4[] };
   uDias: { value: THREE.Vector4[] };
@@ -44,8 +49,10 @@ export function blankMarks(): Marks {
   const lines = (n: number) => ({ value: Array.from({ length: n }, () => new THREE.Vector4(0, 0, -99, 0)) });
   return {
     uGrid: { value: new THREE.Vector2() },
-    uRows: lines(12),
-    uCols: lines(12),
+    uPitch: { value: 1 },
+    uThin: { value: 1 },
+    uRows: lines(LINES),
+    uCols: lines(LINES),
     uDias: lines(2),
     uWipe: { value: new THREE.Vector2(-99, -99) },
     uWords: { value: blank },

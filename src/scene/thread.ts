@@ -72,8 +72,9 @@ export class Thread {
   private pos: THREE.BufferAttribute;
   private seed = Math.random() * 100;
 
-  constructor(cells: THREE.Vector3[], from: THREE.Vector3, tex: THREE.Texture) {
-    const loop = outline(cells, 0.4);
+  /** `pitch` is the distance between two lines, for everything about it is as large as the stones are. */
+  constructor(cells: THREE.Vector3[], from: THREE.Vector3, tex: THREE.Texture, private pitch = 1) {
+    const loop = outline(cells, 0.4 * pitch);
     // Start next to the stone that completed the shape.
     const lengths = [0];
     let first = 0;
@@ -103,7 +104,7 @@ export class Thread {
     for (let i = 0; i <= STEPS; i++)
       for (let k = 0; k <= SIDES; k++) {
         const v = i * (SIDES + 1) + k;
-        uv.set([(i / STEPS) * total * 9, k / SIDES], v * 2);
+        uv.set([(i / STEPS) * (total / pitch) * 9, k / SIDES], v * 2);
         if (i < STEPS && k < SIDES) index.push(v, v + SIDES + 1, v + 1, v + 1, v + SIDES + 1, v + SIDES + 2);
       }
     geo.setAttribute('position', this.pos);
@@ -123,14 +124,16 @@ export class Thread {
 
   /** 1 lies loose around the stones, 0 is pulled tight. */
   private bend(slack: number) {
+    const { pitch } = this;
+    const thick = RADIUS * pitch;
     const P = this.pos;
     const N = this.mesh.geometry.attributes.normal as THREE.BufferAttribute;
     const at = (i: number) => {
       const { at, out } = this.path[Math.max(0, Math.min(STEPS, i))];
       const w = Math.sin(i * 0.19 + this.seed) * 0.6 + Math.sin(i * 0.071 + this.seed * 2) * 0.4;
-      const o = slack * (0.13 + 0.085 * w) - 0.012;
-      const lie = 0.075 - 0.045 * slack + 0.012 * Math.sin(i * 0.11 + this.seed);
-      return new THREE.Vector3(at.x + out.x * o, Math.max(RADIUS, lie), at.y + out.y * o);
+      const o = (slack * (0.13 + 0.085 * w) - 0.012) * pitch;
+      const lie = (0.075 - 0.045 * slack + 0.012 * Math.sin(i * 0.11 + this.seed)) * pitch;
+      return new THREE.Vector3(at.x + out.x * o, Math.max(thick, lie), at.y + out.y * o);
     };
     const up = new THREE.Vector3(0, 1, 0);
     let a = at(-1);
@@ -146,7 +149,7 @@ export class Thread {
         const ny = side.y * Math.cos(t) + top.y * Math.sin(t);
         const nz = side.z * Math.cos(t) + top.z * Math.sin(t);
         const v = i * (SIDES + 1) + k;
-        P.setXYZ(v, b.x + nx * RADIUS, b.y + ny * RADIUS, b.z + nz * RADIUS);
+        P.setXYZ(v, b.x + nx * thick, b.y + ny * thick, b.z + nz * thick);
         N.setXYZ(v, nx, ny, nz);
       }
       a = b;

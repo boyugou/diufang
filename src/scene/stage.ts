@@ -8,6 +8,7 @@ import { Dust } from './dust';
 import { Environment } from './env';
 import { wordTexture } from './ground';
 import { Layout } from './layout';
+import { Loupe, NEEDED, type Spot } from './loupe';
 import { Marks, type Mark } from './marks';
 import { Names } from './names';
 import { Beat, driverless, guess, next, type Rate, ratioOf, type Sharp, STEPS, Watch } from './pace';
@@ -16,7 +17,7 @@ import { shadeUniforms } from './shade';
 import { type BoardState, type Hold, type StageEvent, Stones } from './stones';
 import { Thread, threadTexture } from './thread';
 import { inOut, Timeline } from './timeline';
-import type { BoardSpec, PieceId, Quality, SceneId } from './types';
+import type { BoardSpec, PieceId, PieceSet, Quality, SceneId } from './types';
 
 export type { BoardState, Hold, StageEvent } from './stones';
 
@@ -29,6 +30,8 @@ export interface StageInput {
   release(p: number): void;
   /** nothing was meant by it after all: a second finger came down, or the system took the first one away */
   cancel(): void;
+  /** Something can be done at this point now. That is the one meant by a finger that lies between two. */
+  useful(p: number): boolean;
 }
 
 export type View = 'home' | 'game';
@@ -49,11 +52,25 @@ const FORGET = 3 * 24 * 3600_000;
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** So far off the mark a finger may be, in CSS pixels. */
+const BLUR = 11;
+/** In the last ms before it is lifted it only rolls, if it goes no farther than so many pixels. */
+const ROLLS = { ms: 90, px: 10 };
+
 /** The home page: where the camera stands, and where the title is carved in front of the board. */
 const HOME = {
   wide: { from: pose(-1.75, 2.2, 12.5, -24, 27, 34), x: -1.25, z: 5.95, w: 2.95 },
   tall: { from: pose(-0.1, 3.6, 16, -14, 36, 38), x: -0.5, z: 7.3, w: 3 },
 };
+/** One of each side, to have everything built that it takes to draw them. */
+function samples(set: PieceSet, many: boolean): THREE.Object3D[] {
+  const { make } = many ? set.crowd : set;
+  const two = [make(0, 1), make(1, 2)];
+  if (!many) return two;
+  set.crowd.group.updateMatrixWorld();
+  return [set.crowd.group];
+}
+
 /** The title is drawn this much taller than wide, because it is seen from so low. */
 const TALLER = 1.28;
 /** Where the camera stands during a game: with the heaps beside the board, or above and below it. */
@@ -66,7 +83,7 @@ export class Stage {
   readonly time = new Timeline();
   readonly layout = new Layout();
   /** What the pointer does on the ground. Points are -1 when it is not near one. */
-  input: StageInput = { hover() {}, press() {}, drag() {}, release() {}, cancel() {} };
+  input: StageInput = { hover() {}, press() {}, drag() {}, release() {}, cancel() {}, useful: () => false };
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -76,9 +93,10 @@ export class Stage {
   private marks = new Marks();
   private names = new Names();
   private dust = new Dust();
+  private loupe = new Loupe();
   /** where the pointer touches the ground, or null while it is somewhere else */
-  ground: THREE.Vector3 | null = null;
-  finger = false;
+  private ground: THREE.Vector3 | null = null;
+  private finger = false;
 
   private size = { w: 1, h: 1 };
   /** the window is upright */
@@ -97,6 +115,9 @@ export class Stage {
   private skipped = 0;
   private hovered = -1;
   private pressed: number | null = null;
+  /** where the pointer is in the window, and how far apart lines were there when it last needed help */
+  private spot: Spot = { x: 0, y: 0 };
+  private apart = NEEDED;
   private board: BoardSpec = { cols: 7, rows: 7, palace: false, corners: true };
 
   constructor(
@@ -207,11 +228,11 @@ export class Stage {
     if (tier !== this.tier) {
       // What the other tier needs is built while the picture goes on.
       const set = createPieces(this.o.pieces, tier);
-      await this.env.prepare(tier, [set.make(0, 1), set.make(1, 2)]);
+      await this.env.prepare(tier, samples(set, this.stones.many));
       this.busy++;
       this.step = step;
       this.env.setQuality(tier);
-      this.stones.dress(set);
+      this.stones.dress(set, this.stones.many);
       await this.env.ready();
       this.busy--;
     }
@@ -256,8 +277,10 @@ export class Stage {
 
   /** Resolves when the first frame can be drawn without a pause. Nobody waits for the finest picture. */
   ready(): Promise<void> {
+    this.begun = true;
     return this.inTurn(() => this.settleIn(false));
   }
+  private begun = false;
   private async settleIn(finer = true) {
     this.busy++;
     // Things that will appear later in the game are compiled now, not when they are needed.
@@ -266,6 +289,7 @@ export class Stage {
     this.scene.add(spare.mesh);
     await this.env.ready();
     this.scene.remove(spare.mesh);
+    if (this.close) await this.env.admit(this.loupe.parts);
     spare.dispose();
     await this.tune(finer);
     this.busy--;
@@ -309,8 +333,8 @@ export class Stage {
     return this.inTurn(async () => {
       if (this.o.pieces !== id || this.stones.set.id === id) return; // another was chosen meanwhile
       const set = createPieces(id, this.tier);
-      await this.env.admit([set.make(0, 1), set.make(1, 2)]);
-      this.stones.dress(set);
+      await this.env.admit(samples(set, this.stones.many));
+      this.stones.dress(set, this.stones.many);
       // Other pieces do not lie on each other in the same way.
       this.time.finish();
       this.stones.tidy();
@@ -319,10 +343,30 @@ export class Stage {
     });
   }
 
+  /** The lines of the board are closer together than usual, for there are more than eight. */
+  private get close() {
+    return this.layout.pitch < 1;
+  }
+
+  /** On a board with many lines there are many stones, and these are drawn together. Until that can be done without a pause, each is still drawn by itself. */
+  private gather() {
+    const many = () => this.close;
+    const change = () => this.stones.dress(this.stones.set, many());
+    if (!this.begun) return many() !== this.stones.many && change();
+    void this.inTurn(async () => {
+      if (many() === this.stones.many) return;
+      await this.env.admit([...samples(this.stones.set, many()), ...(many() ? this.loupe.parts : [])]);
+      if (many() !== this.stones.many) change();
+      this.awake = 3;
+    });
+  }
+
   /** Draws a board on the ground, stroke by stroke if `draw` seconds are given. */
   setBoard(b: BoardSpec, draw = 0) {
     this.board = b;
     this.layout.board = { cols: b.cols, rows: b.rows };
+    this.dust.size = this.layout.size;
+    this.gather();
     this.names.setBoard(b);
     this.makeRoom();
     this.env.setClear(this.layout.clear());
@@ -402,7 +446,7 @@ export class Stage {
   }
 
   mark(marks: Mark[]) {
-    this.marks.set(marks, (p) => this.layout.point(p));
+    this.marks.set(marks, (p) => this.layout.point(p), this.layout.pitch);
   }
 
   // ---- camera ----
@@ -440,7 +484,8 @@ export class Stage {
       // steps, not to move with every pixel.
       const y = (((PLAQUES.corner + 8) * k * 2) / h - 1) * Math.tan(THREE.MathUtils.degToRad(p.fov / 2));
       const z = p.target.z + (p.distance * y) / (Math.sin(p.elevation) + Math.cos(p.elevation) * y);
-      layout.top = THREE.MathUtils.clamp(Math.ceil((z + layout.board.rows / 2 + 0.3) * 4) / 4, 0, layout.board.rows / 2);
+      const half = (layout.board.rows / 2) * layout.pitch;
+      layout.top = THREE.MathUtils.clamp(Math.ceil((z + half + 0.3) * 4) / 4, 0, half);
     }
     const room = [layout.portrait, layout.top, layout.spread, layout.portrait && layout.named].join();
     const moved = room !== this.room;
@@ -507,23 +552,55 @@ export class Stage {
   /** Follows the pointer over the ground and returns the board point it is at, or -1. */
   private pick(e: PointerEvent) {
     const r = this.canvas.getBoundingClientRect();
+    this.spot = { x: e.clientX - r.left, y: e.clientY - r.top };
     const ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), this.camera);
+    ray.setFromCamera(new THREE.Vector2((this.spot.x / r.width) * 2 - 1, 1 - (this.spot.y / r.height) * 2), this.camera);
+    const { pitch, size } = this.layout;
     // Aim at the middle of the stones rather than the ground beneath them.
-    this.ground = ray.ray.intersectPlane(new THREE.Plane(UP, -0.1), new THREE.Vector3());
+    this.ground = ray.ray.intersectPlane(new THREE.Plane(UP, -0.1 * size), new THREE.Vector3());
     this.finger = e.pointerType !== 'mouse';
     if (!this.ground) return -1;
-    return this.layout.nearest(this.ground.x, this.ground.z, this.finger ? 0.62 : 0.52);
+    const { x, z } = this.ground;
+    if (!this.finger) return this.layout.nearest(x, z, 0.52 * pitch);
+    // A finger is as thick where lines are close together. It may come down farther outside of these.
+    if (!this.close) return this.layout.nearest(x, z, 0.62);
+    return this.layout.meant(x, z, Math.max(0.62 * pitch, 0.5), Math.min(0.45, BLUR / this.gap(x, z)), this.hovered, (p) => this.input.useful(p));
+  }
+
+  /** How far apart lines are on the screen round a spot on the ground, in CSS pixels. */
+  private gap(x: number, z: number) {
+    const { w, h } = this.size;
+    const half = this.layout.pitch / 2;
+    const seen = (dx: number, dz: number) => new THREE.Vector3(x + dx, 0, z + dz).project(this.camera).multiply(new THREE.Vector3(w / 2, h / 2, 0));
+    return Math.min(seen(-half, 0).distanceTo(seen(half, 0)), seen(0, -half).distanceTo(seen(0, half)));
+  }
+
+  /** Holds the magnifying glass over a finger that covers more than one point. */
+  private magnify() {
+    const { ground, finger, pressed, hovered } = this;
+    const gap = this.close && finger && pressed !== null && hovered >= 0 ? this.gap(ground!.x, ground!.z) : Infinity;
+    const needed = gap < NEEDED;
+    if (needed) this.apart = gap;
+    this.loupe.follow(needed ? this.spot : null, this.size.w);
+    if (needed || this.loupe.shown) this.awake = 3;
   }
 
   private listen() {
     const c = this.canvas;
     c.style.touchAction = 'none';
     let wasNear = false;
+    /** where the finger has been since it came down */
+    let trail: { p: number; at: Spot; ms: number }[] = [];
+    const seen = (e: PointerEvent) => {
+      const p = this.pick(e);
+      trail.push({ p, at: this.spot, ms: e.timeStamp });
+      return p;
+    };
     window.addEventListener('pointermove', (e) => {
       if (this.pressed === e.pointerId) {
-        const p = this.pick(e);
+        const p = seen(e);
         if (p !== this.hovered) this.input.drag((this.hovered = p));
+        this.magnify();
       }
       if (e.pointerType !== 'mouse') return;
       this.pointer.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
@@ -542,6 +619,7 @@ export class Stage {
     });
     const lift = () => {
       this.pressed = null;
+      this.magnify();
       if (this.finger) {
         this.hovered = -1;
         this.ground = null;
@@ -561,11 +639,16 @@ export class Stage {
       }
       this.pressed = e.pointerId;
       c.setPointerCapture(e.pointerId);
-      this.input.press((this.hovered = this.pick(e)), e.pointerType !== 'mouse');
+      trail = [];
+      this.input.press((this.hovered = seen(e)), e.pointerType !== 'mouse');
+      this.magnify();
     });
     c.addEventListener('pointerup', (e) => {
       if (this.pressed !== e.pointerId) return;
-      this.input.release(this.pick(e));
+      const p = this.pick(e);
+      const before = trail.filter((s) => s.ms <= e.timeStamp - ROLLS.ms).pop();
+      const rolls = this.close && this.finger && before && Math.hypot(before.at.x - this.spot.x, before.at.y - this.spot.y) < ROLLS.px;
+      this.input.release(rolls ? before.p : p);
       lift();
     });
     c.addEventListener('pointercancel', (e) => {
@@ -588,10 +671,12 @@ export class Stage {
     this.time.update(dt);
     const drawing = [this.marks, this.names].map((x) => x.update(dt)).some(Boolean);
     const dusty = this.dust.update(dt);
+    if (this.loupe.update(dt, this.o.still)) moving = true;
     this.clock += dt;
 
     // The hand is steady where drawing it would be all this machine has to do.
-    if (this.stones.follow(dt, this, this.tier === 'low' || this.o.still ? null : this.clock)) moving = true;
+    const pointer = { ground: this.ground, finger: this.finger && !this.loupe.shown };
+    if (this.stones.follow(dt, pointer, this.tier === 'low' || this.o.still ? null : this.clock)) moving = true;
 
     if (this.travel.k < 1) this.travel.k = Math.min(1, this.travel.k + dt / this.travel.seconds);
     const f = 1 - Math.exp(-dt * 3);
@@ -623,9 +708,21 @@ export class Stage {
   private awake = 3;
 
   private draw() {
-    apply(this.camera, this.now(), -this.sway.x * 0.028, this.sway.y * 0.016);
-    this.dust.setScale((this.size.h * this.renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))));
-    this.renderer.render(this.scene, this.camera);
+    const { camera, renderer: r, loupe } = this;
+    const { w, h } = this.size;
+    apply(camera, this.now(), -this.sway.x * 0.028, this.sway.y * 0.016);
+    const scale = (h * r.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    this.dust.setScale(scale);
+    r.render(this.scene, camera);
+    if (loupe.shown) {
+      const { top, right, bottom, left } = this.insets;
+      const { x, y, side, times } = loupe.open(r, h, { x0: left, y0: top, x1: w - right, y1: h - bottom }, this.apart);
+      camera.setViewOffset(w, h, x, y, side, side);
+      this.dust.setScale(scale * times);
+      r.render(this.scene, camera);
+      camera.clearViewOffset();
+      loupe.close(r, w, h);
+    }
     if (this.waiting && --this.waiting.frames <= 0) {
       this.waiting.done();
       this.waiting = null;
@@ -678,6 +775,7 @@ export class Stage {
     this.marks.dispose();
     this.names.dispose();
     this.dust.dispose();
+    this.loupe.dispose();
     this.renderer.dispose();
     this.canvas.remove();
   }

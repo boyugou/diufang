@@ -6,6 +6,7 @@ import { MOODS } from './env/moods';
 import { SkyMap } from './env/sky';
 import { TONE } from './env/tone';
 import { Folds, Ground } from './ground';
+import { pitchOf } from './layout';
 import { blankMarks, join, Painter, type Rect } from './ground/painter';
 import { LAYER } from './ground/plate';
 import { boardStrokes, Drawing, HIDDEN, lay, wipe, wordStrokes } from './ground/strokes';
@@ -43,7 +44,10 @@ const SHADOWS: Record<Quality, { sun: number; lamp: number }> = { low: { sun: 10
 const FLICKER = 0.045;
 
 const square = (x: number, z: number, r: number): Rect => ({ x0: x - r, z0: z - r, x1: x + r, z1: z + r });
-const boardRect = (b: BoardSpec): Rect => ({ x0: -b.cols / 2 - 0.6, z0: -b.rows / 2 - 0.6, x1: b.cols / 2 + 0.6, z1: b.rows / 2 + 0.6 });
+const boardRect = (b: BoardSpec): Rect => {
+  const [x, z] = [b.cols / 2, b.rows / 2].map((half) => half * pitchOf(b) + 0.6);
+  return { x0: -x, z0: -z, x1: x, z1: z };
+};
 const wordsRect = ({ box: [x, z, w, h], turn = 0 }: Words): Rect => {
   const [c, s] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
   const [dx, dz] = [w * c + h * s + 0.8, w * s + h * c + 0.8];

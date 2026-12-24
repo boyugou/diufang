@@ -44,6 +44,8 @@ export class Dust {
   private time = 0;
   private until = 0;
   private amount = 1;
+  /** how large the stones are that raise it, and the lines that are drawn */
+  size = 1;
 
   constructor() {
     const g = new THREE.BufferGeometry();
@@ -73,12 +75,13 @@ export class Dust {
 
   private emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, seconds: number, size: number) {
     const g = this.points.geometry;
+    const k = this.size;
     const i = this.next;
     this.next = (i + 1) % MAX;
-    g.attributes.position.setXYZ(i, x, y, z);
-    g.attributes.aVel.setXYZ(i, vx, vy, vz);
-    g.attributes.aLife.setXYZW(i, this.time, seconds, size, Math.random());
-    for (const k of ['position', 'aVel', 'aLife']) g.attributes[k].needsUpdate = true;
+    g.attributes.position.setXYZ(i, x, y * k, z);
+    g.attributes.aVel.setXYZ(i, vx * k, vy * k, vz * k);
+    g.attributes.aLife.setXYZW(i, this.time, seconds, size * k, Math.random());
+    for (const a of ['position', 'aVel', 'aLife']) g.attributes[a].needsUpdate = true;
     this.until = Math.max(this.until, this.time + seconds);
   }
 

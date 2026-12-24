@@ -23,6 +23,7 @@ export interface BoardSpec {
 export type Piece = THREE.Mesh & {
   userData: {
     side: Side;
+    seed: number;
     radius: number;
     height: number;
     /** 0 clean … 1 caked in earth, for stones that are dead but still on the board */
@@ -36,7 +37,20 @@ export interface PieceSet {
   make(side: Side, seed: number): Piece;
   /** Frees what belongs to this piece alone. */
   drop(piece: Piece): void;
+  /** for a board with so many pieces that each cannot be drawn by itself */
+  readonly crowd: Crowd;
   dispose(): void;
+}
+
+/**
+ * Pieces that are drawn together, with one call for all that have the same shape. Not they belong in the scene, but `group`,
+ * which shows each of them wherever it is.
+ */
+export interface Crowd {
+  readonly group: THREE.Object3D;
+  make(side: Side, seed: number): Piece;
+  /** Without a piece, all of them go. */
+  drop(piece?: Piece): void;
 }
 
 /** What the rest of the stage needs to know about the scene it is in. */

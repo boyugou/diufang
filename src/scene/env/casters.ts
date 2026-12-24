@@ -8,10 +8,11 @@ interface Was {
   round: number;
 }
 
+const lies = (elements: number[]) => elements.reduce((k, e) => k * 1.37 + e, 0);
+
 /** A number that changes whenever a thing is moved, turned or bent, or shows more or less of itself. */
 function signature(m: THREE.Mesh): number {
-  let k = 0;
-  for (const e of m.matrixWorld.elements) k = k * 1.37 + e;
+  let k = lies(m.matrixWorld.elements);
   const { attributes, drawRange } = m.geometry;
   k += (attributes.position as THREE.BufferAttribute).version * 0.37 + drawRange.start + Math.min(drawRange.count, 1e6);
   return m instanceof THREE.InstancedMesh ? k + m.instanceMatrix.version * 0.61 + m.count : k;
@@ -23,11 +24,12 @@ export class Casters {
   where: Rect | null = null;
   /** Whether litter has been moved. */
   litter = false;
-  private was = new Map<THREE.Mesh, Was>();
+  private was = new Map<object, Was>();
   /** The shadows that have been drawn, if any, are no longer good. */
   private stale = true;
   private round = 0;
   private ball = new THREE.Sphere();
+  private at = new THREE.Matrix4();
 
   /** Says whether anything among `roots` has moved. `cast` tells on which ground something at `at`, with radius `r`, shows. */
   look(roots: THREE.Object3D[], cast: (at: THREE.Vector3, r: number) => Rect): boolean {
@@ -42,22 +44,36 @@ export class Casters {
       if (on) this.where = join(this.where, on);
       else this.litter = true;
     };
-    const each = (o: THREE.Object3D) => {
-      if (!(o instanceof THREE.Mesh) || !o.castShadow) return;
-      const key = signature(o);
-      const old = this.was.get(o);
+    const watch = (thing: object, key: number, place: () => Rect | null) => {
+      const old = this.was.get(thing);
       if (old) old.round = this.round;
       if (old?.key === key && !all) return;
       if (old) change(old.on);
-      let on: Rect | null = null;
-      if (!(o instanceof THREE.InstancedMesh)) {
+      const on = place();
+      change(on);
+      this.was.set(thing, { key, on, round: this.round });
+    };
+    const each = (o: THREE.Object3D) => {
+      if (!(o instanceof THREE.Mesh) || !o.castShadow) return;
+      const under = (at: THREE.Matrix4) => {
+        this.ball.copy(o.geometry.boundingSphere!).applyMatrix4(at);
+        return cast(this.ball.center, this.ball.radius);
+      };
+      if (o instanceof THREE.InstancedMesh && o.userData.apart) {
+        // Drawn together, but things by themselves.
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        (o.userData.apart as object[]).forEach((thing, i) => {
+          o.getMatrixAt(i, this.at);
+          watch(thing, lies(this.at.elements), () => under(this.at));
+        });
+        return;
+      }
+      watch(o, signature(o), () => {
+        if (o instanceof THREE.InstancedMesh) return null;
         // What is never culled is what changes its shape, and has no size worked out for it.
         if (!o.geometry.boundingSphere || !o.frustumCulled) o.geometry.computeBoundingSphere();
-        this.ball.copy(o.geometry.boundingSphere!).applyMatrix4(o.matrixWorld);
-        on = cast(this.ball.center, this.ball.radius);
-      }
-      change(on);
-      this.was.set(o, { key, on, round: this.round });
+        return under(o.matrixWorld);
+      });
     };
     for (const r of roots) r.traverseVisible(each);
     for (const [o, w] of this.was) {

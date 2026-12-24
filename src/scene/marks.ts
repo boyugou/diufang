@@ -21,7 +21,7 @@ export interface Mark {
   delay?: number;
 }
 
-const MAX = 96;
+const MAX = 256;
 /** seconds to appear, where that is not 0.3 */
 const PACE: Partial<Record<MarkKind, number>> = { dent: 0.14, land: 0.12, aim: 0.12 };
 
@@ -34,10 +34,10 @@ interface Live extends Mark {
 
 const VERT = /* glsl */ `
 attribute vec3 aState; // kind, progress, seed
-uniform float uPaint, uChalk, uLoose, uSnow; uniform vec2 uSun; uniform vec3 uLamp;
+uniform float uPaint, uChalk, uLoose, uSnow, uPitch; uniform vec2 uSun; uniform vec3 uLamp;
 varying vec2 vP, vSun; varying vec3 vS; varying float vLoose;
 void main(){
-  vP = position.xy * length(instanceMatrix[0].xyz); vS = aState; vSun = uSun; vLoose = uLoose;
+  vP = position.xy * length(instanceMatrix[0].xyz) / uPitch; vS = aState; vSun = uSun; vLoose = uLoose;
   if(uLamp.y>0.){
     vec2 to = (uLamp.xz - instanceMatrix[3].xz)*vec2(1.,-1.);
     vSun = normalize(to); vLoose *= smoothstep(0., 7., length(to));
@@ -170,6 +170,7 @@ export class Marks {
     uSun: { value: new THREE.Vector2(-0.8, -0.6) },
     uLamp: { value: new THREE.Vector3() },
     uNight: { value: 0 },
+    uPitch: { value: 1 },
   };
   private state: THREE.InstancedBufferAttribute;
   private live: Live[] = [];
@@ -236,7 +237,8 @@ export class Marks {
   }
 
   /** Marks that were already there stay as they are; new ones are drawn, others are wiped away. */
-  set(marks: Mark[], at: (p: number) => THREE.Vector3) {
+  set(marks: Mark[], at: (p: number) => THREE.Vector3, pitch = 1) {
+    this.uniforms.uPitch.value = pitch;
     for (const l of this.live) if (!l.leaving && !marks.some((m) => m.kind === l.kind && m.p === l.p)) l.leaving = true;
     for (const m of marks) {
       const old = this.live.find((l) => l.kind === m.kind && l.p === m.p && !l.leaving);
@@ -246,7 +248,7 @@ export class Marks {
       const seed = ((m.p * 7919) % 97) / 97;
       this.live.push({ ...m, slot, k: 0, wait: m.delay ?? 0, leaving: false });
       const p = at(m.p);
-      const size = m.kind === 'aim' ? 2.1 : 1.5;
+      const size = (m.kind === 'aim' ? 2.1 : 1.5) * pitch;
       this.mesh.setMatrixAt(
         slot,
         new THREE.Matrix4().makeBasis(new THREE.Vector3(size, 0, 0), new THREE.Vector3(0, 0, -size), new THREE.Vector3(0, 1, 0)).setPosition(p.x, 0.004, p.z),

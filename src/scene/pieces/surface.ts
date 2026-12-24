@@ -46,10 +46,10 @@ void bury(inout vec3 p, inout vec3 n){
   float high = min(.07, .3*uBulk.y);
   float give = uDust*(1. - STIFF);
   p += n*give*(.5 + .5*n.y)*max(0., .05 + .4*v)*high;
-  vec3 up = vec3(modelMatrix[0].y, modelMatrix[1].y, modelMatrix[2].y);
+  vec3 up = vec3(LYING[0].y, LYING[1].y, LYING[2].y);
   vec3 away = n - up*dot(n, up);
   away /= max(length(away), .4);
-  vHeight = (modelMatrix*vec4(p, 1.)).y;
+  vHeight = (LYING*vec4(p, 1.)).y;
   vBank = give*(1. - smoothstep(-.3, 1. + 1.2*v, vHeight/high));
   p += away*vBank*(1. + 1.2*v)*high;
   n = normalize(mix(n, away*.5 + up, .85*vBank));
@@ -130,8 +130,61 @@ void cake(inout Skin s, vec3 p, vec3 n){
 }
 `;
 
-/** A material for one piece. All pieces of a kind share one compiled program. */
-export function surface(kind: Kind, shape: THREE.BufferGeometry, uniforms: Uniforms, q: Quality) {
+/**
+ * Pieces that are drawn together find what tells them apart in a table with a row for each: which way it is turned, the earth on it
+ * and how much of that there is, and then the values of `dress` one after the other.
+ */
+export interface Rows {
+  table: THREE.IUniform;
+  /** the row of the first of those that have this shape */
+  first: THREE.IUniform;
+}
+/** Four numbers each: the cells of a row in which the turn and the earth are. */
+const [TURN, EARTH, REST] = [0, 1, 2];
+
+/** The values of `dress` as they stand in a row. */
+export const cells = (dress: Uniforms) =>
+  Object.values(dress).flatMap(({ value: v }): number[] => {
+    if (v instanceof THREE.Matrix3) return [0, 3, 6].flatMap((i) => [...v.elements.slice(i, i + 3), 0]);
+    if (Array.isArray(v)) return v.flatMap((w: THREE.Vector4) => w.toArray());
+    return [...(v as THREE.Vector3).toArray(), 0, 0, 0].slice(0, 4);
+  });
+
+/** Turns what is a uniform for a single piece into a variable that is read from the table. */
+function together(glsl: string, dress: Uniforms, before: string, after = '') {
+  let i = REST;
+  const cell = () => `cell(${i++})`;
+  const reads = Object.entries(dress).map(([name, { value: v }]): [string, string] => {
+    if (v instanceof THREE.Matrix3) return [name, `${name} = mat3(${cell()}.xyz, ${cell()}.xyz, ${cell()}.xyz);`];
+    if (Array.isArray(v)) return [name, v.map((_, k) => `${name}[${k}] = ${cell()};`).join(' ')];
+    return [name, `${name} = ${cell()}.${'xyzw'.slice(0, (v as THREE.Vector3).toArray().length)};`];
+  });
+  reads.push(['uDust', `uDust = cell(${EARTH}).w;`], ['uEarth', `uEarth = cell(${EARTH}).xyz;`], ['normalMatrix', `normalMatrix = mat3(viewMatrix)*turned(cell(${TURN}));`]);
+  const found = new Set<string>();
+  const own = glsl.replace(/^uniform (\w+) ([\w, [\]]+);/gm, (line, type: string, names: string) => {
+    const some = names.split(',').map((n) => n.trim().replace(/\[.*/, ''));
+    if (!some.every((n) => reads.some(([name]) => name === n))) return line;
+    for (const n of some) found.add(n);
+    return `${type} ${names};`;
+  });
+  return own.replace(
+    'void main() {',
+    `uniform highp sampler2D uTable;
+    flat varying int vRow;
+    vec4 cell(int i){ return texelFetch(uTable, ivec2(i, vRow), 0); }
+    mat3 turned(vec4 q){
+      vec3 d = q.xyz + q.xyz, x = q.x*d, y = q.y*d, z = q.z*d, w = q.w*d;
+      return mat3(1. - y.y - z.z, x.y + w.z, x.z - w.y, x.y - w.z, 1. - x.x - z.z, y.z + w.x, x.z + w.y, y.z - w.x, 1. - x.x - y.y);
+    }
+    ${before}
+    void main() {
+      ${after}
+      ${reads.filter(([name]) => found.has(name)).map(([, read]) => read).join('\n')}`,
+  );
+}
+
+/** A material for one piece, or for all that have the same shape. All pieces of a kind share one compiled program. */
+export function surface(kind: Kind, shape: THREE.BufferGeometry, uniforms: Uniforms, q: Quality, rows?: Rows) {
   const { radius, height } = shape.userData;
   // The noise is asked for, and built, only if it is used in the compiled program.
   const shared: Uniforms = {
@@ -143,9 +196,10 @@ export function surface(kind: Kind, shape: THREE.BufferGeometry, uniforms: Unifo
   // The side facing the light casts the shadow, so that it starts right where a piece touches the ground.
   const m = new THREE.MeshStandardMaterial({ shadowSide: THREE.FrontSide });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms, shared);
+    if (rows) Object.assign(s.uniforms, shared, { uTable: rows.table, uFirst: rows.first });
+    else Object.assign(s.uniforms, uniforms, shared);
     s.vertexShader = s.vertexShader
-      .replace('void main() {', `#define STIFF ${kind.stiff ?? '0.'}\n${VERTEX}\nvoid main() {`)
+      .replace('void main() {', `#define STIFF ${kind.stiff ?? '0.'}\n#define LYING ${rows ? 'lying' : 'modelMatrix'}\n${rows ? 'mat4 lying;' : ''}\n${VERTEX}\nvoid main() {`)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -194,9 +248,14 @@ export function surface(kind: Kind, shape: THREE.BufferGeometry, uniforms: Unifo
         reflectedLight.indirectDiffuse = pale(reflectedLight.indirectDiffuse/body)*body*open;
         reflectedLight.indirectSpecular = pale(reflectedLight.indirectSpecular)*open;`,
       );
+    if (rows) {
+      // Seen from the piece everything is as large as it is for a piece of size 1.
+      s.vertexShader = together(s.vertexShader, uniforms, 'uniform int uFirst;', 'vRow = uFirst + gl_InstanceID; lying = modelMatrix*instanceMatrix/length(instanceMatrix[0].xyz);');
+      s.fragmentShader = together(s.fragmentShader, uniforms, '');
+    }
     if (kind.matte && q === 'low') s.fragmentShader = `#undef USE_ENVMAP\n${s.fragmentShader}`;
     shade(s);
   };
-  m.customProgramCacheKey = () => `piece-${kind.name}-${q}-${SHADE_KEY}`;
+  m.customProgramCacheKey = () => `piece-${kind.name}-${q}-${SHADE_KEY}${rows ? '-many' : ''}`;
   return m;
 }

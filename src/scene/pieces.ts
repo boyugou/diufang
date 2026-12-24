@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { Side } from '../engine/engine';
 import { black, white } from './pieces/yunzi';
+import { Ranks } from './pieces/crowd';
 import { dates, ginkgos } from './pieces/date';
 import { pits, shards } from './pieces/pit';
 import { pebbles, twigs } from './pieces/stone';
 import { surface, type Kind } from './pieces/surface';
-import type { Piece, PieceId, PieceSet, Quality } from './types';
+import type { Crowd, Piece, PieceId, PieceSet, Quality } from './types';
 
 const SETS: Record<PieceId, [(q: Quality) => Kind, (q: Quality) => Kind]> = {
   stone: [pebbles, twigs],
@@ -25,38 +26,71 @@ function settle({ r, g, b }: THREE.Color, out: THREE.Color) {
 
 export function createPieces(id: PieceId, q: Quality): PieceSet {
   const kinds = SETS[id].map((make) => make(q));
-  // Shapes are built when first needed: a portrait for the menu takes one of each side.
-  const shapes: THREE.BufferGeometry[][] = [[], []];
+  const shapeOf = shapesOf(kinds);
   const materials = new Set<THREE.Material>();
+  let crowd: (Crowd & { dispose(): void }) | null = null;
   return {
     id,
-    make(side: Side, seed: number) {
-      const kind = kinds[side];
-      const i = ((seed % kind.shapes) + kind.shapes) % kind.shapes;
-      const shape = (shapes[side][i] ??= kind.shape(i));
+    make(side, seed) {
+      const shape = shapeOf(side, seed);
       const dust = { uDust: { value: 0 }, uEarth: { value: new THREE.Color() } };
-      const material = surface(kind, shape, { ...kind.dress(seed, shape), ...dust }, q);
+      const material = surface(kinds[side], shape, { ...kinds[side].dress(seed, shape), ...dust }, q);
       materials.add(material);
-      const m = new THREE.Mesh(shape, material) as unknown as Piece;
+      const m = new THREE.Mesh(shape, material);
       m.castShadow = m.receiveShadow = true;
-      m.userData = {
-        side,
-        seed,
-        radius: shape.userData.radius,
-        height: shape.userData.height,
-        dust(k, colour) {
-          dust.uDust.value = k;
-          settle(colour, dust.uEarth.value);
-        },
-      };
-      return m;
+      return piece(m, side, seed, (k, colour) => {
+        dust.uDust.value = k;
+        settle(colour, dust.uEarth.value);
+      });
     },
     drop({ material }) {
       for (const m of [material].flat()) if (materials.delete(m)) m.dispose();
     },
+    get crowd() {
+      // Where there are so many, each is small, and needs no finer shape than at middle quality.
+      return (crowd ??= gather(kinds, q, q === 'high' ? shapesOf(SETS[id].map((make) => make('mid'))) : shapeOf));
+    },
     dispose() {
-      for (const g of shapes.flat()) g.dispose();
+      shapeOf.dispose();
       for (const m of materials) m.dispose();
+      crowd?.dispose();
+    },
+  };
+}
+
+/** Which shape a piece has. They are built when first needed: a portrait for the menu takes one of each side. */
+function shapesOf(kinds: Kind[]) {
+  const shapes: THREE.BufferGeometry[][] = [[], []];
+  const of = (side: Side, seed: number) => {
+    const kind = kinds[side];
+    const i = ((seed % kind.shapes) + kind.shapes) % kind.shapes;
+    return (shapes[side][i] ??= kind.shape(i));
+  };
+  return Object.assign(of, { dispose: () => shapes.flat().forEach((g) => g.dispose()) });
+}
+
+const piece = (mesh: THREE.Mesh, side: Side, seed: number, dust: Piece['userData']['dust']) => {
+  const { radius, height } = mesh.geometry.userData;
+  return Object.assign(mesh, { userData: { side, seed, radius, height, dust } }) as Piece;
+};
+
+function gather(kinds: Kind[], q: Quality, shapeOf: ReturnType<typeof shapesOf>): Crowd & { dispose(): void } {
+  const sides = kinds.map((kind) => new Ranks(kind, q));
+  const group = new THREE.Group().add(...sides);
+  const earth = new THREE.Color();
+  return {
+    group,
+    make(side, seed) {
+      const { piece: mesh, dust } = sides[side].enlist(seed, shapeOf(side, seed));
+      return piece(mesh, side, seed, (k, colour) => {
+        settle(colour, earth);
+        dust(k, earth);
+      });
+    },
+    drop: (one) => sides.forEach((s) => s.dismiss(one)),
+    dispose() {
+      shapeOf.dispose();
+      for (const s of sides) s.dispose();
     },
   };
 }

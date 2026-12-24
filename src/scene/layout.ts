@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Side } from '../engine/engine';
-import { REACH } from './names';
+import { signs } from './names';
 import type { Clear, Piece, PieceId } from './types';
 
 /** Repeatable pseudo-random numbers, so a pile looks the same after every reload. */
@@ -32,7 +32,17 @@ export interface BoardSize {
   rows: number;
 }
 
+/**
+ * How far apart the lines are. Up to eight of them are 1 apart. More are drawn on the same ground, only closer together: so
+ * they fit on the screen, and between the things that lie around a board.
+ */
+export const pitchOf = ({ cols, rows }: BoardSize) => Math.min(1, 8 / Math.max(cols, rows));
+/** How large the stones for them are. Small ones are easier to tell apart when they fill a little more of the room there is. */
+export const sizeOf = (b: BoardSize) => pitchOf(b) ** 0.85;
+
 const UP = new THREE.Vector3(0, 1, 0);
+
+// All of this is reckoned with stones of size 1.
 
 /** The outermost stones of a heap reach this far beyond it. */
 const RIM = 0.28;
@@ -314,16 +324,52 @@ export class Layout {
   /** how much longer than the board the two heaps above it, and the two below it, are together */
   spread = 0;
 
+  /** The distance between two lines. */
+  get pitch() {
+    return pitchOf(this.board);
+  }
+  /** How large the stones are. */
+  get size() {
+    return sizeOf(this.board);
+  }
+
   point(p: number, y = 0) {
     const { cols, rows } = this.board;
-    return new THREE.Vector3((p % cols) - (cols - 1) / 2, y, Math.floor(p / cols) - (rows - 1) / 2);
+    const { pitch } = this;
+    return new THREE.Vector3(((p % cols) - (cols - 1) / 2) * pitch, y, (Math.floor(p / cols) - (rows - 1) / 2) * pitch);
+  }
+
+  /**
+   * The point a finger means, or -1. Where lines are close together it covers more than one, and may be `blur` (in gaps
+   * between lines) off the mark: one where something can be done comes before one where nothing can. The one it `was` at
+   * until now counts for a little more, for it trembles.
+   */
+  meant(x: number, z: number, reach: number, blur: number, was: number, useful: (p: number) => boolean) {
+    const at = this.nearest(x, z, reach);
+    if (at < 0) return at;
+    const { cols, rows } = this.board;
+    let [best, least] = [at, Infinity];
+    for (const r of [-1, 0, 1]) for (const c of [-1, 0, 1]) {
+      const p = at + r * cols + c;
+      if (p < 0 || p >= cols * rows || Math.abs((p % cols) - (at % cols)) > 1) continue;
+      const to = this.point(p);
+      const far = Math.hypot(to.x - x, to.z - z) / this.pitch + (useful(p) ? 0 : blur) - (p === was ? 0.14 : 0);
+      if (far < least) [best, least] = [p, far];
+    }
+    return best;
   }
 
   /** The nearest point to a spot on the ground, or -1. */
   nearest(x: number, z: number, reach = 0.5) {
     const { cols, rows } = this.board;
-    const c = Math.round(x + (cols - 1) / 2);
-    const r = Math.round(z + (rows - 1) / 2);
+    const { pitch } = this;
+    let c = Math.round(x / pitch + (cols - 1) / 2);
+    let r = Math.round(z / pitch + (rows - 1) / 2);
+    if (pitch < 1) {
+      // Where lines are close together, the outermost ones are hard to hit from inside the board.
+      c = THREE.MathUtils.clamp(c, 0, cols - 1);
+      r = THREE.MathUtils.clamp(r, 0, rows - 1);
+    }
     if (c < 0 || r < 0 || c >= cols || r >= rows) return -1;
     const p = r * cols + c;
     const at = this.point(p);
@@ -335,24 +381,31 @@ export class Layout {
     const near = holder === this.near;
     const s = near ? 1 : -1;
     const { cols, rows } = this.board;
-    const size = Math.ceil((cols * rows) / 2) * 0.055;
+    const { pitch, size } = this;
+    const { reach, left } = signs(pitch, rows);
+    const rim = RIM * size;
+    const count = Math.ceil((cols * rows) / 2);
+    // Many stones lie higher, and need less ground for each of them.
+    const room = count * 0.055 * Math.min(1, Math.cbrt(32 / count)) * size ** 2;
     if (this.portrait) {
       // Side by side, and higher than those beside a board: the less deep they are, the larger it can be.
-      const x = (Math.max(cols, 5) + 0.1 + this.spread) / 4;
-      const w = x - RIM;
-      const d = Math.max(0.4, (size * 0.6) / w);
+      const x = (Math.max(cols * pitch, 5) + 0.1 * pitch + this.spread) / 4;
+      const w = x - rim;
+      const d = Math.max(0.4 * size, (room * 0.6) / w);
       // The names stand between the board and the near ones.
-      const z = rows / 2 + d + (near && this.named ? 0.75 : 0.4);
+      const z = (rows / 2) * pitch + d + (near && this.named ? reach - 0.03 : 0.4 * pitch);
       return { x: s * (taken ? -x : x), z: s * z, w, d };
     }
     // Two long ones lie along the edge of the board, one behind the other. If they were wider, the board would be smaller.
     // So where they have less room they are higher first, and wider only after that. A few stones need more than their
     // share, not to end up as a tower.
-    const end = (rows + 0.1) / 2;
-    const d = (2 * end - this.top) / 4 - RIM;
-    const w = Math.max(0.7, 3.4 / rows, size / (end / 2 - RIM), (size * 0.8) / d);
-    const z = near !== taken ? end - RIM - d : this.top - end + RIM + d;
-    return { x: s * (cols / 2 + w + 0.5), z, w, d };
+    const end = ((rows + 0.1) / 2) * pitch;
+    const d = (2 * end - this.top) / 4 - rim;
+    const w = Math.max(0.7 * size, (3.4 / rows) * pitch, room / (end / 2 - rim), (room * 0.8) / d);
+    const z = near !== taken ? end - rim - d : this.top - end + rim + d;
+    // Names that are larger for their lines, or have two digits, take more room beside the board.
+    const gap = 0.5 * pitch + 1.25 * (left - 0.78 * pitch);
+    return { x: s * ((cols / 2) * pitch + w + gap), z, w, d };
   }
 
   private piles = new Map<string, Pile>();
@@ -362,34 +415,38 @@ export class Layout {
    */
   spot(holder: Side, taken: boolean, kind: PieceId, stones: Piece[]): Spot {
     const h = this.heap(holder, taken);
+    const { size } = this;
     const which = `${holder} ${taken}`;
-    const key = `${kind} ${h.w} ${h.d}`;
+    const key = `${kind} ${size} ${h.w} ${h.d}`;
     let pile = this.piles.get(which);
     const known = pile?.key === key ? pile.stones : [];
-    if (!pile || !known.length || stones.some((s, i) => known[i] && known[i].seed !== seedOf(s))) {
-      pile = new Pile(key, h.w + RIM - LONG, h.d + RIM - LONG);
+    if (!pile || !known.length || stones.some((s, i) => known[i] && known[i].seed !== s.userData.seed)) {
+      pile = new Pile(key, h.w / size + RIM - LONG, h.d / size + RIM - LONG);
       this.piles.set(which, pile);
     }
-    for (let i = pile.stones.length; i < stones.length; i++) pile.add(stones[i], seedOf(stones[i]), rand(i * 31 + holder * 977 + (taken ? 5000 : 0) + 7));
+    for (let i = pile.stones.length; i < stones.length; i++) pile.add(stones[i], stones[i].userData.seed, rand(i * 31 + holder * 977 + (taken ? 5000 : 0) + 7));
     const { pos, rot } = pile.stones[stones.length - 1].spot;
-    return { pos: pos.clone().add(new THREE.Vector3(h.x, 0, h.z)), rot: rot.clone() };
+    return { pos: pos.clone().multiplyScalar(size).add(new THREE.Vector3(h.x, 0, h.z)), rot: rot.clone() };
   }
 
   /** Points that must be visible while playing. */
   extent(piles = true, named = this.named): THREE.Vector3[] {
     const { cols, rows } = this.board;
-    const x = (cols - 1) / 2 + 0.55;
-    const z = (rows - 1) / 2 + 0.55;
-    const more = named ? REACH - 0.55 : 0;
-    const out = [-x - more, x].flatMap((x) => [-z, z + more].map((z) => new THREE.Vector3(x, 0, z)));
+    const { pitch, size } = this;
+    const x = ((cols - 1) / 2 + 0.55) * pitch;
+    const z = ((rows - 1) / 2 + 0.55) * pitch;
+    const { reach, left } = signs(pitch, rows);
+    const [x0, z1] = named ? [-x - (left - 0.55 * pitch), z + (reach - 0.55 * pitch)] : [-x, z];
+    const out = [x0, x].flatMap((x) => [-z, z1].map((z) => new THREE.Vector3(x, 0, z)));
     // A heap is round. Because it is not flat, it is seen a little further out than it lies, above all at its far end, and
     // more so in an upright window, where it is higher.
-    const high = this.portrait ? 0.45 : 0.25;
+    const high = (this.portrait ? 0.45 : 0.25) * size;
+    const rim = RIM * size;
     if (piles)
       for (const s of [0, 1] as Side[])
         for (const t of [false, true]) {
           const h = this.heap(s, t);
-          for (const k of [-1, 1]) out.push(new THREE.Vector3(h.x + k * (h.w + RIM), 0.2, h.z), new THREE.Vector3(h.x, k < 0 ? high : 0, h.z + k * (h.d + RIM)));
+          for (const k of [-1, 1]) out.push(new THREE.Vector3(h.x + k * (h.w + rim), 0.2 * size, h.z), new THREE.Vector3(h.x, k < 0 ? high : 0, h.z + k * (h.d + rim)));
         }
     return out;
   }
@@ -399,5 +456,3 @@ export class Layout {
     return { x: Math.max(...e.map((p) => Math.abs(p.x))) + 0.3, z: Math.max(...e.map((p) => Math.abs(p.z))) + 0.3 };
   }
 }
-
-const seedOf = (m: Piece) => (m.userData as unknown as { seed: number }).seed;

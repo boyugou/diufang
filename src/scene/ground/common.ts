@@ -9,8 +9,10 @@ uniform float uReach;       // how far light is followed across the ground
 uniform float uGrit;        // how much of the finest grit stands up; under a low lamp all of it would be too much
 uniform float uPeriod;      // side of the repeating tile, or 0 for ground that never repeats
 uniform vec2 uGrid;         // columns and rows, 0 when there is no board
-uniform vec4 uRows[12];     // where each line begins, ends, has got to, and its own seed
-uniform vec4 uCols[12];
+uniform float uPitch;       // how far apart they are, and the measure of everything about them
+uniform float uThin;        // how much thinner than that the lines are, or many of them would be more line than ground
+uniform vec4 uRows[15];     // where each line begins, ends, has got to, and its own seed
+uniform vec4 uCols[15];
 uniform vec4 uDias[2];
 uniform sampler2D uWords;   // depth inside the stroke, when the stick passed, how far beyond its end, place across it
 uniform vec4 uWordsBox;     // centre and half size
@@ -39,6 +41,8 @@ Spot recall(vec4 k) {
   bool lies = last > 63.;
   return Spot(HEIGHT(k), k.b * 255. / 127., lies ? 0. : last / 63., lies ? (last - 16.) / 48. : 0.);
 }
+
+float unit = 1.;            // what is dug is this much smaller than usual, with all that falls into it or lies beside it
 
 uvec2 pcg(uvec2 v) {
   v = v * 1664525u + 1013904223u;
@@ -147,13 +151,13 @@ struct Stroke {
 };
 const Stroke NONE = Stroke(99., vec2(0.), 0., 0., 0., 0.);
 
-// Row, column and the two diagonals that pass here.
+// Row, column and the two diagonals that pass here. Lines are 1 apart for it.
 Stroke line(int i, vec2 p) {
   vec2 g = p + (uGrid - 1.) * .5;
   if (g.x < -.7 || g.y < -.7 || g.x > uGrid.x - .3 || g.y > uGrid.y - .3) return NONE;
   vec2 d = vec2(p.x + p.y, p.x - p.y) * .70710678, at = clamp(floor(g + .5), vec2(0.), uGrid - 1.);
-  float s = g.x, v = g.y - at.y, width = WIDTH; vec4 k = uRows[int(at.y)];
-  Stroke o = Stroke(99., vec2(0.), DEPTH, 0., 0., 0.);
+  float s = g.x, v = g.y - at.y, width = WIDTH * uThin; vec4 k = uRows[int(at.y)];
+  Stroke o = Stroke(99., vec2(0.), DEPTH * uThin, 0., 0., 0.);
   if (i == 1) { s = g.y; v = at.x - g.x; k = uCols[int(at.x)]; }
   if (i > 1) { s = i == 2 ? d.x : d.y; v = i == 2 ? d.y : -d.x; k = uDias[i - 2]; width *= .9; o.depth *= .85; }
   // it runs from k.x to k.y and has got to k.z
@@ -207,8 +211,13 @@ void main() {
     Spot was = o;
     for (int i = uGrid.x > .5 ? 0 : 4; i < (uWordsRun.y > .5 ? 5 : 4); i++) {
       Stroke k;
-      if (i < 4) k = line(i, p); else k = words(p);
-      if (k.q < 90.) dig(p, k.q, k.way, k.depth, k.press, k.bank, k.heap, o);
+      unit = i < 4 ? uPitch : 1.;
+      if (i < 4) k = line(i, p / unit); else k = words(p);
+      if (k.q < 90.) {
+        o.h /= unit;
+        dig(p / unit, k.q, k.way, k.depth, k.press, k.bank, k.heap, o);
+        o.h *= unit;
+      }
       if (i < 3) continue;
       rub(p, i < 4 ? uWipe.x : uWipe.y, was, o);
       was = o;
@@ -219,8 +228,8 @@ void main() {
   if (uFine < .5) {
     o.h = mix(o.h, min(o.h, 0.), 1. - smoothstep(3.7, 4.3, max(abs(p.x), abs(p.y) - .5)));
     if (uGrid.x > .5) {
-      vec2 g = p + (uGrid - 1.) * .5, at = clamp(floor(g + .5), vec2(0.), uGrid - 1.);
-      if (uRows[int(at.y)].z > at.x && uCols[int(at.x)].z > at.y) o.h = max(o.h, mix(-.022, -1., smoothstep(.20, .62, length(g - at))));
+      vec2 g = p / uPitch + (uGrid - 1.) * .5, at = clamp(floor(g + .5), vec2(0.), uGrid - 1.);
+      if (uRows[int(at.y)].z > at.x && uCols[int(at.x)].z > at.y) o.h = max(o.h, mix(-.022 * uPitch, -1., smoothstep(.20, .62, length(g - at))));
     }
   }
   result = uFine < .5 ? vec4(o.h) : keep(o);

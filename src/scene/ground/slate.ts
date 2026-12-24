@@ -66,9 +66,10 @@ void dig(vec2 p, float q, vec2 way, float depth, float press, float bank, float 
   float again = smoothstep(1., 1.5, depth / DEPTH);         // words are gone over more often than lines
   float touch = .62 * (press - .35) + .55 * again - .95 * q * q + .22 * noise(p, 40., 154) + .16 * noise(p, 9., 155) - pits(p) * 25.;
   float on = 0.;
-  int looks = uRect.z > .006 ? 4 : 1;                       // one is not enough where the hairs are finer than a texel
+  float texel = uRect.z / unit;
+  int looks = texel > .006 ? 4 : 1;                         // one is not enough where the hairs are finer than a texel
   for (int i = 0; i < looks; i++) {
-    float x = way.x + uRect.z * ((float(i) + .5) / float(looks) - .5);
+    float x = way.x + texel * ((float(i) + .5) / float(looks) - .5);
     float hair = gn(vec2(x * 105., way.y * .55), 0, 152), fine = gn(vec2(x * 260., way.y * 1.1), 0, 153);
     on += smoothstep(.02, .55, touch + 1.15 * hair + .45 * fine) / float(looks);
   }

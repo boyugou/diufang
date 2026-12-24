@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pitchOf } from '../layout';
 import type { BoardSpec } from '../types';
 import type { Marks, Rect } from './painter';
 import type { Written } from './words';
@@ -47,18 +48,21 @@ function moving(length: number, at: (k: number) => THREE.Vector3, set: (k: numbe
 export function lay(b: BoardSpec | null, m: Marks) {
   m.uWipe.value.x = HIDDEN;
   m.uGrid.value.set(b?.cols ?? 0, b?.rows ?? 0);
+  m.uPitch.value = b ? pitchOf(b) : 1;
+  m.uThin.value = m.uPitch.value ** 0.25;
   for (const lines of [m.uRows, m.uCols, m.uDias]) for (const s of lines.value) s.set(0, 0, HIDDEN, 0);
 }
 
 /** The lines of a board: across, then towards the player, then the palace. */
 export function boardStrokes(b: BoardSpec, m: Marks, take: number): Stroke[] {
   const { cols, rows, corners } = b;
+  const pitch = pitchOf(b);
   const [cx, cz] = [(cols - 1) / 2, (rows - 1) / 2];
   const noise = (k: number) => Math.abs(Math.sin(k * 127.1 + take * 31.7) * 43758.5453) % 1;
   const line = (slot: THREE.Vector4, from: number, to: number, seed: number, place: (s: number) => [number, number]) => {
     const tip = (k: number) => from + (to - from) * k;
-    const at = (k: number) => new THREE.Vector3(place(tip(k))[0], 0, place(tip(k))[1]);
-    return moving(to - from, at, (k) => slot.set(from, to, tip(k), seed + take * 5.3));
+    const at = (k: number) => new THREE.Vector3(place(tip(k))[0] * pitch, 0, place(tip(k))[1] * pitch);
+    return moving(to - from, at, (k) => slot.set(from, to, tip(k), seed + take * 5.3), Math.max(0.5, REACH * pitch));
   };
   /** a line goes a little past its last point, unless the point in the corner is missing */
   const ends = (i: number, n: number, last: number, seed: number) => {
