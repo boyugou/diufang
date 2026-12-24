@@ -8,12 +8,17 @@ import { homepage, version } from '../package.json';
 import { lang } from '../src/i18n';
 import { LANGUAGES } from './languages';
 import { Front } from './pages/front';
+import { How } from './pages/how';
 import { Lost } from './pages/lost';
 import { render, type Page } from './render';
+import { Sheet } from './sheet';
 import { enter, type Site } from './site';
 
 /** Every page of the site, by the folder it stands in. Each language has all of them. */
-const PAGES: [path: string, page: () => VNode][] = [['', () => <Front />]];
+const PAGES: [path: string, page: () => VNode][] = [
+  ['', () => <Front />],
+  ['how/', () => <How />],
+];
 const TARGET = ['chrome86', 'firefox101', 'safari15'];
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -77,9 +82,11 @@ export function downloads() {
   return { html: join(root, 'dist/diufang.html'), apk };
 }
 
+const about = (names: Record<string, string>, sizes: { html: number; apk: number | null }): Site => ({ home: HOME, base: new URL(HOME).pathname, version, pages: PAGES.map(([path]) => path), files: Object.assign(Object.create(names), { 'diufang.html': 'diufang.html', 'diufang.apk': 'diufang.apk' }), ...sizes });
+
 /** Writes all pages. */
 export function pages(names: Record<string, string>, sizes: { html: number; apk: number | null }): Map<string, Page> {
-  const site: Site = { home: HOME, base: new URL(HOME).pathname, version, pages: PAGES.map(([path]) => path), files: Object.assign(Object.create(names), { 'diufang.html': 'diufang.html', 'diufang.apk': 'diufang.apk' }), ...sizes };
+  const site = about(names, sizes);
   const out = new Map<string, Page>();
   for (const language of LANGUAGES) {
     lang.value = language.code;
@@ -93,6 +100,36 @@ export function pages(names: Record<string, string>, sizes: { html: number; apk:
   out.set('404.html', render(<Lost />));
   return out;
 }
+
+/** The sheets to print: their address on the site, and where they are kept here. */
+export const boards = () => new Map(LANGUAGES.flatMap((l) => ['pdf', 'png'].map((kind) => [`${l.path}board.${kind}`, `site/boards/${l.code}.${kind}`])));
+
+/** The pages that site/boards.mjs makes them from, by the language they are in. */
+export function sheets(names: Record<string, string>): Map<string, Page> {
+  const site = about(names, { html: 0, apk: null });
+  return new Map(
+    LANGUAGES.map((language) => {
+      enter(site, language, '', true);
+      const sheet = render(
+        <html lang={language.tag} data-lang={language.code}>
+          <head>
+            <meta charset="utf-8" />
+            <title>{language.texts.how.sheet.file}</title>
+            <link rel="stylesheet" href={`/${names['site.css']}`} />
+            <style dangerouslySetInnerHTML={{ __html: readFileSync(join(root, 'site/sheet.css'), 'utf8') }} />
+          </head>
+          <body>
+            <Sheet />
+          </body>
+        </html>,
+      );
+      return [language.code, sheet];
+    }),
+  );
+}
+
+/** Tells whether a sheet is still the one that its files were made from. */
+export const mark = (html: string) => createHash('sha256').update(html.slice(html.indexOf('<style>'))).digest('hex').slice(0, 12);
 
 /** What search engines read. They look for robots.txt only where a site has a host to itself. */
 export function lists() {

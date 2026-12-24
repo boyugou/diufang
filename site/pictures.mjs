@@ -32,6 +32,21 @@ const ELSEWHERE = '..... .ba.. .aab. .a... ..b..';
 const WIDE = { w: 2400, h: 1350, cells: ELSEWHERE, hand: [8, 8], heaps: BESIDE };
 const TALL = { w: 860, cells: ELSEWHERE, tall: true };
 
+/** The courtyard, where the rules are explained: apricot stones and bits of tile on chalk. */
+const YARD = { w: 1200, h: 900, scene: 'brick', pieces: 'pit', from: [-0.36, 0.02, 10.7, -7, 56, 28], heaps: SEAT.heaps };
+const LESSON = {
+  board: { cells: '..... ..... ..... ..... .....', from: [0.12, 0.12, 12.6, -7, 50, 30], hand: [13, 12], heaps: [[3.55, 0.6, 0.8, 1.5], [-3.7, -0.4, 0.8, 1.5]] },
+  place: { cells: '..... .a.b. ..a.. .b... .....', hand: [10, 10], lifted: [[12, 0.5, 0.4]] },
+  dead: { cells: '..b.. .aaB. .aa.. .b... .....', hand: [9, 9], ties: [[6, 7, 12, 11]], marks: [['cross', 8]] },
+  double: { cells: '.b.b. .aaa. baaa. ..b.. ...b.', hand: [7, 7], ties: [[6, 7, 8, 11, 12, 13]], marks: [['red', 1], ['red', 17]] },
+  loose: { cells: '...bb .a.bb ..b.. aaAb. aa..a', hand: [6, 6], ties: [[15, 16, 21, 20]], marks: [['red', 12], ['red', 18], ['cross', 17]] },
+  press: { cells: 'ababa baab. baabb abaab aabab', marks: [['red', 17], ['red', 13]] },
+  move: { cells: 'a.b.. .aa.b .a..b b..b. ..a.b', marks: [['ring', 22], ['dent', 17], ['dent', 12], ['dent', 23], ['dent', 21], ['dent', 20]] },
+  open: { cells: '..b.. .aa.. .a..b ..ab. b....', marks: [['ring', 17], ['dent', 12]] },
+  end: { cells: 'a..b. .aa.. .aa.. b...a ..b..', lost: [5, 9] },
+  stuck: { cells: 'bba.. bba.. aa..a ..a.. .....' },
+};
+
 const HERO = {
   tall: { w: 860, h: 1860, tall: true, from: [0.02, 2.2, 19, -10, 42, 34], words: [-0.42, 4.6, 2.45, -10], shade: [7.4, 1.2] },
   middle: { w: 1240, h: 1660, tall: true, from: [0.05, 2.1, 15.6, -12, 40, 34], words: [-0.3, 4.75, 2.5, -12], shade: [7.4, 1.2] },
@@ -60,6 +75,7 @@ const PLAIN = {
   exchange: { frame: { ...SEAT, cells: 'ababa babbb aaaab babbb abaaa', marks: [['red', 7], ['red', 16]] }, widths: [1200, 800] },
   move: { frame: { ...SEAT, cells: 'a.b.. .aa.b b.a.b ..b.. ba..b', marks: [['ring', 21], ['dent', 16], ['dent', 11], ['dent', 22], ['dent', 23]] }, widths: [1200, 800] },
   end: { frame: { ...SEAT, cells: '..a.. a..b. .aa.. .aab. b....', lost: [5, 9] }, widths: [1200, 800] },
+  ...Object.fromEntries(Object.entries(LESSON).map(([name, frame]) => [`yard-${name}`, { frame: { ...YARD, ...frame }, widths: [1200, 800] }])),
   'lamp-wide': { frame: { ...WIDE, scene: 'lamp', from: [1.6, 0.6, 13.3, -18, 40, 34] }, widths: [2400, 1400] },
   'lamp-tall': { frame: { ...TALL, h: 1860, scene: 'lamp', from: [0.05, 0.9, 21, -10, 44, 34] }, widths: [860] },
   'snow-wide': { frame: { ...WIDE, scene: 'snow', pieces: 'date', from: [1.6, 0.6, 13.3, -18, 36, 34] }, widths: [2400, 1400] },

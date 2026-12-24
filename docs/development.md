@@ -43,6 +43,7 @@ Generated files are committed together with what they come from.
 | the lines or diagonals that count in a rule set | the networks get another shape: delete that set from `models/` and `src/nets/`, then train again |
 | text of the interface | `npm run fonts`, or new characters come out in a system font. First `pip install fonttools brotli` |
 | text of the website, or of what it quotes from `src/content/` | `npm run site:fonts`. A test says if a character is missing |
+| the sheet to print, `site/sheet.tsx` or its text | `node site/boards.mjs`: a PDF and a picture in every language. A test says if they are out of date |
 | `src/scene/pieces` | `node scripts/portraits.mjs`, the pictures of the stones in the interface |
 | the ground, the title in it, the look of the stones | `npm run icons`, icons and loading picture |
 | ink, paper margin and magenta slips of the interface | `node scripts/textures.mjs` |
@@ -78,7 +79,7 @@ Generated files are committed together with what they come from.
 | `src/wechat.ts` | what WeChat's own browser cannot do, see [wechat.md](wechat.md) |
 | `src/old.ts` | two functions that older browsers lack |
 | `android/` | the Android app: a WebView, plus vibration, saving files and the back button |
-| `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, stories, sources and glossary come from `src/content/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html` |
+| `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, stories, sources and glossary come from `src/content/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx` |
 | `dev/` | pages to look at one thing alone: ground, stones, props, sound, engine, connection. `npm run dev`, then `/dev/<name>.html` |
 
 The rules exist only in Rust. The interface asks the engine what is allowed. **Never write rules in TypeScript.**

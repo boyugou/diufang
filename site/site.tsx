@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { SOURCE } from '../src/content/credits';
 import { LANGUAGES, type Language, type Texts } from './languages';
 import pictures from './pictures/pictures.json';
+import { RECORDS } from './research';
 
 /** What the build knows and the pages want to know. */
 export interface Site {
@@ -49,7 +50,13 @@ export function file(name: string) {
 }
 /** Whether the site has this page already. */
 export const there = (path: string) => now.site.pages.includes(path);
-export const lead = (where: string) => OUTSIDE[where] ?? (/^https?:/.test(where) ? where : where.startsWith('play/') ? play(where.slice(5)) : to(where));
+/** The address of what a text calls so: a place outside, a record of the research (@name), the game, or a page. */
+export function lead(where: string) {
+  if (!where.startsWith('@')) return OUTSIDE[where] ?? (/^https?:/.test(where) ? where : where.startsWith('play/') ? play(where.slice(5)) : to(where));
+  const url = RECORDS[where.slice(1)];
+  if (!url) throw new Error(`docs/rules-research.md does not know ${where}`);
+  return url;
+}
 
 /** Text with links in it, written as [words](where). */
 export const say = (text: string): ComponentChildren =>

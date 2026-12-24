@@ -14,10 +14,10 @@ process.chdir(root);
 const list = 'site/fonts/fonts.json';
 if (!existsSync(list)) writeFileSync(list, '{}');
 
-const { pages } = await load('/site/make.tsx');
+const { pages, sheets } = await load('/site/make.tsx');
 const names = new Proxy({}, { get: (_, name) => String(name) });
 // With the Android app and without it: the pages say different things.
-const all = [1, null].flatMap((apk) => [...pages(names, { html: 1, apk })]);
+const all = [...[1, null].flatMap((apk) => [...pages(names, { html: 1, apk })]), ...sheets(names)];
 const front = all.filter(([name]) => /^(\w+\/)?index\.html$/.test(name) && name.split('/').length <= 2 && !/^(how|rules|story|yours)\//.test(name));
 const gather = (some, face) => new Set(some.flatMap(([, page]) => [...page[face]]).filter((c) => c > ' '));
 const want = { earth: '丢方' };

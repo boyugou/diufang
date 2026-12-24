@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { LANGUAGES, file, page, play, say, t, there, to, up } from './site';
+import { LANGUAGES, Photo, file, page, play, say, t, there, to, up, type ShotName } from './site';
 
 /** The pages that the menu names, in its order. */
 const MENU = [
@@ -148,6 +148,21 @@ function Foot() {
         </ul>
       </div>
     </footer>
+  );
+}
+
+/** How an inner page begins: a photograph of its own ground, the title on a rubbing that lies over its edge, and what is said first. */
+export function Opening({ name, alt, title, children }: { name: 'brick' | 'slate' | 'snow' | 'lamp'; alt: string; title: string; children: ComponentChildren }) {
+  return (
+    <section class="opening">
+      <Photo name={`${name}-wide` as ShotName} tall={`${name}-tall` as ShotName} alt={alt} sizes="100vw" soon />
+      <div class="under wrap">
+        <div class="plaque">
+          <h1>{title}</h1>
+        </div>
+        <div class="begin">{children}</div>
+      </div>
+    </section>
   );
 }
 

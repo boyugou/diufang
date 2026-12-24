@@ -1,14 +1,14 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PRESETS } from '../src/engine/rules';
 import { LANGUAGES } from '../site/languages';
-import { assets, covered, HOME, lists, pages } from '../site/make';
+import { assets, boards, covered, HOME, lists, mark, pages, sheets } from '../site/make';
 
 const { files, names } = await assets();
 const site = pages(names, { html: 5.6e6, apk: null });
 const withApp = pages(names, { html: 5.6e6, apk: 3e6 });
 /** What `npm run site` puts next to the pages. */
-const taken = ['diufang.html', 'diufang.apk'];
+const taken = ['diufang.html', 'diufang.apk', ...boards().keys()];
 const text = (name: string) => site.get(name)!.html;
 const every = (html: string, what: RegExp) => [...html.matchAll(what)].map((m) => m[1]);
 /** The pages that carry the text of a language, without the one for lost visitors, which all of them share. */
@@ -48,7 +48,7 @@ describe('the website', () => {
       for (const href of asked) {
         const { file } = follow(name, href);
         // The game brings its icons along.
-        expect(file.startsWith('play/') ? existsSync(file.replace('play/', 'public/')) : files.has(file), `${name}: ${href}`).toBe(true);
+        expect(file.startsWith('play/') ? existsSync(file.replace('play/', 'public/')) : files.has(file) || taken.includes(file), `${name}: ${href}`).toBe(true);
       }
       expect(html).not.toMatch(/<(iframe|video|audio|object|embed)/);
     }
@@ -91,6 +91,16 @@ describe('the website', () => {
     for (const l of LANGUAGES) expect(text(`${l.path}index.html`)).toContain('5.6 MB');
   });
 
+  it('has a sheet to print in every language, made from its present text', () => {
+    for (const [address, file] of boards()) {
+      expect(existsSync(file), file).toBe(true);
+      const how = address.replace(/board\..+/, 'how/index.html');
+      expect(every(text(how), /(?:href|src)="(\.[^"]+)"/g).map((link) => follow(how, link).file)).toContain(address);
+    }
+    const made = JSON.parse(readFileSync('site/boards/boards.json', 'utf8'));
+    for (const [name, { html }] of sheets(names)) expect(made[name], `${name}: run node site/boards.mjs`).toBe(mark(html));
+  });
+
   it('gives nobody’s address', () => {
     for (const [name, { html }] of site) expect(html, name).not.toMatch(/[\w.+-]+@[\w-]+\.\w|mailto:|tel:/);
   });
@@ -99,7 +109,7 @@ describe('the website', () => {
     const has = covered();
     for (const face of ['display', 'sans'] as const) {
       const set = new Set((has[`${face}-front`] ?? '') + (has[`${face}-rest`] ?? ''));
-      const missing = new Set([...withApp.values(), ...site.values()].flatMap((p) => [...p[face]]).filter((c) => c > ' ' && !set.has(c)));
+      const missing = new Set([...withApp.values(), ...site.values(), ...sheets(names).values()].flatMap((p) => [...p[face]]).filter((c) => c > ' ' && !set.has(c)));
       expect([...missing].join(''), `${face}: run npm run site:fonts`).toBe('');
     }
   });

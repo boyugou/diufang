@@ -3,7 +3,7 @@ import { Fragment, h, type ComponentChildren, type VNode } from 'preact';
 const VOID = new Set(['area', 'br', 'col', 'hr', 'img', 'input', 'link', 'meta', 'source']);
 /** What is written in the display face: headings, and whatever has the class `d`. Nothing else may ask for it. */
 const DISPLAY = /^h[1-4]$/;
-const PARAGRAPH = /^(p|figcaption|li|dd)$/;
+const PARAGRAPH = /^(p|figcaption|li|dd|small)$/;
 
 const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const quoted = (s: string) => safe(s).replace(/"/g, '&quot;');
@@ -19,6 +19,11 @@ function together(x: ComponentChildren): ComponentChildren {
   const clause = /(?:^|[，。、；：？！“”（）])([^，。、；：？！“”（）]{1,8}[。？”）]*)$/.exec(x)?.[1] ?? /.{3}[。？”）]*$/.exec(x)![0];
   return [x.slice(0, -clause.length), h('span', { class: 'tail' }, clause)];
 }
+
+/** Chinese words in another language: with their reading, which goes into one line with them and is no matter for the display face, or alone. */
+const WORD = /(\([\u4e00-\u9fff]+ [a-z\u00e0-\u01dc ]+\)|[\u4e00-\u9fff]+(?: \([a-z\u00e0-\u01dc ]+\))?)/;
+const chinese = (words: string) => words.split(/([\u4e00-\u9fff]+)/).map((part, i) => (i % 2 ? h('span', { lang: 'zh-CN' }, part) : part));
+const foreign = (text: string) => text.split(WORD).map((part, i) => (i % 2 ? (/[a-z]/.test(part) ? h('span', { class: 's gloss' }, chinese(part)) : chinese(part)) : part));
 
 const dashed = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -38,16 +43,17 @@ export function render(root: VNode): Page {
   const note = (s: string, display: boolean) => {
     for (const c of s) (display ? page.display : page.sans).add(c);
   };
-  const write = (x: ComponentChildren, display: boolean): string => {
+  const write = (x: ComponentChildren, display: boolean, tongue: string): string => {
     if (x === null || x === undefined || typeof x === 'boolean') return '';
-    if (Array.isArray(x)) return x.map((y) => write(y, display)).join('');
+    if (Array.isArray(x)) return x.map((y) => write(y, display, tongue)).join('');
     if (typeof x !== 'object') {
+      if (!tongue.startsWith('zh') && WORD.test(String(x))) return write(foreign(String(x)), display, tongue);
       note(String(x), display);
       return safe(String(x));
     }
     const { type, props } = x as VNode<Record<string, unknown>>;
-    if (type === Fragment) return write(props.children as ComponentChildren, display);
-    if (typeof type === 'function') return write((type as (p: unknown) => ComponentChildren)(props), display);
+    if (type === Fragment) return write(props.children as ComponentChildren, display, tongue);
+    if (typeof type === 'function') return write((type as (p: unknown) => ComponentChildren)(props), display, tongue);
     const { children, dangerouslySetInnerHTML: raw, ...rest } = props;
     const shown = DISPLAY.test(type) || String(rest.class ?? '').split(' ').includes('d') || (display && !String(rest.class ?? '').split(' ').includes('s'));
     let out = `<${type}`;
@@ -58,9 +64,9 @@ export function render(root: VNode): Page {
       out += text === true ? ` ${name}` : ` ${name}="${quoted(String(text))}"`;
     }
     if (VOID.has(type)) return `${out}>`;
-    const inner = raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children)) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), shown);
+    const inner = raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children)) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), shown, String(rest.lang ?? tongue));
     return `${out}>${inner}</${type}>`;
   };
-  page.html = `<!doctype html>\n${write(root, false)}\n`;
+  page.html = `<!doctype html>\n${write(root, false, 'zh-CN')}\n`;
   return page;
 }
