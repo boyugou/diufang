@@ -1,0 +1,113 @@
+/* The plaque under the board: the thread on top, below it what there is to say and to do. */
+.talk { position: relative; display: grid; grid-template: 'strand strand strand' auto 'words ways steps' 92px / 1fr auto auto; width: min(1000px, 100%); }
+.talk > .prompt { grid-area: words; align-self: center; padding: 10px 14px 2px 18px; }
+.talk .prompt strong { font-size: 31px; line-height: 1.15; }
+[data-lang='en'] .talk .prompt strong { font-size: 27px; }
+.talk .prompt span { font-size: 14px; line-height: 1.42; }
+.ways, .steps-row { display: flex; align-items: center; }
+.ways { grid-area: ways; }
+.steps-row { grid-area: steps; }
+.talk .ways .cell, .steps-row .cell { height: 60px; margin-top: 10px; border-left: 1px solid var(--rule); }
+.talk .ways .cell { min-width: 112px; padding: 0 16px; white-space: nowrap; }
+.talk .way { min-width: 158px; }
+.talk .ways .seal { min-height: 52px; margin: 10px 14px 0 0; padding: 0 16px; font-size: 21px; letter-spacing: 0.08em; text-indent: 0.08em; white-space: nowrap; }
+.talk .ways .seal + .cell { border-left: 0; }
+.steps-row .cell { width: 52px; }
+.page[data-page='review'] .title-tag small, .talk header small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* ---- the thread ---- */
+
+.strand { grid-area: strand; position: relative; height: 134px; border-bottom: 1px solid var(--rule); cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+/* Each lies where the thread ends up when that side has won. */
+.strand > img { position: absolute; left: 10px; width: 46px; height: 46px; margin: -23px 0; filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); pointer-events: none; }
+.strand > img:nth-of-type(1) { top: 34px; }
+.strand > img:nth-of-type(2) { bottom: 22px; }
+.pull, .spans { position: absolute; left: 62px; right: 24px; }
+.pull { top: 26px; bottom: 14px; }
+.pull svg { display: block; overflow: visible; }
+.pull path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pull .even { stroke: var(--rule); stroke-dasharray: 1 5; }
+.pull .shade { stroke: #000; stroke-width: 5; opacity: 0.6; transform: translateY(2px); }
+.pull .cord-1 { stroke: #b01050; stroke-width: 3.6; }
+.pull .cord-2 { stroke: #ec4a87; stroke-width: 3.6; stroke-linecap: butt; stroke-dasharray: 2.2 3; }
+.pull .else { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 3 4; animation: appear 0.3s ease backwards; }
+.spans { top: 0; height: 24px; }
+.spans span { position: absolute; top: 0; height: 100%; padding: 5px 0 0 7px; font-size: 12px; line-height: 1.3; color: var(--soft); border-left: 1px solid var(--rule); white-space: nowrap; overflow: hidden; }
+.tie, .tip { position: absolute; border-radius: 50% 46% 52% 48%; background: radial-gradient(circle at 35% 30%, #ff8fb8, #cb1259 60%, #8e0a3e); }
+/* The thread, wound over itself. */
+.tie { width: 15px; height: 14px; margin: -7px 0 0 -7.5px; background: radial-gradient(circle at 34% 26%, rgb(255 205 224 / 0.75), transparent 46%), radial-gradient(circle at 62% 78%, rgb(70 0 28 / 0.75), transparent 62%), repeating-linear-gradient(58deg, #9c0c45 0 1.2px, #e2387a 1.2px 3.4px); box-shadow: 0 2px 3px rgb(0 0 0 / 0.6); transition: transform 0.2s var(--out); }
+.tie[data-on] { transform: scale(1.35); }
+.tip { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; animation: breathe 0.7s ease-in-out infinite alternate; }
+.here { position: absolute; top: -4px; bottom: -14px; width: 1px; margin-left: -0.5px; background: var(--soft); }
+.here .pebble { left: -13px; bottom: -13px; }
+.strand:focus-visible { outline-offset: -3px; }
+
+/* ---- playing on ---- */
+
+.talk .menu-pop { top: auto; bottom: calc(100% + 24px); width: 340px; }
+.play-on { padding: 0 14px 14px; gap: 12px; }
+.talk .play-on p { padding: 8px 0 0; }
+.play-on .pick .cell { justify-content: center; padding: 8px 2px; border: 1px solid var(--rule); font-size: 18px; }
+.seat { display: flex; align-items: center; gap: 3px; }
+.seat img { width: 30px; height: 30px; margin: -5px 0 -5px -7px; }
+.play-on .cell:not([aria-checked='true']) img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
+[data-lang='en'] .play-on .pick .cell { font-size: 16px; }
+
+/* ---- upright phones ---- */
+
+@media (max-aspect-ratio: 21/20) {
+  .talk { grid-template: 'strand' auto 'words' auto 'steps' auto 'ways' auto / 100%; width: 100%; }
+  .strand { height: 112px; }
+  .strand > img { left: 2px; width: 40px; height: 40px; margin: -20px 0; }
+  .tie { width: 11px; height: 10px; margin: -5px 0 0 -5.5px; }
+  .pull, .spans { left: 42px; right: 18px; }
+  .talk > .prompt { padding: 15px 12px 6px; min-height: 92px; align-self: start; }
+  .talk .prompt strong { font-size: 27px; }
+  [data-lang='en'] .talk .prompt strong { font-size: 23px; }
+  .talk .prompt span { font-size: 13px; }
+  .talk .ways .cell, .steps-row .cell { flex: 1; min-width: 0; height: 50px; margin: 0; border-top: 1px solid var(--rule); }
+  .talk .ways .cell:first-child, .steps-row .cell:first-child { border-left: 0; }
+  .talk .ways .seal { flex: 1.2; min-width: 0; margin: 6px 0 4px 6px; }
+  .talk .menu-pop { right: 0; bottom: 60px; width: min(340px, 100%); }
+}
+
+/* Half a phone screen has no room for the thread, and one row for all that can be done. */
+@media (max-height: 520px) and (max-aspect-ratio: 21/20) {
+  .talk { grid-template: 'words words' auto 'steps ways' auto / 132px 1fr; }
+  .strand, .steps-row .cell:first-child, .steps-row .cell:last-child { display: none; }
+  .talk > .prompt { min-height: 66px; padding: 7px 12px 4px; }
+  .talk .prompt strong { font-size: 22px; }
+  [data-lang='en'] .talk .prompt strong { font-size: 20px; }
+  .talk .ways .cell, .steps-row .cell { height: 46px; min-height: 0; padding: 0 4px; }
+  .talk .ways { min-width: 0; border-left: 1px solid var(--rule); }
+  .talk .ways .seal { min-height: 42px; margin: 3px 0 1px 3px; padding: 0 4px; font-size: 19px; letter-spacing: 0.04em; text-indent: 0.04em; }
+  [data-lang='en'] .talk .ways .seal, [data-lang='en'] .talk .ways .cell { font-size: 16px; letter-spacing: 0; text-indent: 0; }
+  .talk .play-on { grid-template-columns: 100%; gap: 9px; }
+  .play-on .pick .cell { min-height: 40px; padding: 4px 2px; }
+}
+
+/* ---- phones lying on their side ---- */
+
+.talk[data-flat] { position: absolute; top: calc(var(--gap) + var(--safe-t)); right: calc(var(--gap) + var(--safe-r)); bottom: calc(var(--gap) + var(--safe-b)); width: 320px; grid-template: 'head' auto 'strand' 1fr 'words' auto 'steps' auto 'ways' auto / 100%; }
+[data-flat] header { grid-area: head; display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
+[data-flat] header .two { flex: 1; padding-left: 8px; }
+[data-flat] header h1 { font: 400 19px/1.15 var(--display); }
+[data-flat] header small { font-size: 12px; }
+[data-flat] header .icon-cell { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+[data-flat] .strand { height: auto; min-height: 84px; max-height: 122px; }
+[data-flat] .strand > img { left: 2px; width: 38px; height: 38px; margin: -19px 0; }
+[data-flat] .tie { width: 10px; height: 9px; margin: -4.5px 0 0 -5px; }
+[data-flat] .pull, [data-flat] .spans { left: 40px; right: 16px; }
+[data-flat] > .prompt { padding: 13px 12px 5px; min-height: 80px; align-self: start; }
+[data-flat] .prompt strong { font-size: 22px; }
+[data-lang='en'] [data-flat] .prompt strong { font-size: 20px; }
+[data-flat] .prompt span { font-size: 12.5px; line-height: 1.35; }
+.talk[data-flat] .ways .cell, .talk[data-flat] .steps-row .cell { flex: 1; min-width: 0; min-height: 0; height: 44px; margin: 0; border-top: 1px solid var(--rule); font-size: 17px; }
+[data-flat] .ways .cell:first-child, [data-flat] .steps-row .cell:first-child { border-left: 0; }
+.talk[data-flat] .ways .seal { flex: 1.3; min-width: 0; min-height: 40px; margin: 3px 0 1px 3px; font-size: 18px; }
+.talk[data-flat] .menu-pop { top: 54px; bottom: auto; left: 0; right: 0; width: auto; }
+/* In one column it would be taller than the screen. */
+.talk[data-flat] .menu-pop:not(.play-on) { display: grid; grid-template-columns: 1fr 1fr; }
+.talk[data-flat] .menu-pop:not(.play-on) p { grid-column: 1 / -1; }
+.talk[data-flat] .menu-pop:not(.play-on) .cell { padding: 0 10px; font-size: 16px; white-space: nowrap; }
+[data-lang='en'] .talk[data-flat] .play-on .pick .cell { font-size: 15px; letter-spacing: 0; }

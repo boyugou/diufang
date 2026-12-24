@@ -1,0 +1,50 @@
+# Publishes the website, with the game under play/ and what can be taken home. It follows main by itself; after a
+# release, run it once by hand, so that it offers the new Android app.
+# Before the first time: Settings, Pages, Source: GitHub Actions.
+name: Website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The Android app is signed on the owner's machine and comes with a release. Without one the site does not offer it.
+      - run: gh release download --pattern diufang.apk --dir release || echo "::notice::The latest release has no diufang.apk, so the site does not offer it."
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm run site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5

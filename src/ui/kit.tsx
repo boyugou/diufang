@@ -1,0 +1,319 @@
+import type { ButtonHTMLAttributes, ComponentChildren, HTMLAttributes, Ref } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { L } from '../i18n';
+import { Icon, type IconName } from './icons';
+import { useEscape, useFocus, walk } from './keys';
+import { hush } from './toast';
+
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'icon' | 'class'> & { children?: ComponentChildren; class?: string };
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+
+/** A sheet of black rubbing on its margin of paper. */
+export function Plaque({ class: c, children, ...rest }: Omit<HTMLAttributes<HTMLDivElement>, 'class'> & { class?: string; children?: ComponentChildren }) {
+  return (
+    <div class={cx('plaque', c)} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+/** The one action that matters most on a page, printed in magenta. */
+export function Seal({ class: c, children, ...rest }: ButtonProps) {
+  return (
+    <button type="button" class={cx('seal', c)} data-sound="stamp" {...rest}>
+      <span>{children}</span>
+    </button>
+  );
+}
+
+/** A field of a rubbing that can be pressed. */
+export function Cell({ class: c, children, ...rest }: ButtonProps) {
+  return (
+    <button type="button" class={cx('cell', c)} {...rest}>
+      {children}
+    </button>
+  );
+}
+
+export function IconCell({ icon, label, class: c, size, ...rest }: ButtonProps & { icon: IconName; label: string; size?: number }) {
+  return (
+    <button type="button" class={cx('cell icon-cell', c)} aria-label={label} title={label} {...rest}>
+      <Icon name={icon} size={size} />
+    </button>
+  );
+}
+
+/**
+ * An action in a bar: an icon with its name below. `says` is what is read aloud, where the name alone
+ * is too short, and `letter` the key that does the same.
+ */
+export function Act({ icon, name, says = name, letter, ...rest }: ButtonProps & { icon: IconName; name: string; says?: string; letter?: string }) {
+  return (
+    <button type="button" class="cell act" aria-label={says} title={letter ? `${says} (${letter})` : says} aria-keyshortcuts={letter} {...rest}>
+      <Icon name={icon} />
+      <span>{name}</span>
+    </button>
+  );
+}
+
+/** Something that cannot be taken back: it asks once more in its own place. A nervous double tap counts as one press. */
+export function Sure({ ask, onSure, children, ...rest }: Omit<ButtonProps, 'onClick'> & { ask: string; onSure: () => void }) {
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    if (!asked) return;
+    const t = setTimeout(() => setAsked(0), 6000);
+    return () => clearTimeout(t);
+  }, [asked]);
+  const press = () => {
+    if (!asked) setAsked(performance.now());
+    else if (performance.now() - asked > 450) onSure();
+  };
+  return (
+    <Cell {...rest} data-warn={!!asked || undefined} onClick={press}>
+      {asked ? ask : children}
+    </Cell>
+  );
+}
+
+/** A short list of things to do. A press beside it puts it away and does nothing else. */
+export function Pop({ onAway, class: c, children }: { onAway: () => void; class?: string; children: ComponentChildren }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(hush, []);
+  useEscape(onAway);
+  useFocus(box);
+  return (
+    <>
+      <div class="away" onClick={onAway} />
+      <div class={cx('plaque menu-pop', c)} ref={box} onKeyDown={walk}>
+        {children}
+      </div>
+    </>
+  );
+}
+
+/** A list to choose one from, open below what it changes. */
+export function Choices({ label, children }: { label: string; children: ComponentChildren }) {
+  const box = useRef<HTMLDivElement>(null);
+  useFocus(box, '[aria-selected=true]');
+  return (
+    <div class="items" ref={box} role="listbox" aria-label={label} onKeyDown={walk}>
+      {children}
+    </div>
+  );
+}
+
+export interface Option<T> {
+  value: T;
+  label: ComponentChildren;
+  /** read aloud instead of the label */
+  name?: string;
+  class?: string;
+}
+
+/** Pick one of several: the chosen field is the one the ink left white. */
+export function Pick<T extends string | number>({
+  label,
+  value,
+  options,
+  onPick,
+  cols,
+  class: c,
+}: {
+  label: string;
+  value: T;
+  options: Option<T>[];
+  onPick: (v: T) => void;
+  cols?: number;
+  class?: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const step = (e: KeyboardEvent) => {
+    const by = { ArrowRight: 1, ArrowDown: cols ?? 1, ArrowLeft: -1, ArrowUp: -(cols ?? 1) }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const n = options.length;
+    const i = (((options.findIndex((o) => o.value === value) + by) % n) + n) % n;
+    onPick(options[i].value);
+    (box.current?.children[i] as HTMLElement).focus();
+  };
+  return (
+    <div ref={box} class={cx('pick', c)} role="radiogroup" aria-label={label} style={{ '--cols': cols ?? options.length }} onKeyDown={step}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          class={cx('cell', o.class)}
+          aria-checked={o.value === value}
+          aria-label={o.name}
+          tabIndex={o.value === value ? 0 : -1}
+          onClick={() => onPick(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** On or off: a pebble in a groove. */
+export function Switch({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" class="row switch" role="switch" aria-checked={value} onClick={() => onChange(!value)}>
+      <span class="row-text">
+        <span>{label}</span>
+        {hint && <small>{hint}</small>}
+      </span>
+      <span class="groove">
+        <i class="pebble" />
+      </span>
+    </button>
+  );
+}
+
+export function Slider({ label, value, onChange, onDone }: { label: string; value: number; onChange: (v: number) => void; onDone?: () => void }) {
+  /** what it stood at before a finger came down, and whether that finger only wanted to scroll */
+  const held = useRef({ value, scrolls: false });
+  return (
+    <label class="row slider" style={{ '--k': value }}>
+      <span class="row-text">{label}</span>
+      <span class="track">
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          value={value}
+          onPointerDown={() => (held.current = { value, scrolls: false })}
+          onPointerCancel={() => {
+            held.current.scrolls = true;
+            onChange(held.current.value);
+          }}
+          onInput={(e) => onChange(+e.currentTarget.value)}
+          onChange={() => held.current.scrolls || onDone?.()}
+        />
+        <i class="pebble" />
+      </span>
+    </label>
+  );
+}
+
+/** Something to write on: a line carved under the text. With `lines` it is a sheet for longer text. */
+export function Field({
+  label,
+  value,
+  onChange,
+  onEnter,
+  lines,
+  placeholder,
+  maxLength,
+  readOnly,
+}: {
+  label: string;
+  value: string;
+  onChange?: (v: string) => void;
+  onEnter?: () => void;
+  lines?: number;
+  placeholder?: string;
+  maxLength?: number;
+  readOnly?: boolean;
+}) {
+  return (
+    <label class="field">
+      <span>{label}</span>
+      {lines ? (
+        <textarea rows={lines} value={value} spellcheck={false} placeholder={placeholder} readOnly={readOnly} onInput={(e) => onChange?.(e.currentTarget.value)} />
+      ) : (
+        <input
+          type="text"
+          value={value}
+          spellcheck={false}
+          autocomplete="off"
+          placeholder={placeholder}
+          maxLength={maxLength}
+          readOnly={readOnly}
+          onInput={(e) => onChange?.(e.currentTarget.value)}
+          onKeyDown={(e) => e.key === 'Enter' && onEnter?.()}
+        />
+      )}
+    </label>
+  );
+}
+
+/** A full-width field in a list: a picture, a title with a line below, and something at the end. */
+export function Item({ image, title, sub, end, class: c, ...rest }: Omit<ButtonProps, 'title'> & { image?: ComponentChildren; title: ComponentChildren; sub?: ComponentChildren; end?: ComponentChildren }) {
+  return (
+    <button type="button" class={cx('cell item', c)} {...rest}>
+      {image}
+      <span class="two">
+        <b>{title}</b>
+        {sub && <small>{sub}</small>}
+      </span>
+      {end !== undefined && <span class="end">{end}</span>}
+    </button>
+  );
+}
+
+/** What can be scrolled on a page. As long as it goes on below its lower edge, it fades out there over a small arrow. */
+export function Scroll({ class: c, children, ...rest }: { class?: string; ref?: Ref<HTMLDivElement> } & Omit<HTMLAttributes<HTMLDivElement>, 'class'>) {
+  const end = useRef<HTMLElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => setMore(!e.isIntersecting), { root: end.current!.parentElement });
+    watch.observe(end.current!);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <>
+      <div class={cx('scroll', c)} tabIndex={-1} {...rest}>
+        {children}
+        <i class="lowest" ref={end} />
+      </div>
+      <div class="below" data-on={more || undefined} aria-hidden="true">
+        <Icon name="down" size={18} />
+      </div>
+    </>
+  );
+}
+
+/** A page of the app: a tall rubbing at the side of the scene, or a sheet from below on a phone. */
+export function Panel({
+  title,
+  onClose,
+  back,
+  children,
+  foot,
+  class: c,
+  'data-inset': inset,
+}: {
+  title: string;
+  onClose: () => void;
+  back?: boolean;
+  children: ComponentChildren;
+  foot?: ComponentChildren;
+  class?: string;
+  'data-inset'?: string;
+}) {
+  useEscape(onClose);
+  return (
+    <section class={cx('panel plaque', c)} aria-label={title} data-inset={inset}>
+      <header>
+        <h1>{title}</h1>
+        <IconCell icon={back ? 'back' : 'close'} label={back ? L('返回', 'Back') : L('关上', 'Close')} onClick={onClose} />
+      </header>
+      <Scroll>{children}</Scroll>
+      {foot && <footer>{foot}</footer>}
+    </section>
+  );
+}
+
+export function Group({ title, children, class: c, box }: { title: string; children: ComponentChildren; class?: string; box?: Ref<HTMLElement> }) {
+  return (
+    <section class={cx('group', c)} ref={box}>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}

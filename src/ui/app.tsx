@@ -1,0 +1,170 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { audio } from '../audio';
+import { comeBack } from '../game/friend';
+import { naming, stage } from '../game/world';
+import { lang } from '../i18n';
+import type { View } from '../scene/stage';
+import { title } from './card';
+import { GamePage } from './game';
+import { grown } from './grown';
+import { HomePage } from './home';
+import { byKey } from './keys';
+import { LearnPage } from './learn';
+import { OnlinePage } from './online';
+import { PuzzlesPage } from './puzzles';
+import { RecordsPage } from './records';
+import { ReviewPage } from './review';
+import { route, type Page, type Route } from './route';
+import { RubbingPage } from './rubbing';
+import { RulesPage } from './rules';
+import { SettingsPage } from './settings';
+import { SetupPage } from './setup';
+import { Toasts } from './toast';
+
+const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
+  home: HomePage,
+  setup: SetupPage,
+  game: GamePage,
+  rules: RulesPage,
+  learn: LearnPage,
+  puzzles: PuzzlesPage,
+  records: RecordsPage,
+  review: ReviewPage,
+  rubbing: RubbingPage,
+  settings: SettingsPage,
+  online: OnlinePage,
+};
+
+/** Pages that lie beside the board as a sheet of paper, and sound like one when they come and go. */
+const SHEETS: Page[] = ['setup', 'rules', 'learn', 'puzzles', 'records', 'settings', 'online'];
+
+/** Keeps the page that is leaving on screen while it fades. */
+export function App() {
+  const now = route.value;
+  const [pages, setPages] = useState<{ key: number; route: Route; leaving: boolean }[]>([{ key: 0, route: now, leaving: false }]);
+  const count = useRef(0);
+  useEffect(() => {
+    const top = pages[pages.length - 1];
+    if (top.route.page === now.page) {
+      if (top.route.id !== now.id) setPages((p) => p.map((x) => (x === top ? { ...x, route: now } : x)));
+      return;
+    }
+    if (SHEETS.includes(now.page)) audio.play('open');
+    else if (SHEETS.includes(top.route.page)) audio.play('close');
+    // Whoever turns round at once finds the page anew. Its old copy goes first, or it would put the game to rest behind the new one.
+    setPages((p) => [...p.filter((x) => x.route.page !== now.page).map((x) => ({ ...x, leaving: true })), { key: ++count.current, route: now, leaving: false }]);
+  }, [now]);
+  // What was pressed goes away with its page. The keyboard goes on from the start of the new one.
+  useEffect(() => {
+    if (pages.length > 1 && byKey()) document.querySelector<HTMLElement>('.page:not([data-leaving])')!.focus();
+  }, [count.current]);
+  useEffect(() => {
+    if (!pages.some((x) => x.leaving)) return;
+    const t = setTimeout(() => setPages((p) => p.filter((x) => !x.leaving)), 260);
+    return () => clearTimeout(t);
+  }, [pages]);
+  useEffect(() => {
+    document.documentElement.lang = lang.value === 'zh' ? 'zh-CN' : 'en';
+  }, [lang.value]);
+  useEffect(() => void (document.title = title.value), [title.value]);
+  useEffect(sounds, []);
+  useEffect(() => void comeBack(), []);
+  return (
+    <div class="ui" data-lang={lang.value}>
+      {pages.map(({ key, route: r, leaving }) => {
+        const P = PAGES[r.page];
+        return (
+          <main key={key} class="page" data-page={r.page} data-leaving={leaving || undefined} inert={leaving} tabIndex={-1}>
+            <P id={r.id} />
+          </main>
+        );
+      })}
+      <Toasts />
+    </div>
+  );
+}
+
+/** Everything that can be pressed makes a sound, in one place. */
+function sounds() {
+  const target = (e: Event) => (e.target as Element | null)?.closest?.<HTMLElement>('button, [role=button], a[href], summary');
+  let over: Element | null = null;
+  const down = (e: Event) => {
+    const t = target(e);
+    if (t && !(t as HTMLButtonElement).disabled) audio.play(t.dataset.sound === 'stamp' ? 'stamp' : 'press');
+  };
+  const up = (e: Event) => {
+    const t = target(e);
+    if (t && t.dataset.sound !== 'stamp') audio.play('release');
+  };
+  const move = (e: PointerEvent) => {
+    const t = e.pointerType === 'mouse' ? (target(e) ?? null) : null;
+    if (t && t !== over) audio.play('hover');
+    over = t;
+  };
+  document.addEventListener('pointerdown', down);
+  document.addEventListener('click', up);
+  document.addEventListener('pointerover', move);
+  return () => {
+    document.removeEventListener('pointerdown', down);
+    document.removeEventListener('click', up);
+    document.removeEventListener('pointerover', move);
+  };
+}
+
+/** Position in the window as laid out, in its pixels, ignoring transforms of a page that is sliding in. */
+function box(el: HTMLElement) {
+  let [x, y] = [0, 0];
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {
+    x += e.offsetLeft;
+    y += e.offsetTop;
+  }
+  return { left: x * grown, top: y * grown, right: innerWidth - (x + el.offsetWidth) * grown, bottom: innerHeight - (y + el.offsetHeight) * grown };
+}
+
+/** The shape of window for which the style sheets put side panels at the bottom. */
+const UPRIGHT = matchMedia('(max-aspect-ratio: 21/20)');
+
+/**
+ * Points the camera so that what this page is about stays clear of its panels. Any
+ * element with data-inset="top|right|bottom|left" is counted as covering that side; "corner"
+ * is the lower left. On an upright screen the last three are all at the bottom, and so is
+ * the corner wherever there is more room above it than beside it.
+ */
+export function useView(view: View, seconds = 1.5) {
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const page = document.querySelector<HTMLElement>('.page:not([data-leaving])');
+    const parts = [...(page?.querySelectorAll<HTMLElement>('[data-inset]') ?? [])];
+    const measure = () => {
+      const gap = innerWidth < 700 ? 8 : 20 * grown;
+      const i = { top: gap, right: gap, bottom: gap, left: gap };
+      for (const el of parts) {
+        const b = box(el);
+        const { inset } = el.dataset;
+        const narrow = UPRIGHT.matches || (inset === 'corner' && b.right < innerWidth * 0.42 && b.top > innerHeight * 0.42);
+        const side = inset === 'top' ? 'top' : narrow ? 'bottom' : inset === 'corner' ? 'left' : (inset as keyof typeof i);
+        const far = { top: innerHeight - b.bottom, bottom: innerHeight - b.top, left: innerWidth - b.right, right: innerWidth - b.left }[side];
+        i[side] = Math.max(i[side], far + gap);
+      }
+      for (const [side, px] of Object.entries(i)) document.documentElement.style.setProperty(`--in-${side[0]}`, `${Math.round(px / grown)}px`);
+      stage.setView(view, i, first.current ? seconds : 0.5);
+      first.current = false;
+    };
+    const ro = new ResizeObserver(measure);
+    parts.forEach((p) => ro.observe(p));
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [view]);
+}
+
+/** For pages that speak of points by their names: these are then written at the edge of the board. */
+export function useNames() {
+  useLayoutEffect(() => {
+    naming.value++;
+    return () => void naming.value--;
+  }, []);
+}

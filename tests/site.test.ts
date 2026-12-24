@@ -1,0 +1,106 @@
+import { existsSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { PRESETS } from '../src/engine/rules';
+import { LANGUAGES } from '../site/languages';
+import { assets, covered, HOME, lists, pages } from '../site/make';
+
+const { files, names } = await assets();
+const site = pages(names, { html: 5.6e6, apk: null });
+const withApp = pages(names, { html: 5.6e6, apk: 3e6 });
+/** What `npm run site` puts next to the pages. */
+const taken = ['diufang.html', 'diufang.apk'];
+const text = (name: string) => site.get(name)!.html;
+const every = (html: string, what: RegExp) => [...html.matchAll(what)].map((m) => m[1]);
+/** The pages that carry the text of a language, without the one for lost visitors, which all of them share. */
+const of = (path: string) => [...site.keys()].filter((n) => n !== '404.html' && (path ? n.startsWith(path) : !LANGUAGES.some((l) => l.path && n.startsWith(l.path)))).map((n) => n.slice(path.length));
+
+/** Where a link of a page leads: the file and the place on it. */
+function follow(from: string, href: string) {
+  const { origin, pathname, hash } = new URL(href, HOME + from.replace(/index\.html$/, ''));
+  const at = origin + pathname;
+  if (!at.startsWith(HOME)) throw new Error(`${from} links to ${href}, which is not on the site`);
+  const file = at.slice(HOME.length);
+  return { file: file === '' || file.endsWith('/') ? `${file}index.html` : file, hash: decodeURIComponent(hash.slice(1)) };
+}
+
+describe('the website', () => {
+  it('leads nowhere where there is nothing', () => {
+    for (const [name, { html }] of withApp) {
+      for (const href of every(html, /<a [^>]*href="([^"]+)"/g)) {
+        if (/^https:\/\//.test(href) && !href.startsWith(HOME)) continue;
+        const { file, hash } = follow(name, href);
+        if (file === 'play/index.html') {
+          const [page, id] = hash.replace(/^\//, '').split('/');
+          expect(['', 'game', 'rules', 'learn', 'online'], `${name}: ${href}`).toContain(page);
+          if (id && id !== 'new') expect(PRESETS.map((p) => p.id), `${name}: ${href}`).toContain(id);
+        } else if (!taken.includes(file) && !files.has(file)) {
+          expect([...site.keys()], `${name}: ${href}`).toContain(file);
+          if (hash) expect(text(file), `${name}: ${href}`).toMatch(new RegExp(`\\sid="${hash}"`));
+        }
+      }
+    }
+  });
+
+  it('asks for nothing that is not there, and for nothing from elsewhere', () => {
+    for (const [name, { html }] of site) {
+      const asked = [...every(html, /<(?:img|script|source|video|audio|iframe)[^>]*\ssrc="([^"]+)"/g), ...every(html, /<link rel="(?:stylesheet|preload|icon|apple-touch-icon)"[^>]*href="([^"]+)"/g), ...every(html, /srcset="([^"]+)"/g).flatMap((s) => s.split(', ').map((x) => x.split(' ')[0])), ...every(html, /url\(([^)]+)\)/g)];
+      expect(asked.length).toBeGreaterThan(5);
+      for (const href of asked) {
+        const { file } = follow(name, href);
+        // The game brings its icons along.
+        expect(file.startsWith('play/') ? existsSync(file.replace('play/', 'public/')) : files.has(file), `${name}: ${href}`).toBe(true);
+      }
+      expect(html).not.toMatch(/<(iframe|video|audio|object|embed)/);
+    }
+    for (const [name, data] of files) if (/\.(css|js)$/.test(name)) expect(String(data), name).not.toMatch(/https?:\/\/(?!www\.w3\.org)|@import/);
+  });
+
+  it('has the same pages in every language, and says who they are', () => {
+    for (const l of LANGUAGES) {
+      expect(of(l.path)).toEqual(of(''));
+      for (const page of of(l.path)) {
+        const html = text(l.path + page);
+        const here = HOME + l.path + page.replace(/index\.html$/, '');
+        expect(html).toContain(`<html lang="${l.tag}"`);
+        expect(html).toContain(`<link rel="canonical" href="${here}">`);
+        for (const other of LANGUAGES) expect(html).toContain(`hreflang="${other.tag}" href="${HOME}${other.path}${page.replace(/index\.html$/, '')}"`);
+        expect(every(html, /(<h1)/g)).toHaveLength(1);
+        expect(lists()['sitemap.xml']).toContain(`<loc>${here}</loc>`);
+      }
+    }
+    const titles = [...site.values()].map((p) => /<title>([^<]+)</.exec(p.html)![1]);
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  it('has texts of the same shape in every language', () => {
+    // How many lines something is set in is up to the language.
+    const shape = (x: unknown): unknown => (Array.isArray(x) ? (typeof x[0] === 'string' ? 'lines' : x.map(shape)) : typeof x === 'object' ? Object.fromEntries(Object.entries(x!).map(([k, v]) => [k, shape(v)])) : typeof x);
+    const [first, ...others] = LANGUAGES.map((l) => ({ ...l.texts, names: l.texts.names.map(([name]) => name) }));
+    for (const o of others) {
+      expect(shape(o)).toEqual(shape(first));
+      expect(o.names).toEqual(first.names);
+    }
+  });
+
+  it('speaks of the Android app only if there is one', () => {
+    for (const [name, { html }] of site) expect(html, name).not.toMatch(/\bAPK\b|\.apk/i);
+    for (const l of LANGUAGES) expect(withApp.get(`${l.path}index.html`)!.html).toMatch(/href="[^"]*diufang\.apk"[\s\S]*3 MB|3 MB[\s\S]*href="[^"]*diufang\.apk"/);
+  });
+
+  it('says how large the file is that one takes home', () => {
+    for (const l of LANGUAGES) expect(text(`${l.path}index.html`)).toContain('5.6 MB');
+  });
+
+  it('gives nobody’s address', () => {
+    for (const [name, { html }] of site) expect(html, name).not.toMatch(/[\w.+-]+@[\w-]+\.\w|mailto:|tel:/);
+  });
+
+  it('has every character in its fonts', () => {
+    const has = covered();
+    for (const face of ['display', 'sans'] as const) {
+      const set = new Set((has[`${face}-front`] ?? '') + (has[`${face}-rest`] ?? ''));
+      const missing = new Set([...withApp.values(), ...site.values()].flatMap((p) => [...p[face]]).filter((c) => c > ' ' && !set.has(c)));
+      expect([...missing].join(''), `${face}: run npm run site:fonts`).toBe('');
+    }
+  });
+});

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Players are told that their games stay on this device. So nothing goes into a cloud. Only from
+  one phone straight to the next, by cable or Wi-Fi, do games and settings move along, and the
+  browser's caches not even then. backup_before_12.xml says the same to Android 9 to 11.
+-->
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
+    <exclude domain="device_root" path="." />
+    <exclude domain="device_file" path="." />
+    <exclude domain="device_database" path="." />
+    <exclude domain="device_sharedpref" path="." />
+  </cloud-backup>
+  <device-transfer>
+    <include domain="root" path="app_webview/Default/Local Storage" />
+  </device-transfer>
+</data-extraction-rules>

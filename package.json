@@ -1,0 +1,39 @@
+{
+  "name": "diufang",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "homepage": "https://boyugou.github.io/diufang/play/",
+  "description": "丢方 Diufang: a folk board game from the Guanzhong plain, with a self-taught engine",
+  "scripts": {
+    "wasm": "node scripts/wasm.mjs",
+    "fonts": "python3 scripts/fonts.py",
+    "icons": "node scripts/icons.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "vite build --mode single",
+    "budget": "node scripts/budget.mjs",
+    "site": "npm run build && npm run build:single && node site/build.mjs",
+    "site:fonts": "node site/fonts.mjs",
+    "apk": "npm run build && node scripts/apk.mjs",
+    "release": "tsc --noEmit && npm run build:single && node scripts/release.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:engine": "cargo test --release --manifest-path engine/Cargo.toml"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "preact": "^11.3.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.180.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}

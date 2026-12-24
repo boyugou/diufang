@@ -1,0 +1,186 @@
+/*
+ * The rules: chapters to read beside the board (.read), and the same chapters with everything
+ * in them to change (.own). ui.css is loaded later, so the selectors here are more specific.
+ */
+
+.rules.read > header { padding: 0 6px 0 0; align-items: stretch; }
+.rules.read > header > .icon-cell { height: auto; }
+.rules h1 { flex: 1; min-width: 0; }
+.rules h1 .item { height: 100%; border: 0; padding: 10px 14px 10px 20px; }
+.rules h1 .item b { font-size: 30px; letter-spacing: 0.06em; }
+[data-lang='en'] .rules h1 .item b { font-size: 28px; letter-spacing: 0; }
+.rules .items { padding-top: 14px; }
+
+.rules .chapters { display: flex; padding: 3px 12px; border-bottom: 1px solid var(--rule); }
+.rules .chapters .cell { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 5px 4px; font-size: calc(18px / var(--zoom)); letter-spacing: 0.02em; }
+.rules .chapters .cell[aria-current] { color: var(--ink); }
+.rules .chapters .cell[aria-current]::before { opacity: 1; }
+[data-lang='en'] .rules .chapters .cell { font-size: calc(15.5px / var(--zoom)); letter-spacing: 0; }
+
+.rules .book { padding: 0 20px 44px; line-height: 1.85; }
+.rules .book p, .rules .book small, .rules .book li { text-wrap: pretty; }
+[data-lang='zh'] .rules .book p, [data-lang='zh'] .rules .book li { text-align: justify; }
+[data-lang='en'] .rules .book { line-height: 1.6; }
+
+.rules .chapter { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 20px 0 24px; border-top: 1px solid var(--rule); }
+.rules .chapter:first-child { border-top: 0; }
+.rules .chapter h2 { font: 400 28px/1.2 var(--display); letter-spacing: 0.06em; }
+[data-lang='en'] .rules .chapter h2 { letter-spacing: 0; }
+.rules .text { grid-column: 1 / -1; min-width: 0; padding-top: 4px; }
+
+.panel.rules > footer .seal { flex: 1 0 auto; width: auto; padding: 0 16px; white-space: nowrap; }
+
+/* ---- to read ---- */
+
+.rules .lead { padding: 22px 0 24px; }
+.rules .lead p { font: 400 25px/1.6 var(--display); letter-spacing: 0.04em; }
+[data-lang='en'] .rules .lead p { font-size: 24px; line-height: 1.4; letter-spacing: 0; }
+.rules .lead small { display: block; padding-top: 12px; font-size: 14.5px; line-height: 1.75; }
+
+.rules.read .text > p { padding: 5px 0; font-size: 15.5px; color: rgb(245 241 233 / 0.8); }
+.rules.read .text > p:first-child { font-size: 17px; color: var(--white); }
+.rules .replay { width: 44px; height: 44px; min-width: 0; min-height: 0; margin-right: -10px; color: var(--soft); }
+
+/* As on the slip of an old album: the title of a chapter runs down its margin. */
+[data-lang='zh'] .rules.read .chapter { grid-template: auto 1fr / 36px minmax(0, 1fr); column-gap: 18px; align-items: start; }
+[data-lang='zh'] .rules.read h2 { writing-mode: vertical-rl; font-size: 31px; letter-spacing: 0.1em; padding-top: 5px; }
+[data-lang='zh'] .rules.read .replay { grid-area: 2 / 1; margin: 2px 0 0 -4px; }
+[data-lang='zh'] .rules.read .text { grid-area: 1 / 2 / span 2; padding: 0; }
+
+.rules .shapes { padding: 10px 0 6px; }
+.rules .shapes .pick .cell { flex-direction: column; justify-content: flex-start; gap: 1px; padding: 12px 4px 9px; }
+.rules .shapes .mini { width: min(58px, 76%); height: auto; margin-bottom: 8px; }
+.rules .shapes b { font-size: 18px; line-height: 1.25; }
+.rules .shapes small { font: 400 13px/1.35 var(--text); letter-spacing: 0; }
+.rules .shapes [data-tight] .cell { padding-left: 1px; padding-right: 1px; }
+.rules .shapes [data-tight] b { font-size: 15.5px; letter-spacing: 0; }
+[data-lang='en'] .rules .shapes b { font-size: 16px; line-height: 1.15; }
+.rules .shapes b::first-letter, .rules .stepper .row-text > span::first-letter { text-transform: uppercase; }
+.rules .cell[aria-pressed='true'] small { color: rgb(21 18 15 / 0.72); }
+
+.rules .notes h3 { display: flex; align-items: center; gap: 10px; padding: 24px 0 4px; font: 400 21px/1.3 var(--display); letter-spacing: 0.05em; }
+[data-lang='en'] .rules .notes h3 { letter-spacing: 0; }
+.rules .notes h3::before { content: ''; width: 10px; height: 10px; border: 1.5px solid currentColor; }
+.rules .notes[data-recorded] h3::before { background: currentColor; }
+.rules .notes.sources h3::before { display: none; }
+.rules .notes ul { margin: 0; padding: 0; list-style: none; }
+.rules .notes li { padding: 5px 0; font-size: 14.5px; line-height: 1.75; color: var(--soft); }
+[data-lang='en'] .rules .notes li { line-height: 1.55; }
+.rules .notes a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px; transition: color 0.14s; }
+@media (hover: hover) {
+  .rules .notes a:hover { color: var(--white); text-decoration-color: var(--red-lit); }
+}
+
+.rules.read > footer { display: flex; align-items: center; gap: 8px; }
+.rules.read > footer .cell { flex: 0 1 auto; padding: 8px 14px; text-align: center; font-size: calc(19px / var(--zoom)); line-height: 1.15; text-wrap: balance; }
+
+/* ---- to change ---- */
+
+.rules .ask { padding: 12px 0 10px; }
+.rules .ask > p:first-child { padding-bottom: 8px; font-size: 16px; line-height: 1.5; }
+.rules .ask .about { min-height: 0; }
+.rules .row + .ask, .rules .ask + .row { border-top: 1px solid var(--rule); }
+.rules .stepper .row-text { flex: 1; line-height: 1.5; }
+.rules .steps output { min-width: 84px; font-size: 20px; }
+[data-lang='en'] .rules .steps output { font-size: 18px; }
+.rules .written { margin-top: 16px; padding: 2px 0 2px 16px; border-left: 2px solid var(--rule); font-size: 14px; line-height: 1.8; color: var(--soft); }
+[data-lang='en'] .rules .written { line-height: 1.6; }
+.rules .written p { padding: 3px 0; }
+.rules[data-changed] .written p {
+  -webkit-mask: linear-gradient(100deg, #000 45%, transparent 55%) 0 0 / 260% 100%;
+  mask: linear-gradient(100deg, #000 45%, transparent 55%) 0 0 / 260% 100%;
+  animation: write 0.7s ease-out;
+}
+
+.rules .size { display: flex; align-items: center; gap: 30px; padding: 18px 0 20px 13px; }
+.rules .size p { display: flex; flex-direction: column; font-size: 14px; line-height: 1.7; color: var(--soft); }
+.rules .size b { font: 400 calc(40px / var(--zoom))/1.2 var(--display); color: var(--white); white-space: nowrap; }
+.rules .lattice { --step: 30px; position: relative; flex: none; width: calc(var(--step) * 7); height: calc(var(--step) * 7); touch-action: pan-y; cursor: grab; }
+.rules .lattice:active { cursor: grabbing; }
+.rules .lattice svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--faint); stroke-width: 1; }
+.rules .lattice path { vector-effect: non-scaling-stroke; }
+.rules .sheet {
+  position: absolute;
+  left: -13px;
+  top: -13px;
+  width: calc(var(--c) * var(--step) + 26px);
+  height: calc(var(--r) * var(--step) + 26px);
+  border: 3px solid transparent;
+  background: var(--paper) padding-box;
+  border-image: url(../assets/ui/bare.webp) 48 fill / 24px / 0 repeat;
+  transition: width 0.16s var(--out), height 0.16s var(--out);
+}
+.rules .sheet svg { left: 10px; top: 10px; width: calc(100% - 20px); height: calc(100% - 20px); stroke: var(--ink); stroke-width: 1.6; }
+.rules .lattice button { position: absolute; width: var(--step); height: var(--step); left: calc((var(--x) - 0.5) * var(--step)); top: calc((var(--y) - 0.5) * var(--step)); cursor: inherit; }
+.rules .lattice .pebble { left: calc(var(--c) * var(--step) - 13px); top: calc(var(--r) * var(--step) - 12px); touch-action: none; transition: left 0.16s var(--out), top 0.16s var(--out); }
+/* Room for a finger. */
+.rules .lattice .pebble::before { content: ''; position: absolute; inset: -11px; }
+
+.rules.own > footer { display: flex; flex-direction: column; gap: 11px; }
+.rules.own > footer .about { padding: 0; min-height: 0; line-height: 1.5; }
+
+/* ---- upright phones ---- */
+
+@media (max-aspect-ratio: 21/20) {
+  .rules h1 .item { padding-left: 16px; }
+  .rules h1 .item b { font-size: 26px; }
+  [data-lang='en'] .rules h1 .item b { font-size: 24px; }
+  .rules .chapters { padding: 2px 6px; }
+  .rules .chapters .cell { font-size: calc(17px / var(--zoom)); padding: 4px 2px; }
+  [data-lang='en'] .rules .chapters .cell { font-size: calc(14.5px / var(--zoom)); }
+  .rules .book { padding: 0 16px 36px; }
+  .rules .lead p { font-size: 22px; }
+  [data-lang='en'] .rules .lead p { font-size: 21px; }
+  .rules .size { gap: 24px; }
+  .rules .lattice { --step: 26px; }
+}
+
+/* Between the bars of a browser there is little room for what one came to read or to change. */
+@media (max-aspect-ratio: 21/20) and (max-height: 740px) {
+  .panel.rules { max-height: 68vh; max-height: 68dvh; }
+  .panel.rules > header { padding-top: 0; padding-bottom: 0; }
+  .panel.rules > header > .icon-cell { height: 50px; }
+  .panel.rules h1 { font-size: 25px; }
+  .rules h1 .item { min-height: 50px; padding-top: 4px; padding-bottom: 4px; }
+  .rules .chapters { padding-top: 1px; padding-bottom: 1px; }
+  .panel.rules > footer { padding: 9px 14px 8px; }
+  .panel.rules > footer .seal { min-height: 48px; font-size: calc(21px / var(--zoom)); }
+  [data-lang='zh'] .panel.own > footer { flex-direction: row; align-items: center; gap: 14px; }
+  .panel.own > footer .about { flex: 1; font-size: 13px; line-height: 1.45; }
+  [data-lang='en'] .panel.own > footer { gap: 6px; }
+  .panel.rules.own > footer .seal { flex: none; }
+}
+
+@media (max-width: 352px) {
+  .rules .lattice { --step: 21px; }
+  .panel.rules > footer .seal { padding: 0 8px; font-size: calc(20px / var(--zoom)); }
+  .rules.read > footer .cell { min-width: 80px; padding: 8px 4px; font-size: calc(17px / var(--zoom)); }
+  .rules .chapters .cell { padding: 4px 1px; font-size: calc(15px / var(--zoom)); }
+  [data-lang='en'] .rules .chapters .cell { font-size: calc(12.5px / var(--zoom)); }
+}
+
+/* ---- phones on their side: every line of height counts ---- */
+
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) {
+  .panel.rules { width: max(48vw, 352px); }
+  .panel.rules > header { padding-top: 0; padding-bottom: 0; }
+  .panel.rules > header > .icon-cell { height: 42px; }
+  .panel.rules h1 { font-size: 22px; }
+  .rules h1 .item { min-height: 42px; padding: 3px 10px 3px 16px; }
+  .rules h1 small { display: none; }
+  .rules h1 .item b, [data-lang='en'] .rules h1 .item b { font-size: 22px; }
+  .rules .chapters { padding: 1px 8px; }
+  .rules .chapters .cell { min-height: 36px; font-size: calc(17px / var(--zoom)); }
+  .rules .book { padding: 0 16px 24px; }
+  .rules .lead { padding: 14px 0 18px; }
+  .rules .lead p, [data-lang='en'] .rules .lead p { font-size: 20px; }
+  .rules .chapter { padding: 14px 0 16px; }
+  .rules .size { padding: 12px 0 16px 13px; }
+  .rules .lattice { --step: 21px; }
+  .panel.rules > footer { padding: 7px 12px 6px; }
+  .panel.rules > footer .seal { min-height: 42px; font-size: 20px; }
+  .panel.rules > footer .cell { min-height: 42px; font-size: 17px; }
+  .panel.own > footer { flex-direction: row; align-items: center; gap: 14px; }
+  .panel.own > footer .about { flex: 1; font-size: 12.5px; line-height: 1.4; }
+  .panel.rules.own > footer .seal { flex: none; }
+}

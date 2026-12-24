@@ -1,0 +1,169 @@
+import type { ComponentChildren } from 'preact';
+import { LANGUAGES, file, page, play, say, t, there, to, up } from './site';
+
+/** The pages that the menu names, in its order. */
+const MENU = [
+  ['how/', 'how'],
+  ['rules/', 'rules'],
+  ['story/', 'story'],
+  ['yours/', 'yours'],
+] as const;
+
+interface Head {
+  title: string;
+  about: string;
+  /** over a photograph that reaches to the top of the window */
+  open?: boolean;
+  /** fonts and pictures the first look needs */
+  early?: ComponentChildren;
+  /** what search engines may want to know, as JSON-LD */
+  data?: Record<string, unknown>;
+  css?: string;
+  children: ComponentChildren;
+}
+
+/** A page of the site with everything around it. */
+export function Shell({ title, about, open, early, data, css, children }: Head) {
+  const { site, language, path, lost } = page();
+  const address = (l = language) => site.home + l.path + path;
+  const others = LANGUAGES.filter((l) => l !== language);
+  return (
+    <html lang={language.tag} data-lang={language.code}>
+      <head>
+        <meta charset="utf-8" />
+        <title>{title}</title>
+        <meta name="description" content={about} />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content={open ? '#8d7455' : '#15120f'} />
+        <meta name="format-detection" content="telephone=no" />
+        {lost && <meta name="robots" content="noindex" />}
+        {!lost && <link rel="canonical" href={address()} />}
+        {!lost && LANGUAGES.map((l) => <link rel="alternate" hreflang={l.tag} href={address(l)} />)}
+        {!lost && <link rel="alternate" hreflang="x-default" href={address(LANGUAGES[0])} />}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={LANGUAGES[0].texts.name} />
+        <meta property="og:locale" content={language.locale} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={about} />
+        {!lost && <meta property="og:url" content={address()} />}
+        <meta property="og:image" content={site.home + site.files['pictures/preview.jpg']} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="icon" type="image/svg+xml" href={`${up()}play/icons/favicon.svg`} />
+        <link rel="icon" type="image/png" sizes="32x32" href={`${up()}play/icons/favicon-32.png`} />
+        <link rel="apple-touch-icon" href={`${up()}play/icons/icon-180.png`} />
+        {early}
+        <link rel="stylesheet" href={file('site.css')} />
+        {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        <script type="module" src={file('client.js')} />
+        {data && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />}
+      </head>
+      <body data-page={path.split('/')[0] || 'front'}>
+        {/* WeChat takes the first picture of a page that is large enough for its card. */}
+        <div class="card" aria-hidden="true">
+          <img src={file('pictures/card.jpg')} width="320" height="320" alt="" />
+        </div>
+        <a class="skip" href="#text">
+          {t().skip}
+        </a>
+        <header class={open ? 'top open' : 'top'}>
+          {path || lost ? (
+            <a class="plaque home" href={to('')} aria-label={t().name}>
+              <span>丢方</span>
+            </a>
+          ) : null}
+          <nav class="plaque strip" aria-label={t().menu}>
+            {MENU.filter(([where]) => there(where)).map(([where, name]) => (
+              <a class="cell wide" href={to(where)} aria-current={path === where ? 'page' : undefined}>
+                <span>{t().pages[name]}</span>
+              </a>
+            ))}
+            <a class="cell narrow" href="#menu">
+              <span>{t().menu}</span>
+            </a>
+            {others.length > 1 ? (
+              <a class="cell" href="#languages">
+                <span>{language.name}</span>
+              </a>
+            ) : (
+              others.map((l) => (
+                <a class="cell" href={to(lost ? '' : path, l)} lang={l.tag} hreflang={l.tag}>
+                  <span>{l.name}</span>
+                </a>
+              ))
+            )}
+          </nav>
+        </header>
+        <main id="text" tabindex={-1}>
+          {children}
+        </main>
+        <Foot />
+      </body>
+    </html>
+  );
+}
+
+function Foot() {
+  const { language, path, lost } = page();
+  const { footer, pages, play: start, menu } = t();
+  return (
+    <footer class="foot" id="menu">
+      <div class="wrap">
+        <p class="last d">{footer.line}</p>
+        <nav aria-label={menu}>
+          <a class="d" href={to('')}>
+            {t().name}
+          </a>
+          {MENU.filter(([where]) => there(where)).map(([where, name]) => (
+            <a class="d" href={to(where)}>
+              {pages[name]}
+            </a>
+          ))}
+          <a class="d" href={path || lost ? `${to('')}#take` : '#take'}>
+            {pages.take}
+          </a>
+          <a class="d" href={play()} data-play>
+            {start}
+          </a>
+        </nav>
+        <div class="small">
+          <p>{say(footer.tell)}</p>
+          <p>{say(footer.source)}</p>
+          <p>{footer.pictures}</p>
+        </div>
+        <ul id="languages">
+          {LANGUAGES.map((l) => (
+            <li>
+              {l === language ? (
+                <span aria-current="true">{l.name}</span>
+              ) : (
+                <a href={to(lost ? '' : path, l)} lang={l.tag} hreflang={l.tag}>
+                  {l.name}
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </footer>
+  );
+}
+
+/** The one thing to press in a view, printed in magenta. */
+export const Seal = ({ href, children, ...rest }: { href: string; children: ComponentChildren; [name: string]: unknown }) => (
+  <a class="seal d" href={href} {...rest}>
+    <span>{children}</span>
+  </a>
+);
+
+/** A link that leads on, with an arrow. */
+export const Onward = ({ href, children, ...rest }: { href: string; children: ComponentChildren; [name: string]: unknown }) => (
+  <a class="onward d" href={href} {...rest}>
+    <span>{children}</span>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="M4 10.7L19.6 11.3L13.2 5.9L14.6 4.4L22 12L13.4 20.1L12.1 18.7L18.4 12.9L4.6 13.2Z" />
+    </svg>
+  </a>
+);

@@ -1,0 +1,278 @@
+import { Onward, Seal, Shell } from '../parts';
+import { Photo, SHOTS, file, lead, megabytes, page, placeOf, placing, play, say, srcset, t, there, to } from '../site';
+
+/** Which photograph of the ground fits a window: how wide it may be for its height. */
+const HEROES = [
+  ['hero-tall', '(max-aspect-ratio: 3/5)'],
+  ['hero-middle', '(min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1)'],
+  ['hero-wide', '(min-aspect-ratio: 1/1)'],
+] as const;
+
+export function Front() {
+  const { site } = page();
+  const { front } = t();
+  return (
+    <Shell
+      title={front.title}
+      about={front.about}
+      open
+      css={[...HEROES.map(([name, media]) => `@media ${media}{${placing(name, '.scene')}}`), placing('try', '.board')].join('')}
+      data={{
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: '丢方',
+        alternateName: 'Diufang',
+        description: front.about,
+        applicationCategory: 'GameApplication',
+        operatingSystem: 'Any',
+        browserRequirements: 'WebAssembly, WebGL',
+        inLanguage: ['zh-CN', 'en'],
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: 0, priceCurrency: 'CNY' },
+        url: `${site.home}play/`,
+      }}
+    >
+      <Hero />
+      <How />
+      <Story />
+      <Places />
+      <Take />
+      <Yours />
+    </Shell>
+  );
+}
+
+function Hero() {
+  const { front, name, play: start, resume } = t();
+  return (
+    <section class="hero">
+      <div class="scene" role="img" aria-label={front.picture}>
+        <div class="layers">
+          <picture>
+            {HEROES.slice(0, 2).map(([name, media]) => (
+              <source media={media} srcset={srcset(name)} width={SHOTS[name].size[0]} height={SHOTS[name].size[1]} />
+            ))}
+            <img src={file('pictures/hero-wide-1600.webp')} srcset={srcset('hero-wide')} sizes="max(100vw, 190vh)" width={SHOTS['hero-wide'].size[0]} height={SHOTS['hero-wide'].size[1]} alt="" />
+          </picture>
+          {['first-shadow', 'second-shadow', 'third-shadow', 'taken-shadow', 'ring', 'first', 'second', 'third', 'taken', 'thread'].map((x) => (
+            <i class={`thing ${x}`} />
+          ))}
+        </div>
+      </div>
+      <div class="plaque stele">
+        <h1 class="d">{name}</h1>
+        <a class="cell first d" href={play()} data-play data-resume={resume}>
+          <span>{start}</span>
+        </a>
+        <a class="cell d" href="#how">
+          <span>{front.see}</span>
+        </a>
+        <p class="colophon d">
+          {front.lines.map((l) => (
+            <span>{l}</span>
+          ))}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function How() {
+  const { how } = t().front;
+  const step = (name: 'place' | 'exchange' | 'move' | 'end', sizes: string) => (
+    <figure class={`step ${name}`}>
+      <div class="shot">
+        <Photo name={name} alt={how[name].picture} sizes={sizes} />
+        <h3 class="slip">
+          <span>{how[name].title}</span>
+        </h3>
+      </div>
+      <figcaption>{how[name].text}</figcaption>
+    </figure>
+  );
+  return (
+    <section class="how wrap" id="how">
+      <div class="lead">
+        <h2 class="big">{how.title}</h2>
+        <p>{how.lead}</p>
+      </div>
+      {step('place', '(min-width: 900px) 46vw, 100vw')}
+      <figure class="step form">
+        <Try />
+        <figcaption>{how.form.text}</figcaption>
+      </figure>
+      {step('exchange', '(min-width: 900px) 30vw, 100vw')}
+      {step('move', '(min-width: 900px) 30vw, 100vw')}
+      {step('end', '(min-width: 900px) 30vw, 100vw')}
+      {there('how/') && (
+        <p class="more">
+          <Onward href={to('how/')}>{how.more}</Onward>
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The three that may be taken, by their points. */
+const TWIGS = [6, 13, 22];
+/** A board to be touched: the stone that closes a square, and the twig it takes. */
+function Try() {
+  const { form } = t().front.how;
+  const at = (thing: string) => placeOf('try', thing);
+  return (
+    <div class="try" data-step="1">
+      <div class="board">
+        <Photo name="try" alt={form.picture} sizes="(min-width: 900px) 56vw, 100vw" />
+        <h3 class="slip">
+          <span>{form.title}</span>
+        </h3>
+        <i class="thing light" />
+        {TWIGS.map((p) => (
+          <i class={`thing twig-${p}-shadow`} />
+        ))}
+        {TWIGS.map((p) => (
+          <i class={`thing new mark ring-${p}`} />
+        ))}
+        {TWIGS.map((p) => (
+          <i class={`thing twig-${p}`} />
+        ))}
+        <i class="thing new stone-shadow" />
+        <i class="thing new stone" />
+        <i class="thing new thread" />
+        <button type="button" class="spot corner" style={at('stone')} aria-label={form.corner} hidden />
+        {TWIGS.map((p) => (
+          <button type="button" class="spot twig" style={at(`ring-${p}`)} data-twig={p} aria-label={form.twig} hidden />
+        ))}
+      </div>
+      <div class="plaque says" aria-live="polite" hidden>
+        <p data-say="0">{form.first}</p>
+        <p data-say="1">{form.then}</p>
+        <p data-say="2">{form.done}</p>
+        <button type="button" class="cell again d">
+          {form.again}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A quotation in columns, one to a clause. Upright writing has quotation marks of its own, and its commas stand at the upper right. */
+const upright = (text: string) =>
+  text
+    .replace(/“/g, '『')
+    .replace(/”/g, '』')
+    .split(/(?<=，)/)
+    .map((part) => (
+      <span>
+        {part.replace(/，$/, '')}
+        {part.endsWith('，') && <i class="mark">，</i>}
+      </span>
+    ));
+
+function Story() {
+  const { story } = t().front;
+  return (
+    <section class="black story">
+      <div class="wrap">
+        <div class="lead">
+          <h2 class="big">{story.title}</h2>
+          <p>{story.lead}</p>
+        </div>
+        <div class="quotes">
+          {story.quotes.map(({ text, from }) => (
+            <figure>
+              <blockquote class="d">
+                {upright(text)}
+              </blockquote>
+              <figcaption>{from}</figcaption>
+            </figure>
+          ))}
+        </div>
+        {there('story/') && (
+          <p class="more">
+            <Onward href={to('story/')}>{story.more}</Onward>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Places() {
+  const { front, names } = t();
+  return (
+    <section class="places wrap">
+      <div class="lead">
+        <h2 class="big">{front.rules.title}</h2>
+        <p>{front.rules.lead}</p>
+      </div>
+      <ul class="names">
+        {names.map(([name, where, sound]) => (
+          <li>
+            <b class="slip" lang="zh-CN">
+              <span class="d">{name}</span>
+            </b>
+            {sound && <i>{sound}</i>}
+            {where.split(/、|, /).map((w) => (
+              <span>{w}</span>
+            ))}
+          </li>
+        ))}
+      </ul>
+      {there('rules/') && (
+        <p class="more">
+          <Onward href={to('rules/')}>{front.rules.more}</Onward>
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Take() {
+  const { site } = page();
+  const { take } = t().front;
+  const rows = [
+    { ...take.web, href: play(), more: { 'data-play': true } },
+    { ...take.file, text: take.file.text.replace('{size}', megabytes(site.html)), href: file('diufang.html'), more: { download: '丢方.html' } },
+    site.apk ? { ...take.apk, text: take.apk.text.replace('{size}', megabytes(site.apk)), href: file('diufang.apk'), more: { download: '丢方.apk' } } : take.android,
+    take.apple,
+    take.mac,
+    ...(there('how/') ? [{ ...take.paper, href: to('how/#sheet'), more: {} }] : []),
+  ] as { title: string; text: string; link?: string; href?: string; more?: Record<string, unknown> }[];
+  return (
+    <section class="take wrap" id="take">
+      <div class="lead">
+        <h2 class="big">{take.title}</h2>
+        <p>{take.lead}</p>
+      </div>
+      <ul class="ledger">
+        {rows.map(({ title, text, link, href, more }) => (
+          <li>
+            <h3>{title}</h3>
+            <p>{say(text)}</p>
+            {href && (
+              <a class="plaque cell d" href={href} {...more}>
+                {link}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p class="note">{take.wechat}</p>
+    </section>
+  );
+}
+
+function Yours() {
+  const { yours } = t().front;
+  return (
+    <section class="night">
+      <Photo name="lamp-wide" tall="lamp-tall" alt={yours.picture} sizes="100vw" />
+      <div class="plaque ask">
+        <h2>{yours.title}</h2>
+        <p>{yours.text}</p>
+        <Seal href={there('yours/') ? to('yours/') : lead('tell')}>{yours.link}</Seal>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,219 @@
+# Development
+
+For everybody who changes the code, people and agents alike. The conventions in short are in [AGENTS.md](../AGENTS.md); this is the long version, with what has been tried, what has not, and what to look out for.
+
+- [Start](#start)
+- [What has to be made again after which change](#what-has-to-be-made-again-after-which-change)
+- [Where things are](#where-things-are)
+- [The interface](#the-interface)
+- [Slow machines](#slow-machines)
+- [The engine](#the-engine)
+- [Releasing](#releasing)
+- [What has been verified](#what-has-been-verified)
+- [What has not](#what-has-not)
+- [Where the rules come from](#where-the-rules-come-from)
+- [Traps](#traps)
+- [What could come next](#what-could-come-next)
+
+## Start
+
+Node 22 or later. Rust ([rustup.rs](https://rustup.rs) and `rustup target add wasm32-unknown-unknown`) only for changes in `engine/`.
+
+| Command | What it does |
+|---|---|
+| `npm install` | fetches what is needed |
+| `npm run dev` | the game, reloading as you edit |
+| `npm test` | all tests in TypeScript, about a minute |
+| `npm run test:engine` | the rules engine step by step against a second one that was written independently, about half a minute |
+| `npm run build` | the web version, in `dist/` |
+| `npm run build:single` | the whole game as one file, `dist/diufang.html` |
+| `npm run budget` | fails when players would have to download too much |
+| `npm run apk` | the Android app, in `android/build/`. Needs the Android SDK and a JDK, no Gradle |
+| `npm run release` | the folder for people who just want to play, in `release/` |
+| `npm run site` | the website with the game under `play/`, in `site/dist/`. `node site/build.mjs --pages` writes the pages alone, for a quick look |
+
+## What has to be made again after which change
+
+Generated files are committed together with what they come from.
+
+| Changed | Run |
+|---|---|
+| `engine/src` | `npm run wasm`, `npm run test:engine` |
+| `pack` or `unpack` in `eval.rs` | `npm run wasm` and `node scripts/pack-nets.mjs`. `src/nets/` and `src/engine/diufang.wasm` have to be made and committed together |
+| the lines or diagonals that count in a rule set | the networks get another shape: delete that set from `models/` and `src/nets/`, then train again |
+| text of the interface | `npm run fonts`, or new characters come out in a system font. First `pip install fonttools brotli` |
+| text of the website, or of what it quotes from `src/content/` | `npm run site:fonts`. A test says if a character is missing |
+| `src/scene/pieces` | `node scripts/portraits.mjs`, the pictures of the stones in the interface |
+| the ground, the title in it, the look of the stones | `npm run icons`, icons and loading picture |
+| ink, paper margin and magenta slips of the interface | `node scripts/textures.mjs` |
+| anything one can see | `node scripts/pictures.mjs zh` and `en`, the pictures of the README, two minutes each; `node site/pictures.mjs`, the photographs of the website |
+| the networks, trained again | `node scripts/levels.mjs <set>` measures how far apart the levels are. If they have drifted, add `--search` and put the line it prints into `WHIMS` in `levels.ts`. After long training the puzzles have to be made again as well |
+| the parameters of a rule set | networks, levels and puzzles, all of them; then `docs/rules-research.md`, the written rules and the lessons that speak of it. A game written as a code carries a fingerprint of its rules, so the examples in `docs/notation.md` and `tests/notation.test.ts` and the game in `scripts/pictures.mjs` have to be written again if they use that set |
+
+`portraits`, `icons` and `pictures` use the Chrome of this machine and a real graphics card.
+
+## Where things are
+
+| Path | What is there |
+|---|---|
+| `rules/presets.json` | the ten rule sets: parameters, names and summaries in both languages, sources, and what we have added |
+| `engine/src/rules.rs` | `Rule`, plain data, and `Game`, the tables made from it |
+| `engine/src/pos.rs` | positions, legal actions, placing, taking, the end. Taking a stone after a shape is an action of its own. `completes` says which shapes a move makes, `refusal` why a point cannot be chosen |
+| `engine/src/eval.rs` | the networks, their incremental update, the hand-written weights `crafted`, the compact format `pack` and `unpack` |
+| `engine/src/search.rs` | the search |
+| `engine/src/wasm.rs` | what WebAssembly exports. Data goes through one shared buffer; there is no wasm-bindgen |
+| `engine/src/puzzle.rs` | finds puzzles in games of the engine against itself. Never part of the WebAssembly |
+| `engine/src/bin/train.rs`, `lab.rs` | training, and `lab` with `bench` for speed, `match` for games between two networks, `balance` for the first move, `puzzles`, and `pack` |
+| `engine/tests/reference.rs` | a second, plain rules engine, only there to be compared with |
+| `models/`, `src/nets/` | the full weights from training (not in the repository) and the packed ones that ship |
+| `src/engine/` | the engine from TypeScript, the encoding of rules in `rules.ts`, the search on several threads in `ai.ts`, `pool.ts` and `split.ts`, the six levels in `levels.ts` |
+| `src/game/` | everything that does not care about the interface: one game on the board `table.ts`, a match `match.ts`, a match with a friend `friend.ts`, lessons `lesson.ts`, puzzles `solve.ts`, reviews `review.ts`, written games `notation.ts`, all that is stored in the browser `store.ts` |
+| `src/content/` | what people read: rules, lessons, puzzles, glossary. `puzzles.json` is written by `lab puzzles`, never by hand |
+| `src/scene/` | the picture in 3D: `stage.ts` runs it, `ground/`, `props/`, `pieces/`, `env/` for light and sky, `marks.ts` for the marks in the ground, `pace.ts` for how much a machine can draw |
+| `src/audio/` | sound, all of it calculated, nothing recorded |
+| `src/net/` | two devices, directly connected: codes, QR codes, coming back after a break, the messages. `session.ts` guards one principle: each side decides only what is its own to decide. A move, a resignation or a clock in the other one's name is not accepted |
+| `src/ui/` | pages and controls. All controls are in `kit.tsx`, the ground of all styles in `ui.css` |
+| `src/i18n.ts` | `L('中文', 'English')` and `tr()` |
+| `src/readers.ts` | checks what comes from outside: messages of the other device, invitations, what lies in the browser's store |
+| `src/wechat.ts` | what WeChat's own browser cannot do, see [wechat.md](wechat.md) |
+| `src/old.ts` | two functions that older browsers lack |
+| `android/` | the Android app: a WebView, plus vibration, saving files and the back button |
+| `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, stories, sources and glossary come from `src/content/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html` |
+| `dev/` | pages to look at one thing alone: ground, stones, props, sound, engine, connection. `npm run dev`, then `/dev/<name>.html` |
+
+The rules exist only in Rust. The interface asks the engine what is allowed. **Never write rules in TypeScript.**
+
+## The interface
+
+**The board is the ground.** The scene in 3D fills the screen behind every page. The interface is a few stone rubbings that lie on it: white on black, with a margin of rice paper. What is chosen is left white. The only accent is the magenta of woodblock prints (`Seal`), at most one per view, for the one thing that matters most there.
+
+- Nothing may look like a control of the browser. Square corners, icons made of chiselled strokes.
+- No dialogs. What can be undone is done at once, with a way to take it back; what cannot be undone takes two presses.
+- Every default is chosen for somebody who plays for the first time. The default language is Chinese.
+- Every sentence is written with `L()` in Chinese and English. The Chinese is the plain speech of the fields of Guanzhong; the terms are those of `src/content/glossary.ts`.
+- The stones of the two sides differ in **shape**, not only in colour.
+- Large text is set in ZCOOL XiaoWei. Its 一 is as thin as a thread, so large lines avoid it.
+- A whole game can be played with the keyboard, and listened to with a screen reader (`src/ui/grid.tsx`). If the system asks for less motion, camera and shadows stand still.
+- **The oldest browsers are Chromium 86, Firefox 101 and Safari 15**, because browsers and phones in China often carry old engines. Styles may not use `:has()`, `:is()` or a `translate:` of its own, and write `vh` before `dvh`. Scripts may not use lookbehind in regular expressions, `findLast`, `toSorted` or `structuredClone`.
+- Review, rubbing, puzzle and invitation show an address that opens them on another device, so that a browser, or WeChat, can pass on what is there. The page keeps its own address in `history.state` (`passable` in `src/ui/route.ts`). To know which page this is, ask `route`, never `location.hash`. Our own apps find their way back by the address alone, so there it stays the page's own.
+- A panel says with `data-inset` which side it covers, and the camera makes room (`useView` in `src/ui/app.tsx`).
+- On large screens the whole interface grows (`src/ui/grown.ts`). Then `getBoundingClientRect` and `clientX` count pixels of the window, `offsetWidth`, `scrollTop` and styles count pixels of the interface. Whoever mixes them has to multiply or divide by `grown`.
+- What is stored in the browser is called `diufang.1.<name>` and goes through `kept` in `src/game/store.ts`. Its third argument says which values count (`src/readers.ts`). Whatever another version has stored, or what is damaged: what is understood is used, what is not is left alone but never thrown away, and is put back when the entry is written the next time (`onto`). What was only read is never written back.
+
+## Slow machines
+
+`src/scene/pace.ts` has seven steps, from a fine picture in 4K to a plain one of half a million pixels. The name of the graphics card gives a first guess, then the measured speed moves it up or down, and the result is remembered in `diufang.pace`. In the settings one can fix detail, sharpness, frames per second and how many cores the computer may think with. While nothing moves, nothing is drawn.
+
+## The engine
+
+- **Evaluation**: an n-tuple network. Every window of 3×3 points looks up a table, and so do every full line and diagonal that counts and the number of stones of both sides. The sum is the log-odds that the side to move wins. Windows that mirror each other share a table. Placing and moving have four phases each with weights of their own. Where dead stones stay on the board, placing has windows of 2×3 as well, which can tell a dead stone from an empty point. It was chosen because in Diufang everything turns on local shapes, and because lookups are fast enough for a deep search. It needs only the processor.
+- **Training**: games against itself, 800 nodes per move. The target is half the result of the game and half the score of the search, fitted by logistic regression with AdaGrad. Every third generation plays 400 games against the champion and replaces it unless it loses. **Positions met inside the search are sampled, too**, each with a search of its own as the target: most of what the search has to judge are positions after a bad move, and those never come up in good games. This alone made `qifang` 211 Elo stronger (95% interval 187 to 238).
+- **Search**: iterative deepening with PVS, transposition table, killer moves and history, late move reductions, pruning near the leaves, a quiescence search over captures. Tried without gain: null move (−55 Elo), transposition table in the quiescence search (−34), continuation history (−4).
+- **Several cores**: without SharedArrayBuffer, which needs response headers that neither the single file nor most static hosts can give. Every worker has a table of its own and answers yes-or-no questions of the kind “is this move worth at least that much” (`split.ts`).
+- **The limit of quiet moves**: a game in which nobody takes anything for a while ends by the rules. How far away that limit is changes what a position is worth, so the keys of the transposition table and the table of stone counts take it into account.
+- **Files of the networks**: entries that are symmetrical are kept once, rounded to 4, stored as differences to the phase before, then packed with gzip; 3.4 MB for all ten. Rounding to 4 costs nothing, rounding to 8 about 30 Elo, leaving out rare patterns more than 20.
+- **Rules of one's own**: `netFor` in `rules.ts` finds a network of the same shape. If there is none, the hand-written weights play.
+- **Six levels**: 1 to 5 all “play by eye”. `EYES` in `levels.ts` says how far they look, how much they overlook, how greedy they are and how fond of playing beside the last stone. On top comes some whim, whose size `WHIMS` was measured for every network, so that each level wins about three games in four against the one below (2000 games per level, 75% to 82%; rules of one's own have no network, 64% to 89%). How much they look at is counted in positions, not in time, so they are equally strong on every machine, and the moment they take is only for show. Level 6 is the full search, for 1.4, 2.9 or 4 seconds depending on the settings. It wins 92% to 100% of 40 games against level 5; that step is meant to be there.
+- **Puzzles**: `engine/target/release/lab puzzles <set> models/<set>.bin <puzzles> <games>`. That a solution is the only one holds for the network they were made with, so after long training they have to be made again. There are 314: 61 for `qifang`, 58 for `wufang`, 22 to 27 for each of the others. How hard one is depends on how deep the hand-written weights have to search for its hardest move. Three right moves or more make it one level harder, four or more, or three quiet ones in a row, another one.
+
+### Training again
+
+```bash
+scripts/train-all.sh
+```
+
+This takes 143 minutes in all and uses every core; `THREADS=10` in front leaves some free. A `4` behind it trains four times as long. It goes on from the networks in `models/`, or in a fresh clone from those in `src/nets/`, and packs every set into `src/nets/` as soon as it is done. It can be stopped at any time, but then the whole script has to be stopped. A network that does not beat the old one does not replace it.
+
+Score against the hand-written weights with 3000 nodes per move, 200 games: `ningxia`, `yanan`, `weifang` and `xinjiang` above 0.99, `qifang` 0.98, `liuzhou` 0.97, `qiafang` 0.93, `wufang` and `dabian` 0.91, `wuhu` 0.86. The last generations scored only 0.49 to 0.55 against their champion, so as much training again would gain little.
+
+### Who has the better start
+
+The final networks against themselves, 10 ms per move, 400 games per set (their ids in `rules/presets.json`), give or take 0.045. The score is that of the first player, a draw counts half.
+
+| Set | Score of the first player | First wins, second wins, draw | Moves on average | Reached the limit of quiet moves |
+|---|---|---|---|---|
+| `qifang` | 0.57 | 53%, 39%, 7% | 110 | 20% |
+| `wufang` | 0.61 | 33%, 10%, 57% | 67 | 65% |
+| `qiafang` | 0.73 | 70%, 23%, 7% | 87 | 29% |
+| `ningxia` | 0.45 | 35%, 46%, 19% | 125 | 19% |
+| `xinjiang` | 0.39 | 28%, 50%, 22% | 105 | 22% |
+| `yanan` | 0.34 | 27%, 58%, 15% | 84 | 15% |
+| `liuzhou` | 0.52 | 32%, 28%, 40% | 84 | 40% |
+| `wuhu` | 0.63 | 60%, 35%, 5% | 41 | 5% |
+| `dabian` | 0.64 | 61%, 35%, 4% | 45 | 4% |
+| `weifang` | 0.80 | 80%, 20%, 0 | 89 | 0 |
+
+If `wufang` counted the stones that are left, this would be 0.90: the number of points is odd, the first player has one stone more and wins by doing nothing. So at the limit of quiet moves `wufang` counts who has taken more (`quietResult: 2`). That is our own decision. Strong players therefore draw often; levels 1 to 5 against themselves give the first player 0.53 to 0.63, with 6% to 36% draws.
+
+In `qiafang` the first player is better off as well. Counting what was taken only brings 0.72 down to 0.67, so it stays as it is recorded in Shaanxi, and the stones left are counted.
+
+In `wufang`, `liuzhou`, `wuhu` and `dabian` a side that cannot move has not lost: there is another exchange (`stuck: 2`). If it lost, as in the seven by seven game, two or three games in ten would be over a few moves after the board is full.
+
+## Releasing
+
+The web page follows `main` by itself: every push runs the checks and then publishes the site and the game (`.github/workflows/pages.yml`). The files for downloading are made on the owner's machine, because the key that signs the Android app never leaves it.
+
+1. Raise `version` in `package.json` and write the section in [CHANGELOG.md](../CHANGELOG.md).
+2. `npm test`, `npm run test:engine`, `npm run apk`, `npm run release -- --github`.
+3. Commit and push, wait for the checks, then
+   `gh release create v<version> release/diufang.html release/diufang.apk --title "丢方 Diufang <version>" --notes-file release/notes.md`.
+4. Run the workflow “Website” once more by hand, so that the site offers the new Android app.
+
+Three things hold from the first release on:
+
+- **A rule set that has been released never changes under its `id`**, and neither does the order in which the engine lists the legal moves. A stored game is a list of numbers in that order, and with other rules it would be read wrongly. A changed set gets a new `id`.
+- If the meaning of a message between two devices or the format of `Engine.save` changes, raise `PROTOCOL` in `src/net/protocol.ts`, so that two versions notice that they cannot play together. Old saves have to stay readable: games that began from a set-up position are stored like that.
+- The id of the Android app, `com.boyugou.diufang`, and its signing key can never change, or phones take the next version for another app. The key is in `~/.config/diufang` and needs a backup. The rest is in [android.md](android.md).
+
+## What has been verified
+
+- **Rules**: the ten sets and 400 random combinations, compared step by step with the second engine over random games: legal actions, board, phase and result are the same.
+- **WebAssembly and native engine agree**: 2688 searches gave the same move, score and number of nodes, so what was measured natively holds for the app.
+- **Speed**: 3.2 to 5.5 million nodes per second and thread on an M5 Max.
+- **Browsers**: Chrome, Firefox and WebKit, all pages, in the sizes of phones, tablets, laptops and large screens, in both languages. The main pages in the iPhone simulator (iOS 26.5).
+- **The single file**: opened from the disk in Chrome, Edge, Firefox and WebKit. It plays, a game is still there after closing, and it makes no network request. On Android 16 it starts from the Files app and from another app when a browser is chosen. The previews of an iPhone and of Android's HTML Viewer run no scripts; there the file says how to get to the game.
+- **Offline and updates of the web version**: it plays on without a network or a server. A new version is not mentioned during a game, only on the home page, and changes when one agrees. If the browser throws the stored files away, they are fetched again.
+- **Two devices**: the three engines in all nine pairs, codes of about 130 characters, twenty kinds of interruption. All on one machine.
+- **QR codes**: our own reader finds 95% of 17 kinds of difficult pictures, that of macOS 64%.
+- **Picture**: the lowest step shows its first image after 2 seconds on a processor slowed down six times. By pixels and operations an Intel HD 520 and an Adreno 610 should reach 60 frames per second with it.
+- **Android**: whole games in emulators of Android 12, 13 and 16, every page on 11, only the notice about an old WebView on 7.0. No move is lost in the background or when the system ends the app. Details at the end of [android.md](android.md).
+
+## What has not
+
+- Nobody who grew up with the game has played it here. All strength was measured between engines, and no expert has read the rules.
+- No real phone, no old laptop, no Windows. A real Chromium 86 was opened and played a whole game; Firefox 101 and Safari 15 were only compared with tables of features.
+- Sound was only measured (loudness, clipping, noise). **Nobody has listened to it.**
+- Two devices were never in two different networks. Some public Wi-Fi keeps devices from seeing each other. Two networks can only be connected with the help of a public STUN server, and with some mobile networks not even then. The interface says so.
+- No QR code was read with a real camera.
+- That Safari erases games after a long absence, and not those of the home screen and the Dock, was read and not waited for.
+- WeChat's browser was imitated, never opened. What to look at first on a phone is at the end of [wechat.md](wechat.md).
+
+## Where the rules come from
+
+- [rules-research.md](rules-research.md) (in Chinese) has the source of every rule and how reliable it is. The rule pages in the game also say what is on record and what we have added.
+- The main sources are the article 方棋 in the Chinese Wikipedia, a blog post, the entry 关中掐方棋 in Baidu Baike and the website of Shaanxi's local chronicles. What the county chronicles of Zhouzhi and Longxian say comes from excerpts in search results; the books themselves were not seen. Most worth finding is 《浅谈陕西民间棋种——丢方（二）》 on that website:
+  http://dfz.shaanxi.gov.cn/sqzlk/dqcs/dacswz/aks_16206/akwh20164/201702/t20170221_899100.html
+- Still open: how many stones a full line of seven takes (one, three and seven are all on record; we take three), how 带斜 and 田方 are played, and whether Guanzhong limits opening and closing the same square.
+- `weifang` is an attempt: the records only say that stones can be surrounded.
+
+## Traps
+
+- **The loss on held-out positions says nothing about strength.** A network with a lower loss can be much weaker. Only games tell.
+- **Compare strength by processor time per thread**, as `lab match` does. By the clock, a busy machine bends the result.
+- **Divide the learning rate by the number of features**, or every step on a large board overshoots and training makes the network weaker.
+- **If stones in a square can never be taken, games once went on for ever**: opening and closing counted as a new square each time, and the count of quiet moves began again. Now it does so only when a stone is really taken.
+- **`begin`, for searches on several threads, first has to load the history of the position**, or taking a stone writes past the end. `tests/engine.test.ts` has a test for it.
+- **Do not shrink the WebAssembly with binaryen's `Features.All`.** It writes an encoding of imports that Node 22 cannot compile, and saves only 13 KB.
+- `three` stays at 0.180: materials change pieces of its shaders with `onBeforeCompile`. An upgrade means looking at five places again.
+- The QR reader only knows error correction level M. Change `qr.ts` and `reader.ts` together.
+- `ui.css` comes after the styles of the pages, so it wins where both weigh the same.
+- `PLAQUES` in `stage.ts` repeats the sizes of a few panels from `ui.css`, so that the camera stands right in the first frame. Change both.
+- On screens with a fractional pixel ratio the pieces of a border image end between two pixels and leave a line as thin as a hair. So every border lies on the same colour.
+- **Safari erases everything a page has stored when the player stays away**: up to Safari 17 after 7 days, from 18 on after 30, and only days on which Safari is used count. [WebKit's commit](https://github.com/WebKit/WebKit/commit/4506123001) says so; [Apple's page](https://webkit.org/tracking-prevention/) still says 7 for all. Apps on the home screen are exempt, but have a store of their own, so games do not move there. For the Dock of a Mac we conclude the same from [Apple's help](https://support.apple.com/en-us/104996). In `src/pwa.ts`, `forgetful` tells where this holds and `byHand` which menu leads out of it. Against a full disk, `navigator.storage.persist()` helps in Chrome and on the home screen; [Firefox would ask the player](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria).
+- While nothing sounds, browsers do not carry on a change of loudness made with `setTargetAtTime`. `fade` in `src/audio/desk.ts` therefore sets its end down as well.
+
+## What could come next
+
+- Ask old players in Guanzhong to play it, and to say what is wrong with the rules and the words.
+- More languages. Texts are written in pairs now, `L('中文', 'English')`; a third language needs a table that finds a text by its pair, and sentences are never put together from pieces, so that they can be translated.
+- A version for the App Store, and a mini game for WeChat; [wechat.md](wechat.md) says what that would take.

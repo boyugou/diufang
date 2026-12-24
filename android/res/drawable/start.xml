@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is seen until the game is there. Android 12 and later draw exactly this by themselves first. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:drawable="?android:attr/colorBackground" />
+  <item android:drawable="@drawable/splash" android:width="288dp" android:height="288dp" android:gravity="center" />
+</layer-list>

@@ -1,0 +1,43 @@
+# Checks every change. Publishes nothing.
+name: Checks
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  game:
+    name: Types, tests and both builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # Checks the types first.
+      - run: npm run build
+      - run: npm run build:single
+      - run: npm run budget
+      - uses: actions/upload-artifact@v7
+        with:
+          name: diufang
+          path: dist/diufang.html
+          if-no-files-found: error
+
+  rules:
+    name: Rules engine against its independent twin
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm run test:engine

@@ -1,0 +1,546 @@
+// A game with someone on another device. `Link` finds them, `Session` agrees with them on what
+// has been played, and `Match` is the game on this board. A `Friend` holds the three together,
+// and leaves enough in this browser to come back after a reload.
+
+import { computed, signal } from '@preact/signals';
+import { version } from '../../package.json';
+import { audio } from '../audio';
+import { Engine, type Side } from '../engine/engine';
+import { netFor } from '../engine/rules';
+import { L, lang, type Text } from '../i18n';
+import { findCode, fromCode, kindOf, noteIn, toCode } from '../net/code';
+import { Link, type Ticket } from '../net/link';
+import { cleanName, codec, PHRASES, readPlayer, readState, type Ask, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
+import type { Name } from '../net/sdp';
+import { Session } from '../net/session';
+import { awaitReply, handOver } from '../net/share';
+import { LinkError, type Trouble } from '../net/trouble';
+import { number, orNull, record, string, yes } from '../readers';
+import { go, route } from '../ui/route';
+import { toast } from '../ui/toast';
+import { closes } from '../wechat';
+import type { Far, Match } from './match';
+import { choice, kept, type Seat, type Setup } from './store';
+import { rulesModule } from './wasm';
+import { lay, leaveMatch, match, setupFrom, startMatch, table, takeBoard } from './world';
+
+/** What this player is called on the other device. */
+export const myName = kept('name', '', string);
+/** The friend is on another network, so public servers have to be asked for the way out of this one. */
+export const distant = kept('distant', false, yes);
+
+export const friend = signal<Friend | null>(null);
+/** Why nothing came of the last code, or `done` if another page of this browser goes on with it. */
+export const refused = signal<Trouble | 'done' | null>(null);
+
+const other = (s: Side) => (1 - s) as Side;
+const me: Player = {
+  get name() {
+    return cleanName(myName.value);
+  },
+  get lang() {
+    return lang.value;
+  },
+  app: version,
+};
+
+export class Friend implements Far {
+  /** what their invitation said */
+  readonly note = signal<Note | null>(null);
+  /** their invitation, as long as the player has not said yes to it */
+  readonly offer = signal<string | null>(null);
+  /** the last phrase of either side */
+  readonly said = signal<{ text: Text; mine: boolean; id: number } | null>(null);
+  /** The code has been handed over, so that the other side has to do something now. */
+  readonly sent = signal(false);
+  readonly name = computed(() => this.session.opponent.value?.name || this.note.value?.name || '');
+  readonly here = computed(() => this.link.state.value === 'open');
+  /** The two have found each other, at least once. */
+  readonly met = computed(() => this.session.opponent.value !== null);
+  readonly trouble = computed(() => this.session.trouble.value ?? this.link.trouble.value);
+  /** What has to be handed over: the invitation, signed, or the reply to one. */
+  readonly code = computed(() => {
+    // The one before is void as soon as a new one is being made.
+    if (this.link.state.value === 'preparing') return null;
+    const { code = null, hosting } = this.link.ticket.value ?? {};
+    const state = this.session.state.value;
+    if (!code || !hosting || !state) return code;
+    const { rule, clock } = state.log;
+    return toCode(fromCode(code, 'invite'), undefined, { name: me.name, terms: { rule, clock, side: state.side } });
+  });
+  /** What a tab needs to be this player again. */
+  private readonly keepsake = computed<Kept>(() => ({
+    id: this.link.id,
+    at: Date.now(),
+    ticket: this.link.ticket.value,
+    state: this.session.state.value,
+    them: this.session.opponent.value,
+    sent: this.sent.value,
+  }));
+
+  /** which game is on the table */
+  private shown = '';
+  private begun = false;
+  private queue: Promise<unknown> = Promise.resolve();
+  private stopWaiting = () => {};
+  private stops: (() => void)[];
+
+  constructor(
+    readonly link: Link<Message>,
+    readonly session: Session,
+  ) {
+    session.onBegin = () => {
+      this.begun = true;
+      if (!this.isShown) audio.play('phase');
+      if (this.watched) this.show();
+      else this.call(L(`${this.called}来了，棋摆好了`, `${this.called} is here, and the board is ready`));
+    };
+    const ended = () => L('这盘下完了', 'The game is over');
+    session.onAct = (a) =>
+      this.follow((m) => m.play(a), session.isOver ? ended() : session.isMyTurn ? L(`${this.called}走了一步，等你呢`, `${this.called} has played and waits for you`) : '');
+    session.onCut = (n) => this.follow((m) => m.rewind(n), L(`${this.called}答应了`, `${this.called} said yes`));
+    session.onEnd = (over) => this.follow((m) => this.finish(m, over), ended());
+    session.onNo = () => toast(L(`${this.called}不答应`, `${this.called} said no`));
+    session.onSay = (i) => this.hear(i, false);
+    this.stops = [
+      claim(link.id, () => this.vanish()),
+      this.keepsake.subscribe((k) => link.state.value !== 'closed' && write(k)),
+      this.here.subscribe((here) => {
+        const m = match.value;
+        if (m?.far === this) m.paused.value = !here;
+        if (here && this.begun && route.value.page === 'online') this.show();
+      }),
+      link.state.subscribe((s) => s === 'closed' && this.part()),
+      session.asked.subscribe((a) => {
+        if (!a || a.mine) return;
+        audio.play('open');
+        if (!this.watched) this.call(wish(this, a.ask));
+      }),
+      // A reply that is opened as a link arrives in another tab.
+      this.code.subscribe((code) => {
+        this.stopWaiting();
+        this.stopWaiting = code && link.ticket.value?.hosting ? awaitReply(code, (reply) => void this.complete(reply)) : () => {};
+      }),
+      () => this.stopWaiting(),
+    ];
+  }
+
+  get called() {
+    return this.name.value || L('朋友', 'Your friend');
+  }
+  /** They have left for good. */
+  get gone() {
+    return this.link.state.value === 'closed';
+  }
+  /** Nothing more will happen in this game. */
+  private get isDone() {
+    return this.session.isOver || this.gone;
+  }
+  /** There is a game that can go on. */
+  get playing() {
+    return this.met.value && this.session.state.value !== null && !this.isDone;
+  }
+  /** They are waiting for an answer. */
+  get asks() {
+    return this.here.value && this.session.asked.value?.mine === false;
+  }
+  /** The player is looking at this game, or for the friend. */
+  private get watched() {
+    const { page } = route.value;
+    return page === 'online' || (page === 'game' && match.value?.far === this);
+  }
+
+  // ---- for the match ----
+
+  get id() {
+    const { match, game } = this.session.state.value!.log;
+    return match + game;
+  }
+  act(action: number, left: number) {
+    return this.session.play(action, left);
+  }
+  end(how: 'resign' | 'time' | 'slow') {
+    if (how === 'resign') this.session.resign();
+    else this.session.timeUp(how);
+  }
+
+  // ---- for the player ----
+
+  /** Puts the game on the table, as far as it has got, and goes there. */
+  show() {
+    const { log, side } = this.session.state.value!;
+    // First of all, so that the page one comes from is done with the board: a lesson takes the hands away as it goes.
+    go('game', undefined, route.value.page === 'online');
+    if (!this.isShown) {
+      const them: Seat = { kind: 'remote', name: this.name.value };
+      const you: Seat = { kind: 'human' };
+      const net = netFor(log.rule);
+      const setup: Setup = { ruleId: net?.exact ? net.id : null, rule: log.rule, seats: side ? [them, you] : [you, them], clock: log.clock };
+      const m = startMatch(setup, log.actions.length ? { setup, actions: log.actions, left: log.left, hints: 0, undos: log.cuts } : null, this);
+      m.paused.value = !this.here.value;
+      this.shown = this.id;
+      this.queue = Promise.resolve();
+      if (log.over) this.finish(m, log.over);
+      else if (this.gone && !this.session.isOver) m.breakOff();
+    }
+  }
+  private get isShown() {
+    const m = match.value;
+    const { log, side } = this.session.state.value!;
+    return m?.far === this && this.shown === this.id && m.me === side && !!m.result.value === this.isDone && `${m.table.actions}` === `${log.actions}`;
+  }
+
+  /** Takes the reply, in whatever text it came. Returns what is wrong with it, if anything. */
+  async complete(text: string): Promise<Trouble | null> {
+    try {
+      await this.link.complete(text);
+      return null;
+    } catch (e) {
+      if (e instanceof LinkError) return e.trouble;
+      throw e;
+    }
+  }
+  askBack() {
+    const to = this.session.undoTo;
+    if (to >= 0) this.session.ask({ what: 'undo', to });
+  }
+  /** Another game, with the sides swapped unless something else is chosen. */
+  askAgain(terms?: Terms) {
+    const { log, side } = this.session.state.value!;
+    this.session.ask({ what: 'again', terms: terms ?? { rule: log.rule, clock: log.clock, side: other(side) } });
+  }
+  say(phrase: number) {
+    if (this.session.say(phrase)) this.hear(phrase, true);
+  }
+  /** Goes, and says so. */
+  leave() {
+    const m = match.value;
+    if (m?.far === this && !m.result.value) m.breakOff();
+    this.stop();
+    this.link.close();
+    forget(this.link.id);
+  }
+
+  // ---- what comes from the other side ----
+
+  /**
+   * One thing after the other, each when the stones of the last one lie still. If the game is not on the
+   * table, it is all there when it returns. `news` is for a player who is on another page.
+   */
+  private follow(run: (m: Match) => void, news: string) {
+    const m = match.value;
+    if (news && !this.watched) this.call(news);
+    if (m?.far !== this) return;
+    this.queue = this.queue
+      .then(() => {
+        if (match.value !== m) return;
+        m.left.value = [...this.session.state.value!.log.left];
+        run(m);
+        return m.settled;
+      })
+      .catch(() => {
+        this.shown = '';
+        this.show();
+      });
+  }
+
+  private finish(m: Match, { how, by }: Over) {
+    if (m.result.value) return;
+    if (how === 'resign') return m.resign(by);
+    if (how === 'draw') return m.agree();
+    // Their clock was last heard of before this turn.
+    const left: [number, number] = [...m.left.value];
+    left[by] = how === 'time' ? 0 : Math.max(0, left[by] - m.setup.clock!.turn);
+    m.left.value = left;
+    m.flag(by, how);
+  }
+
+  private hear(phrase: number, mine: boolean) {
+    const text = PHRASES[phrase];
+    this.said.value = { text, mine, id: Date.now() };
+    if (mine) return;
+    audio.play('open');
+    if (!this.watched) this.call(L(`${this.called}：${text.zh}`, `${this.called}: ${text.en}`));
+  }
+
+  /** For a player who is on another page meanwhile. */
+  private call(text: string) {
+    toast(text, { label: L('去看看', 'Go there'), run: () => this.show() });
+  }
+
+  private part() {
+    forget(this.link.id);
+    const gone = L(`${this.called}走了`, `${this.called} has left`);
+    const m = match.value;
+    if (m?.far === this) return this.follow(() => m.result.value || m.breakOff(), gone);
+    this.stop();
+    if (this.met.value) toast(gone);
+  }
+
+  /** Another page of this browser goes on as this player. */
+  private vanish() {
+    this.stop();
+    this.link.close(true);
+    if (match.value?.far === this) leaveMatch();
+    refused.value = 'moved';
+    go('online', undefined, true);
+  }
+
+  private stop() {
+    this.stops.forEach((stop) => stop());
+    if (friend.value === this) friend.value = null;
+  }
+}
+
+/** What a request asks for, in words. */
+export function wish(f: Friend, ask: Ask): string {
+  const who = f.called;
+  switch (ask.what) {
+    case 'undo':
+      return L(`${who}想悔棋`, `${who} wants to take back a move`);
+    case 'draw':
+      return L(`${who}说，和了吧`, `${who} offers a draw`);
+    case 'again':
+      return L(`${who}想再来一盘`, `${who} wants another game`);
+  }
+}
+
+// ---- meeting ----
+
+let latest = 0;
+
+/** Sets up a connection and the talk over it. Null if the player has started over meanwhile. */
+async function connect(o: Partial<Kept>): Promise<Friend | null> {
+  const run = ++latest;
+  friend.value?.leave();
+  if (match.value?.far) leaveMatch();
+  const engine = await Engine.open(await rulesModule());
+  const link = (o.ticket && (await Link.resume(codec, o.ticket))) || (await Link.create(codec));
+  if (run !== latest) {
+    link.close();
+    return null;
+  }
+  // From here on it may open at any moment, so nothing may wait any more.
+  const session = new Session(link, engine, me);
+  if (o.state) session.restore(o.state);
+  session.opponent.value = o.them ?? null;
+  const f = new Friend(link, session);
+  const { hosting, theirs, code } = o.ticket ?? {};
+  if (!hosting && theirs && code) f.note.value = noteIn(theirs);
+  f.sent.value = !!o.sent;
+  return (friend.value = f);
+}
+
+/** Draws the board for the game to come. */
+function spread(f: Friend) {
+  const rule = f.session.state.value?.log.rule ?? f.note.value?.terms.rule;
+  if (!rule || !takeBoard()) return;
+  lay(rule, 1.1);
+  table.open(rule, { seconds: 0.5 });
+}
+
+/** Does one step of the meeting, and shows what went wrong unless the player has started over. */
+async function step(run: () => Promise<unknown>) {
+  refused.value = null;
+  try {
+    await run();
+  } catch (e) {
+    if (e instanceof LinkError) refused.value = e.trouble;
+    else if ((e as Error).name !== 'AbortError') throw e;
+  }
+}
+
+/** What was chosen on the setup page. */
+function chosen(): Terms {
+  choice.value = { ...choice.value, opponent: 'friend' };
+  const { rule, clock, seats } = setupFrom();
+  return { rule, clock, side: seats[0].kind === 'human' ? 0 : 1 };
+}
+
+/** Writes an invitation, to a new game or back to one that was interrupted. */
+export const invite = () =>
+  step(async () => {
+    const f = friend.value ?? (await connect({}));
+    if (!f) return;
+    if (!f.session.state.value) {
+      f.session.start(chosen());
+      spread(f);
+    }
+    f.note.value = null;
+    f.sent.value = false;
+    // Nobody has to hear of this device for an invitation that cannot be sent from here.
+    f.link.stun = distant.value && !closes;
+    await f.link.host();
+  });
+
+/** From the setup page: asks the friend who is here for a game like this, or goes to invite one. */
+export function challenge() {
+  const f = friend.value;
+  refused.value = null;
+  if (f?.here.value) {
+    f.askAgain(chosen());
+    f.show();
+    return;
+  }
+  // An invitation that is out stays good, whatever is played in the end.
+  if (f && !f.met.value && f.link.ticket.value?.hosting) f.session.start(chosen());
+  else f?.leave();
+  go('online');
+}
+
+/**
+ * Opens what the address says: an invitation, the reply to one, or whatever this page was
+ * doing with a friend. Where there is nothing, it writes an invitation.
+ */
+export async function open(text?: string) {
+  await comeBack();
+  if (friend.value?.gone) friend.value.leave();
+  if (text) {
+    const code = findCode(text) ?? text;
+    return step(() => (kindOf(code) === 'reply' ? receive(code) : accept(code)));
+  }
+  const f = friend.value;
+  if (f?.here.value && f.session.state.value) return f.show();
+  if (f) spread(f);
+  if (!f?.code.value && !refused.value) await invite();
+}
+
+async function accept(invitation: string) {
+  const { pass, routes } = fromCode(invitation, 'invite');
+  const now = friend.value;
+  const out = now?.link.ticket.value;
+  // The same one again, after a reload for example, or one's own.
+  if (now && out?.code && out.theirs === invitation) return spread(now);
+  if (out?.code && out.hosting && fromCode(out.code, 'invite').pass === pass) return go('online', undefined, true);
+  // The two may have lost each other in the middle of a game. That goes on, whoever invites.
+  const f = now?.met.value && !now.here.value ? now : await connect({});
+  if (!f) return;
+  f.session.meetAgain();
+  f.note.value = noteIn(invitation);
+  f.sent.value = false;
+  f.link.stun = routes.some((r) => r.outer);
+  // A public server is to hear of this device only if the player says so.
+  f.offer.value = f.link.stun ? invitation : null;
+  spread(f);
+  if (!f.offer.value) await f.link.join(invitation);
+}
+/** Accepts an invitation that cannot be answered without a public server. */
+export const agree = (f: Friend) =>
+  step(async () => {
+    const invitation = f.offer.value;
+    f.offer.value = null;
+    if (invitation) await f.link.join(invitation);
+  });
+
+/** A reply that was opened as a link. The invitation waits in another tab, or in one that is gone. */
+async function receive(reply: string) {
+  fromCode(reply, 'reply');
+  if (friend.value && (await friend.value.complete(reply)) === null) return;
+  const k = read(() => localStorage);
+  const ours = !!k?.ticket?.hosting && !!k.ticket.code && answers(reply, k.ticket.code);
+  // This page can take over, which spares the player the search for the other one. But
+  // between two networks, only the way that was opened from there leads out.
+  if ((!ours || k.ticket!.stun) && (await handOver(reply))) return void (refused.value = 'done');
+  if (!ours) throw new LinkError('elsewhere');
+  const f = await connect(k);
+  if (!f) return;
+  spread(f);
+  await f.link.complete(reply);
+}
+
+function answers(reply: string, invitation: string) {
+  try {
+    return !!fromCode(reply, 'reply', invitation);
+  } catch {
+    return false;
+  }
+}
+
+/** Goes on here with what has moved to another page. */
+export const takeBack = () =>
+  step(async () => {
+    const k = read(() => localStorage);
+    const f = k && (await connect(k));
+    if (!f) return invite();
+    if (f.met.value) f.show();
+    else spread(f);
+  });
+
+let back: Promise<void> | null = null;
+
+/** Picks up what this tab was doing with a friend before it was reloaded, or a game from a tab that is gone. */
+export const comeBack = () =>
+  (back ??= (async () => {
+    const own = read(() => sessionStorage);
+    const left = own ? null : read(() => localStorage);
+    const k = own ?? (left?.them && Date.now() - left.at < STALE && (await isFree(left.id)) ? left : null);
+    if (!k || friend.value) return;
+    const f = await connect(k);
+    if (f && left && !f.playing) f.leave();
+  })());
+
+// ---- what stays in this browser ----
+
+interface Kept {
+  /** of the link; one tab at a time may use it */
+  id: string;
+  at: number;
+  ticket: Ticket | null;
+  state: State | null;
+  them: Player | null;
+  sent: boolean;
+}
+const readKept = record<Kept>({
+  id: string,
+  at: number(0, Infinity),
+  ticket: orNull(
+    record<Ticket>({ id: string, stun: yes, hosting: yes, name: record<Name>({ user: string, pass: string }), theirs: string, code: orNull(string) }),
+  ),
+  state: readState,
+  them: orNull(readPlayer),
+  sent: yes,
+});
+
+const KEY = 'diufang.friend';
+/** After this long nobody is waiting any more. */
+const STALE = 12 * 3600_000;
+// Each tab has its own friend. The copy for all of them is for when a tab is gone.
+const stores = [() => sessionStorage, () => localStorage];
+
+function read(store: () => Storage): Kept | null {
+  try {
+    return readKept(JSON.parse(store().getItem(KEY) ?? 'null')) ?? null;
+  } catch {
+    return null;
+  }
+}
+function write(k: Kept) {
+  for (const store of stores) {
+    try {
+      store().setItem(KEY, JSON.stringify(k));
+    } catch {
+      // no storage here: after a reload the game is gone
+    }
+  }
+}
+function forget(id: string) {
+  for (const store of stores) if (read(store)?.id === id) store().removeItem(KEY);
+}
+
+const lockOf = (id: string) => `diufang.friend.${id}`;
+
+async function isFree(id: string): Promise<boolean> {
+  try {
+    return await navigator.locks.request(lockOf(id), { ifAvailable: true }, async (lock) => lock !== null);
+  } catch {
+    return false;
+  }
+}
+
+/** Two pages with the same name would take the friend away from each other. The later one keeps it, and the earlier one is told. */
+function claim(id: string, lost: () => void): () => void {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  navigator.locks?.request(lockOf(id), { steal: true }, () => held).catch((e: Error) => e.name === 'AbortError' && lost());
+  return release;
+}

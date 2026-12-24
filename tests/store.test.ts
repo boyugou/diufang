@@ -1,0 +1,115 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { GameRecord, Setup } from '../src/game/store';
+import { presetById } from '../src/engine/rules';
+
+/** What the browser keeps, as far as the game uses it. */
+const shelf = new Map<string, string>();
+const windows = new Set<(e: { key: string | null }) => void>();
+vi.stubGlobal('addEventListener', (_: string, f: (e: { key: string | null }) => void) => void windows.add(f));
+vi.stubGlobal('localStorage', {
+  getItem: (k: string) => shelf.get(k) ?? null,
+  setItem: (k: string, v: string) => void shelf.set(k, v),
+  removeItem: (k: string) => void shelf.delete(k),
+});
+const put = (key: string, value: unknown) => shelf.set(`diufang.1.${key}`, JSON.stringify(value));
+const lies = (key: string) => JSON.parse(shelf.get(`diufang.1.${key}`) ?? 'null') as unknown;
+/** The game as it comes up with what lies on the shelf. */
+const wake = async () => (vi.resetModules(), await import('../src/game/store'));
+
+beforeEach(() => (shelf.clear(), windows.clear()));
+
+const setup: Setup = { ruleId: 'wufang', rule: presetById('wufang')!.engine, seats: [{ kind: 'human' }, { kind: 'ai', level: 2 }], clock: { game: 300_000, turn: 0, byStones: false } };
+const game: GameRecord = { id: 'a1', date: 1_798_000_000_000, setup, actions: [0, 6, 12, 18], left: [299_123.4, 300_000], hints: 1, undos: 0, result: { winner: 1, how: 'resign' }, kept: true };
+
+it('finds everything as it was left', async () => {
+  const far: GameRecord = { ...game, id: 'b2', setup: { ruleId: null, rule: { ...setup.rule, hand: [12, 12], quiet: 9 }, seats: [{ kind: 'remote', name: '王二' }, { kind: 'human' }], clock: null }, foreign: true, start: [0, 2, 255] };
+  const all = {
+    settings: { scene: 'snow', season: true, pieces: 'date', effects: 0, ambience: 0.3, mute: true, help: false, aim: false, names: true, balance: true, haptics: false, still: false, quality: 'low', sharp: 'full', rate: 'full', effort: 'light' },
+    choice: { ruleId: 'own', own: far.setup.rule, opponent: 'watch', level: 6, first: 'lot', clock: 'match' },
+    records: [game, far],
+    game: { ...game, date: undefined, result: undefined, kept: undefined, turn: 12_000.5 },
+    tally: { 'wufang.2': [3, 1, 0], 'own.6': [0, 9, 1] },
+    streak: { now: -3, best: 5 },
+    learned: { square: true },
+    solved: { 'wufang-1': { tries: 2, at: 1_798_000_000_000, help: 1 }, 'wufang-2': { tries: 1, at: 1 } },
+    tried: { 'wufang-3': { tries: 4, help: 2 } },
+    daily: { last: 20_811, run: 3, best: 8 },
+  };
+  for (const [k, v] of Object.entries(all)) put(k, v);
+  const s = await wake();
+  const now = { settings: s.settings, choice: s.choice, records: s.records, game: s.saved, tally: s.tally, streak: s.streak, learned: s.learned, solved: s.solved, tried: s.tried, daily: s.daily };
+  for (const [k, v] of Object.entries(all)) expect(now[k as keyof typeof now].value, k).toEqual(JSON.parse(JSON.stringify(v)));
+});
+
+it('makes the best of what another version left', async () => {
+  const { quietResult: _, ...older } = setup.rule;
+  put('settings', { scene: 'moon', pieces: 'date', effects: 7, language: 'fr' });
+  put('choice', { ruleId: 'nine-lines', level: 9, first: 'them' });
+  put('records', [{ ...game, setup: { ...setup, rule: older } }, { ...game, id: 'd4', date: 1e21 }, { ...game, result: { winner: 0, how: 'struck by lightning' } }, { ...game, result: { winner: 3, how: 'few' } }, { ...game, setup: { ...setup, ruleId: 'nine-lines' } }, null, 'x', { ...game, id: 'c3' }]);
+  put('tally', { 'wufang.1': [1, 2], 'wufang.2': [1, 2, 3] });
+  const s = await wake();
+  expect(s.settings.value).toMatchObject({ scene: 'loess', pieces: 'date', effects: 0.8, aim: true });
+  expect(s.settings.value).not.toHaveProperty('language');
+  expect(s.choice.value).toMatchObject({ ruleId: 'wufang', level: 1, first: 'them' });
+  expect(s.records.value.map((r) => r.id)).toEqual(['a1', 'c3']);
+  expect(s.records.value[0].setup.rule.quietResult).toBe(0);
+  expect(s.tally.value).toEqual({ 'wufang.2': [1, 2, 3] });
+});
+
+it('leaves what only another version understands where it is', async () => {
+  const newer = [{ ...game, id: 'n1', result: { winner: 0, how: 'struck by lightning' } }, { ...game, id: 'n2', setup: { ...setup, ruleId: 'nine-lines' } }];
+  const [old, late] = [{ ...game, id: 'a0' }, { ...game, id: 'a9' }];
+  put('settings', { scene: 'moon', pieces: 'date', effects: 7, language: 'fr' });
+  put('records', [newer[0], old, newer[1], late]);
+  put('tally', { 'wufang.1': [1, 2], 'wufang.2': [1, 2, 3] });
+  put('game', { ...game, mode: 'blindfold', setup: { ...setup, ruleId: 'nine-lines' } });
+  const before = new Map(shelf);
+  const s = await wake();
+  // Another window changes something, and says so.
+  windows.forEach((f) => ['diufang.1.records', 'diufang.1.settings', 'diufang.1.game', null].forEach((key) => f({ key })));
+  expect(shelf).toEqual(before);
+
+  s.change({ mute: true });
+  expect(lies('settings')).toMatchObject({ mute: true, scene: 'moon', pieces: 'date', effects: 7, language: 'fr' });
+  s.change({ scene: 'snow' });
+  expect(lies('settings')).toMatchObject({ mute: true, scene: 'snow', effects: 7, language: 'fr' });
+  s.change({ scene: 'loess' });
+  expect(lies('settings')).toMatchObject({ scene: 'loess' });
+  s.countUp('wufang', 2, 0);
+  expect(lies('tally')).toEqual({ 'wufang.1': [1, 2], 'wufang.2': [2, 2, 3] });
+
+  const ids = () => (lies('records') as GameRecord[]).map((r) => r.id);
+  s.remember({ ...game, id: 'a1' });
+  expect(ids()).toEqual(['n1', 'a1', 'n2', 'a0', 'a9']);
+  s.records.value = s.records.value.filter((r) => r.id !== 'a0');
+  expect(ids()).toEqual(['n1', 'a1', 'n2', 'a9']);
+  s.records.value = [];
+  expect(ids()).toEqual(['n1', 'n2']);
+  expect(s.records.value).toEqual([]);
+});
+
+it('takes over what another window has written', async () => {
+  const s = await wake();
+  put('records', [game]);
+  put('settings', { scene: 'snow' });
+  windows.forEach((f) => f({ key: 'diufang.1.records' }));
+  expect(s.records.value).toHaveLength(1);
+  expect(s.settings.value.scene).toBe('loess');
+  shelf.clear();
+  windows.forEach((f) => f({ key: null }));
+  expect(s.records.value).toEqual([]);
+  expect(shelf.size).toBe(0);
+});
+
+it('starts whatever lies there', async () => {
+  const fresh = await wake();
+  const usual = JSON.stringify([fresh.settings, fresh.choice, fresh.records, fresh.saved, fresh.tally, fresh.streak, fresh.daily].map((x) => x.value));
+  const junk = [null, 5, true, 'x', [], [null], [{}], {}, { a: null }, { actions: [1] }, { setup: {}, actions: [], result: {} }];
+  for (const j of junk) {
+    for (const k of ['settings', 'choice', 'records', 'game', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily']) put(k, j);
+    const s = await wake();
+    expect(JSON.stringify([s.settings, s.choice, s.records, s.saved, s.tally, s.streak, s.daily].map((x) => x.value)), JSON.stringify(j)).toBe(usual);
+  }
+  shelf.set('diufang.1.records', '[{"id":');
+  expect((await wake()).records.value).toEqual([]);
+});

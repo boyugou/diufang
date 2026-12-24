@@ -1,0 +1,26 @@
+name: 哪里不对 / Something is wrong
+description: 机器判错了，字写错了，在你的手机上打不开。 / A wrong decision, a wrong word, a phone on which it does not open.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 哪里不对 / What is wrong
+      description: 你做了啥，本来该咋样，结果咋样。有截图就贴上。 / What you did, what should have happened, and what happened instead. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 什么手机、电脑，什么浏览器 / Phone or computer, and browser
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / Version
+      description: 在 设置 › 关于 里 / In Settings, About
+  - type: textarea
+    id: game
+    attributes:
+      label: 跟哪盘棋有关 / If it is about a certain game
+      description: 在棋谱里点“拷成文字”，贴在这儿。 / Choose “Copy as text” in the game book and paste it here.
+      render: text

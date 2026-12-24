@@ -1,0 +1,24 @@
+// Whose work is in the app. The licences of the libraries ask for these lines to go along with every copy.
+import signals from '../../node_modules/@preact/signals/LICENSE?raw';
+import preact from '../../node_modules/preact/LICENSE?raw';
+import three from '../../node_modules/three/LICENSE?raw';
+import ours from '../../NOTICE?raw';
+import { version } from '../../package.json';
+
+export { version };
+export const SOURCE = 'https://github.com/boyugou/diufang';
+
+// (© comes from these files. It stands here so that scripts/fonts.py finds it.)
+const by = (licence: string) => /^Copyright.*$/m.exec(licence)![0];
+/** The three libraries are under the same licence, whose text begins after the line that says whose it is. */
+const text = three.slice(three.indexOf('Permission is hereby')).trim();
+
+export const NOTICES = [
+  `${ours.trim()}\nhttps://www.apache.org/licenses/LICENSE-2.0`,
+  ...[
+    ['three.js', three],
+    ['Preact', preact],
+    ['Preact Signals', signals],
+  ].map(([name, licence]) => `${name}\n${by(licence)}`),
+  text.replace(/([^\n])\n(?=[^\n])/g, '$1 '),
+].join('\n\n');

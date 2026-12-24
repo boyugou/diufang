@@ -1,0 +1,49 @@
+name: 你们那搭咋下？ / How did you play it?
+description: 说说你们那儿的下法，一句也行。 / Tell us how it was played where you come from. One sentence is enough.
+labels: [local rules]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        想起几条写几条，空着也行。你说的会写进[规则考](https://github.com/boyugou/diufang/blob/main/docs/rules-research.md)，注明是谁讲的；不想留名，在最后说一声。
+        这里写的谁都看得见，别写电话和住址。
+
+        Write down what you remember and leave the rest empty. What you say goes into the [notes on the rules](https://github.com/boyugou/diufang/blob/main/docs/rules-research.md) with your name, or without it if you say so at the end.
+        Everybody can read what is written here, so leave out telephone numbers and addresses.
+  - type: input
+    id: where
+    attributes:
+      label: 在哪搭，大概哪些年 / Where, and roughly when
+      description: 哪个县，哪个村 / County and village
+  - type: input
+    id: name
+    attributes:
+      label: 你们叫它啥 / What it was called
+  - type: input
+    id: board
+    attributes:
+      label: 横竖各几道线，拿啥当子 / How many lines each way, and what you played with
+  - type: textarea
+    id: take
+    attributes:
+      label: 成了方，掐几子 / What a square takes
+      description: 丢的时候成了方，当时就掐，还是等丢满？对家的子都在方里，还掐不掐？ / Do you take at once while still placing, or when the board is full? Can a stone be taken out of a square?
+  - type: textarea
+    id: line
+    attributes:
+      label: 连满一溜算不算 / Whether a full line counts
+      description: 算的话掐几子？贴边的跟中间的一样不一样？斜着的呢？ / If it does, how many does it take? Is it the same at the edge and in the middle? And along a diagonal?
+  - type: textarea
+    id: again
+    attributes:
+      label: 同一个方，拆开又合上，还能不能掐 / Whether a square that is opened and closed again takes once more
+  - type: textarea
+    id: end
+    attributes:
+      label: 走不动了咋办，咋算输赢 / What happens when nobody can move, and who wins
+      description: 两家谁也成不了方了，是和，还是数子？ / And when neither side can make a square any more, is it a draw, or do you count?
+  - type: textarea
+    id: more
+    attributes:
+      label: 还有啥 / Anything else
+      description: 口诀、老话、跟谁学的、在哪搭下。照片和县志也可以贴在这儿。 / Sayings, from whom you learned it, where you used to play. Photographs and pages of a chronicle can go here, too.

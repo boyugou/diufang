@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Two devices in one page</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <style>
+      body { margin: 0; padding: 28px 32px; max-width: 860px; background: #c9a877; color: #1d1914; font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+      h1 { margin: 0 0 6px; font-size: 22px; font-weight: 500; }
+      p { margin: 0 0 18px; }
+      table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+      td { padding: 7px 10px 7px 0; border-top: 1px solid #0003; vertical-align: top; }
+      td:last-child { overflow-wrap: anywhere; }
+      [data-bad] { color: #8f1238; font-weight: 600; }
+      svg { width: 220px; margin: 18px 18px 0 0; background: #ece8e0; }
+      iframe { width: 1px; height: 1px; border: 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Two devices in one page</h1>
+    <p>Two links meet by their codes, talk, lose each other, come back and leave. <b id="end">Running</b></p>
+    <table><tbody id="log"></tbody></table>
+    <div id="codes"></div>
+    <script type="module" src="./net.ts"></script>
+  </body>
+</html>

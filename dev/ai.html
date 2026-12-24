@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>AI at play</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        margin: 0;
+        padding: 28px 32px;
+        background: #c9a877;
+        color: #1d1914;
+        font: 14px/1.5 ui-sans-serif, system-ui, sans-serif;
+        display: grid;
+        grid-template-columns: minmax(320px, 560px) minmax(320px, 1fr);
+        gap: 32px;
+      }
+      header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+      label { display: flex; gap: 6px; align-items: center; }
+      select, button { font: inherit; padding: 4px 10px; background: #1d1914; color: #f3e9d8; border: 0; border-radius: 3px; }
+      svg { width: 100%; display: block; }
+      .line { stroke: #6d4c26; stroke-width: 0.035; }
+      .a { fill: #f0ead9; stroke: #8a7a5e; stroke-width: 0.03; }
+      .b { fill: #2b2620; }
+      .dead { opacity: 0.35; }
+      .last { fill: none; stroke: #a3243b; stroke-width: 0.06; }
+      #state { min-height: 3em; }
+      table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+      td, th { text-align: right; padding: 2px 8px; border-bottom: 1px solid #0002; font-weight: 400; }
+      th { color: #5b4a33; }
+      td:first-child, th:first-child, td:nth-child(2), th:nth-child(2) { text-align: left; }
+      #log { max-height: 520px; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <label>Rules <select id="rule"></select></label>
+      <label>First <select id="one"></select></label>
+      <label>Second <select id="two"></select></label>
+      <label>Effort <select id="effort"></select></label>
+      <label>Workers <select id="workers"></select></label>
+      <button id="go">New game</button>
+      <button id="storm">Abort storm</button>
+    </header>
+    <div>
+      <svg id="board"></svg>
+      <p id="state"></p>
+    </div>
+    <div>
+      <table id="sum"></table>
+      <br />
+      <div id="log"><table id="moves"></table></div>
+    </div>
+    <script type="module" src="./ai.ts"></script>
+  </body>
+</html>

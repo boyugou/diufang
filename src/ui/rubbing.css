@@ -1,0 +1,12 @@
+/* The sheet of paper lies on the board while the ink goes on. */
+.page[data-page='rubbing'] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap); padding: calc(var(--gap) + var(--safe-t)) calc(var(--gap) + var(--safe-r)) calc(var(--gap) + var(--safe-b)) calc(var(--gap) + var(--safe-l)); }
+.print { flex: 0 1 1000px; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.print > * { display: block; max-width: 100%; max-height: 100%; background: #f7f2e7; box-shadow: 0 1px 3px rgb(38 20 4 / 0.4), 0 16px 38px rgb(38 20 4 / 0.46); transform: rotate(-0.5deg); }
+.print canvas { animation: unfold 0.42s var(--out) backwards; }
+@keyframes unfold { from { opacity: 0; transform: translateY(-34px) rotate(-2.4deg) scale(1.05); } }
+.print img { -webkit-touch-callout: default; user-select: auto; }
+[data-wechat] .print img { pointer-events: auto; }
+.under { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 2px; }
+.under .seal { min-width: 150px; }
+.under button { white-space: nowrap; }
+.under p { padding: 0 14px 0 6px; font: 400 18px/1.4 var(--display); text-wrap: balance; }

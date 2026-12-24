@@ -1,0 +1,60 @@
+import type { RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { table } from '../game/world';
+import { route, type Page } from './route';
+
+/** Whether the last thing pressed was a key. Then the focus goes along to whatever opens. */
+let typing = false;
+window.addEventListener('keydown', () => (typing = true), true);
+window.addEventListener('pointerdown', () => (typing = false), true);
+export const byKey = () => typing;
+
+/** What Escape puts away, the latest last. */
+const layers: { page: Page; shut: () => void }[] = [];
+
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+  const at = document.activeElement;
+  const top = layers.filter((l) => l.page === route.value.page).pop();
+  if (at instanceof HTMLTextAreaElement || (at instanceof HTMLInputElement && at.type === 'text')) at.blur();
+  else if (top) top.shut();
+  else return;
+  e.preventDefault();
+});
+
+/** Escape does this for as long as the component is there and `on`, unless something newer wants it first. */
+export function useEscape(shut: () => void, on = true) {
+  const latest = useRef(shut);
+  latest.current = shut;
+  useEffect(() => {
+    if (!on) return;
+    // A page that is leaving stays on screen a little longer, but has no say any more.
+    const layer = { page: route.value.page, shut: () => latest.current() };
+    layers.push(layer);
+    return () => void layers.splice(layers.indexOf(layer), 1);
+  }, [on]);
+}
+
+/** Leaves a page with a board. A stone that was picked up is put down first. */
+export const useWayOut = (leave: () => void, on = true) => useEscape(() => void (table.key('cancel') || leave()), on);
+
+/** What was opened by a key takes the focus, and gives it back when it goes. */
+export function useFocus(box: RefObject<HTMLElement | null>, first = 'button') {
+  useLayoutEffect(() => {
+    if (!typing) return;
+    const before = document.activeElement as HTMLElement | null;
+    box.current!.querySelector<HTMLElement>(first)?.focus();
+    return () => before?.focus();
+  }, []);
+}
+
+/** Up and down go from one button to the next. */
+export function walk(e: KeyboardEvent & { currentTarget: HTMLElement }) {
+  const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (!by || e.defaultPrevented) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"])')];
+  const at = all.indexOf(document.activeElement as HTMLElement);
+  all[at < 0 ? 0 : (at + by + all.length) % all.length]?.focus();
+}

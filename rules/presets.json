@@ -1,0 +1,82 @@
+[
+  {
+    "id": "qifang",
+    "zh": { "name": "关中七方", "tag": "七横七竖", "brief": "关中下得最多的是七道线。丢子时成方就掐，丢满了再走；七子连线叫溜，一次吃三。" },
+    "en": { "name": "Guanzhong Seven", "tag": "7 × 7", "brief": "Seven lines, the commonest board in the Guanzhong plain. Squares pinch even while placing; a full line of seven takes three." },
+    "engine": { "cols": 7, "rows": 7, "hand": [25, 24], "centerFirst": 1, "noCorners": 0, "placeMode": 2, "press": 2, "pressBonus": 0, "pressFirst": 1, "moveFirst": 1, "slide": 1, "palace": 0, "square": 1, "lineEdge": 3, "lineInner": 3, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 0, "loseBelow": 4, "stuck": 0, "quiet": 20, "quietResult": 1, "repeat": 0, "surround": 0 },
+    "sources": ["https://blog.sina.com.cn/s/blog_0e5158cc0102uyql.html", "http://dfz.shaanxi.gov.cn/sqzlk/xbsxz/sxdyl/xas_16198/zouzhixz/201610/t20161025_715223.html", "https://web.archive.org/web/20030810215456/http://www.bookhome.net/jishi/other1/dggm/037.html", "https://zh.wikipedia.org/wiki/方棋"],
+    "gap": { "zh": "溜吃几子各地说法不一（一子、两子、三子、七子都有，也有不算溜的），这里取三子。谁也吃不着了就数子，是照陕西的记载；各走二十步才数，步数借自宁夏。", "en": "Sources disagree on what a full line takes: one, two, three, seven, or nothing at all. Three is used here. Counting stones when neither side can take is recorded in Shaanxi; waiting twenty quiet moves each comes from Ningxia." }
+  },
+  {
+    "id": "wufang",
+    "zh": { "name": "五方", "tag": "五横五竖", "brief": "五花二十五码，地头歇一口气就能下完一盘。初学从这里开始。" },
+    "en": { "name": "Little Five", "tag": "5 × 5", "brief": "Twenty-five points, over in a few minutes. The best place to start." },
+    "engine": { "cols": 5, "rows": 5, "hand": [13, 12], "centerFirst": 0, "noCorners": 0, "placeMode": 2, "press": 2, "pressBonus": 0, "pressFirst": 1, "moveFirst": 1, "slide": 1, "palace": 0, "square": 1, "lineEdge": 0, "lineInner": 0, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 0, "loseBelow": 4, "stuck": 2, "quiet": 20, "quietResult": 2, "repeat": 0, "surround": 0 },
+    "sources": ["http://dfz.shaanxi.gov.cn/sqzlk/xbsxz/sxdyl/xas_16198/zouzhixz/201610/t20161025_715223.html"],
+    "gap": { "zh": "《周至县志》里连满一线也算，还多下“带斜”；这里有意只算方，好上手。无子可动就再逼一回子，借自五虎棋；谁也吃不着了就比谁掐得多，为补定。", "en": "The Zhouzhi county gazetteer also scores full lines and mentions play with slants; only squares count here, to keep it simple. Another exchange for a blocked side is borrowed from Five Tigers; comparing the stones taken when neither side can take any more is our addition." }
+  },
+  {
+    "id": "qiafang",
+    "zh": { "name": "华县掐方", "tag": "七路带九宫", "brief": "棋盘正中有九宫，宫内可走斜线；走子一次一格，步步为营。" },
+    "en": { "name": "Huaxian Pinch", "tag": "7 × 7 with palace", "brief": "A palace sits at the centre and stones may cross it diagonally. One step at a time." },
+    "engine": { "cols": 7, "rows": 7, "hand": [25, 24], "centerFirst": 1, "noCorners": 0, "placeMode": 1, "press": 1, "pressBonus": 0, "pressFirst": 1, "moveFirst": 1, "slide": 0, "palace": 1, "square": 1, "lineEdge": 3, "lineInner": 3, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 1, "loseBelow": 4, "stuck": 0, "quiet": 20, "quietResult": 1, "repeat": 0, "surround": 0 },
+    "sources": ["https://web.archive.org/web/20150402130012/http://www.hxshadow.com/upfiles/content/282-2010610164253545.jpg", "https://baike.baidu.com/item/关中掐方棋/782479", "https://zh.wikipedia.org/wiki/方棋"],
+    "gap": { "zh": "丢子时掐下的子当场拿走，是我们的理解。原文没有写无子可动怎么判，这里算输；谁也吃不着了就数子，照陕西别处的记载，各走二十步才数，步数借自宁夏。", "en": "Lifting pinched stones at once while placing is our reading. Blocked positions are not recorded; here they lose. Counting stones when neither side can take follows other places in Shaanxi; waiting twenty quiet moves each comes from Ningxia." }
+  },
+  {
+    "id": "ningxia",
+    "zh": { "name": "宁夏方棋", "tag": "七乘八", "brief": "民族运动会的比赛项目。布子只记方数，满盘后一并结算；同一方不能连吃两次。" },
+    "en": { "name": "Ningxia Fangqi", "tag": "7 × 8", "brief": "Played at the ethnic games. Squares are tallied while placing and paid out together; no square may capture twice running." },
+    "engine": { "cols": 7, "rows": 8, "hand": [28, 28], "centerFirst": 0, "noCorners": 0, "placeMode": 3, "press": 1, "pressBonus": 1, "pressFirst": 2, "moveFirst": 2, "slide": 1, "palace": 0, "square": 1, "lineEdge": 0, "lineInner": 0, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 0, "loseBelow": 4, "stuck": 0, "quiet": 20, "quietResult": 0, "repeat": 1, "surround": 0 },
+    "sources": ["http://nx.cnr.cn/xwdd/20190517/t20190517_524615793.shtml", "https://web.archive.org/web/20150402120915/http://hywhg.cn.roowei.com/news/newid-667654.html", "https://zh.wikipedia.org/wiki/方棋", "https://sports.sina.cn/sa/2010-05-28/detail-ikftpnny7864945.d.html"],
+    "gap": { "zh": "剩三子就输，照海原县文化馆的记载，比赛规则写的是少于三子。二十步怎么数，原文没有写，这里各算二十步。", "en": "That three stones left is a loss follows the Haiyuan cultural centre; the rules of the games say fewer than three. How the twenty moves are counted is not recorded; here each side gets twenty." }
+  },
+  {
+    "id": "xinjiang",
+    "zh": { "name": "新疆方棋", "tag": "七横七竖", "brief": "自治区非遗。丢子时先记数，满盘一并结算；贴边一溜吃二，中间一溜吃三。" },
+    "en": { "name": "Xinjiang Fangqi", "tag": "7 × 7", "brief": "Listed regional heritage. Shapes are tallied while placing and paid out together; a full line on the edge takes two, an inner one three." },
+    "engine": { "cols": 7, "rows": 7, "hand": [25, 24], "centerFirst": 0, "noCorners": 0, "placeMode": 3, "press": 1, "pressBonus": 1, "pressFirst": 2, "moveFirst": 1, "slide": 1, "palace": 0, "square": 1, "lineEdge": 2, "lineInner": 3, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 1, "loseBelow": 4, "stuck": 0, "quiet": 20, "quietResult": 0, "repeat": 1, "surround": 0 },
+    "sources": ["https://www.btzx.com.cn/web/2024/9/30/ARTI1727692487430255.html", "https://web.archive.org/web/20140306043246/http://www.ts.cn/GB/channel3/19/200512/29/213573.html", "https://zh.wikipedia.org/wiki/方棋"],
+    "gap": { "zh": "丢子时只记数、先成方的先提、只一家成方的多提一子、和棋步数，都借自宁夏方棋的记载；另有记载是丢子时成方当场就吃。溜也一起记、也护着里头的子，是我们推的。", "en": "Tallying while placing, who removes first, the extra stone when only one side has scored, and the draw count are borrowed from the Ningxia rules; another record has squares capture at once while placing. That lines are tallied and safe like squares is our inference." }
+  },
+  {
+    "id": "yanan",
+    "zh": { "name": "延安成方", "tag": "六横六竖", "brief": "边溜吃一，中溜吃二。把对方堵死不算赢，得自己让出一子。" },
+    "en": { "name": "Yan'an Square", "tag": "6 × 6", "brief": "Edge lines take one, inner lines two. Blocking the enemy does not win: you must lift a stone of your own." },
+    "engine": { "cols": 6, "rows": 6, "hand": [18, 18], "centerFirst": 0, "noCorners": 0, "placeMode": 3, "press": 1, "pressBonus": 0, "pressFirst": 0, "moveFirst": 1, "slide": 0, "palace": 0, "square": 1, "lineEdge": 1, "lineInner": 2, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 1, "loseBelow": 4, "stuck": 1, "quiet": 20, "quietResult": 0, "repeat": 0, "surround": 0 },
+    "sources": ["https://web.archive.org/web/20160304110620/http://www.yadqw.cn/mfms/mfxs/201205/t20120503_377827.htm", "https://zh.wikipedia.org/wiki/方棋"],
+    "gap": { "zh": "谁先掐，原文没有写；堵死了由哪一家舍子，也没有说清，这里取维基百科的读法。和棋为补定。", "en": "Who pinches first is not recorded, nor who gives up a stone after a block; Wikipedia’s reading is used. Draws are our addition." }
+  },
+  {
+    "id": "liuzhou",
+    "zh": { "name": "六州棋", "tag": "六横六竖", "brief": "皖鄂冀鲁一带的近亲。六子连线叫上六，吃二；同一枚子不能连着吃。" },
+    "en": { "name": "Six States", "tag": "6 × 6", "brief": "A cousin from Anhui, Hubei, Hebei and Shandong. A line of six takes two; one stone cannot capture twice running." },
+    "engine": { "cols": 6, "rows": 6, "hand": [18, 18], "centerFirst": 0, "noCorners": 0, "placeMode": 2, "press": 1, "pressBonus": 0, "pressFirst": 1, "moveFirst": 1, "slide": 0, "palace": 0, "square": 1, "lineEdge": 2, "lineInner": 2, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 0, "loseBelow": 4, "stuck": 2, "quiet": 20, "quietResult": 0, "repeat": 2, "surround": 0 },
+    "sources": ["https://web.archive.org/web/20150403050005/http://www.xtrb.cn/epaper/ncwb/html/2010-02/20/content_166547.htm", "http://epaper.632news.com/zzwb/page/26/2017-07/13/21/2017071321_pdf.pdf", "https://web.archive.org/web/20160306175823/http://www.feixianwang.com/article-107-1.html", "https://zh.wikipedia.org/wiki/方棋"],
+    "gap": { "zh": "无子可动就再逼一回子，费县只说刚开走时如此；各走二十步才算和棋，为补定。谁先掐，这里照费县、周口取后手；维基百科说是先手。", "en": "Another exchange for a blocked side is recorded in Feixian, but only for the start of play; waiting twenty quiet moves each for a draw is our addition. The second player pinches first, as in Feixian and Zhoukou; Wikipedia says the first." }
+  },
+  {
+    "id": "wuhu",
+    "zh": { "name": "五虎棋", "tag": "五路带斜", "brief": "山东叫五棍、五周。斜线也算数：通天一条，连吃五子。" },
+    "en": { "name": "Five Tigers", "tag": "5 × 5 with diagonals", "brief": "From Shandong. Diagonals count too: a corner-to-corner line takes five." },
+    "engine": { "cols": 5, "rows": 5, "hand": [13, 12], "centerFirst": 0, "noCorners": 0, "placeMode": 2, "press": 1, "pressBonus": 0, "pressFirst": 1, "moveFirst": 1, "slide": 0, "palace": 0, "square": 1, "lineEdge": 4, "lineInner": 4, "diag": [2, 3, 5, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 0, "loseBelow": 3, "stuck": 2, "quiet": 20, "quietResult": 0, "repeat": 0, "surround": 0 },
+    "sources": ["https://www.wuhuqi.com/Home/Readme", "https://www.sohu.com/a/992870280_121106991", "https://zh.wikipedia.org/wiki/方棋"],
+    "gap": { "zh": "掐几子各地不一，这里照威海。谁先走说法也不一，这里取后手。各走二十步才算和棋，为补定。", "en": "What each shape takes varies; Weihai is followed here. Accounts of who moves first differ too; here it is the second player. Waiting twenty quiet moves each for a draw is our addition." }
+  },
+  {
+    "id": "dabian",
+    "zh": { "name": "满族大边棋", "tag": "五路带虎爪", "brief": "东北满族的下法。多了大小两种老虎爪：一子居中，四子守角。" },
+    "en": { "name": "Manchu Big Edge", "tag": "5 × 5 with claws", "brief": "From the northeast. Adds two tiger claws: one stone at the centre, four at the corners." },
+    "engine": { "cols": 5, "rows": 5, "hand": [13, 12], "centerFirst": 0, "noCorners": 0, "placeMode": 2, "press": 1, "pressBonus": 0, "pressFirst": 1, "moveFirst": 1, "slide": 0, "palace": 0, "square": 1, "lineEdge": 3, "lineInner": 3, "diag": [1, 2, 4, 0, 0, 0], "tigerBig": 4, "tigerSmall": 3, "protect": 0, "loseBelow": 3, "stuck": 2, "quiet": 20, "quietResult": 0, "repeat": 0, "surround": 0 },
+    "sources": ["https://web.archive.org/web/20150924112641/http://www.sywhw.org.cn/cjsywhc/mmwh/informations/20110307/26143.shtml", "https://web.archive.org/web/20150924083553/http://www.qianguo.gov.cn/zjqg/wh/wh/ctty/200508/20050812101613.html", "https://zh.wikipedia.org/wiki/方棋"],
+    "gap": { "zh": "通天和大老虎爪，前郭算五子，这里照松原算四子。无子可动就再逼一回子，借自五虎棋；和棋的判法为补定。", "en": "Qianguo counts five for a full diagonal and the big claw; Songyuan’s four is used here. Another exchange for a blocked side is borrowed from Five Tigers, and the rule on draws is our addition." }
+  },
+  {
+    "id": "weifang",
+    "zh": { "name": "围方", "tag": "七路带围吃", "brief": "成方之外还能像围棋那样把整块围死提掉。周至、礼泉都有记载，细则已散，此为试拟。" },
+    "en": { "name": "Encircling Seven", "tag": "7 × 7 with encirclement", "brief": "Squares capture, and so does surrounding a group as in Go. Recorded in Zhouzhi and Liquan; the details are lost, so this is a reconstruction." },
+    "engine": { "cols": 7, "rows": 7, "hand": [25, 24], "centerFirst": 0, "noCorners": 0, "placeMode": 1, "press": 1, "pressBonus": 0, "pressFirst": 1, "moveFirst": 1, "slide": 1, "palace": 0, "square": 1, "lineEdge": 3, "lineInner": 3, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 0, "loseBelow": 4, "stuck": 0, "quiet": 20, "quietResult": 1, "repeat": 0, "surround": 1 },
+    "sources": ["http://dfz.shaanxi.gov.cn/sqzlk/xbsxz/sxdyl/xas_16198/zouzhixz/201610/t20161025_715223.html", "https://web.archive.org/web/20030810215456/http://www.bookhome.net/jishi/other1/dggm/037.html", "https://web.archive.org/web/20030810215600/http://www.bookhome.net/jishi/other1/dggm/045.html"],
+    "gap": { "zh": "史料只说可以围吃，何时提、是否护方均为试拟。", "en": "Sources only say that surrounding captures; when stones are lifted and whether squares are safe are our guesses." }
+  }
+]

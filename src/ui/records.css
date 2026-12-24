@@ -1,0 +1,77 @@
+.leaves { margin-top: 16px; }
+
+.records .item { gap: 14px; padding: 9px 14px 9px 11px; min-height: 74px; }
+.records .item > .mini { width: 54px; }
+/* The day stands at the right of the title only, so that the line below has the whole width. */
+.records .item .end { position: absolute; right: 14px; top: 13px; font-size: calc(13px / var(--zoom)); font-variant-numeric: tabular-nums; }
+.records .item .two { flex: 1; }
+.records .item b { padding-right: 58px; text-wrap: balance; }
+[data-lang='en'] .records .item b { font-size: 18.5px; letter-spacing: 0; }
+.records [aria-selected='true'] .end { color: rgb(21 18 15 / 0.72); }
+/* A page to keep has its corner turned down. */
+.item[data-kept]::after { content: ''; position: absolute; top: 0; right: 0; width: 17px; height: 17px; background: linear-gradient(to top right, currentColor 50%, transparent 51%); }
+.records .item[data-kept] .end { right: 23px; }
+
+.tools { display: flex; align-items: center; }
+.panel > footer .tools .seal { flex: 1; width: auto; min-width: 0; margin-right: 8px; padding: 0 4px; }
+.tools .tool { flex-direction: column; gap: 3px; width: 62px; height: 58px; padding: 0; }
+.tools .tool span { font: 400 12px/1.2 var(--text); letter-spacing: 0; opacity: 0.8; }
+/* Three, four or five ways, in one row or in two that are both full. */
+.passing { display: grid; grid-template-columns: repeat(6, 1fr); margin: -2px 0 12px; padding: 0 1px 1px 0; animation: appear 0.2s var(--out) backwards; }
+.passing .cell { grid-column: span 2; min-width: 0; margin: 0 -1px -1px 0; padding: 8px 4px; border: 1px solid var(--rule); font-size: 18px; letter-spacing: 0; white-space: nowrap; }
+.passing .cell:first-child:nth-last-child(4), .passing .cell:first-child:nth-last-child(4) ~ .cell, .passing .cell:first-child:nth-last-child(5) ~ .cell:nth-child(n + 4) { grid-column: span 3; }
+[data-lang='en'] .passing .cell { font-size: 15.5px; }
+
+.words { padding: 22px 2px 6px; }
+.words strong { display: block; font: 400 29px/1.25 var(--display); letter-spacing: 0.04em; }
+[data-lang='en'] .words strong { font-size: 27px; letter-spacing: 0; }
+.words p { padding-top: 9px; color: var(--soft); line-height: 1.75; }
+[data-lang='en'] .words p { line-height: 1.55; }
+
+/* ---- copying a game in ---- */
+
+.copying { padding-top: 14px; }
+.copying .field > span { padding-bottom: 8px; }
+.copying textarea { height: 236px; }
+.verdict { padding-top: 14px; min-height: 142px; }
+.verdict:empty { padding: 0; min-height: 0; }
+.wrong { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.wrong p { flex: 1 1 220px; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; text-wrap: balance; }
+.wrong .cell { flex: none; border: 1px solid var(--rule); }
+.found { pointer-events: none; }
+
+/* ---- won and lost ---- */
+
+.beaten .row { justify-content: flex-start; gap: 14px; padding: 9px 2px; }
+.beaten b { flex: none; width: 74px; font: 400 20px/1.2 var(--display); letter-spacing: 0.03em; }
+[data-lang='en'] .beaten b { width: 104px; font-size: 18px; letter-spacing: 0; }
+.beaten small { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 11px; font-variant-numeric: tabular-nums; }
+.beaten small span { white-space: nowrap; }
+.strokes { display: flex; flex: none; flex-wrap: wrap; gap: 4px 7px; max-width: 45%; }
+
+/* Beside the board the sheet is only as long as what is written on it. */
+@media (min-aspect-ratio: 21/20) {
+  .panel.records { bottom: auto; max-height: calc(100% - 2 * var(--gap) - var(--safe-t) - var(--safe-b)); }
+}
+@media (max-aspect-ratio: 21/20) {
+  .records .item { gap: 12px; padding-left: 9px; }
+  .records .item > .mini { width: 48px; }
+  .records .item b { padding-right: 46px; }
+  [data-lang='en'] .records .item b { font-size: 17px; }
+  [data-lang='en'] .beaten b { width: 82px; font-size: 17px; }
+  .copying textarea { height: 100px; }
+  .verdict { min-height: 118px; }
+  .wrong p { flex-basis: 140px; }
+}
+@media (max-height: 520px) {
+  .copying { padding-top: 10px; }
+  .copying textarea { height: 68px; }
+  .verdict { min-height: 0; padding-top: 10px; }
+  .wrong p { flex-basis: 120px; font-size: 14px; }
+  .passing .cell { padding: 8px 0; font-size: 15.5px; }
+  [data-lang='en'] .passing .cell { font-size: 13.5px; }
+}
+@media (max-width: 352px) {
+  .tools .tool { width: 52px; }
+  [data-lang='en'] .panel > footer .tools .seal { font-size: calc(19px / var(--zoom)); }
+}

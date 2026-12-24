@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>丢方</title>
+    <!-- The 360 and QQ browsers have two engines; this asks for the newer one. -->
+    <meta name="renderer" content="webkit" />
+    <meta name="force-rendering" content="webkit" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="丢方：陕西关中的地头棋。Diufang: a folk board game from the Guanzhong plain." />
+    <meta name="theme-color" content="#cdae84" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="丢方 Diufang" />
+    <meta property="og:description" content="陕西关中的地头棋。A folk board game from the Guanzhong plain." />
+    <meta property="og:image" content="/preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <style>
+      html { --ground: #cdae84; --shade: 0.85; }
+      html[data-scene="snow"] { --ground: #dcdfe6; --shade: 0.6; }
+      html[data-scene="lamp"] { --ground: #5d3f33; --shade: 0; }
+      html[data-scene="slate"] { --ground: #7c857b; --shade: 0.7; }
+      html[data-scene="brick"] { --ground: #a08d7c; --shade: 0.7; }
+      html, html #cover { background: var(--ground); }
+      /* What there is to see until the ground is painted: its colour, the title, and the shade of the tree. */
+      #cover { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; transition: opacity 0.9s ease; }
+      #cover img { position: absolute; top: 50%; left: 50%; width: min(84vw, 460px); height: auto; transform: translate(-50%, -54%); mix-blend-mode: hard-light; }
+      #cover i { position: absolute; top: -8%; left: -8%; width: 116%; height: 116%; background: url("/src/assets/shade.webp?inline") center / cover; mix-blend-mode: multiply; opacity: var(--shade); animation: sway 5s -1.6s ease-in-out infinite alternate; }
+      #cover p { position: absolute; top: calc(50% + min(23vw, 126px)); left: 0; right: 0; margin: 0; text-align: center; color: #1f1308; font: 16px/1.6 "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif; animation: late 1s 6s backwards; }
+      html[data-scene="lamp"] #cover { background: radial-gradient(circle at 28% 24%, #d58a4e, #8d5a3e 34%, #4d3630 62%, #262029); }
+      html[data-scene="lamp"] #cover p { color: #f2dcc2; }
+      @keyframes sway { from { transform: translate(-1.6%, -1%) rotate(-0.8deg); } to { transform: translate(1.6%, 1.2%) rotate(0.8deg); } }
+      @keyframes late { from { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { #cover i { animation: none; } }
+      #stage[data-ready] ~ #cover { opacity: 0; }
+      #app { transition: opacity 0.9s ease; }
+      #stage:not([data-ready]) ~ #app { opacity: 0; visibility: hidden; }
+      #trouble { position: fixed; z-index: 9; top: 0; right: 0; bottom: 0; left: 0; overflow: auto; padding: 30vh 28px 28px; color: #f5f1e9; background: #2a2017; font: 20px/1.7 "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif; }
+      #trouble p, #trouble div { max-width: 460px; margin: 0 auto 14px; }
+      #trouble p + p { opacity: 0.66; font: 16px/1.5 Georgia, "Times New Roman", serif; }
+      #trouble button { padding: 9px 20px 10px; color: inherit; font: inherit; font-size: 18px; background: #d1145c; border: 0; border-radius: 2px; cursor: pointer; }
+    </style>
+    <script>
+      // Old syntax on purpose: this has to run where nothing else does.
+      (function () {
+        // The place that was chosen last time.
+        var html = document.documentElement;
+        html.setAttribute('data-runs', '');
+        try { html.setAttribute('data-scene', JSON.parse(localStorage.getItem('diufang.1.settings')).scene); } catch (e) {}
+
+        var file = location.protocol === 'file:';
+        var edge = file && /Windows NT 1/.test(navigator.userAgent);
+        var wechat = /MicroMessenger/i.test(navigator.userAgent);
+        var words = {
+          old: [
+            '这个浏览器太旧，摆不开这盘棋。' + (edge ? '用电脑自带的 Edge 就行：在这个文件上点右键，选“打开方式”，再选 Microsoft Edge。' : wechat ? '点右上角的“···”，在浏览器里打开。' : '换个新一点的再来，Chrome、Edge、Firefox、Safari 都行。'),
+            'This browser is too old for the game. ' + (edge ? 'The Edge that comes with Windows will do: right-click this file, choose “Open with”, then Microsoft Edge.' : wechat ? 'Tap ··· at the top right and open it in your own browser.' : 'A recent Chrome, Edge, Firefox or Safari will do.')
+          ],
+          gl: [
+            '地面和石子要靠显卡来画，' + (wechat ? '微信里没让用。点右上角的“···”，在浏览器里打开。' : '这个浏览器没让用。在浏览器设置里打开“硬件加速”，也叫“图形加速”，再重开一次；还不行就换个浏览器。'),
+            'The ground and the stones are drawn by the graphics card, and ' + (wechat ? 'WeChat does not let the game use it. Tap ··· at the top right and open it in your own browser.' : 'this browser does not let the game use it. Turn on hardware (or graphics) acceleration in the browser’s settings and open the game again, or try another browser.')
+          ],
+          load: ['东西没取全，多半是网断了。', 'Not everything arrived. The connection may be down.']
+        };
+        window.trouble = function (kind) {
+          if (document.getElementById('trouble')) return;
+          var box = document.createElement('div');
+          box.id = 'trouble';
+          box.setAttribute('role', 'alert');
+          for (var i = 0; i < 2; i++) {
+            var p = document.createElement('p');
+            p.lang = i ? 'en' : 'zh-CN';
+            p.appendChild(document.createTextNode(words[kind][i]));
+            box.appendChild(p);
+          }
+          if (kind === 'load') {
+            var row = document.createElement('div');
+            row.innerHTML = '<button onclick="location.reload()">再来一次&ensp;Try again</button>';
+            box.appendChild(row);
+          }
+          document.body.appendChild(box);
+        };
+        var fit = window.WebAssembly && window.WebGL2RenderingContext && window.FontFace;
+        try { new Function('a', 'a ??= a?.b; class A { #a = 1n }'); } catch (e) { fit = false; }
+        if (!fit) document.addEventListener('DOMContentLoaded', function () { window.trouble('old'); });
+        window.addEventListener('error', function (e) { if (/SCRIPT|LINK/.test(e.target.tagName)) window.trouble('load'); }, true);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="cover">
+      <img decoding="sync" src="/src/assets/title.webp?inline" width="640" height="340" alt="丢方" />
+      <i></i>
+      <p>还在摆，稍等。<span lang="en">Setting up, one moment.</span></p>
+    </div>
+    <div id="app"></div>
+    <noscript>
+      <div id="trouble">
+        <p>这个浏览器关着 JavaScript，打开了才能下。</p>
+        <p lang="en">JavaScript is switched off in this browser. The game needs it.</p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

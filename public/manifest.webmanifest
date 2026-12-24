@@ -1,0 +1,26 @@
+{
+  "name": "丢方 Diufang",
+  "short_name": "丢方",
+  "description": "陕西关中的地头棋：两个人，一片地，四子围一格就成方。A folk board game from the Guanzhong plain: two players, a patch of ground, and four stones around a box make a square.",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#cdae84",
+  "theme_color": "#cdae84",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.webp", "sizes": "512x512", "type": "image/webp" },
+    { "src": "icons/masked-512.webp", "sizes": "512x512", "type": "image/webp", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "phone.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow" },
+    { "src": "preview.jpg", "sizes": "1200x630", "type": "image/jpeg", "form_factor": "wide" }
+  ],
+  "shortcuts": [
+    { "name": "开一局 New game", "short_name": "开局 New game", "url": "./#/setup", "icons": [{ "src": "icons/new-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "今天的残局 Today’s puzzle", "short_name": "残局 Puzzle", "url": "./#/puzzles/today", "icons": [{ "src": "icons/puzzle-96.png", "sizes": "96x96", "type": "image/png" }] }
+  ]
+}

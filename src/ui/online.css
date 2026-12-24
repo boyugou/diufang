@@ -1,0 +1,109 @@
+/* ---- where two people meet ---- */
+
+/* Where the phone enlarges all text, what is large already stays as it is, so that the code to scan stays in view. */
+.meet h2 { padding: 14px 0 8px; font: 400 calc(27px / var(--zoom))/1.25 var(--display); letter-spacing: 0.03em; text-wrap: balance; }
+[data-lang='en'] .meet h2 { letter-spacing: 0; }
+.meet p { text-wrap: pretty; }
+.meet .group h2 { padding: 0; font: 500 13px/1.4 var(--text); letter-spacing: 0.08em; }
+[data-lang='en'] .meet .group h2 { letter-spacing: 0.01em; }
+.meet .field { padding-top: 14px; }
+[data-lang='en'] .meet > footer .seal { font-size: calc(21px / var(--zoom)); }
+.meet > footer .cell { font-size: calc(19px / var(--zoom)); }
+.fine { padding-top: 14px; color: var(--faint); font-size: 13px; }
+.about.sent { color: inherit; }
+
+.code {
+  display: block;
+  width: 100%;
+  max-width: calc(40vh / var(--grown));
+  margin: 12px auto 0;
+  border: 4px solid transparent;
+  background: var(--paper);
+  border-image: url(../assets/ui/bare.webp) 48 fill / 24px / 4px repeat;
+}
+.code path { fill: var(--ink); }
+
+.way { margin: 4px 0 0; padding: 0; list-style: none; counter-reset: way; }
+.way li { display: flex; align-items: baseline; gap: 14px; padding: 11px 0; counter-increment: way; }
+.way li + li { border-top: 1px solid var(--rule); }
+.way li::before { content: counter(way); flex: none; width: 14px; font: 400 23px/1 var(--display); }
+
+.paste { display: flex; align-items: flex-end; gap: 12px; }
+.paste .field { flex: 1; min-width: 0; white-space: nowrap; }
+.paste .cell { border: 1px solid var(--rule); font-size: calc(19px / var(--zoom)); }
+.camera { display: block; width: 100%; height: min(260px, 56vh); margin-top: 16px; object-fit: cover; background: #000; }
+
+.invited { display: flex; align-items: center; gap: 18px; padding-top: 14px; }
+.invited h2 { padding: 0 0 4px; }
+.invited p { color: var(--soft); text-wrap: balance; }
+
+/* ---- in a game with them ---- */
+
+/* A long name gives way. The mark beside it does not. */
+.called { display: flex; align-items: baseline; min-width: 0; max-width: 100%; }
+.called > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presence { flex: none; width: 8px; height: 8px; margin-left: 9px; border: 2px solid currentColor; background: currentColor; transform: rotate(8deg); vertical-align: 2px; }
+.presence[data-away] { background: none; opacity: 0.7; }
+.tag[data-away] img { opacity: 0.45; }
+
+.said { position: absolute; pointer-events: none; z-index: 2; }
+.said .plaque { padding: 3px 14px 4px; font: 400 23px/1.3 var(--display); letter-spacing: 0.03em; white-space: nowrap; animation: appear 0.24s var(--out) backwards; }
+.said[data-side='far'] { left: 0; top: 74px; }
+.said[data-side='near'] { right: 0; bottom: 76px; }
+
+.phrases { position: absolute; right: -9px; bottom: calc(100% + 18px); z-index: 4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(420px, calc(100vw - 24px)); animation: appear 0.2s var(--out) backwards; }
+.phrases .cell { justify-content: flex-start; min-height: 46px; border-top: 1px solid var(--rule); }
+.phrases .cell:nth-child(-n + 2) { border-top: 0; }
+.phrases .cell:nth-child(even) { border-left: 1px solid var(--rule); }
+[data-lang='en'] .phrases .cell { font-size: 17px; letter-spacing: 0; }
+
+.asked .acts .cell { width: auto; min-width: 72px; }
+.far .prompt span, .phrases .cell { text-wrap: balance; }
+[data-lang='zh'] .far .prompt span { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 1290px) and (min-aspect-ratio: 21/20) {
+  .over.asked .next { justify-content: flex-start; }
+}
+
+@media (max-aspect-ratio: 21/20) {
+  /* With large letters above it, the code needs more room to be seen whole. */
+  .panel.coded { --most: 76vh; max-height: min(calc(100vh - 16px), calc(var(--most) * var(--zoom))); }
+  .code { max-width: 27vh; }
+  [data-lang='en'] .meet > footer .seal { padding: 0 4px; font-size: calc(20px / var(--zoom)); }
+  .said[data-side='far'] { top: calc(100% + 12px); }
+  .said[data-side='near'] { bottom: calc(100% + 12px); }
+  .asked .acts .cell { min-width: 58px; }
+}
+@supports (height: 1dvh) {
+  .panel.coded { --most: 76dvh; }
+}
+@media (max-aspect-ratio: 21/20) and (max-height: 700px) {
+  .panel.coded { --most: 86vh; }
+  @supports (height: 1dvh) {
+    .panel.coded { --most: 86dvh; }
+  }
+}
+/* What a browser leaves of a small phone. */
+@media (max-aspect-ratio: 21/20) and (max-height: 600px) {
+  .panel.meet { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+}
+@media (min-height: 521px) {
+  [data-lang='en'] .meet h1 { font-size: calc(30px / var(--zoom)); }
+}
+@media (max-height: 520px) and (max-aspect-ratio: 21/20) {
+  .code { max-width: 44vh; }
+  .presence { width: 6px; height: 6px; margin-left: 5px; }
+}
+@media (max-width: 380px) {
+  [data-lang='en'] .meet > footer .cell { padding: 0 8px; font-size: calc(17.5px / var(--zoom)); }
+  .phrases .cell { padding: 0 10px; font-size: 18px; letter-spacing: 0.02em; text-indent: 0; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) {
+  /* No room below, but plenty beside. */
+  .panel.coded { width: 70vw; }
+  .coded .scroll { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: min-content; column-gap: 22px; }
+  .coded .scroll > * { grid-column: 1; }
+  /* Whole, above the fade at the lower edge: 205 px are taken by what lies over and under it. */
+  .code { width: clamp(128px, 100vh - 205px, 51vh); width: clamp(128px, 100dvh - 205px, 51vh); max-width: none; grid-column: 2 !important; grid-row: 1 / span 9; }
+  [data-lang='en'] .meet > footer .seal { padding: 0 4px; font-size: calc(20px / var(--zoom)); }
+  .meet h2 { font-size: 22px; }
+}

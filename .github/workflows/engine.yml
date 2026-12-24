@@ -1,0 +1,31 @@
+# The engine is committed ready built, so that nobody needs Rust to work on the rest of the game.
+# This checks that it is what the source gives.
+name: Engine build
+on:
+  push:
+    branches: ['**']
+    paths: ['engine/**', 'src/engine/diufang.wasm', 'scripts/wasm.mjs', '.github/workflows/engine.yml']
+  pull_request:
+    paths: ['engine/**', 'src/engine/diufang.wasm', 'scripts/wasm.mjs', '.github/workflows/engine.yml']
+permissions:
+  contents: read
+
+jobs:
+  wasm:
+    name: diufang.wasm comes from this source
+    # On the same kind of machine, the same compiler gives the same bytes.
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      # The Rust that built the committed file. Change it together with that file.
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+      - run: npm run wasm
+      - name: Compare
+        run: |
+          if ! git diff --quiet -- src/engine/diufang.wasm; then
+            echo "::error::src/engine/diufang.wasm is not what engine/ gives with Rust $RUSTUP_TOOLCHAIN. Run npm run wasm and commit the result. If it was built with another Rust, change the version in .github/workflows/engine.yml."
+            exit 1
+          fi

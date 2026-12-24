@@ -1,0 +1,121 @@
+import { useEffect, useRef } from 'preact/hooks';
+import { madeText } from '../content/say';
+import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
+import type { Table } from '../game/table';
+import { settings } from '../game/store';
+import { L, tr } from '../i18n';
+import { num, PIECES, pointName } from './words';
+
+const stoneName = (side: Side) => tr(PIECES[settings.value.pieces][side]);
+
+/** What a point holds, in words. */
+function describe(t: Table, p: number) {
+  const c = t.board.cells[p];
+  const what = !c ? L('空', 'empty') : c > 2 ? L(`死${stoneName((c - 3) as Side)}`, `dead ${stoneName((c - 3) as Side)}`) : stoneName((c - 1) as Side);
+  const from = t.picked.value;
+  const can = t.options.some((a) => (kindOf(a) !== MOVE ? toOf(a) === p : from === null ? fromOf(a) === p : fromOf(a) === from && toOf(a) === p));
+  return `${pointName(p, t.rule)} ${what}${can && t.hands.value !== 'none' ? L('，可选', ', available') : ''}`;
+}
+
+/**
+ * The board for the keyboard and for screen readers: invisible, but every point is a
+ * real button. Moving the focus moves a cursor drawn on the ground.
+ */
+export function BoardGrid({ table: t }: { table: Table }) {
+  const box = useRef<HTMLDivElement>(null);
+  const { cols, rows } = t.rule;
+  t.view.value;
+  t.picked.value;
+  const here = t.cursor.value ?? Math.floor(rows / 2) * cols + Math.floor(cols / 2);
+  const focus = (p: number) => box.current?.querySelector<HTMLElement>(`[data-p="${p}"]`)?.focus();
+
+  useEffect(() => {
+    // Arrow keys reach the board from anywhere that has no use for them.
+    const key = (e: KeyboardEvent) => {
+      if (!e.key.startsWith('Arrow') || e.defaultPrevented) return;
+      const at = document.activeElement;
+      if (at && at !== document.body && (box.current?.contains(at) || at.closest('.panel, .menu-pop, [role=radiogroup]'))) return;
+      e.preventDefault();
+      focus(here);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [here]);
+
+  const step = (e: KeyboardEvent) => {
+    const k = ({ ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' } as const)[e.key as 'ArrowUp'];
+    if (k) {
+      e.preventDefault();
+      t.key(k);
+      focus(t.cursor.value ?? here);
+    } else if (e.key === 'Escape' && t.key('cancel')) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+  return (
+    <div
+      ref={box}
+      class="sr"
+      role="grid"
+      aria-label={L('棋盘', 'Board')}
+      onKeyDown={step}
+      onFocusOut={(e) => {
+        if (!box.current?.contains(e.relatedTarget as Node)) {
+          t.cursor.value = null;
+          t.refresh();
+        }
+      }}
+    >
+      {Array.from({ length: rows }, (_, r) => (
+        <div role="row" key={r}>
+          {Array.from({ length: cols }, (_, c) => {
+            const p = r * cols + c;
+            return (
+              <button
+                key={p}
+                type="button"
+                role="gridcell"
+                data-p={p}
+                tabIndex={p === here ? 0 : -1}
+                aria-selected={t.picked.value === p}
+                onFocus={(e) => {
+                  if (!e.currentTarget.matches(':focus-visible') || t.cursor.value === p) return;
+                  t.cursor.value = p;
+                  t.refresh();
+                }}
+                onClick={() => {
+                  t.press(p);
+                  t.release(p);
+                }}
+              >
+                {describe(t, p)}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Says the last turn aloud. */
+export function Announcer({ table: t }: { table: Table }) {
+  const s = t.last.value;
+  let text = '';
+  if (s) {
+    const p = pointName(toOf(s.action), t.rule);
+    const who = stoneName(s.side);
+    if (kindOf(s.action) === TAKE) text = L(`${p} 被掐`, `${p} taken`);
+    else if (kindOf(s.action) === MOVE) text = L(`${who} ${pointName(fromOf(s.action), t.rule)} 走到 ${p}`, `${who} ${pointName(fromOf(s.action), t.rule)} to ${p}`);
+    else text = `${who} ${p}`;
+    const made = madeText(s.effect, t.rule);
+    if (made) text += L(`，${made.zh}`, `. ${made.en}`);
+    if (s.view.pending && s.effect.gain) text += L(`，掐${num(s.view.pending)}子`, `, takes ${num(s.view.pending)}`);
+  }
+  return (
+    <div class="sr" aria-live="polite">
+      {text}
+    </div>
+  );
+}

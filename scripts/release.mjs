@@ -1,0 +1,74 @@
+// Everything a person needs to play, in one folder: npm run release writes release/.
+//
+// The Android app goes in if `npm run apk` has made one; without it the folder is still
+// complete for computers. With --github the names are in plain letters, because GitHub lets
+// files have no others, and the instructions become the notes of the release.
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const { version, homepage: site } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const apk = join(root, `android/build/diufang-${version}.apk`);
+const phone = existsSync(apk);
+const github = process.argv.includes('--github');
+const name = github ? 'diufang' : '丢方';
+
+const zh = `丢方
+关中地头棋：两个人轮着在地上丢子，四颗子围住一格就叫方，成一方，掐对方一颗子。
+
+【电脑】
+双击“${name}.html”，在浏览器里打开就能下，不用装啥，也不用联网。
+打不开，或者说浏览器太旧：在文件上点右键，选“打开方式”，再选 Edge、Chrome、Safari 或者 Firefox。
+
+【安卓手机、平板】
+${phone ? `把“${name}.apk”传到手机上，点开它，照着提示装上。
+手机会问让不让装这个来源的应用，答应就行。除了跟人联机，它不连网，也不看你手机里的东西。
+微信传过来的，名字后头可能多了“.1”，改掉再点。
+不想装的，` : ''}把“${name}.html”传到手机上${phone ? '也行' : ''}：点开它，选浏览器打开，别选“HTML 查看程序”。下回还点这一个，下过的棋才在。
+
+【苹果手机、平板】
+${site ? `用 Safari 打开 ${site}\n先别急着下，先把它放到主屏幕上：点“分享”（要是没有，先点“…”），再点“添加到主屏幕”，往后都从那搭打开。\n光在 Safari 里下，隔得久了没来，棋就叫它清掉了；在那搭下过的，也不会自己跟到主屏幕上去。` : '这个文件在苹果手机上打不开，拿电脑下吧。'}
+
+头一回下，先点“学棋”，几分钟就会。
+下过的棋都记在这台机器上。换个浏览器，或者换台机器，就看不见以前的棋了。
+${site ? '那个网址在微信里点开也能下，可微信一退出账号，下过的棋就没了。想长久下，用浏览器打开。\n' : ''}这是大家的东西，随便传，不收钱。
+`;
+
+const en = `Diufang
+A board game from the fields of Guanzhong. Two players take turns to put stones on the ground.
+Four stones around one box make a square, and a square lets you take one of the other side’s stones.
+
+COMPUTER
+Double-click “${name}.html”. It opens in your browser and is ready to play: nothing to install, no connection needed.
+If it does not open, or says the browser is too old: right-click the file, choose “Open with”, then Edge, Chrome, Safari or Firefox.
+
+ANDROID PHONE OR TABLET
+${phone ? `Send “${name}.apk” to your phone, tap it and follow the steps.
+The phone will ask whether apps from this source may be installed; say yes. The game goes online only when you play somebody on another device, and it does not look at anything on your phone.
+If it came through WeChat, its name may end in “.1”. Remove that first.
+If you would rather not install anything, send` : 'Send'} “${name}.html” to your phone${phone ? ' instead' : ''}. Tap it and open it with a browser, not with “HTML Viewer”. Open it from the same place next time, and your games will still be there.
+
+IPHONE OR IPAD
+${site ? `Open ${site} in Safari.\nBefore you play, put it on your home screen: tap Share (if it is not there, tap … first), then “Add to Home Screen”. From then on, open it there.\nSafari itself erases your games when you have been away for a while, and those played in it do not move to the home screen by themselves.` : 'This file does not open on an iPhone. Use a computer.'}
+
+New to the game? Start with “Learn”; it takes a few minutes.
+Your games are kept on this device. In another browser or on another device you start afresh.
+${site ? 'That address also opens in WeChat, but your games there are gone once you log out of WeChat. To keep them, open it in a browser.\n' : ''}Free for everybody. Pass it on.
+`;
+
+const to = join(root, 'release');
+rmSync(to, { recursive: true, force: true });
+mkdirSync(to);
+copyFileSync(join(root, 'dist/diufang.html'), join(to, `${name}.html`));
+if (phone) copyFileSync(apk, join(to, `${name}.apk`));
+const text = `${zh}\n\n${en}`;
+if (github) writeFileSync(join(to, 'notes.md'), text);
+// The Notepad of older Windows versions needs the mark in front and both line ends.
+else writeFileSync(join(to, '怎么玩.txt'), '\ufeff' + text.replaceAll('\n', '\r\n'));
+
+console.log('release/');
+for (const f of readdirSync(to)) console.log(`  ${f}  ${(statSync(join(to, f)).size / 1024 / 1024).toFixed(2)} MB`);
+const edited = Math.max(...readdirSync(join(root, 'src'), { recursive: true }).map((f) => statSync(join(root, 'src', f)).mtimeMs));
+if (!phone) console.log('No Android app for this version yet: npm run apk makes it.');
+else if (statSync(apk).mtimeMs < edited) console.log('The Android app is older than the source: npm run apk makes a new one.');

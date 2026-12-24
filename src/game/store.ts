@@ -1,0 +1,316 @@
+import { effect, signal, type Signal } from '@preact/signals';
+import type { Effort, Level } from '../engine/ai';
+import type { Side } from '../engine/engine';
+import { PRESETS, readRule, RULE_RANGES, type RuleSpec } from '../engine/rules';
+import { byName, list, mended, number, oneOf, orNull, record, sifted, string, tagged, whole, yes, type Read } from '../readers';
+import type { Rate, Sharp } from '../scene/pace';
+import type { PieceId, Quality, SceneId } from '../scene/types';
+
+// Everything a player has done lives in this browser. The number goes up when the stored
+// shape changes in a way old data cannot survive.
+const PREFIX = 'diufang.1.';
+
+/** What lies in the store under this name, or undefined. */
+function stored(name: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(name) ?? '') as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A signal that remembers its value between visits, and takes over what another window of the game writes.
+ * `read` keeps out what this version does not understand. Another one may have stored it, so it stays
+ * where it is: nothing is written before the player changes something, and then it is put back.
+ */
+export function kept<T>(key: string, fallback: T, read: Read<T>): Signal<T> {
+  const name = PREFIX + key;
+  const load = () => read(stored(name)) ?? fallback;
+  const s = signal(load());
+  let loading = true;
+  effect(() => {
+    const value = s.value;
+    if (loading) return;
+    try {
+      if (value === null) localStorage.removeItem(name);
+      else localStorage.setItem(name, JSON.stringify(read.onto ? read.onto(value, stored(name)) : value));
+    } catch {
+      // storage full or forbidden: the game still works, it just forgets
+    }
+  });
+  loading = false;
+  globalThis.addEventListener?.('storage', (e: StorageEvent) => {
+    if (e.key !== name && e.key !== null) return;
+    loading = true;
+    s.value = load();
+    loading = false;
+  });
+  return s;
+}
+
+export interface Settings {
+  scene: SceneId;
+  /** another place with every season, and the lamp after dark */
+  season: boolean;
+  pieces: PieceId;
+  effects: number;
+  ambience: number;
+  mute: boolean;
+  /** marks that show what can be taken and where a stone may go */
+  help: boolean;
+  /** light up the point where the stone in the hand would land */
+  aim: boolean;
+  /** letters and numbers at the edge of the board, also while playing; they are always there when looking at records */
+  names: boolean;
+  /** the thread that shows who is ahead, also while playing; it is always there when watching */
+  balance: boolean;
+  /** a stone that lands can be felt, on devices that vibrate */
+  haptics: boolean;
+  /** no swaying leaves, no moving camera; null follows the system */
+  still: boolean | null;
+  /** null fits the machine */
+  quality: Quality | null;
+  sharp: Sharp;
+  /** frames a second */
+  rate: Rate;
+  /** how much of the machine the engine may use */
+  effort: Effort;
+}
+
+const USUAL: Settings = {
+  scene: 'loess',
+  season: false,
+  pieces: 'stone',
+  effects: 0.8,
+  ambience: 0.5,
+  mute: false,
+  help: true,
+  aim: true,
+  names: false,
+  balance: false,
+  haptics: true,
+  still: null,
+  quality: null,
+  sharp: 'auto',
+  rate: 60,
+  effort: 'normal',
+};
+export const settings = kept('settings', USUAL, mended(USUAL, {
+  scene: oneOf<SceneId>('loess', 'snow', 'lamp', 'slate', 'brick'),
+  season: yes,
+  pieces: oneOf<PieceId>('stone', 'pit', 'date', 'yunzi'),
+  effects: number(0, 1),
+  ambience: number(0, 1),
+  mute: yes,
+  help: yes,
+  aim: yes,
+  names: yes,
+  balance: yes,
+  haptics: yes,
+  still: orNull(yes),
+  quality: orNull(oneOf<Quality>('low', 'mid', 'high')),
+  sharp: oneOf<Sharp>('auto', 'soft', 'full'),
+  rate: oneOf<Rate>(30, 60, 'full'),
+  effort: oneOf<Effort>('light', 'normal', 'full'),
+}));
+export const change = (s: Partial<Settings>) => (settings.value = { ...settings.value, ...s });
+
+export type Seat = { kind: 'human' } | { kind: 'ai'; level: Level } | { kind: 'remote'; name: string };
+
+/** Milliseconds. */
+export interface ClockSpec {
+  game: number;
+  turn: number;
+  /** when the time for the game runs out, whoever has more stones wins, as in the Qianyang matches */
+  byStones: boolean;
+}
+
+export interface Setup {
+  /** a shipped rule set, or null for the player's own */
+  ruleId: string | null;
+  rule: RuleSpec;
+  seats: [Seat, Seat];
+  clock: ClockSpec | null;
+}
+
+/** `time`: the time for the game is up. `slow`: one move took too long. `open`: broken off, with nobody ahead by the rules. */
+export type Ending = 'few' | 'stuck' | 'quiet' | 'resign' | 'time' | 'slow' | 'agreed' | 'open';
+export interface Result {
+  /** 2 is a draw */
+  winner: Side | 2;
+  how: Ending;
+}
+
+export interface Saved {
+  setup: Setup;
+  actions: number[];
+  left: [number, number];
+  /** what is left of the turn under way */
+  turn?: number;
+  hints: number;
+  undos: number;
+  /** what it is called, here and in the book. Older versions gave it a name only there. */
+  id?: string;
+  /** what it began from, if that was not the empty board */
+  start?: number[];
+}
+
+const count = whole(0, Infinity);
+const time = number(0, Infinity);
+const setId = oneOf(...PRESETS.map((p) => p.id));
+const level = whole<Level>(1, 6);
+/** An option that did not exist yet when the rules were put away was off. */
+const rule: Read<RuleSpec> = (x) => readRule({ ...Object.fromEntries(Object.keys(RULE_RANGES).map((k) => [k, 0])), ...(x as RuleSpec) });
+const seat = tagged<Seat>('kind', {
+  human: record<Extract<Seat, { kind: 'human' }>>({ kind: oneOf('human') }),
+  ai: record<Extract<Seat, { kind: 'ai' }>>({ kind: oneOf('ai'), level }),
+  remote: record<Extract<Seat, { kind: 'remote' }>>({ kind: oneOf('remote'), name: string }),
+});
+const SAVED = {
+  setup: record<Setup>({
+    ruleId: orNull(setId),
+    rule,
+    seats: list<Seat, [Seat, Seat]>(seat, 2),
+    clock: orNull(record<ClockSpec>({ game: time, turn: time, byStones: yes })),
+  }),
+  actions: list(whole(0, 0xffff), 0, Infinity),
+  left: list<number, [number, number]>(time, 2),
+  hints: count,
+  undos: count,
+};
+const start = list(whole(0, 255), 0, Infinity);
+/** The game that was interrupted, if there is one. */
+export const saved = kept<Saved | null>('game', null, orNull(record<Saved>(SAVED, { turn: time, id: string, start })));
+
+export interface GameRecord extends Saved {
+  id: string;
+  /** ms since 1970 */
+  date: number;
+  result: Result;
+  /** the player wants to keep it, however many games come after */
+  kept?: boolean;
+  /** it came from outside: the human in it is not whoever sits here */
+  foreign?: boolean;
+}
+const result = record<Result>({ winner: whole<Side | 2>(0, 2), how: oneOf<Ending>('few', 'stuck', 'quiet', 'resign', 'time', 'slow', 'agreed', 'open') });
+/** ms from 1970 to the last day that a `Date` can hold */
+const LATEST = 8.64e15;
+export const records = kept<GameRecord[]>(
+  'records',
+  [],
+  sifted(record<GameRecord>({ ...SAVED, id: string, date: number(-LATEST, LATEST), result }, { turn: time, kept: yes, foreign: yes, start })),
+);
+/** How many games the book holds besides those the player wants to keep. */
+const KEEP = 80;
+export const remember = (r: GameRecord) => {
+  let room = KEEP;
+  const known = records.value.find((x) => x.id === r.id);
+  records.value = [{ ...known, ...r }, ...records.value.filter((x) => x !== known)].filter((x) => x.kept || room-- > 0);
+};
+
+let latest = 0;
+/** A name for a game that has none. It says when, and nothing else on this device is called the same. */
+export const newId = () => (latest = Math.max(latest + 1, Date.now())).toString(36);
+/** Games shorter than this do not get into the book. */
+export const SCRAP = 4;
+/** Writes the interrupted game into the book as it stands, because another one begins. False if there was none. */
+export function shelve(): boolean {
+  const g = saved.value;
+  saved.value = null;
+  if (!g || g.actions.length < SCRAP) return false;
+  remember({ ...g, turn: undefined, id: g.id ?? newId(), date: Date.now(), result: { winner: 2, how: 'open' } });
+  return true;
+}
+
+/** What was chosen for the last game, so that the next one starts from there. */
+export interface Choice {
+  ruleId: string;
+  /** used when ruleId is 'own' */
+  own: RuleSpec;
+  opponent: 'ai' | 'human' | 'watch' | 'friend';
+  level: Level;
+  /** who begins: the player, the other side, or by lot */
+  first: 'me' | 'them' | 'lot';
+  clock: 'none' | 'quick' | 'match';
+}
+const FIRST: Choice = { ruleId: 'wufang', own: PRESETS[0].engine, opponent: 'ai', level: 1, first: 'me', clock: 'none' };
+export const choice = kept('choice', FIRST, mended(FIRST, {
+  ruleId: oneOf('own', ...PRESETS.map((p) => p.id)),
+  own: rule,
+  opponent: oneOf<Choice['opponent']>('ai', 'human', 'watch', 'friend'),
+  level,
+  first: oneOf<Choice['first']>('me', 'them', 'lot'),
+  clock: oneOf<Choice['clock']>('none', 'quick', 'match'),
+}));
+
+export const CLOCKS: Record<Choice['clock'], ClockSpec | null> = {
+  none: null,
+  quick: { game: 5 * 60_000, turn: 0, byStones: false },
+  match: { game: 30 * 60_000, turn: 60_000, byStones: true },
+};
+
+/** Wins, losses and draws against each level, by rule set. */
+export type Tally = Record<string, [won: number, lost: number, drawn: number]>;
+export const tally = kept<Tally>('tally', {}, byName(list<number, Tally[string]>(count, 3)));
+/** Games won in a row against the engine, now and at best. Below zero, games lost in a row. */
+export const streak = kept('streak', { now: 0, best: 0 }, record({ now: whole(-Infinity, Infinity), best: count }));
+/** Counts a game. The function that comes back takes it out again, in case the last move is taken back. */
+export const countUp = (ruleId: string, level: Level, outcome: 0 | 1 | 2) => {
+  const key = `${ruleId}.${level}`;
+  const add = (n: number) => {
+    const t = [...(tally.value[key] ?? [0, 0, 0])] as Tally[string];
+    t[outcome] += n;
+    const { [key]: _, ...others } = tally.value;
+    tally.value = t.some(Boolean) ? { ...tally.value, [key]: t } : others;
+  };
+  add(1);
+  const before = streak.value;
+  const { now, best } = before;
+  const next = outcome === 0 ? Math.max(now, 0) + 1 : outcome === 1 ? Math.min(now, 0) - 1 : 0;
+  streak.value = { now: next, best: Math.max(best, next) };
+  return () => {
+    add(-1);
+    streak.value = before;
+  };
+};
+
+/** Where what was forgotten waits until the page is there again, in case it was a mistake. */
+const GONE = 'diufang-gone';
+
+/** Forgets everything this browser knows about the player. */
+export function forget() {
+  try {
+    const all = Object.entries(localStorage).filter(([key]) => key.startsWith('diufang.'));
+    sessionStorage.setItem(GONE, JSON.stringify(all));
+    for (const [key] of all) localStorage.removeItem(key);
+  } catch {
+    // nothing was stored to begin with
+  }
+}
+/** If everything was forgotten just before this page was loaded: how to remember it again. */
+export function forgotten(): (() => void) | null {
+  try {
+    const all = sessionStorage.getItem(GONE);
+    sessionStorage.removeItem(GONE);
+    return all ? () => (JSON.parse(all) as [string, string][]).forEach(([key, value]) => localStorage.setItem(key, value)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lessons finished and puzzles solved, by id. */
+export const learned = kept<Record<string, boolean>>('learned', {}, byName(yes));
+export interface Solved {
+  /** goes it took, with the right one */
+  tries: number;
+  /** ms since 1970 */
+  at: number;
+  /** what had been given away by then: 1 which stone, 2 the move, 3 the solution */
+  help?: number;
+}
+export const solved = kept<Record<string, Solved>>('solved', {}, byName(record<Solved>({ tries: count, at: number(0, Infinity) }, { help: count })));
+/** Puzzles that have been tried, but not solved yet. */
+export const tried = kept('tried', {}, byName(record<{ tries: number; help: number }>({ tries: count, help: count })));
+/** The daily puzzle: the last day it was solved on, counted from 1970, and how many days in a row. */
+export const daily = kept('daily', { last: 0, run: 0, best: 0 }, record({ last: count, run: count, best: count }));

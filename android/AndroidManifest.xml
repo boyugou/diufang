@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/apk.mjs puts the application id in place of APP_ID and adds the version. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="APP_ID">
+
+  <!-- For online play only, where two phones talk to each other directly. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <!-- To scan the code on the other phone. The system asks the player at the first scan, and online play works without it. -->
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-feature android:name="android.hardware.camera" android:required="false" />
+  <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="market" />
+    </intent>
+  </queries>
+
+  <application
+    android:label="@string/name"
+    android:icon="@mipmap/icon"
+    android:theme="@style/loess"
+    android:appCategory="game"
+    android:enableOnBackInvokedCallback="true"
+    android:allowBackup="true"
+    android:dataExtractionRules="@xml/backup"
+    android:fullBackupContent="@xml/backup_before_12"
+    android:supportsRtl="false">
+
+    <!-- The page comes out of this package, so nobody has to be asked whether it is safe. -->
+    <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+    <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+
+    <!--
+      singleTask: opened from the installer and then from the launcher, it must be the same window.
+      configChanges: the page adapts to all of these by itself. A change of density is not among
+      them, because a WebView keeps the width it had; the window is made again, at the same place.
+      assetsPaths is what a new wallpaper changes, with the colours the system makes from it.
+    -->
+    <activity
+      android:name="app.diufang.Main"
+      android:exported="true"
+      android:launchMode="singleTask"
+      android:windowSoftInputMode="adjustResize"
+      android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender|assetsPaths">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+
+    <!-- What was handed to the share sheet, and the entry in it that saves to the phone. -->
+    <provider android:name="app.diufang.Outbox" android:authorities="APP_ID.outbox" android:exported="false" android:grantUriPermissions="true" />
+    <activity
+      android:name="app.diufang.Save"
+      android:label="@string/save"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+  </application>
+</manifest>

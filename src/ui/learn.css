@@ -1,0 +1,65 @@
+/* Chinese lines break after a comma, not in the middle of a phrase. */
+[data-lang='zh'] [data-page='learn'] .prompt, [data-lang='zh'] .lessons small { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* ---- the list: a page of diagrams ---- */
+
+.lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 1px 1px 0; }
+.lessons .cell { display: flex; flex-direction: column; justify-content: flex-start; gap: 0; margin: 0 -1px -1px 0; padding: 14px 6px 13px; border: 1px solid var(--rule); text-align: center; }
+.lessons b { padding-top: 10px; font: 400 21px/1.25 var(--display); }
+.lessons small { font: 400 12.5px/1.4 var(--text); letter-spacing: 0; }
+.lessons b, .lessons small { text-wrap: balance; }
+.lessons [aria-current] { z-index: 1; color: var(--ink); }
+.lessons [aria-current]::before { opacity: 1; }
+.lessons [aria-current] small { color: rgb(21 18 15 / 0.72); }
+.lessons .done { margin-right: 5px; }
+.lessons .done .icon { display: inline-block; vertical-align: -0.12em; }
+[data-lang='en'] .lessons b { font-size: 18px; letter-spacing: 0; }
+
+.picture { position: relative; display: block; }
+.picture svg + svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.picture rect, .picture svg + svg path { fill: none; stroke: var(--red-lit); stroke-width: 0.13; stroke-linecap: round; stroke-linejoin: round; }
+.lessons [aria-current] rect, .lessons [aria-current] svg + svg path { stroke: var(--red); }
+
+.learn > footer .prompt { padding: 0 2px 12px; }
+.learn > footer .prompt strong { font-size: 24px; }
+.learn > footer .prompt b { font: inherit; }
+
+/* ---- at the board ---- */
+
+/* The bar keeps its height, or the camera would move with every line that is said. */
+[data-page='learn'] .hud-bottom { flex-direction: column; align-items: center; gap: 5px; }
+[data-page='learn'] .bar { width: min(700px, 100%); height: 108px; flex-wrap: nowrap; }
+[data-page='learn'] .bar > img { margin: 0 -6px 0 -4px; }
+[data-page='learn'] .cord { position: relative; bottom: auto; width: min(700px, 100%); }
+[data-lang='en'] [data-page='learn'] .bar, [data-lang='en'] [data-page='learn'] .cord { width: min(800px, 100%); }
+[data-page='learn'] .prompt[data-warn] strong { font-size: 28px; }
+[data-page='learn'] .bar .prompt span { font-size: 16px; line-height: 1.4; text-wrap: balance; }
+[data-page='learn'] .seal, [data-page='learn'] .bar .cell { white-space: nowrap; }
+[data-page='learn'] .acts .cell:not(.act) { width: auto; padding: 0 16px; border: 0; }
+[data-page='learn'] .next { flex-wrap: nowrap; padding-right: 0; }
+/* After a game there is more to say than after a lesson. */
+[data-page='learn'] .ending:only-child { width: min(860px, 100%); height: auto; min-height: 108px; }
+
+@media (max-aspect-ratio: 21/20) {
+  [data-lang='zh'] .lessons b { font-size: 20px; }
+  .lessons .cell { padding: 12px 4px 11px; }
+  /* Room for the words matters more here than one row of buttons. */
+  [data-page='learn'] .bar { width: 100%; height: 114px; padding: 0 0 0 14px; }
+  [data-page='learn'] .bar > img { display: none; }
+  [data-page='learn'] .acts { flex-direction: column; margin: -4px -4px -4px 0; }
+  [data-page='learn'] .acts .cell { flex: 1; min-width: 62px; min-height: 0; border-left: 1px solid var(--rule); }
+  [data-page='learn'] .acts .cell + .cell { border-top: 1px solid var(--rule); }
+  [data-page='learn'] .acts .seal { flex: 1; min-height: 0; margin: 11px 11px 0 0; padding: 0 8px; font-size: 20px; }
+  [data-page='learn'] .acts .seal:only-child { margin-bottom: 11px; }
+  [data-page='learn'] .acts .seal + .cell { margin-right: 11px; padding: 0; }
+  [data-page='learn'] .bar .prompt span { font-size: 14.5px; line-height: 1.4; }
+  [data-page='learn'] .prompt[data-warn] strong { font-size: 25px; }
+  [data-page='learn'] .ending { height: auto; padding: 10px 10px 8px; }
+  [data-page='learn'] .next { flex-wrap: wrap; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) {
+  [data-page='learn'] .bar { height: 88px; }
+  [data-page='learn'] .bar > img { width: 44px; height: 44px; }
+  [data-page='learn'] .bar .prompt span { font-size: 13.5px; line-height: 1.3; }
+  [data-page='learn'] .prompt[data-warn] strong { font-size: 22px; }
+}

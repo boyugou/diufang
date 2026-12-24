@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="red">#d1145c</color>
+
+  <!--
+    What there is to see until the page has painted something: our icon on the ground of the place
+    the player chose last. The colours are those of the loading screen in index.html, and the names
+    those of the places (SceneId).
+  -->
+  <style name="loess" parent="android:Theme.Material.NoActionBar">
+    <item name="android:colorBackground">#cdae84</item>
+    <item name="android:windowBackground">@drawable/start</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:colorAccent">@color/red</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    <item name="android:enforceStatusBarContrast">false</item>
+    <item name="android:enforceNavigationBarContrast">false</item>
+    <item name="android:forceDarkAllowed">false</item>
+    <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash</item>
+    <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+  </style>
+  <style name="snow" parent="loess">
+    <item name="android:colorBackground">#dcdfe6</item>
+  </style>
+  <style name="lamp" parent="loess">
+    <item name="android:colorBackground">#5d3f33</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+  </style>
+  <style name="slate" parent="loess">
+    <item name="android:colorBackground">#7c857b</item>
+  </style>
+  <style name="brick" parent="loess">
+    <item name="android:colorBackground">#a08d7c</item>
+  </style>
+</resources>
