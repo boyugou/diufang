@@ -71,6 +71,11 @@ final class Game: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageH
     case "awake": shell.awake(on(1))
     case "share": shell.share(text(1), text(2).isEmpty ? nil : put(bytes(3), as: text(2)), at: CGPoint(x: words[4] as? Double ?? 0, y: words[5] as? Double ?? 0))
     case "keep": return shell.keep(bytes(1)) { reply($0, nil) }
+    #if os(iOS)
+    case "paste":
+      let board = UIPasteboard.general
+      return reply(board.contains(pasteboardTypes: ["com.apple.WebKit.custom-pasteboard-data"]) ? board.string : nil, nil)
+    #endif
     default: break
     }
     reply(nil, nil)

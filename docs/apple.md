@@ -167,7 +167,7 @@ All of it on one Mac, with simulated touch and mouse.
 | Where | What |
 |---|---|
 | macOS 26.5, Apple silicon | a whole game, with the app ended by force in the middle; saving and opening files, clipboard, menus in both languages, five sizes of the window, closing and opening it, quitting |
-| iPhone 17 Pro in the simulator, iOS 26.5 | the same whole game; every page in both languages, upright and on its side; a new version over an old one; each of the two stores wiped; the process of the page ended; the app ended in the background and opened again; share sheet, files, photos allowed and refused, copy and paste, links, swipe, keyboard, the picture of the camera |
+| iPhone 17 Pro in the simulator, iOS 26.5 | the same whole game; every page in both languages, upright and on its side; a new version over an old one; each of the two stores wiped; the process of the page ended; the app ended in the background and opened again; share sheet, files, photos allowed and refused, copy and paste, also from Safari, links, swipe, keyboard, the picture of the camera; all games moved out and into an empty app, as a file and as a text |
 | iPad Pro 11-inch in the simulator, iPadOS 26.5 | the same whole game; four ways up; windows from 375 × 486 points to the whole screen; share sheet, swipe, keyboard; a game against the iPhone, connected directly |
 
 Never tried:

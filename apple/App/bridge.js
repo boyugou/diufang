@@ -38,8 +38,9 @@
     share: (title, text, name, type, bytes) => tell('share', text, name, bytes, ...last),
     keep: (name, type, bytes) => tell('keep', bytes),
     copy: writeText,
-    // WebKit asks with a small bubble. An app that looks by itself brings up a dialog of the system.
-    paste: readText,
+    // WebKit asks with a small bubble. An app that looks by itself brings up a dialog of the system. So does WebKit when
+    // the text was copied in Safari, and then it refuses, even if the player has said yes. In that case the app looks.
+    paste: () => readText().catch(async (no) => (await tell('paste')) ?? Promise.reject(no)),
   };
 
   // Nothing here behaves like a page in a browser: pictures are not dragged out, and two fingers do not enlarge it.
