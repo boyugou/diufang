@@ -50,7 +50,7 @@ const en: Texts = {
     rules: {
       title: 'From place to place',
       lead: 'In the next county it has another name, and the rules change with it.',
-      more: 'Ten sets of rules, a page for each: what is different, what is recorded, and what we had to add',
+      more: 'Eleven sets of rules, from the small board of five lines to the great one of fifteen, a page for each: what is different, what is recorded, and what we had to add',
     },
 
     take: {
@@ -221,15 +221,16 @@ const en: Texts = {
   },
 
   rules: {
-    title: 'Ten ways to play Diufang, from place to place',
-    about: 'Guanzhong, Yan’an, Ningxia, Xinjiang, Shandong and the northeast: ten sets of rules with a page for each. How many lines, what a full line takes, what happens when you cannot move, what is on record and what we had to add. Every one of them can be played at once.',
+    title: 'Eleven ways to play Diufang, from place to place',
+    about: 'Guanzhong, Yan’an, Ningxia, Xinjiang, Shandong and the northeast: eleven sets of rules with a page for each. How many lines, what a full line takes, what happens when you cannot move, what is on record and what we had to add. Every one of them can be played at once.',
     picture: 'A board of five lines by five drawn on a stone table, with black and white stones on it. Beside it stands a celadon bowl with a lid, among fallen white petals.',
     begin: 'Everywhere it is lines on the ground, placing, squares and pinching. The rest depends on where you are.',
-    lead: 'Here are ten ways to play, and you can open any of them and begin. If you once played it and no longer know which one it was, [six questions](#key) will find it.',
+    lead: 'Here are eleven ways to play, on boards of five lines up to fifteen, and you can open any of them and begin. If you once played it and no longer know which one it was, [six questions](#key) will find it.',
     where: {
       qifang: 'Zhouzhi and Longxian, in Guanzhong',
       wufang: 'Zhouzhi, in Guanzhong',
       qiafang: 'Huaxian, in Guanzhong, now Huazhou in Weinan',
+      shiwufang: 'As people who play it tell us; no book has it yet',
       weifang: 'Zhouzhi and Liquan, in Guanzhong',
       yanan: 'Yan’an, in northern Shaanxi',
       ningxia: 'The counties of Ningxia',
@@ -242,6 +243,7 @@ const en: Texts = {
       qifang: 'A board of seven lines by seven on loess. Seven pebbles fill the line across the middle, with a red thread around them, and three twigs of the other side are ringed to be taken. An enamel mug stands beside it.',
       wufang: 'A board of five lines by five in chalk on grey bricks. Four apricot stones form a square with a red thread around it, and a bit of tile beside them is ringed to be taken.',
       qiafang: 'A board of seven lines by seven on loess, with two slanting lines across the middle: the palace. One red date is ringed and the four points it can reach are marked, one of them along a slanting line.',
+      shiwufang: 'A board of fifteen lines by fifteen drawn in the snow, with over a hundred stones on it already. Four red dates have just made a square, with a red thread around them, and a ginkgo nut next to it is ringed to be taken. What both sides have left is heaped beside the board.',
       weifang: 'A board of seven lines by seven on a stone table. Three white stones are huddled together with black on every side of them, ringed to be lifted off together.',
       yanan: 'A board of six lines by six in the light of an oil lamp. Six twigs fill one of the inner lines, with a red thread around them, and two pebbles of the other side are ringed to be taken.',
       ningxia: 'A board of seven lines by eight on a stone table. Black has made a square and so has white, each with a red thread around it.',
@@ -252,7 +254,7 @@ const en: Texts = {
     },
     key: {
       title: 'Find yours',
-      lead: 'How much do you remember? See which of the ten gives the same answers.',
+      lead: 'How much do you remember? See which of the eleven gives the same answers.',
       none: 'None of them?',
       questions: {
         lines: { ask: 'How many lines?', same: '{a} by {a}', other: '{a} by {b}' },
@@ -275,7 +277,7 @@ const en: Texts = {
       sources: 'Sources',
       words: 'What each of them says, word for word, is [written down here](research) (in Chinese).',
       next: 'Next',
-      all: 'All ten',
+      all: 'All eleven',
     },
     tell: {
       title: 'Did you play it differently?',

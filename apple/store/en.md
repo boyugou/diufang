@@ -25,7 +25,7 @@ At the midday rest two people scratch a grid into the ground. One picks up pebbl
 ```text
 Diufang is a board game from the fields of Guanzhong, the plain around Xi’an in northwest China. At the midday rest two people scratch a grid into the ground. One picks up pebbles, the other breaks twigs, and they take turns to put them on the crossings. Four stones around one box make a square, a fang, and a square lets you pinch one of the other side’s stones off the board.
 
-Many older people in Guanzhong know this game, and very little of it was ever written down. We have gathered what is on record into ten regional rule sets. Each says which of its details are recorded and which are our additions.
+Many older people in Guanzhong know this game, and very little of it was ever written down. We have gathered what is on record into eleven regional rule sets, on boards of five lines up to fifteen. Each says which of its details are recorded and which are our additions.
 
 The game starts in Chinese. “English” is at the top right of the first page.
 

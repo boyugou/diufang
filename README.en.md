@@ -10,7 +10,7 @@ Play against the machine, against somebody beside you, or against a friend far a
 
 **[Play it now](https://boyugou.github.io/diufang/play/)** · [Where it comes from, how it is played, and a board to print](https://boyugou.github.io/diufang/en/)
 
-Many older people in Guanzhong know this game, and very little of it was ever written down. We have gathered what is on record, with its sources, and would like to hear [how it was played where you come from](https://github.com/boyugou/diufang/issues/new/choose).
+Many older people in Guanzhong know this game, and very little of it was ever written down. We have gathered what is on record, with its sources, and would like to hear [how it was played where you come from](https://boyugou.github.io/diufang/en/yours/).
 
 ## Take it home
 
@@ -29,7 +29,7 @@ The web version can also be played inside WeChat, with a few limits: see [Diufan
 ## What is in it
 
 - **Six opponents**, from the Kid, who has just learned the game, to the King. They learned it by playing more than three million games against themselves, and they think on your own machine.
-- **Ten regional rule sets.** Each says which of its details are recorded and which are our additions. If your village plays differently, change a set to suit.
+- **Eleven regional rule sets**, from the small board of five lines to the great one of fifteen. Each says which of its details are recorded and which are our additions. If your village plays differently, change a set to suit, with up to fifteen lines each way.
 - **Twelve lessons**, learned by playing.
 - **Puzzles**: one is set out every day, and there are more than three hundred, from a glance to half a day.
 - **Reviews**: a red thread runs through the whole game and shows where it turned, and what would have been better.
@@ -40,12 +40,13 @@ The web version can also be played inside WeChat, with a few limits: see [Diufan
 
 ![Four phone screens: a lesson, a game by lamplight, a puzzle on snow, a review](docs/phone.en.webp)
 
-## The ten rule sets
+## The eleven rule sets
 
 | Rules | Board | What is different |
 |---|---|---|
 | Guanzhong Seven | 7×7 | The commonest in Guanzhong. Squares take a stone even while placing; seven in a line take three |
 | Little Five | 5×5 | The shortest, over in minutes. Start here |
+| Great Fifteen | 15×15 | The largest: well over a hundred stones a side, and a game that can fill an afternoon. People who play it told us; no book has it yet |
 | Huaxian Pinch | 7×7 | A palace at the centre, where stones may move diagonally; one step at a time |
 | Ningxia Fangqi | 7×8 | Played at the ethnic games. Squares are tallied while placing and paid out together |
 | Xinjiang Fangqi | 7×7 | Listed regional heritage. Tallied first too; a full line takes two on the edge, three inside |
@@ -55,7 +56,9 @@ The web version can also be played inside WeChat, with a few limits: see [Diufan
 | Manchu Big Edge | 5×5 | From the northeast. Adds two kinds of tiger claw |
 | Encircling Seven | 7×7 | Groups can also be surrounded, as in Go. That it was played is recorded, how is not: this is our reconstruction |
 
-Where all this comes from, and how sure we are, is in the [research notes](docs/rules-research.md) (in Chinese). If you know the game from home and played it differently, please [tell us](https://github.com/boyugou/diufang/issues/new/choose).
+![Great Fifteen in the snow: fifteen lines each way, red dates against ginkgo nuts](site/pictures/set-shiwufang-1200.webp)
+
+Where all this comes from, and how sure we are, is in the [research notes](docs/rules-research.md) (in Chinese). If you know the game from home and played it differently, please [tell us](https://boyugou.github.io/diufang/en/yours/). It takes a few taps and no account.
 
 ![The same game in five places](docs/grounds.webp)
 

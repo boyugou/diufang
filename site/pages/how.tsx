@@ -1,5 +1,6 @@
 import { describeRule, type Section } from '../../src/content/rules';
 import { tr } from '../../src/i18n';
+import { closeUp } from '../../src/ui/board';
 import { Drawing, around, pebble } from '../board';
 import { Onward, Opening, Printed, Seal, Shell } from '../parts';
 import { SMALL } from '../sheet';
@@ -91,21 +92,24 @@ function Shot({ name, picture, text, title }: { name: string; picture: string; t
 export function Shapes({ section, rule = SMALL.engine }: { section: Section; rule?: typeof SMALL.engine }) {
   return (
     <ul class="shapes">
-      {section.shapes!.map(({ name, how, cells, last, gain }) => (
-        <li>
-          <span class="plaque">
-            <Drawing rule={rule}>
-              <path class="tie" d={around(cells, rule.cols)} />
-              {cells.map((p) => (
-                <path class={p === last ? 'last' : undefined} d={pebble(p % rule.cols, Math.floor(p / rule.cols), p)} />
-              ))}
-            </Drawing>
-          </span>
-          <b class="d">{tr(name)}</b>
-          <span class="worth">{t().how.worth[gain - 1]}</span>
-          <small>{tr(how)}</small>
-        </li>
-      ))}
+      {section.shapes!.map(({ name, how, cells, last, gain }) => {
+        const { rule: part, at, cut } = closeUp(rule, cells);
+        return (
+          <li>
+            <span class="plaque">
+              <Drawing rule={part} cut={cut}>
+                <path class="tie" d={around(cells.map(at), part.cols)} />
+                {cells.map((p) => (
+                  <path class={p === last ? 'last' : undefined} d={pebble(at(p) % part.cols, Math.floor(at(p) / part.cols), p)} />
+                ))}
+              </Drawing>
+            </span>
+            <b class="d">{tr(name)}</b>
+            <span class="worth">{t().how.worth[gain - 1]}</span>
+            <small>{tr(how)}</small>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -6,7 +6,7 @@
 
 这比改代码要紧。一个县一个下法，书上写下来的没几句，多半都在会下的人嘴里。
 
-你们那搭咋下，跟这里哪里不一样，[来说一声](https://github.com/boyugou/diufang/issues/new/choose)，一句也行。能写上是哪个县哪个村、大概哪些年、跟谁学的，就更好。家里有县志、旧报纸、老照片提到它，拍下来贴上。
+你们那搭咋下，跟这里哪里不一样，[来说一声](https://boyugou.github.io/diufang/yours/)：想得起的点一点，再写两句，发过来就行，不用注册，一句也行。能写上是哪个县哪个村、大概哪些年、跟谁学的，就更好。家里有县志、旧报纸、老照片提到它，拍下来贴上。
 
 你说的会写进[规则考](docs/rules-research.md)，注明是谁讲的；不想留名，说一声就不写。记载是记载，我们自己补的是我们补的，两样从来分开写。
 
@@ -31,7 +31,7 @@
 
 That matters more than code. Every county has its own way to play, little of it was ever written down, and most of it lives in the people who know the game.
 
-If it was played differently where you come from, [tell us](https://github.com/boyugou/diufang/issues/new/choose); one sentence is enough. Better still with the county and village, roughly the years, and from whom you learned it. If a county chronicle, an old newspaper or a photograph mentions it, take a picture and add it.
+If it was played differently where you come from, [tell us](https://boyugou.github.io/diufang/en/yours/): tap what you remember, add a line or two, and send it on. No account is needed, and one sentence is enough. Better still with the county and village, roughly the years, and from whom you learned it. If a county chronicle, an old newspaper or a photograph mentions it, take a picture and add it.
 
 What you say goes into the [notes on the rules](docs/rules-research.md) with your name, or without it if you prefer. What is on record and what we have added ourselves are always kept apart.
 

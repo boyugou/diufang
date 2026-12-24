@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import type { RuleSpec } from '../src/engine/rules';
+import type { Cut } from '../src/ui/board';
 
 /** The same numbers every time, or every build would draw every line anew. */
 function hand(seed: number) {
@@ -43,13 +44,13 @@ function stroke([x0, y0]: Point, [x1, y1]: Point, wide: number, step: number, r:
   return path([...left, ...right]);
 }
 
-/** The lines of a board, one unit apart. They run a little over their ends, as they do on the ground. */
-export function lines({ cols, rows, palace }: Pick<RuleSpec, 'cols' | 'rows' | 'palace'>, wide = 0.05, step = 0.12) {
+/** The lines of a board, one unit apart. They run a little over their ends, as they do on the ground, and to the edge of the picture where it was cut. */
+export function lines({ cols, rows, palace }: Pick<RuleSpec, 'cols' | 'rows' | 'palace'>, wide = 0.05, step = 0.12, cut?: Cut, pad = 0) {
   const r = hand(cols * 31 + rows);
-  const over = () => 0.05 + 0.09 * r();
+  const over = (side: number) => (cut?.[side] ? pad : 0.05 + 0.09 * r());
   const out: string[] = [];
-  for (let c = 0; c < cols; c++) out.push(stroke([c, -over()], [c, rows - 1 + over()], wide, step, r));
-  for (let y = 0; y < rows; y++) out.push(stroke([-over(), y], [cols - 1 + over(), y], wide, step, r));
+  for (let c = 0; c < cols; c++) out.push(stroke([c, -over(2)], [c, rows - 1 + over(3)], wide, step, r));
+  for (let y = 0; y < rows; y++) out.push(stroke([-over(0), y], [cols - 1 + over(1), y], wide, step, r));
   if (palace) {
     const [x, y] = [(cols - 1) / 2, (rows - 1) / 2];
     out.push(stroke([x - 1, y - 1], [x + 1, y + 1], wide, step, r), stroke([x + 1, y - 1], [x - 1, y + 1], wide, step, r));
@@ -95,12 +96,12 @@ export function around(cells: number[], cols: number, off = 0.44) {
   return `M${p(a[0] + uy, a[1] - ux)}L${p(b[0] + uy, b[1] - ux)}A${off} ${off} 0 0 1 ${p(b[0] - uy, b[1] + ux)}L${p(a[0] - uy, a[1] + ux)}A${off} ${off} 0 0 1 ${p(a[0] + uy, a[1] - ux)}Z`;
 }
 
-/** A board with whatever stands on it. The drawing has no size of its own; the style sheet gives it one. */
-export function Drawing({ rule, wide, step, children, label, pad = 0.6 }: { rule: Pick<RuleSpec, 'cols' | 'rows' | 'palace'>; wide?: number; step?: number; children?: ComponentChildren; label?: string; pad?: number }) {
+/** A board with whatever stands on it, or a part that was `cut` out of one. The drawing has no size of its own; the style sheet gives it one. */
+export function Drawing({ rule, wide, step, children, label, pad = 0.6, cut }: { rule: Pick<RuleSpec, 'cols' | 'rows' | 'palace'>; wide?: number; step?: number; children?: ComponentChildren; label?: string; pad?: number; cut?: Cut }) {
   const { cols, rows } = rule;
   return (
     <svg class="drawing" viewBox={`${-pad} ${-pad} ${cols - 1 + 2 * pad} ${rows - 1 + 2 * pad}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
-      <path d={lines(rule, wide, step)} />
+      <path d={lines(rule, wide, step, cut, pad)} />
       {children}
     </svg>
   );

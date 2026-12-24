@@ -53,11 +53,23 @@ const NEAR = {
   6: { from: [-0.4, 0.08, 13.2, -7, 56, 28], heaps: [[4.4, 1.4, 0.9, 1.1], [-4.4, -1.2, 0.9, 1.1]] },
   7: { from: [-0.5, 0.1, 15.6, -7, 56, 28], heaps: [[5.1, 1.6, 1, 1.3], [-5.1, -1.4, 1, 1.3]] },
   8: { from: [-0.3, 0.12, 17, -7, 56, 28], heaps: [[5.2, 1.8, 1, 1.4], [-5.2, -1.6, 1, 1.4]] },
+  15: { from: [-0.05, 0.16, 18.4, -5, 57, 28], heaps: [[5.25, 1.5, 0.9, 2], [-5.3, -1.3, 0.9, 2]] },
 };
 const reds = (...points) => points.map((p) => ['red', p]);
 const SETS = {
   qifang: { cells: '..b.... .a..b.. ...b..a aaaaaaa b....b. ..a.b.. .b...a.', hand: [0, 9], ties: [[21, 22, 23, 24, 25, 26, 27]], marks: reds(11, 17, 33), shade: [9, 0] },
   wufang: { scene: 'brick', pieces: 'pit', cells: '.b... .aab. .aa.. b..b. ..a..', hand: [0, 8], ties: [[6, 7, 12, 11]], marks: reds(8) },
+  shiwufang: {
+    scene: 'snow',
+    pieces: 'date',
+    cells:
+      '...Ab....bbbb.. .baaa..babbbba. .aaAbb.aaabAbbb .aAbAababa.aaba ..ab.abbaa..b.. ..a.abbbab..bb. .bbabbAbb...... .aaaa.bba...... ' +
+      '.baabbab....... aaabbaaaAa..... aabbb.baa.b.... .aba.a.aaba.... ............... ............... ...............',
+    hand: [58, 58],
+    ties: [[135, 136, 151, 150]],
+    marks: reds(152),
+    shade: [9, 0],
+  },
   qiafang: { pieces: 'date', palace: true, cells: 'b...b.. ..a..b. b.a..a. .b..ab. ..baa.. a....b. ..b...a', hand: [0, 7], marks: [['ring', 16], ['dent', 24], ['dent', 15], ['dent', 17], ['dent', 23]], shade: [9, 0] },
   ningxia: { scene: 'slate', pieces: 'yunzi', cells: 'ab.b.a. .aab.b. .aa.b.a b...bb. .ab.bba a...ab. .b.a... b..a..b', hand: [0, 8], ties: [[8, 9, 16, 15], [25, 26, 33, 32]] },
   xinjiang: { pieces: 'date', cells: 'aaaaaaa b..b... ..b..a. .a...b. b..a..b ..b..a. a...b..', hand: [0, 8], ties: [[0, 1, 2, 3, 4, 5, 6]], marks: reds(10, 16), shade: [9, 0] },

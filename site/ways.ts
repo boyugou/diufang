@@ -4,7 +4,7 @@ import { L, lang } from '../src/i18n';
 import { t } from './site';
 
 /** The sets of rules, from Guanzhong outwards. */
-export const WAYS = ['qifang', 'wufang', 'qiafang', 'weifang', 'yanan', 'ningxia', 'xinjiang', 'liuzhou', 'wuhu', 'dabian'].map((id) => presetById(id)!);
+export const WAYS = ['qifang', 'wufang', 'qiafang', 'shiwufang', 'weifang', 'yanan', 'ningxia', 'xinjiang', 'liuzhou', 'wuhu', 'dabian'].map((id) => presetById(id)!);
 export type WayId = keyof ReturnType<typeof t>['rules']['where'];
 
 /** What a set is called and how it is described, with the apostrophes that belong there. */

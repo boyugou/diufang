@@ -582,6 +582,7 @@ main:focus { outline: 0; }
   .facts dl > div { display: grid; grid-template-columns: 2fr 3fr; column-gap: 20px; align-items: baseline; }
   .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 28px; padding-top: 64px; }
   .ways li { padding: 0; }
+  .ways li:first-child { grid-column: 1 / -1; }
   .ways .shot { margin: 0; }
   .ways .shot .slip { left: 14px; }
   .questions { columns: 2; column-gap: 36px; margin-top: 44px; }
@@ -748,6 +749,7 @@ main:focus { outline: 0; }
   .ways { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 100px 44px; padding: 92px 0 140px; }
   .ways li { grid-column: span 4; padding: 0; }
   .ways li:nth-child(1), .ways li:nth-child(4) { grid-column: span 7; }
+  .ways li:nth-child(n + 8) { grid-column: span 3; }
   .ways li:nth-child(2), .ways li:nth-child(3) { grid-column: span 5; }
   .ways li:nth-child(2) { align-self: end; }
   .ways li:nth-child(-n + 4) .slip { font-size: 32px; }

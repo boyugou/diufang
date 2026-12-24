@@ -24,7 +24,7 @@ function Leaf({ way, sizes, children }: { way: RuleSet; sizes: string; children?
   );
 }
 
-/** The ten ways of playing, one photograph each, and the questions that tell them apart. */
+/** All the ways of playing, one photograph each, and the questions that tell them apart. */
 export function Rules() {
   const { rules, pages } = t();
   const { key, tell } = rules;
@@ -37,7 +37,7 @@ export function Rules() {
       <ul class="ways wrap">
         {WAYS.map((p, i) => (
           <li>
-            <Leaf way={p} sizes={`(min-width: 900px) min(${i < 4 ? '56vw, 840px' : '32vw, 480px'}), (min-width: 600px) 46vw, 100vw`}>
+            <Leaf way={p} sizes={`(min-width: 900px) min(${i < 4 ? '56vw, 840px' : i < 7 ? '32vw, 480px' : '24vw, 350px'}), (min-width: 600px) ${i ? '46vw' : '94vw'}, 100vw`}>
               <p class="tag">
                 <b class="d">{told(p).tag}</b>
                 <small>{rules.where[p.id as WayId]}</small>

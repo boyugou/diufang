@@ -8,6 +8,7 @@
 - 单文件版和安卓版，除了跟人联机，不连网。
 - 跟人联机，两台设备直接连，棋不经过别人的服务器。选“在跟前”，谁也不问。选“在别处”，要先问小米和 Cloudflare 的公共服务器，你在网上的地址是啥：它们看得见地址，看不见棋。连上以后，对方的设备也知道你的地址。
 - 相机只在扫码的时候用，画面不离开你的设备。
+- 网站上“[你们那搭咋下](https://boyugou.github.io/diufang/yours/)”那一页，写的答案只存在你的浏览器里，我们收不着。你拷下来发走，或者交到 GitHub 上，才到别人手里；交到 GitHub 上的，谁都看得见。
 - 网页版和网站放在 GitHub Pages 上。GitHub 跟别的网站一样，会看见谁来取过网页，见[它的隐私声明](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)。
 
 有问题，[在这里问](https://github.com/boyugou/diufang/issues)。
@@ -20,6 +21,7 @@
 - The single file and the Android app do not go online, except for a game with a friend.
 - In such a game the two devices are connected directly, and no server sees the game. “Close by” asks nobody. “Elsewhere” asks public servers run by Xiaomi and Cloudflare for your address on the internet: they see that address, and nothing of the game. Once connected, the other device knows your address as well.
 - The camera is used only to scan a code, and the picture does not leave your device.
+- What you write on the page “[Tell us](https://boyugou.github.io/diufang/en/yours/)” of the website stays in your browser, and we do not receive it. It reaches others only when you copy it and send it, or hand it in on GitHub, where everybody can read it.
 - The web version and the site are hosted on GitHub Pages. Like any host, GitHub sees who fetches a page, see [its privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
 Questions go [here](https://github.com/boyugou/diufang/issues).
