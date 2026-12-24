@@ -45,6 +45,7 @@ The shell does what a page cannot do by itself, and nothing else. Everything a p
 | `apple/Diufang.xcconfig` | all settings that are not code: the id, the oldest systems |
 | `apple/About/` | what the systems are told about the app, and the one right it asks for on a Mac, the camera |
 | `scripts/apple.mjs`, `scripts/dmg.mjs` | the build, and the window in which a Mac shows the downloaded app |
+| `apple/store/`, `scripts/store.mjs` | texts and pictures for the App Store |
 
 - **The page has a scheme of its own.** Four ways to load it were measured on iOS 26.5 and macOS 26.5: a scheme, a scheme with another host, an invented https address, and a file. WebKit trusts all four, so the clipboard, the camera, workers, WebAssembly and WebRTC work in each. Only the scheme also lets the page fetch its own files and load again, which it has to when the system has ended its process. By WebKit's source this holds for Safari 15 as well; it has not been run there.
 - **The app keeps the games, not WebKit.** The page writes into `localStorage` as in every browser. WebKit may clear that, writes it half a second late and does not always put it into backups. So the page's writes also go to the app, into `games.json` in its Application Support folder, and a page that loads is given what stands there. On a Mac that is `~/Library/Application Support/com.boyugou.diufang/`. It stays there when the app is thrown away; on an iPhone it goes with the app.
@@ -105,7 +106,7 @@ What Apple asks for was read on its pages in December 2026. Look again before yo
 
 ### iPhone and iPad
 
-1. **Make the app and send it.** `npm run ios` with the variables also makes `apple/build/diufang-<version>.ipa`. The first time, Xcode registers the id with Apple. Before anything can be sent, App Store Connect needs an entry: Apps › + › New App, iOS, the id `com.boyugou.diufang`, and a name, which nobody else can have from then on.
+1. **Make the app and send it.** `npm run ios` with the variables also makes `apple/build/diufang-<version>.ipa`. The first time, Xcode registers the id with Apple. Before anything can be sent, App Store Connect needs an entry: Apps › + › New App. iOS; a name, which nobody else can have from then on; English as the primary language, because that is the text people get whose own is missing; the id `com.boyugou.diufang`; and any SKU, which nobody else sees.
 
    ```bash
    (set -a; . ~/.config/diufang/apple.env
@@ -116,7 +117,14 @@ What Apple asks for was read on its pages in December 2026. Look again before yo
 
    Or drop the file into Apple's app Transporter, or do it all in Xcode: Product › Archive, then Distribute App. Each file that is sent needs a new number, so run `npm run ios` again before you send another.
 2. **TestFlight comes first.** It will be the first time that this app runs on a real device, so go through [what has never been tried](#what-has-been-tried-and-what-has-not). Whoever has an account in your team can install it at once. Others, up to 10,000 and simply by a link, can after a [review of the first build](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/). A build runs for 90 days.
-3. **Answer the questions of the App Store:**
+3. **Fill in the page of the app.** The texts are in [`apple/store/`](../apple/store/), in Chinese and in English, field by field and within Apple's limits. They name the rule sets and say how many opponents, lessons and puzzles there are, so hold them against the README first. The pictures are taken from the app, in simulators that are made for it and deleted again, five for each language and device, in the sizes that Apple asks for:
+
+   ```bash
+   npm run ios && node scripts/store.mjs
+   ```
+
+   It takes ten to fifteen minutes, and they are in `apple/build/store/` afterwards. Their numbers are the order in the store.
+4. **Answer the questions of the App Store:**
 
    | Question | Answer |
    |---|---|
@@ -127,10 +135,13 @@ What Apple asks for was read on its pages in December 2026. Look again before yo
    | Support | [the issues](https://github.com/boyugou/diufang/issues) |
    | Encryption | answered in the app: only that of the system |
    | Price | free |
+   | Copyright | the year and your name |
+   | Content rights | the pages about the rules quote a sentence here and there from books and newspapers and name the source. Whether that counts as content of others is for you to judge |
    | iPhone and iPad apps on Macs, and on Apple Vision Pro | switch both off under Pricing and Availability. On a Mac the file is the better way, and nobody has tried a Vision Pro |
    | [Trader in the European Union](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/) | only you can judge that. A trader's address, telephone number and email address are shown to everybody in the EU |
 
-4. **Submit it.** Rule [4.2](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality) turns away apps that are no more than a website in a frame. This one holds the whole game and plays without a connection, which is what to tell the reviewer.
+5. **Submit it.** Rule [4.2](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality) turns away apps that are no more than a website in a frame. This one holds the whole game and plays without a connection. [`review.md`](../apple/store/review.md) says so to the reviewer, and where to tap for English.
+6. Once it is out, the README, [PRIVACY.md](../PRIVACY.md) and the website have to say that there is an app for iPhone and iPad.
 
 The Mac App Store is another matter. Apps there have to run in the sandbox, which this one has never done, and the file from the website does without.
 

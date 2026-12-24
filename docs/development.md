@@ -51,9 +51,9 @@ Generated files are committed together with what they come from.
 | the ground, the title in it, the look of the stones | `npm run icons`, icons and loading picture, also of the Apple apps; then `node android/icon/pack.mjs` for the Android app |
 | ink, paper margin and magenta slips of the interface | `node scripts/textures.mjs` |
 | what the page asks of the apps, `Phone` in `src/android.ts` | by hand: `android/java/Main.java`, and `bridge.js` and `Game.swift` in `apple/App/` |
-| anything one can see | `node scripts/pictures.mjs zh` and `en`, the pictures of the README, two minutes each; `node site/pictures.mjs`, the photographs of the website |
+| anything one can see | `node scripts/pictures.mjs zh` and `en`, the pictures of the README, two minutes each; `node site/pictures.mjs`, the photographs of the website. Before a version goes to the App Store, `node scripts/store.mjs`, see [apple.md](apple.md#iphone-and-ipad) |
 | the networks, trained again | `node scripts/levels.mjs <set>` measures how far apart the levels are. If they have drifted, add `--search` and put the line it prints into `WHIMS` in `levels.ts`. After long training the puzzles have to be made again as well |
-| the parameters of a rule set | networks, levels and puzzles, all of them; then `docs/rules-research.md`, the written rules and the lessons that speak of it. A game written as a code carries a fingerprint of its rules, so the examples in `docs/notation.md` and `tests/notation.test.ts` and the game in `scripts/pictures.mjs` have to be written again if they use that set |
+| the parameters of a rule set | networks, levels and puzzles, all of them; then `docs/rules-research.md`, the written rules and the lessons that speak of it. A game written as a code carries a fingerprint of its rules, so the examples in `docs/notation.md` and `tests/notation.test.ts` and the games in `scripts/pictures.mjs` and `scripts/store.mjs` have to be written again if they use that set |
 
 `portraits`, `icons` and `pictures` use the Chrome of this machine and a real graphics card.
 
