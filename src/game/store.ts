@@ -2,6 +2,7 @@ import { effect, signal, type Signal } from '@preact/signals';
 import type { Effort, Level } from '../engine/ai';
 import { LAST_ACTION, type Side } from '../engine/engine';
 import { PRESETS, readRule, RULE_RANGES, type RuleSpec } from '../engine/rules';
+import { cleanName } from '../net/protocol';
 import { byName, list, mended, number, oneOf, orNull, record, sifted, string, tagged, whole, yes, type Read } from '../readers';
 import type { Rate, Sharp } from '../scene/pace';
 import type { PieceId, Quality, SceneId } from '../scene/types';
@@ -130,7 +131,13 @@ export const settings = kept('settings', USUAL, mended(USUAL, {
 }));
 export const change = (s: Partial<Settings>) => (settings.value = { ...settings.value, ...s });
 
-export type Seat = { kind: 'human' } | { kind: 'ai'; level: Level } | { kind: 'remote'; name: string };
+/** Whoever sits here has a name only where two share this screen, and only if they gave one. */
+export type Seat = { kind: 'human'; name?: string } | { kind: 'ai'; level: Level } | { kind: 'remote'; name: string };
+/** One of two at this screen, by the name they typed. */
+export const person = (typed = ''): Seat => {
+  const name = cleanName(typed);
+  return name ? { kind: 'human', name } : { kind: 'human' };
+};
 
 /** Milliseconds. */
 export interface ClockSpec {
@@ -177,7 +184,7 @@ const level = whole<Level>(1, 6);
 /** An option that did not exist yet when the rules were put away was off. */
 const rule: Read<RuleSpec> = (x) => readRule({ ...Object.fromEntries(Object.keys(RULE_RANGES).map((k) => [k, 0])), ...(x as RuleSpec) });
 const seat = tagged<Seat>('kind', {
-  human: record<Extract<Seat, { kind: 'human' }>>({ kind: oneOf('human') }),
+  human: record<Extract<Seat, { kind: 'human' }>>({ kind: oneOf('human') }, { name: string }),
   ai: record<Extract<Seat, { kind: 'ai' }>>({ kind: oneOf('ai'), level }),
   remote: record<Extract<Seat, { kind: 'remote' }>>({ kind: oneOf('remote'), name: string }),
 });
@@ -250,9 +257,11 @@ export interface Choice {
   /** the two levels to look on at, and how fast they play */
   watch: [Level, Level];
   speed: Speed;
+  /** the two at this screen, as they typed it; whoever begins comes first */
+  names: [string, string];
 }
 export type Speed = 'slow' | 'normal' | 'fast';
-const FIRST: Choice = { ruleId: 'wufang', own: PRESETS[0].engine, opponent: 'ai', level: 1, first: 'me', clock: 'none', watch: [4, 5], speed: 'normal' };
+const FIRST: Choice = { ruleId: 'wufang', own: PRESETS[0].engine, opponent: 'ai', level: 1, first: 'me', clock: 'none', watch: [4, 5], speed: 'normal', names: ['', ''] };
 export const choice = kept('choice', FIRST, mended(FIRST, {
   ruleId: oneOf('own', ...PRESETS.map((p) => p.id)),
   own: rule,
@@ -262,6 +271,7 @@ export const choice = kept('choice', FIRST, mended(FIRST, {
   clock: oneOf<Choice['clock']>('none', 'quick', 'match'),
   watch: list<Level, [Level, Level]>(level, 2),
   speed: oneOf<Speed>('slow', 'normal', 'fast'),
+  names: list<string, [string, string]>(string, 2),
 }));
 
 /** Minutes a side for a whole game at a brisk pace, about five seconds a move. */

@@ -1,7 +1,8 @@
 import { effect } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import type { Side } from '../engine/engine';
 import { friend } from '../game/friend';
-import { saved } from '../game/store';
+import { saved, type Setup } from '../game/store';
 import { shown, stage, startIdle, startMatch } from '../game/world';
 import { L, lang, setLang } from '../i18n';
 import { offer } from '../pwa';
@@ -9,7 +10,7 @@ import { useView } from './app';
 import { invite } from './invite';
 import { Cell, Plaque } from './kit';
 import { go, on, type Page } from './route';
-import { ruleName, seatName, seatNote } from './words';
+import { isNamed, ruleName, seatName, seatNote, versus } from './words';
 
 let greeted = false;
 
@@ -36,8 +37,13 @@ export function HomePage() {
     { page: 'records', label: L('棋谱', 'Game book') },
     { page: 'settings', label: L('设置', 'Settings') },
   ];
-  const foe = s ? s.setup.seats.findIndex((x) => x.kind !== 'human') : -1;
   const watched = !!s?.setup.seats.every((x) => x.kind === 'ai');
+  /** Against whom, or who plays whom. */
+  const whom = (seats: Setup['seats']) => {
+    const foe = seats.findIndex((x) => x.kind !== 'human');
+    if (foe < 0) return isNamed(seats) && versus(seats);
+    return (watched ? seatNote : seatName)(seats, foe as Side);
+  };
   return (
     <>
       <nav class="menu" aria-label={L('首页', 'Home')}>
@@ -53,10 +59,7 @@ export function HomePage() {
               }}
             >
               <b>{watched ? L('接着看', 'Resume') : L('接着下', 'Resume')}</b>
-              <small>
-                {ruleName(s.setup.ruleId)}
-                {foe >= 0 && ` · ${(watched ? seatNote : seatName)(s.setup.seats, foe as 0 | 1)}`}
-              </small>
+              <small>{[ruleName(s.setup.ruleId), whom(s.setup.seats)].filter(Boolean).join(' · ')}</small>
             </Cell>
           )}
           {f && (

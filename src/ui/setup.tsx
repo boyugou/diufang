@@ -1,21 +1,22 @@
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { spelled } from '../content/say';
+import { capital, spelled } from '../content/say';
 import type { Level } from '../engine/ai';
+import type { Side } from '../engine/engine';
 import { presetById } from '../engine/rules';
 import { challenge, friend } from '../game/friend';
-import { brisk, choice, tally, type Choice, type Speed } from '../game/store';
+import { brisk, choice, settings, tally, type Choice, type Speed } from '../game/store';
 import { lay, leaveMatch, match, setupFrom, startMatch, still, table } from '../game/world';
 import { L, tr } from '../i18n';
 import { useView } from './app';
 import { MiniBoard } from './board';
 import { useEscape } from './keys';
-import { Cell, Group, Item, Panel, Pick, Seal } from './kit';
+import { Cell, Field, Group, IconCell, Item, Panel, Pick, Seal } from './kit';
 import { Newcomer } from './newcomer';
 import { RuleList } from './own';
 import { back, go } from './route';
 import { Scenery } from './scenery';
-import { LEVELS, levelOptions, presetText, ruleName, size, SPEEDS } from './words';
+import { LEVELS, levelOptions, PIECES, presetText, ruleName, size, SPEEDS } from './words';
 
 const set = (c: Partial<Choice>) => (choice.value = { ...choice.value, ...c });
 const listing = signal(false);
@@ -23,6 +24,34 @@ const listing = signal(false);
 const Levels = ({ label, value, onPick }: { label: string; value: Level; onPick: (l: Level) => void }) => (
   <Pick label={label} cols={3} value={value} onPick={onPick} options={levelOptions.map((l) => ({ value: l, label: tr(LEVELS[l].name) }))} />
 );
+
+/** Who sits where, for two at this screen. Whoever writes nothing goes by the stones that stand there instead. */
+function Names() {
+  const box = useRef<HTMLDivElement>(null);
+  const { names } = choice.value;
+  const swap = () => set({ names: [names[1], names[0]] });
+  const name = (side: Side, onEnter: () => void) => (
+    <Field
+      label={side ? L('后手', 'Second player') : L('先手', 'First player')}
+      placeholder={capital(tr(PIECES[settings.value.pieces][side]))}
+      maxLength={16}
+      value={names[side]}
+      onChange={(v) => set({ names: side ? [names[0], v] : [v, names[1]] })}
+      onEnter={onEnter}
+    />
+  );
+  const inputs = () => box.current!.querySelectorAll('input');
+  return (
+    <Group title={L('名字', 'Names')}>
+      <div class="names" ref={box}>
+        {name(0, () => inputs()[1].focus())}
+        <IconCell icon="swap" label={L('换个先后', 'Swap who begins')} onClick={swap} />
+        {name(1, () => inputs()[1].blur())}
+      </div>
+      <p class="about">{L('不写也行，那就按子叫', 'You can leave them empty, and go by your stones')}</p>
+    </Group>
+  );
+}
 
 export function SetupPage() {
   useView('game');
@@ -98,6 +127,7 @@ export function SetupPage() {
           </p>
         </Group>
       )}
+      {c.opponent === 'human' && <Names />}
       {c.opponent === 'watch' && (
         <>
           <Group title={L('先手的本事', 'First player')}>

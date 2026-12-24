@@ -32,7 +32,13 @@ function traitsOf(r: GameRecord): Trait[] {
   else if (me !== null && winner < 2) all.push({ t: winner === me ? 'won' : 'lost' });
   if (foe?.kind === 'ai') all.push({ t: 'level', level: foe.level });
   else if (foe?.kind === 'remote') all.push({ t: 'friend', name: foe.name });
-  else all.push({ t: r.foreign ? 'foreign' : seats[0].kind === 'human' ? 'two' : 'watched' });
+  else if (r.foreign) all.push({ t: 'foreign' });
+  else if (seats[0].kind !== 'human') all.push({ t: 'watched' });
+  else {
+    all.push({ t: 'two' });
+    const names = seats.map((s) => (s.kind === 'human' && s.name) || '');
+    if (names[0] !== names[1]) for (const name of names) if (name) all.push({ t: 'friend', name });
+  }
   return all;
 }
 
@@ -47,7 +53,8 @@ export function lotsOf(all: GameRecord[]): Lot[][] {
       if (!lots.has(key)) lots.set(key, { ...x, games: [] });
       lots.get(key)!.games.push(r);
     }
-  // What holds for every game tells nothing apart.
-  const telling = [...lots.values()].filter(({ games }) => games.length < all.length);
+  // What holds for every game tells nothing apart, and a name nothing if they were there each time that two sat here.
+  const two = lots.get(keyOf({ t: 'two' }))?.games ?? [];
+  const telling = [...lots.values()].filter(({ t, games }) => games.length < all.length && !(t === 'friend' && games.length === two.length && games.every((g, i) => g === two[i])));
   return GROUPS.map((kinds) => kinds.flatMap((t) => telling.filter((l) => l.t === t).sort((x, y) => ('level' in x && 'level' in y ? x.level - y.level : y.games.length - x.games.length))));
 }

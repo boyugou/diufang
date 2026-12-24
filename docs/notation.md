@@ -70,7 +70,7 @@ An English summary follows the Chinese text.
 | 中文 | 英文 | 写什么 |
 |---|---|---|
 | 规矩 | Rules | 规矩的名字或者代号；自家定的规矩见下面 |
-| 先手 后手 | First Second | 谁下的。机器写成 `庄稼汉（机器）` |
+| 先手 后手 | First Second | 谁下的：`我`、名字，机器写成 `庄稼汉（机器）`。两行都是名字，就是两个人坐在一搭下的，里头没留名字的写成 `?` |
 | 日期 | Date | `2026-12-24 18:40` |
 | 结果 | Result | 谁赢了，怎么赢的。按规矩分出输赢的，以引擎算出来的为准；认输、说和、超时、没下完，以这一行为准 |
 | 摆法 | Position | 不是从空盘下起的才有，里头是编过码的局面 |
@@ -124,7 +124,7 @@ An English summary follows the Chinese text.
 `P` 开头，末两位是校验，中间是一个 62 进制的大数，数字、大写、小写依次当 0 到 61。读的时候一样一样往外取，取一样就除一回：
 
 1. 规矩，32 种里的一种：0 是自家规矩，后面跟着每一项的值；31 也是自家规矩，盘上有过了八道线的，后面的项一样，只是取值的范围大些；从 1 起是 `SETS` 里的那几套。
-2. 两家是谁，各 8 种：0 人，1 到 6 机器的本事，7 带名字的人。
+2. 两家是谁，各 8 种：0 人，1 到 6 机器的本事，7 带名字的人，后面跟着名字。两家都是 7，就是两个人坐在一搭下的，没留名字的一家，名字是空的。
 3. 是不是从空盘下起。
 4. 怎么完的：0 由规矩说了算，不用记步数；认输、超时、说和、没下完，后面跟着谁赢和一共几步。
 5. 棋步。每一步都是引擎列出的合法走法里的第几个，走法按编号从小到大排。能成方的、挨着上一子的，占的份额大，花的位数就少。
@@ -183,10 +183,12 @@ Exchange
 
 The first player sits at the near side. Columns are letters from the left, rows are numbers from the near side, so a1 is the corner by the first player's left hand. `d4` places a stone, `d4-d7` moves one, and an `x` goes before every stone that is taken. During the exchange, and when a side has to give up a stone of its own, a turn is only `xb3`. A placement or a move and the stones it takes are one turn with one number. The numbers are not checked.
 
+`First` and `Second` say who played: `Me`, a name, or a level of the engine, as in `Farmer (engine)`. Where both are names, two people played at one board, and `?` is whoever of them gave none.
+
 Every header line may be missing. Without `Rules`, the game belongs to the first shipped rule set under which each turn is legal, and preferably to one under which it ends where the text does. If the rules decided the game, the engine says who won. Otherwise the `Result` line does. `Position` appears only if a game did not begin on an empty board.
 
 Capitals, full-width letters, line breaks, commas and other dashes or crosses do not matter. Remarks in brackets, lines without a move, `!`, `?` and a leading `>` are skipped. Anything else that cannot be read, and any turn that breaks a rule, is reported with its line.
 
 House rules are spelled out in the `Rules` line: columns by rows, from 3 to 15 each, both hands, and every field that differs from the usual value in the table above.
 
-The code in a link is one large number in base 62, with `P` in front and two characters behind that show whether it arrived whole. Each choice is taken off the number by division, in the order listed above. The first says which rules: 0 for house rules, 31 for house rules with more than eight lines, whose values have wider ranges, and the numbers from 1 on for the sets in `SETS`. A turn is not named but counted among the legal ones, in ascending order of the engine's action numbers, and likely ones cost less. These shares and this order must never change, and neither may a rule set that has been published under a name, or links that people have kept will stop working.
+The code in a link is one large number in base 62, with `P` in front and two characters behind that show whether it arrived whole. Each choice is taken off the number by division, in the order listed above. The first says which rules: 0 for house rules, 31 for house rules with more than eight lines, whose values have wider ranges, and the numbers from 1 on for the sets in `SETS`. Two people at one board are two names there, and one of them may be empty. A turn is not named but counted among the legal ones, in ascending order of the engine's action numbers, and likely ones cost less. These shares and this order must never change, and neither may a rule set that has been published under a name, or links that people have kept will stop working.

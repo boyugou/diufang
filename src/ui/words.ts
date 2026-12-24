@@ -79,9 +79,15 @@ export type Shown = Seat | { kind: 'somebody' };
 type Seats = readonly [Shown, Shown];
 /** What there is to know about a game when it is told. */
 export type Told = Omit<Setup, 'seats'> & { seats: Seats };
-const twoHere = (seats: Seats) => seats.every((s) => s.kind === 'human');
-/** Two people at one screen, or the same level against itself, go by their pieces. */
+export const twoHere = (seats: Seats) => seats.every((s) => s.kind === 'human');
+/** Two people at one screen without names, or the same level against itself, go by their pieces. */
 const alike = (seats: Seats) => twoHere(seats) || (seats[0].kind === 'ai' && seats[1].kind === 'ai' && seats[0].level === seats[1].level);
+/** What somebody calls themselves. The same name twice tells nobody apart, and counts as none. */
+function nameOf(seats: Seats, side: Side): string {
+  const [seat, other] = [seats[side], seats[1 - side]];
+  if (seat.kind === 'remote') return seat.name;
+  return seat.kind === 'human' && other.kind === 'human' && seat.name !== other.name ? (seat.name ?? '') : '';
+}
 
 const YOU: Text = { ...T('你', 'you'), is: 'you' };
 export const FRIEND = T('朋友', 'your friend');
@@ -93,18 +99,25 @@ const SOMEBODY = T('朋友', 'a friend');
  */
 export function called(seats: Seats, side: Side): Text {
   const seat = seats[side];
+  const name = nameOf(seats, side);
+  if (name) return named(name);
   if (alike(seats)) return sideOf(side);
   if (seat.kind === 'ai') return LEVELS[seat.level].who;
-  if (seat.kind === 'remote') return seat.name ? named(seat.name) : FRIEND;
+  if (seat.kind === 'remote') return FRIEND;
   return seat.kind === 'human' ? YOU : SOMEBODY;
 }
 /** What a seat is called where the name stands alone. */
 export function seatName(seats: Seats, side: Side): string {
   const seat = seats[side];
+  const name = nameOf(seats, side);
+  if (name) return name;
   if (seat.kind === 'ai' && !alike(seats)) return tr(LEVELS[seat.level].name);
-  const who = alike(seats) ? PIECES[settings.value.pieces][side] : called(seats, side);
-  return who.is === 'name' ? tr(who) : capital(tr(who));
+  return capital(tr(alike(seats) ? PIECES[settings.value.pieces][side] : called(seats, side)));
 }
+/** Both of them. */
+export const versus = (seats: Seats) => L('{a}对{b}', '{a} v. {b}', { a: seatName(seats, 0), b: seatName(seats, 1) });
+/** Whether anybody has a name of their own. */
+export const isNamed = (seats: Seats) => !!nameOf(seats, 0) || !!nameOf(seats, 1);
 /** The line under the name. */
 export function seatNote(seats: Seats, side: Side) {
   const seat = seats[side];

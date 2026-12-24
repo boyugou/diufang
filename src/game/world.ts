@@ -9,7 +9,7 @@ import { L } from '../i18n';
 import { toast } from '../ui/toast';
 import { Match, type Ended, type Far } from './match';
 import { placeFor } from './season';
-import { change, choice, clockFor, saved, settings, shelve, type GameRecord, type Saved, type Seat, type Settings, type Setup, type Speed } from './store';
+import { change, choice, clockFor, person, saved, settings, shelve, type GameRecord, type Saved, type Seat, type Settings, type Setup, type Speed } from './store';
 import { Table } from './table';
 import { rulesModule } from './wasm';
 
@@ -129,7 +129,7 @@ export function setupFrom(): Setup {
   const foe: Seat = c.opponent === 'friend' ? { kind: 'remote', name: '' } : engine(c.level);
   const human: Seat = { kind: 'human' };
   const first = c.first === 'lot' ? Math.random() < 0.5 : c.first === 'me';
-  const seats: [Seat, Seat] = c.opponent === 'human' ? [human, human] : c.opponent === 'watch' ? [engine(c.watch[0]), engine(c.watch[1])] : first ? [human, foe] : [foe, human];
+  const seats: [Seat, Seat] = c.opponent === 'human' ? [person(c.names[0]), person(c.names[1])] : c.opponent === 'watch' ? [engine(c.watch[0]), engine(c.watch[1])] : first ? [human, foe] : [foe, human];
   const rule = preset?.engine ?? c.own;
   return { ruleId: preset ? preset.id : null, rule, seats, clock: c.opponent === 'watch' ? null : clockFor(c.clock, rule) };
 }

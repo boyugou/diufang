@@ -201,6 +201,9 @@ b { font-weight: 400; }
 .field textarea { padding: 10px 12px; font: 400 14.5px/1.6 var(--text); border: 1px solid var(--rule); resize: none; }
 .field input:focus, .field textarea:focus { border-color: var(--red-lit); }
 .field ::placeholder { color: var(--faint); }
+.names { display: flex; align-items: flex-end; gap: 6px; }
+.names .field { flex: 1; min-width: 0; padding-top: 0; }
+.names .icon-cell { flex: none; margin-bottom: -2px; }
 
 /* In the space that the page leaves to the board. */
 .toasts { position: absolute; left: var(--in-l, 0); right: var(--in-r, 0); top: calc(var(--in-t, var(--gap)) + var(--safe-t)); display: flex; justify-content: center; pointer-events: none; z-index: 9; }
@@ -282,7 +285,7 @@ b { font-weight: 400; }
 [data-lang='zh'] .stele .cell { flex-direction: column; letter-spacing: 0.16em; padding: 24px 17px 20px; min-height: 176px; justify-content: flex-start; gap: 10px; }
 [data-lang='zh'] .stele .cell > * { writing-mode: vertical-rl; white-space: nowrap; }
 [data-lang='zh'] .stele .resume { flex-direction: row-reverse; align-items: flex-start; justify-content: center; gap: 5px; padding-left: 11px; padding-right: 13px; }
-[data-lang='zh'] .stele .resume small { padding-top: 5px; font-size: 12.5px; letter-spacing: 0; }
+[data-lang='zh'] .stele .resume small { max-height: 172px; padding-top: 5px; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; letter-spacing: 0; }
 .stele .first { color: #fff; font-size: 36px; }
 .stele .first::before { inset: -4px 0 -4px -4px; background: linear-gradient(rgb(209 26 93), rgb(209 26 93)) padding-box, var(--paper) border-box; border-image-source: url(../assets/ui/red.webp); opacity: 1; }
 @media (hover: hover) {
@@ -326,7 +329,8 @@ b { font-weight: 400; }
 .tag[data-on]::after { opacity: 1; }
 .tag[data-on] small { color: rgb(21 18 15 / 0.7); }
 .tag[data-side='far'] { left: 0; top: 0; }
-.tag[data-side='near'] { right: 0; bottom: 0; }
+/* A long name has only the room beside the bar. */
+.tag[data-side='near'] { right: 0; bottom: 0; max-width: calc(50% - 310px); }
 .tag img { width: 46px; height: 46px; margin: -2px 0; }
 .count { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; }
 .count b { font: 400 29px/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -435,7 +439,7 @@ b { font-weight: 400; }
   .hud-top .tag, .hud-top .corner { position: relative; }
   .hud-top .tag { flex: 1; max-width: 420px; }
   .hud-top .corner { margin-left: auto; display: flex; align-items: center; }
-  .hud-bottom .tag { position: relative; align-self: flex-end; width: min(100%, 420px); }
+  .hud-bottom .tag { position: relative; align-self: flex-end; width: min(100%, 420px); max-width: none; }
   .hud-bottom .bar { width: 100%; min-height: 92px; gap: 10px; padding-left: 12px; }
   .prompt strong { font-size: 27px; }
   [data-lang='en'] .prompt strong { font-size: 23px; }
@@ -495,8 +499,21 @@ b { font-weight: 400; }
 @media (max-width: 1080px) and (min-aspect-ratio: 21/20) {
   .hud-bottom { justify-content: flex-start; }
   .bar { width: min(520px, calc(100% - 232px)); }
+  .tag[data-side='near'] { max-width: max(222px, 100% - 530px); }
+  .tag[data-side='near'][data-timed]:not([data-over]) { max-width: max(262px, 100% - 530px); }
+  .tag[data-timed]:not([data-over]) ~ .bar { width: min(520px, calc(100% - 272px)); }
+  [data-lang='en'] .tag[data-side='near'] .two b { font-size: 18px; letter-spacing: 0; }
+}
+@media (min-width: 1081px) and (max-width: 1290px) and (min-aspect-ratio: 21/20) {
+  .tag[data-side='near'] { max-width: calc(50% - 270px); }
+  .tag ~ .bar { width: 520px; }
+}
+@media (min-width: 1291px) and (min-aspect-ratio: 21/20) {
+  .tag[data-side='near'][data-over] { max-width: calc(50% - 390px); }
 }
 @media (max-width: 1290px) and (min-aspect-ratio: 21/20) {
+  .tag[data-timed] { gap: 7px; }
+  .tag[data-timed] img { width: 38px; height: 38px; margin: 0; }
   .over { width: min(520px, calc(100% - 232px)); flex-wrap: wrap; gap: 8px 0; padding: 7px 2px 9px 18px; }
   .over .prompt { flex: 1 1 calc(100% - 90px); }
   .over .shut { order: 1; height: 48px; width: 52px; margin: 0; border: 0; }

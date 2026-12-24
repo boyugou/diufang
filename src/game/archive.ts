@@ -16,7 +16,7 @@ import { fingerprint } from '../net/fingerprint';
 import { cleanName, MAX_ACTIONS } from '../net/protocol';
 import { digits, undigits } from './notation';
 import { better, dayOf } from './solve';
-import { choice, daily, learned, myName, records, saved, SCRAP, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
+import { choice, daily, learned, myName, person, records, saved, SCRAP, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
 
 /** What goes along, by its name in the store. What was only for this device or for the moment stays: how far a lesson has got, a game with a friend. */
 const SHELF = { settings, choice, records, game: saved, tally, streak, learned, solved, tried, daily, name: myName };
@@ -116,18 +116,22 @@ const part = <T>(s: Kept<T>, x: unknown): T => s.read(x) ?? s.usual;
 /** Into the store only the game itself writes, and its readers trust that nothing there is out of all proportion. A text may come from anybody. */
 const isSane = ({ id = '-', actions, left, turn = 0, setup: { clock } }: Saved) =>
   /^[\w-]{1,40}$/.test(id) && actions.length <= MAX_ACTIONS && [...left, turn, clock?.game ?? 0, clock?.turn ?? 0].every((ms) => ms <= DAY);
-const clean = <T extends Saved>(g: T): T => ({ ...g, setup: { ...g.setup, seats: g.setup.seats.map((s) => (s.kind === 'remote' ? { ...s, name: cleanName(s.name) } : s)) as Setup['seats'] } });
+const clean = <T extends Saved>(g: T): T => ({
+  ...g,
+  setup: { ...g.setup, seats: g.setup.seats.map((s) => (s.kind === 'human' ? person(s.name) : s.kind === 'remote' ? { ...s, name: cleanName(s.name) } : s)) as Setup['seats'] },
+});
 
 function read(x: Record<string, unknown>): Archive {
   const games = part(records, x.records).filter(isSane).slice(0, MOST_GAMES).map(clean);
   const waiting = part(saved, x.game);
   const days = part(daily, x.daily);
+  const chosen = part(choice, x.choice);
   const book: Book = {
     settings: part(settings, x.settings),
-    choice: part(choice, x.choice),
+    choice: { ...chosen, names: chosen.names.map(cleanName) as Choice['names'] },
     records: games,
     // Between two devices a game goes on by other ways.
-    game: waiting && isSane(waiting) && waiting.setup.seats.every((s) => s.kind !== 'remote') ? waiting : null,
+    game: waiting && isSane(waiting) && waiting.setup.seats.every((s) => s.kind !== 'remote') ? clean(waiting) : null,
     tally: Object.fromEntries(Object.entries(part(tally, x.tally)).filter(([k]) => /\.[1-6]$/.test(k) && (k.startsWith('own.') || presetById(k.slice(0, -2))))),
     streak: part(streak, x.streak),
     learned: part(learned, x.learned),
@@ -171,7 +175,8 @@ const settle = (a: Settings, b: Settings): Settings =>
 /** Rules of one's own begin as a copy of a shipped set. */
 const isShipped = (r: RuleSpec) => PRESETS.some((p) => `${encodeRule(p.engine)}` === `${encodeRule(r)}`);
 const isUntouched = ({ own, ...rest }: Choice) => isShipped(own) && Object.entries(rest).every(([k, v]) => `${v}` === `${choice.usual[k as keyof Choice]}`);
-const choose = (a: Choice, b: Choice): Choice => (isUntouched(b) ? a : isUntouched(a) ? b : isShipped(a.own) && !isShipped(b.own) ? { ...a, own: b.own } : a);
+const choose = (a: Choice, b: Choice): Choice =>
+  isUntouched(b) ? a : isUntouched(a) ? b : { ...a, ...(isShipped(a.own) && !isShipped(b.own) && { own: b.own }), ...(!a.names.some(Boolean) && { names: b.names }) };
 
 /** Two runs of days that touch are one. */
 function join(a: Book['daily'], b: Book['daily']): Book['daily'] {

@@ -5,7 +5,7 @@ import { END_FEW, END_STUCK, Engine, Phase, type Side } from '../src/engine/engi
 import { fillHands, PRESETS, type RuleSpec } from '../src/engine/rules';
 import { findCode, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, write, type Game } from '../src/game/notation';
 import { Review } from '../src/game/review';
-import type { Ending, Seat } from '../src/game/store';
+import { person, type Ending, type Seat } from '../src/game/store';
 
 const engine = new Engine(new WebAssembly.Module(readFileSync(new URL('../src/engine/diufang.wasm', import.meta.url))));
 
@@ -58,8 +58,10 @@ function play(rule: RuleSpec, ruleId: string | null, seed: number): Game {
   }
   const v = engine.view();
   const how = (['resign', 'time', 'slow', 'agreed', 'open'] as Ending[])[roll(5)];
+  // Two people with names sat at one device: whoever plays with somebody elsewhere is "me".
+  const seats = [seat(), seat()].map((s, _, all) => (s.kind === 'remote' && all.every((x) => x.kind === 'remote') ? person(s.name) : s)) as [Seat, Seat];
   return {
-    setup: { ruleId, rule, seats: [seat(), seat()], clock: null },
+    setup: { ruleId, rule, seats, clock: null },
     start,
     actions,
     result:
@@ -139,6 +141,49 @@ const trouble = (text: string) => {
   }
   return 'fine';
 };
+
+describe('two at one device', () => {
+  const game = (seats: [Seat, Seat]): Game => ({ ...sample(), setup: { ...sample().setup, seats } });
+  const [here, wang, li]: Seat[] = [{ kind: 'human' }, { kind: 'human', name: '王二' }, { kind: 'human', name: 'Li Si' }];
+  const heads = (g: Game, lang: 'zh' | 'en') => write(engine, g, lang).split('\n').slice(3, 5);
+
+  it('keep their names, on paper and in a link', () => {
+    for (const seats of [[wang, li], [wang, here], [here, li], [here, here]] as [Seat, Seat][]) expectKept(game(seats));
+    expect(heads(game([wang, li]), 'zh')).toEqual(['先手：王二', '后手：Li Si']);
+    expect(heads(game([wang, here]), 'en')).toEqual(['First: 王二', 'Second: ?']);
+    // As ever, two without a name go without a word.
+    expect(heads(game([here, here]), 'zh')).toEqual([expect.stringMatching(/^日期/), expect.stringMatching(/^结果/)]);
+  });
+
+  it('look to older versions like two people from elsewhere, whose names those know', () => {
+    const far = (s: Seat): Seat => ({ kind: 'remote', name: s.kind === 'human' ? (s.name ?? '') : '' });
+    for (const seats of [[wang, li], [wang, here], [here, li]] as [Seat, Seat][]) {
+      const [a, b] = [game(seats), game([far(seats[0]), far(seats[1])])];
+      expect(pack(engine, a)).toBe(pack(engine, b));
+      for (const lang of ['zh', 'en'] as const) expect(write(engine, a, lang)).toBe(write(engine, b, lang));
+    }
+  });
+
+  it('may be called whatever they like', () => {
+    const names = ['xb3', 'c3', '12. b2', 'd4-d7xc3', 'a: b', '王：二', 'ＡＢ１２', '（二）', '?!', '规矩', 'Result: draw', '第3手', '—', '😀👨\u200d👩\u200d👧', '一二三四五六七八九十一二三四五六', 'é̂', 'مرحبا', '3', '"', "O'Neil"];
+    for (const name of names) {
+      const one = person(name);
+      expect(one, name).toEqual({ kind: 'human', name });
+      for (const seats of [[one, li], [wang, one], [one, here]] as [Seat, Seat][]) expectKept(game(seats));
+      // A friend elsewhere may be called the same.
+      expectKept(game([{ kind: 'remote', name }, here]));
+    }
+  });
+
+  it('are who they are if one of them is “me”', () => {
+    for (const name of ['我', 'Me', '你']) {
+      const g = game([{ kind: 'human', name }, wang]);
+      const told = { setup: { seats: [here, { kind: 'remote', name: '王二' }] } };
+      expect(read(engine, write(engine, g, 'zh'))).toMatchObject(told);
+      expect(unpack(engine, pack(engine, g))).toMatchObject(told);
+    }
+  });
+});
 
 describe('a game typed by hand', () => {
   it('looks the way docs/notation.md says', () => {

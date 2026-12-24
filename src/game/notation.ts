@@ -7,7 +7,7 @@ import { T, type Text } from '../i18n';
 import { fingerprint } from '../net/fingerprint';
 import { cleanName, MAX_ACTIONS } from '../net/protocol';
 import { LEVELS, notate, pointName } from '../ui/words';
-import type { Ending, Result, Seat, Setup } from './store';
+import { person, type Ending, type Result, type Seat, type Setup } from './store';
 
 /** A game that is over or was broken off, wherever it came from. A `GameRecord` is one. */
 export interface Game {
@@ -94,6 +94,19 @@ function shipped({ ruleId, rule }: Setup) {
   const p = ruleId && presetById(ruleId);
   return p && String(encodeRule(p.engine)) === String(encodeRule(rule)) ? p : null;
 }
+
+// ---- players ----
+
+const isMe = (s: string) => /^(我|你|人|me|you)$/i.test(s);
+/**
+ * Two who sat at one device and gave a name go on paper and into a link as two people from elsewhere, the only
+ * ones whose names older versions know. Neither of them is "me", and by that they are told apart again.
+ */
+const apart = (seats: Setup['seats']): Setup['seats'] =>
+  seats.every((s) => s.kind === 'human') && seats.some((s) => s.kind === 'human' && s.name)
+    ? (seats.map((s) => (s.kind !== 'human' || isMe(s.name ?? '') ? { kind: 'human' } : { kind: 'remote', name: s.name ?? '' })) as Setup['seats'])
+    : seats;
+const together = (seats: Setup['seats']): Setup['seats'] => (seats.every((s) => s.kind === 'remote') ? (seats.map((s) => person(s.kind === 'remote' ? s.name : '')) as Setup['seats']) : seats);
 
 // ---- rules ----
 
@@ -208,11 +221,11 @@ export function write(e: Engine, g: Game, lang: 'zh' | 'en'): string {
 
   const set = shipped(g.setup);
   put('rule', set ? set[lang].name + aside(set.id) : WORDS.own[lang] + aside(spell(rule)));
-  seats.forEach((s, i) => {
+  apart(seats).forEach((s, i, all) => {
     const head = i ? 'second' : 'first';
     if (s.kind === 'ai') put(head, LEVELS[s.level].name[lang] + aside(WORDS.engine[lang]));
     else if (s.kind === 'remote') put(head, s.name || '?');
-    else if (!g.foreign && seats[1 - i].kind !== 'human') put(head, WORDS.me[lang]);
+    else if (!g.foreign && all[1 - i].kind !== 'human') put(head, WORDS.me[lang]);
   });
   if (g.date) {
     const d = new Date(g.date);
@@ -381,10 +394,10 @@ function readRule(s: string, line: number): Rules {
   throw onLine(line, T('没听过“{name}”这套规矩', 'no rules here are called “{name}”', { name: s }));
 }
 
-function readSeat(s = ''): Seat {
-  if (!s || /^(我|你|人|me|you)$/i.test(s)) return { kind: 'human' };
+function readSeat({ text: s, typed }: Line = { text: '', typed: '', line: 0 }): Seat {
+  if (!s || isMe(s)) return { kind: 'human' };
   const level = says(s, WORDS.engine) && ([1, 2, 3, 4, 5, 6] as Level[]).find((l) => says(s, LEVELS[l].name));
-  return level ? { kind: 'ai', level } : { kind: 'remote', name: s === '?' ? '' : cleanName(s) };
+  return level ? { kind: 'ai', level } : { kind: 'remote', name: s === '?' ? '' : cleanName(typed) };
 }
 
 function readDate(s = ''): number {
@@ -405,10 +418,19 @@ function readResult(s = ''): Result {
 /** No game takes more letters than this. Whatever is longer is something else. */
 export const LONGEST = 200_000;
 
+/** What stands behind a colon at the head of a game. */
+interface Line {
+  /** with every full-width form made plain */
+  text: string;
+  /** letter for letter, for what is somebody's own */
+  typed: string;
+  line: number;
+}
+
 /** Reads what `write` wrote, or what somebody typed by hand. Throws a `NotationError`. */
 export function read(e: Engine, source: string): Game {
   if (source.length > LONGEST) throw new NotationError({ zh: '这太长了，不像是棋谱', en: 'This is too long to be a game' });
-  const head: Partial<Record<Head, { text: string; line: number }>> = {};
+  const head: Partial<Record<Head, Line>> = {};
   const body: { text: string; line: number }[] = [];
   source.split(/\r\n?|\n/).forEach((raw, i) => {
     const line = i + 1;
@@ -421,7 +443,7 @@ export function read(e: Engine, source: string): Game {
     if (key) {
       // The longest that `write` makes has fewer than 300 letters.
       if (value.length > 999) throw onLine(line, T('这太长了，不像是棋谱', 'this is too long to be a game'));
-      head[key] ??= { text: value, line };
+      head[key] ??= { text: value, typed: raw.slice(raw.search(/[:：﹕︓]/) + 1).replace(/^[\s*]+/, ''), line };
       return;
     }
     // A line with neither a point nor a turn number on it is a heading or a remark.
@@ -445,7 +467,7 @@ export function read(e: Engine, source: string): Game {
   const best = good.find((t) => t.end) ?? good[0];
   if (!best) throw tries.reduce((a, b) => (b.actions.length > a.actions.length ? b : a)).error!;
   return {
-    setup: { ...best.setup, seats: [readSeat(head.first?.text), readSeat(head.second?.text)], clock: null },
+    setup: { ...best.setup, seats: together([readSeat(head.first), readSeat(head.second)]), clock: null },
     actions: best.actions,
     result: best.end ?? readResult(head.result?.text),
     date: readDate(head.date?.text),
@@ -612,7 +634,7 @@ export function pack(e: Engine, g: Game): string {
   const result: Result = actions.length === played.length && (DECLARED.includes(g.result.how) || ruling(e)) ? g.result : { winner: 2, how: 'open' };
   const d = new Date(g.date);
   const day = g.date ? Math.max(0, (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / DAY) : 0;
-  const body = LETTER + digits(code((t) => walk(t, e, { ...g, setup, start: start ? [...start] : undefined, actions, result }), day));
+  const body = LETTER + digits(code((t) => walk(t, e, { ...g, setup: { ...setup, seats: apart(setup.seats) }, start: start ? [...start] : undefined, actions, result }), day));
   return body + check(body, setup.rule);
 }
 
@@ -625,7 +647,7 @@ export function unpack(e: Engine, packed: string): Game {
   if (check(body, decode(n, (t) => ruleSet(t, NOTHING.setup)).value.rule) !== packed.slice(-CHECK)) throw damaged();
   try {
     const { value: g, rest } = decode(n, (t) => walk(t, e, NOTHING));
-    return { ...g, date: rest ? new Date(2000, 0, 1 + rest, 12).getTime() : 0 };
+    return { ...g, setup: { ...g.setup, seats: together(g.setup.seats) }, date: rest ? new Date(2000, 0, 1 + rest, 12).getTime() : 0 };
   } catch {
     throw damaged();
   }

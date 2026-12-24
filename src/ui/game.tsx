@@ -100,7 +100,7 @@ function Board({ m }: { m: Match }) {
         {m.result.value ? f ? <FarEnding m={m} f={f} /> : <Ending m={m} /> : f ? <FarBar m={m} f={f} /> : <Bar m={m} />}
       </Hud>
       <BoardGrid table={m.table} />
-      <Announcer table={m.table} tip={m.advice?.action} />
+      <Announcer table={m.table} seats={m.setup.seats} tip={m.advice?.action} />
     </>
   );
 }
@@ -124,11 +124,18 @@ function Tag({ m, side }: { m: Match; side: Side }) {
   // Some rule sets only tally shapes while placing, and pay them out together.
   const owed = placing ? v.owed[side] : 0;
   const f = side === m.me ? null : friendIn(m);
+  const name = seatName(seats, side);
   return (
-    <Plaque class="tag" data-on={active || undefined} data-side={side === m.me ? 'near' : 'far'} data-timed={!!clock || undefined} data-away={(f && !f.here.value) || undefined}>
+    <Plaque class="tag" data-on={active || undefined} data-side={side === m.me ? 'near' : 'far'} data-timed={!!clock || undefined} data-over={!!m.result.value || undefined} data-away={(f && !f.here.value) || undefined}>
       <img src={portrait(settings.value.pieces, side)} alt="" />
       <span class="two">
-        {f ? <Called f={f} /> : <b>{seatName(seats, side)}</b>}
+        {f ? (
+          <Called f={f} />
+        ) : (
+          <b class="called" title={name}>
+            <span>{name}</span>
+          </b>
+        )}
         <small>
           {owed > 0 ? L('记下 {n} 子', '{n} to take later', { n: owed }) : taken > 0 ? L('掐了 {n} 子', 'took {n}', { n: taken }) : seatNote(seats, side)}
           {m.thinking.value === side && <i class="dots" />}
@@ -197,6 +204,13 @@ function Ending({ m }: { m: Match }) {
   const foe = seats[1 - m.me];
   const box = useRef<HTMLDivElement>(null);
   useFocus(box, '.seal');
+  /** Whoever began comes second now, and two people take their names along. */
+  const again = () => {
+    const next: Setup['seats'] = m.watching ? seats : [seats[1], seats[0]];
+    const names = next.map((s) => (s.kind === 'human' && s.name) || '') as [string, string];
+    if (names.some(Boolean)) choice.value = { ...choice.value, names };
+    startMatch({ ...m.setup, seats: next });
+  };
   // Whoever beats a level is shown to the next one.
   const up = m.alone && r.winner === m.me && foe.kind === 'ai' && foe.level < 6 ? ((foe.level + 1) as Level) : null;
   return (
@@ -206,7 +220,7 @@ function Ending({ m }: { m: Match }) {
         <span>{endingText(r, m.setup)}</span>
       </div>
       <div class="next">
-        <Seal onClick={() => startMatch({ ...m.setup, seats: m.alone ? [seats[1], seats[0]] : seats })}>{L('再来', 'Again')}</Seal>
+        <Seal onClick={again}>{L('再来', 'Again')}</Seal>
         {up && (
           <Cell
             onClick={() => {

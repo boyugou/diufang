@@ -4,7 +4,7 @@ import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
 import type { Table } from '../game/table';
 import { settings } from '../game/store';
 import { joint, L, tr } from '../i18n';
-import { num, PIECES, pointName, sideOf } from './words';
+import { called, num, PIECES, pointName, sideOf, twoHere, type Told } from './words';
 
 const stoneName = (side: Side) => tr(PIECES[settings.value.pieces][side]);
 
@@ -99,8 +99,8 @@ export function BoardGrid({ table: t }: { table: Table }) {
   );
 }
 
-/** Says the last turn aloud, and what is recommended for the next one. */
-export function Announcer({ table: t, tip }: { table: Table; tip?: number }) {
+/** Says the last turn aloud, and what is recommended for the next one. Two at one screen are called by their names. */
+export function Announcer({ table: t, seats, tip }: { table: Table; seats?: Told['seats']; tip?: number }) {
   const s = t.last.value;
   let text = '';
   if (tip !== undefined) {
@@ -108,7 +108,7 @@ export function Announcer({ table: t, tip }: { table: Table; tip?: number }) {
     text = kindOf(tip) === MOVE ? L('支招：{from} 走到 {point}', 'Hint: {from} to {point}', { from: pointName(fromOf(tip), t.rule), point }) : L('支招：{point}', 'Hint: {point}', { point });
   } else if (s) {
     const point = pointName(toOf(s.action), t.rule);
-    const who = sideOf(s.side);
+    const who = seats && twoHere(seats) ? called(seats, s.side) : sideOf(s.side);
     if (kindOf(s.action) === TAKE) text = L('{point} 被掐', '{point} taken', { point });
     else if (kindOf(s.action) === MOVE) text = L('{who} {from} 走到 {point}', '{who} {from} to {point}', { who, from: pointName(fromOf(s.action), t.rule), point });
     else text = `${tr(who)} ${point}`;

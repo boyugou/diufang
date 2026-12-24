@@ -27,7 +27,7 @@ import { back, go, on, up } from './route';
 import { consult } from './rules';
 import { useBoard } from './solving';
 import { toast } from './toast';
-import { called, endingText, goOn, LEVELS, levelOptions, notate, num, outcome, pointName, ruleName, seatName, size, type Prompt, type Shown, type Told } from './words';
+import { called, endingText, goOn, LEVELS, levelOptions, notate, num, outcome, pointName, ruleName, seatName, size, versus, type Prompt, type Shown, type Told } from './words';
 
 // ---- how a game is called ----
 
@@ -37,10 +37,7 @@ export const setupOf = ({ setup, foreign }: Pick<Game, 'setup' | 'foreign'>): To
     ? { ...setup, seats: setup.seats.map((s): Shown => (s.kind === 'human' ? { kind: 'somebody' } : s)) as [Shown, Shown] }
     : setup;
 
-export const pairing = (g: Pick<Game, 'setup' | 'foreign'>) => {
-  const { seats } = setupOf(g);
-  return L('{a}对{b}', '{a} v. {b}', { a: seatName(seats, 0), b: seatName(seats, 1) });
-};
+export const pairing = (g: Pick<Game, 'setup' | 'foreign'>) => versus(setupOf(g).seats);
 
 // ---- passing a game on ----
 
@@ -722,7 +719,9 @@ function PlayOn({ w }: { w: Walk }) {
   });
   const begin = () => {
     const actions = game.actions.slice(0, k ? w.turns[k - 1].to : 0);
-    const setup: Setup = { ruleId: game.setup.ruleId, rule, clock: null, seats: [0, 1].map((s) => (me === 2 || me === s ? { kind: 'human' } : { kind: 'ai', level })) as Setup['seats'] };
+    // The two who played it here go on by their names.
+    const next = me === 2 && both ? seats : ([0, 1].map((s) => (me === 2 || me === s ? { kind: 'human' } : { kind: 'ai', level })) as Setup['seats']);
+    const setup: Setup = { ruleId: game.setup.ruleId, rule, clock: null, seats: next };
     // Somebody who has seen how it went has a head start, as after taking a turn back.
     startMatch(setup, { setup, start: game.start, actions, left: [0, 0], hints: 0, undos: 1 });
     go('game');

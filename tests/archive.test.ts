@@ -90,8 +90,8 @@ const own: RuleSpec = { ...rule('qifang'), hand: [12, 12], quiet: 9 };
 
 const full = {
   settings: { scene: 'snow', season: false, pieces: 'date', effects: 0.2, ambience: 0.3, mute: true, help: false, aim: false, names: true, balance: true, haptics: false, still: true, quality: 'low', sharp: 'full', rate: 30, effort: 'light' },
-  choice: { ruleId: 'own', own, opponent: 'human', level: 5, first: 'lot', clock: 'match', watch: [2, 6], speed: 'slow' },
-  records: [game('c', 1, { kept: true }), game('b', 2, { setup: { ...setup, ruleId: null, rule: own, seats: [{ kind: 'remote', name: '王二' }, { kind: 'human' }], clock: { game: 300_000, turn: 0, byStones: false } }, foreign: true, start: [0, 2, 255], left: [299_123.4, 0] }), game('a', 9)],
+  choice: { ruleId: 'own', own, opponent: 'human', level: 5, first: 'lot', clock: 'match', watch: [2, 6], speed: 'slow', names: ['王二', '李四'] },
+  records: [game('c', 1, { kept: true }), game('b', 2, { setup: { ...setup, ruleId: null, rule: own, seats: [{ kind: 'remote', name: '王二' }, { kind: 'human' }], clock: { game: 300_000, turn: 0, byStones: false } }, foreign: true, start: [0, 2, 255], left: [299_123.4, 0] }), game('a', 9, { setup: { ...setup, seats: [{ kind: 'human', name: '王二' }, { kind: 'human' }] } })],
   game: saved('d', [0, 6, 12, 18, 24], { turn: 12_000.5 }),
   tally: { 'wufang.2': [3, 1, 0], 'own.6': [0, 9, 1] },
   streak: { now: -3, best: 5 },
@@ -289,14 +289,14 @@ describe('on a device with things of its own', () => {
 
   it('changes only settings and rules that nobody has touched here, and says if there were any', async () => {
     const settings = { ...full.settings, ...QUALITY, scene: 'loess', season: true, effects: 0.8, ambience: 0.5, mute: false, pieces: 'stone', help: true };
-    const choice = { ruleId: 'yanan', own: rule('yanan'), opponent: 'ai', level: 1, first: 'me', clock: 'none', watch: [4, 5], speed: 'normal' };
+    const choice = { ruleId: 'yanan', own: rule('yanan'), opponent: 'ai', level: 1, first: 'me', clock: 'none', watch: [4, 5], speed: 'normal', names: ['', ''] };
     const { store, came } = await move(full, { settings, choice });
     expect(came.stays).toBe(true);
     expect(store.settings.value).toEqual({ ...settings, pieces: 'date', effects: 0.2, ambience: 0.3, mute: true, help: false });
-    expect(store.choice.value).toEqual({ ...choice, own });
-    const mine = { ...own, quiet: 11 };
-    const there = await move(full, { choice: { ...full.choice, own: mine } });
-    expect(there.store.choice.value.own).toEqual(mine);
+    expect(store.choice.value).toEqual({ ...choice, own, names: ['王二', '李四'] });
+    const mine = { own: { ...own, quiet: 11 }, names: ['', '爸'] };
+    const there = await move(full, { choice: { ...full.choice, ...mine } });
+    expect(there.store.choice.value).toMatchObject(mine);
     expect(there.came.stays).toBe(true);
     // What each machine says for itself does not count.
     expect((await move(full, { settings: { ...full.settings, ...QUALITY } })).came.stays).toBe(false);
@@ -390,7 +390,9 @@ describe('a text from anybody', () => {
             crowd({ left: [1e300, 0] }),
             crowd({ setup: { ...setup, clock: { game: 1e12, turn: 0, byStones: false } } }),
             crowd({ setup: { ...setup, seats: [{ kind: 'remote', name: `王\u202e二\n${'长'.repeat(99)}` }, { kind: 'human' }] } }),
+            crowd({ id: 'home', setup: { ...setup, seats: [{ kind: 'human', name: `李\t${'四'.repeat(99)}` }, { kind: 'human', name: ' \u200b\n' }] } }),
           ],
+          choice: { ...full.choice, names: ['妈\n', '爸'.repeat(99)] },
           game: { ...saved('g', [0, 6, 12, 18]), setup: { ...setup, seats: [{ kind: 'remote', name: '' }, { kind: 'human' }] } },
           tally: { 'wufang.0': [1, 1, 1], 'own.1x': [1, 1, 1], '': [1, 1, 1], __proto__: [1, 1, 1], 'own.3': [2, 0, 0] },
           daily: { last: today + 400, run: 1e9, best: 1 },
@@ -400,8 +402,10 @@ describe('a text from anybody', () => {
     );
     expect(a.strange).toBe(6);
     merge(a);
-    expect(store.records.value).toHaveLength(1);
+    expect(store.records.value).toHaveLength(2);
     expect(store.records.value[0].setup.seats[0]).toEqual({ kind: 'remote', name: `王 二 ${'长'.repeat(12)}` });
+    expect(store.records.value[1].setup.seats).toEqual([{ kind: 'human', name: `李 ${'四'.repeat(14)}` }, { kind: 'human' }]);
+    expect(store.choice.value.names).toEqual(['妈', '爸'.repeat(16)]);
     expect(store.saved.value).toBeNull();
     expect(store.tally.value).toEqual({ 'own.3': [2, 0, 0] });
     expect(store.daily.value).toEqual(store.daily.usual);
