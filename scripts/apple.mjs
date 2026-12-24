@@ -93,6 +93,8 @@ await { mac, ios }[system]();
 // ---- Mac ----
 
 function mac() {
+  // One that is left over from before could be taken for the new one.
+  rmSync(join(build, `diufang-${version}.dmg`), { force: true });
   make('build', 'macOS', 'CODE_SIGNING_ALLOWED=NO');
   const app = join(work, 'Diufang.app');
   run('ditto', join(products, 'Release/Diufang.app'), app);
@@ -111,8 +113,6 @@ function mac() {
   }
 
   const dmg = join(build, `diufang-${version}${signed ? '' : '-unsigned'}.dmg`);
-  // One that is left over from before could be taken for the new one.
-  rmSync(join(build, `diufang-${version}.dmg`), { force: true });
   const draft = join(work, basename(dmg));
   try {
     image({ app, picture: join(here, 'disk.jpg'), to: draft, work });
@@ -157,12 +157,12 @@ function ios() {
 
   const account = ['-allowProvisioningUpdates', ...(key ? ['-authenticationKeyPath', given.ASC_KEY_PATH, '-authenticationKeyID', given.ASC_KEY_ID, '-authenticationKeyIssuerID', given.ASC_ISSUER_ID] : [])];
   const archive = join(build, 'Diufang.xcarchive');
+  const ipa = join(build, `diufang-${version}.ipa`);
   const wishes = join(work, 'export.plist');
-  rmSync(archive, { recursive: true, force: true });
+  for (const old of [archive, ipa]) rmSync(old, { recursive: true, force: true });
   make('archive', 'iOS', '-archivePath', archive, ...account);
   writeFileSync(wishes, `<?xml version="1.0"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>${team}</string><key>signingStyle</key><string>automatic</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>`);
   run('xcodebuild', '-exportArchive', '-archivePath', archive, '-exportPath', work, '-exportOptionsPlist', wishes, ...account);
-  const ipa = join(build, `diufang-${version}.ipa`);
   renameSync(join(work, 'Diufang.ipa'), ipa);
   console.log(`${mb(ipa)}\nSigned for the App Store. docs/apple.md says how to send it there.`);
 }
