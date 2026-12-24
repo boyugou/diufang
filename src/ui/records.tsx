@@ -5,19 +5,21 @@ import type { Level } from '../engine/ai';
 import type { Side } from '../engine/engine';
 import { PRESETS } from '../engine/rules';
 import { isArchive } from '../game/archive';
+import { meIn } from '../game/book';
 import { findCode, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
-import { records, streak, tally, type Ending, type GameRecord } from '../game/store';
+import { KEEP, records, streak, tally, type Ending, type GameRecord } from '../game/store';
 import { desk, lay, stage, still, table, takeUp, waits } from '../game/world';
 import { L, lang, tr, type Text } from '../i18n';
 import { canFile, canPaste, canShare } from '../wechat';
 import { useNames, useView } from './app';
 import { MiniBoard } from './board';
+import { useLot } from './browse';
 import { copy } from './copy';
 import { Icon, Tallied, type IconName } from './icons';
 import { Cell, Group, Item, Panel, Pick, Seal, Switch } from './kit';
 import { bring } from './moving';
 import './records.css';
-import { copyText, gameLink, inside, meIn, pairing, save, send, setupOf, take } from './review';
+import { copyText, gameLink, inside, pairing, save, send, setupOf, take } from './review';
 import { back, go, on } from './route';
 import { useBoard } from './solving';
 import { toast } from './toast';
@@ -75,7 +77,8 @@ function when(ms: number) {
   const tongue = lang.value === 'zh' ? 'zh-CN' : 'en-GB';
   // A game that came as a link has a day but no hour, and is put down as noon sharp.
   if (ago(ms) < 2) return d.getHours() === 12 && ms % 3_600_000 === 0 ? undefined : d.toLocaleTimeString(tongue, { hour: '2-digit', minute: '2-digit' });
-  return d.toLocaleDateString(tongue, { year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', month: 'short', day: 'numeric' });
+  // Without the year, a day is clear for almost as long. After that the day no longer matters.
+  return d.toLocaleDateString(tongue, ago(ms) < 330 ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short' });
 }
 const AGES: [days: number, name: Text][] = [
   [0, { zh: '今天', en: 'Today' }],
@@ -116,7 +119,8 @@ export function RecordsPage() {
   const ours = useBoard('records');
   const all = records.value;
   const sample = useMemo<Game | null>(() => (all.length ? null : { ...unpack(desk, SAMPLE), foreign: true }), [!all.length]);
-  const open = all.find((r) => r.id === chosen.value) ?? all[0] ?? null;
+  const { games, chooser } = useLot(all);
+  const open = games.find((r) => r.id === chosen.value) ?? inOrder(games)[0] ?? null;
   const shown: Game = open ?? sample!;
   const got = useMemo(() => (draft.value.trim() ? parse(draft.value) : null), [draft.value]);
 
@@ -173,7 +177,7 @@ export function RecordsPage() {
             {L('抄下来', 'Add it')}
           </Seal>
         ) : at === 'story' ? undefined : open ? (
-          <Tools r={open} />
+          <Tools r={open} among={games} />
         ) : (
           <Seal onClick={() => go('setup')}>{L('去下棋', 'Play a game')}</Seal>
         )
@@ -190,13 +194,26 @@ export function RecordsPage() {
           { value: 'copy', label: L('抄谱', 'Add a game') },
         ]}
       />
-      {at === 'copy' ? <Copying got={got} /> : at === 'story' ? <Story /> : open ? <Games all={all} open={open} /> : <Empty game={sample!} />}
+      {at === 'copy' ? <Copying got={got} /> : at === 'story' ? <Story /> : open ? [chooser, <Games all={games} open={open} />] : <Empty game={sample!} />}
     </Panel>
   );
 }
 
+/** How many games are put on the page at once. Drawing hundreds of boards would take a weak phone a while. */
+const PAGE = 40;
+
 function Games({ all, open }: { all: GameRecord[]; open: GameRecord }) {
   const box = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLElement>(null);
+  const [room, setRoom] = useState(PAGE);
+  const listed = inOrder(all).slice(0, Math.max(room, inOrder(all).indexOf(open) + PAGE / 2));
+  const whole = listed.length === all.length;
+  useEffect(() => {
+    if (whole) return;
+    const watch = new IntersectionObserver(([e]) => e.isIntersecting && setRoom(listed.length + PAGE), { root: box.current!.closest('.scroll'), rootMargin: '600px' });
+    watch.observe(end.current!);
+    return () => watch.disconnect();
+  }, [whole, listed.length]);
   const now = () => box.current?.querySelector<HTMLElement>('[aria-selected="true"]');
   // The one that lies open is in sight when one comes back to the book.
   useLayoutEffect(() => {
@@ -208,7 +225,6 @@ function Games({ all, open }: { all: GameRecord[]; open: GameRecord }) {
     if (!by) return;
     e.preventDefault();
     e.stopPropagation();
-    const listed = inOrder(all);
     const next = listed[listed.indexOf(open) + by];
     if (!next) return;
     chosen.value = next.id;
@@ -216,13 +232,14 @@ function Games({ all, open }: { all: GameRecord[]; open: GameRecord }) {
   };
   return (
     <div ref={box} role="listbox" aria-label={L('下过的棋', 'Games played')} onKeyDown={step}>
-      {byAge(all).map(
+      {byAge(listed).map(
         ({ name, games }) =>
           games.length > 0 && (
             <Group key={name.en} title={tr(name)}>
               {games.map((r) => (
                 <Item
                   key={r.id}
+                  class="game"
                   role="option"
                   aria-selected={r === open}
                   tabIndex={r === open ? 0 : -1}
@@ -237,12 +254,18 @@ function Games({ all, open }: { all: GameRecord[]; open: GameRecord }) {
             </Group>
           ),
       )}
+      <i ref={end} />
+      {whole && records.value.length > KEEP / 2 && (
+        <p class="about" role="note">
+          {L(`本子记最近的 ${KEEP} 盘，再早的就翻过去了。折了角的不算在里头，多少盘都留着。`, `The book holds your latest ${KEEP} games; older ones drop out. Those with a corner turned down are not counted, and stay.`)}
+        </p>
+      )}
     </div>
   );
 }
 
 /** What can be done with the game that lies open. */
-function Tools({ r }: { r: GameRecord }) {
+function Tools({ r, among }: { r: GameRecord; among: GameRecord[] }) {
   const [passing, setPassing] = useState(false);
   useEffect(() => setPassing(false), [r.id]);
   // More at the bottom leaves less for the list. The game it is about stays in sight.
@@ -254,7 +277,7 @@ function Tools({ r }: { r: GameRecord }) {
   };
   const remove = () => {
     const before = records.value;
-    const listed = inOrder(before);
+    const listed = inOrder(among);
     const i = listed.indexOf(r);
     records.value = before.filter((x) => x !== r);
     chosen.value = (listed[i + 1] ?? listed[i - 1])?.id ?? null;
@@ -327,7 +350,7 @@ function Empty({ game }: { game: Game }) {
         {L('你下完的棋都记在这里。哪一步走得好，哪一步走岔了，都能把子摆回去慢慢看。', 'Every game you finish is written down here. You can put the stones back later, and see which turns were good and which were not.')}
       </Words>
       <Group title={L('先看一盘别人的', 'Meanwhile, somebody else’s')}>
-        <Item image={<Picture g={game} />} title={story(game)} sub={facts(game)} end={L('复盘', 'Review')} onClick={() => go('review', pack(desk, game))} />
+        <Item class="game" image={<Picture g={game} />} title={story(game)} sub={facts(game)} end={L('复盘', 'Review')} onClick={() => go('review', pack(desk, game))} />
       </Group>
       <Group title={L('在别处下过', 'Played elsewhere')}>
         <Item title={L('搬过来', 'Bring your games in')} sub={L('从别的设备，或者别的浏览器', 'From another device or browser')} end={<Icon name="forward" size={20} />} onClick={() => go('moving')} />

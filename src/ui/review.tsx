@@ -4,6 +4,7 @@ import { list, madeText } from '../content/say';
 import { handheld } from '../device';
 import type { Level } from '../engine/ai';
 import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
+import { meIn } from '../game/book';
 import { suggestion } from '../game/match';
 import { NotationError, pack, replay, turnsOf, unpack, write, type Game, type Turn } from '../game/notation';
 import { Review, type Knot } from '../game/review';
@@ -41,12 +42,6 @@ export const inside = (seats: Setup['seats'], side: Side) => {
   const name = called(seats, side);
   // A name that somebody has given themselves stays as it is.
   return seats[side].kind !== 'remote' || /^(A friend|Your friend)$/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
-};
-
-/** The side of whoever looks at this screen, or null if they had no part in it, or both. */
-export const meIn = ({ setup, foreign }: Pick<Game, 'setup' | 'foreign'>): Side | null => {
-  const [a, b] = setup.seats.map((s) => s.kind === 'human');
-  return foreign || a === b ? null : a ? 0 : 1;
 };
 
 export const pairing = (g: Pick<Game, 'setup' | 'foreign'>) => {

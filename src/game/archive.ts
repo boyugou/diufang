@@ -108,8 +108,8 @@ export function open(text: string): Archive | Trouble {
 // ---- what is in it ----
 
 const DAY = 86_400_000;
-/** A book holds 80 games and those with a corner turned down. Where it takes seconds to open, somebody wants to make trouble. */
-const MOST_GAMES = 1000;
+/** Far more than a book holds with all its turned-down corners. Where it takes seconds to open, somebody wants to make trouble. */
+const MOST_GAMES = 3000;
 const part = <T>(s: Kept<T>, x: unknown): T => s.read(x) ?? s.usual;
 
 /** Into the store only the game itself writes, and its readers trust that nothing there is out of all proportion. A text may come from anybody. */

@@ -240,13 +240,15 @@ describe('on a device with things of its own', () => {
   });
 
   it('never makes the book thinner', async () => {
-    const book = (name: string) => ({ records: Array.from({ length: 80 }, (_, i) => game(`${name}${i}`, i + 1)) });
+    const { KEEP } = (await device({})).store;
+    const book = (name: string) => ({ records: Array.from({ length: KEEP }, (_, i) => game(`${name}${i}`, i + 1)) });
     const { store } = await move(book('a'), book('b'));
-    expect(store.records.value).toHaveLength(160);
+    expect(store.records.value).toHaveLength(2 * KEEP);
     store.remember(game('next', 0));
-    expect(store.records.value).toHaveLength(160);
+    expect(store.records.value).toHaveLength(2 * KEEP);
     expect(store.records.value[0].id).toBe('next');
-    expect(store.records.value.some((r) => r.id === 'b79' || r.id === 'a79')).toBe(true);
+    const last = KEEP - 1;
+    expect(store.records.value.some((r) => r.id === `b${last}` || r.id === `a${last}`)).toBe(true);
   });
 
   it('adds up results without counting twice, and never takes any away', async () => {
@@ -411,8 +413,8 @@ describe('a text from anybody', () => {
 
   it('brings no more games than a book can show, and says how many it left out', async () => {
     const { open } = await device({});
-    const a = whole(open(made({ records: Array.from({ length: 1200 }, (_, i) => game(`g${i}`, 1)) })));
-    expect(a.book.records).toHaveLength(1000);
+    const a = whole(open(made({ records: Array.from({ length: 3200 }, (_, i) => game(`g${i}`, 1)) })));
+    expect(a.book.records).toHaveLength(3000);
     expect(a.strange).toBe(200);
   });
 

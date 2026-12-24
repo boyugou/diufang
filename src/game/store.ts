@@ -216,7 +216,7 @@ export const records = kept<GameRecord[]>(
   sifted(record<GameRecord>({ ...SAVED, id: string, date: number(-LATEST, LATEST), result }, { turn: time, kept: yes, foreign: yes, start })),
 );
 /** How many games the book holds besides those the player wants to keep, or more, if two books were put together. */
-const KEEP = 80;
+export const KEEP = 300;
 export const remember = (r: GameRecord) => {
   let room = Math.max(KEEP, records.value.filter((x) => !x.kept).length);
   const known = records.value.find((x) => x.id === r.id);
