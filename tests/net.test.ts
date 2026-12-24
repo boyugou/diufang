@@ -6,7 +6,7 @@ import { findCode, fits, fromCode, markOf, noteIn, toCode } from '../src/net/cod
 import { fingerprint } from '../src/net/fingerprint';
 import { codec, merge, PROTOCOL, type Ask, type Log, type Message, type Note, type State, type Terms } from '../src/net/protocol';
 import { qr } from '../src/net/qr';
-import { readSdp, writeSdp, type Peer } from '../src/net/sdp';
+import { leadsOut, readSdp, writeSdp, type Peer } from '../src/net/sdp';
 import { Session } from '../src/net/session';
 import { LinkError, type Trouble } from '../src/net/trouble';
 
@@ -110,6 +110,15 @@ describe('codes', () => {
     expect(webkit.routes.map((r) => r.address)).toEqual(['192.168.1.20', '2001:db8::7:a', '203.0.113.9']);
     expect(webkit.routes.map((r) => r.outer)).toEqual([false, false, true]);
     expect(firefox.routes).toHaveLength(2);
+  });
+
+  test('know which routes lead out of a network', () => {
+    const own = ['10.0.0.7', '192.168.1.20', '172.16.0.9', '172.31.255.1', '100.64.3.2', '100.127.0.1', '3f1c.local'];
+    const global = ['203.0.113.9', '172.32.0.1', '100.128.0.1', '2001:db8::7:a'];
+    const at = (address: string, outer = false) => leadsOut({ address, port: 1, outer });
+    expect(own.filter((a) => at(a))).toEqual([]);
+    expect(global.filter((a) => !at(a))).toEqual([]);
+    expect(at('100.64.3.2', true)).toBe(true);
   });
 
   test('become a description a browser can take', () => {

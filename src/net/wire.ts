@@ -2,7 +2,7 @@ import { candidate, readSdp, rename, writeSdp, type Name, type Peer, type Route 
 
 const STUN = ['stun:stun.miwifi.com:3478', 'stun:stun.cloudflare.com:3478'];
 
-/** Milliseconds: gathering stops this long after the first address, or after this long without one. */
+/** Milliseconds: gathering stops this long after the first address that will do, or after this long without one. */
 const ENOUGH = 1500;
 const PATIENCE = 5000;
 const CALL_AGAIN = 4000;
@@ -23,7 +23,10 @@ export class Wire {
   private offered = Promise.resolve();
   private calling?: ReturnType<typeof setInterval>;
 
-  constructor(stun: boolean, certificate: RTCCertificate) {
+  constructor(
+    private stun: boolean,
+    certificate: RTCCertificate,
+  ) {
     this.pc = new RTCPeerConnection({ iceServers: stun ? [{ urls: STUN }] : [], certificates: [certificate] });
     // Agreed on beforehand, so that either side can make it before they have met.
     this.channel = this.pc.createDataChannel('diufang', { negotiated: true, id: 0 });
@@ -117,8 +120,9 @@ export class Wire {
     return new Promise((done) => {
       const check = () => this.pc.iceGatheringState === 'complete' && done();
       this.pc.onicegatheringstatechange = check;
-      // Safari sometimes hangs on the last address. One is nearly always enough.
-      this.pc.onicecandidate = (e) => e.candidate?.candidate && setTimeout(done, ENOUGH);
+      // Safari sometimes hangs on the last address. One is nearly always enough: the one that a server saw, if it was asked.
+      const found = this.stun ? / typ srflx/ : / typ /;
+      this.pc.onicecandidate = (e) => found.test(e.candidate?.candidate ?? '') && setTimeout(done, ENOUGH);
       setTimeout(done, PATIENCE);
       check();
     });

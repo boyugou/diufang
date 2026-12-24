@@ -10,7 +10,7 @@ import { netFor } from '../engine/rules';
 import { L, lang, type Text } from '../i18n';
 import { findCode, fits, fromCode, kindOf, markOf, noteIn, toCode } from '../net/code';
 import { Link, type Ticket } from '../net/link';
-import { cleanName, codec, PHRASES, readPlayer, readState, type Ask, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
+import { cleanName, codec, PHRASES, readPlayer, readState, type Ask, type Log, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
 import type { Name } from '../net/sdp';
 import { Session } from '../net/session';
 import { awaitReply, handOver } from '../net/share';
@@ -19,10 +19,11 @@ import { number, orNull, record, sifted, string, whole, yes } from '../readers';
 import { go, route } from '../ui/route';
 import { toast } from '../ui/toast';
 import { closes } from '../wechat';
-import type { Far, Match } from './match';
-import { choice, kept, myName, type Seat, type Setup } from './store';
+import { late, type Far, type Match } from './match';
+import { ruling } from './notation';
+import { choice, kept, myName, records, remember, SCRAP, type Result, type Saved, type Seat, type Setup } from './store';
 import { rulesModule } from './wasm';
-import { lay, leaveMatch, match, setupFrom, startMatch, table, takeBoard } from './world';
+import { desk, lay, leaveMatch, match, setupFrom, startMatch, table, takeBoard } from './world';
 
 /** The friend is on another network, so public servers have to be asked for the way out of this one. */
 export const distant = kept('distant', false, yes);
@@ -81,8 +82,6 @@ export class Friend implements Far {
     by: this.by.value,
   }));
 
-  /** which game is on the table */
-  private shown = '';
   private begun = false;
   private queue: Promise<unknown> = Promise.resolve();
   private stopWaiting = () => {};
@@ -92,11 +91,14 @@ export class Friend implements Far {
     readonly link: Link<Message>,
     readonly session: Session,
   ) {
-    session.onBegin = () => {
+    session.onBegin = (before) => {
       this.begun = true;
+      if (before && this.breakOff(before)) toast(L('先头那盘没下完，收在棋谱里了', 'Your unfinished game is in the game book'), undefined, 5000);
       if (!this.isShown) audio.play('phase');
-      if (this.watched) this.show();
-      else this.call(L(`${this.called}来了，棋摆好了`, `${this.called} is here, and the board is ready`));
+      if (this.watched) return this.show();
+      // It lies behind the page the player is on.
+      if (match.value?.far === this) this.layOut();
+      this.call(L(`${this.called}来了，棋摆好了`, `${this.called} is here, and the board is ready`));
     };
     const ended = () => L('这盘下完了', 'The game is over');
     session.onAct = (a) =>
@@ -162,8 +164,7 @@ export class Friend implements Far {
   // ---- for the match ----
 
   get id() {
-    const { match, game } = this.session.state.value!.log;
-    return match + game;
+    return idOf(this.session.state.value!.log);
   }
   act(action: number, left: number) {
     return this.session.play(action, left);
@@ -175,28 +176,46 @@ export class Friend implements Far {
 
   // ---- for the player ----
 
-  /** Puts the game on the table, as far as it has got, and goes there. */
+  /** Goes to the game, and puts it on the table if it is not there. */
   show() {
-    const { log, side } = this.session.state.value!;
     // First of all, so that the page one comes from is done with the board: a lesson takes the hands away as it goes.
     go('game', undefined, route.value.page === 'online');
-    if (!this.isShown) {
-      const them: Seat = { kind: 'remote', name: this.name.value };
-      const you: Seat = { kind: 'human' };
-      const net = netFor(log.rule);
-      const setup: Setup = { ruleId: net?.exact ? net.id : null, rule: log.rule, seats: side ? [them, you] : [you, them], clock: log.clock };
-      const m = startMatch(setup, log.actions.length ? { setup, actions: log.actions, left: log.left, hints: 0, undos: log.cuts } : null, this);
-      m.paused.value = !this.here.value;
-      this.shown = this.id;
-      this.queue = Promise.resolve();
-      if (log.over) this.finish(m, log.over);
-      else if (this.gone && !this.session.isOver) m.breakOff();
-    }
+    if (!this.isShown) this.layOut();
+  }
+  /** Puts the game on the table, as far as it has got. */
+  private layOut() {
+    const { log } = this.session.state.value!;
+    const game = this.sheet(this.session.state.value!);
+    const m = startMatch(game.setup, log.actions.length ? game : null, this);
+    m.paused.value = !this.here.value;
+    this.queue = Promise.resolve();
+    if (log.over) this.finish(m, log.over);
+    else if (this.gone && !this.session.isOver) m.breakOff();
+  }
+  /** A game of the two, in the form in which the table and the book take it. */
+  private sheet({ log, side }: State): Saved & { id: string } {
+    const them: Seat = { kind: 'remote', name: this.name.value };
+    const you: Seat = { kind: 'human' };
+    const net = netFor(log.rule);
+    const setup: Setup = { ruleId: net?.exact ? net.id : null, rule: log.rule, seats: side ? [them, you] : [you, them], clock: log.clock };
+    return { id: idOf(log), setup, actions: log.actions, left: log.left, hints: 0, undos: log.cuts };
+  }
+  /** Writes a game into the book that is not on the table. On the table, the match does that itself. */
+  private enter(s: State, result: Result) {
+    if (s.log.actions.length >= SCRAP) remember({ ...this.sheet(s), date: Date.now(), result });
+  }
+  /** A game will not go on. If it was not over yet, it goes into the book as far as it got. Returns whether it did. */
+  private breakOff(s: State): boolean {
+    const m = match.value;
+    if (m?.far === this && m.id === idOf(s.log)) m.breakOff();
+    else if (!endOf(s.log)) this.enter(s, BROKEN);
+    const { id, result } = records.value[0] ?? {};
+    return id === idOf(s.log) && result!.how === 'open';
   }
   private get isShown() {
     const m = match.value;
     const { log, side } = this.session.state.value!;
-    return m?.far === this && this.shown === this.id && m.me === side && !!m.result.value === this.isDone && `${m.table.actions}` === `${log.actions}`;
+    return m?.far === this && m.id === this.id && m.me === side && !!m.result.value === this.isDone && `${m.table.actions}` === `${log.actions}`;
   }
 
   /** Takes the reply, in whatever text it came. Returns what is wrong with it, if anything. */
@@ -223,8 +242,8 @@ export class Friend implements Far {
   }
   /** Goes, and says so. */
   leave() {
-    const m = match.value;
-    if (m?.far === this && !m.result.value) m.breakOff();
+    const s = this.session.state.value;
+    if (this.met.value && s) this.breakOff(s);
     this.stop();
     this.link.close();
     forget(this.link.id);
@@ -234,12 +253,18 @@ export class Friend implements Far {
 
   /**
    * One thing after the other, each when the stones of the last one lie still. If the game is not on the
-   * table, it is all there when it returns. `news` is for a player who is on another page.
+   * table, it is all there when it returns, and in the book if it is over. `news` is for a player who is
+   * on another page.
    */
   private follow(run: (m: Match) => void, news: string) {
     const m = match.value;
     if (news && !this.watched) this.call(news);
-    if (m?.far !== this) return;
+    if (m?.far !== this) {
+      const s = this.session.state.value!;
+      const end = endOf(s.log);
+      if (end) this.enter(s, end);
+      return;
+    }
     this.queue = this.queue
       .then(() => {
         if (match.value !== m) return;
@@ -247,10 +272,7 @@ export class Friend implements Far {
         run(m);
         return m.settled;
       })
-      .catch(() => {
-        this.shown = '';
-        this.show();
-      });
+      .catch(() => this.layOut());
   }
 
   private finish(m: Match, { how, by }: Over) {
@@ -283,7 +305,10 @@ export class Friend implements Far {
     const m = match.value;
     if (m?.far === this) return this.follow(() => m.result.value || m.breakOff(), gone);
     this.stop();
-    if (this.met.value) toast(gone);
+    if (!this.met.value) return;
+    const s = this.session.state.value;
+    if (s) this.breakOff(s);
+    toast(gone);
   }
 
   /** Another page of this browser goes on as this player. */
@@ -299,6 +324,19 @@ export class Friend implements Far {
     this.stops.forEach((stop) => stop());
     if (friend.value === this) friend.value = null;
   }
+}
+
+const idOf = ({ match, game }: Log) => match + game;
+const BROKEN: Result = { winner: 2, how: 'open' };
+
+/** How a game has ended, or null if it has not. */
+function endOf({ rule, actions, clock, over }: Log): Result | null {
+  desk.setRule(rule);
+  desk.reset();
+  actions.forEach((a) => desk.apply(a));
+  if (!over) return ruling(desk);
+  if (over.how === 'draw') return { winner: 2, how: 'agreed' };
+  return over.how === 'resign' ? { winner: other(over.by), how: 'resign' } : late(over.by, over.how, clock!, desk.view());
 }
 
 /** What a request asks for, in words. */

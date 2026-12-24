@@ -10,6 +10,10 @@ export const TROUBLES = {
     zh: '没找到可用的网络。先连上 Wi-Fi，再来一次。',
     en: 'No usable network found. Join a Wi-Fi network and try again.',
   },
+  hidden: {
+    zh: '公共服务器没有回音，不知道你在网上的地址，别处的人寻不见你。换个网再试，比如把手机流量换成 Wi-Fi。',
+    en: 'The public servers did not answer. Without your address on the internet, nobody on another network can find you. Try another network, for example Wi-Fi instead of mobile data.',
+  },
   damaged: {
     zh: '这张帖子不完整，或者被改动过。请对方再发一次。',
     en: 'This code is incomplete or was changed on the way. Ask for it again.',

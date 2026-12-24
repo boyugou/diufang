@@ -84,7 +84,7 @@ export function replay(e: Engine, g: Pick<Game, 'setup' | 'start' | 'actions'>):
 }
 
 /** How the rules ended the game on `e`, or null if they have not. */
-function ruling(e: Engine): Result | null {
+export function ruling(e: Engine): Result | null {
   const { phase, winner, end } = e.view();
   return phase === Phase.Over ? { winner: winner as Side | 2, how: end === END_FEW ? 'few' : end === END_STUCK ? 'stuck' : 'quiet' } : null;
 }

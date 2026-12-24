@@ -1,9 +1,9 @@
 import { signal } from '@preact/signals';
 import { audio } from '../audio';
 import type { Ai, Level, Thought } from '../engine/ai';
-import { END_FEW, END_STUCK, fromOf, kindOf, MOVE, Phase, TAKE, toOf, winChance, type Side } from '../engine/engine';
+import { END_FEW, END_STUCK, fromOf, kindOf, MOVE, Phase, TAKE, toOf, winChance, type Side, type View } from '../engine/engine';
 import type { Mark } from '../scene/marks';
-import { countUp, newId, records, remember, saved, SCRAP, shelve, type Result, type Saved, type Setup } from './store';
+import { countUp, newId, records, remember, saved, SCRAP, shelve, type ClockSpec, type Result, type Saved, type Setup } from './store';
 import type { Step, Table } from './table';
 
 const other = (s: Side) => (1 - s) as Side;
@@ -276,13 +276,10 @@ export class Match {
       if (least <= 0 && (!this.far || side === this.me)) this.flag(side, left[side] ? 'slow' : 'time');
     }, 100);
   }
-  /** The time of `side` is up, for the whole game or for this one turn. Stones are counted only at the end of the game, or whoever is ahead could win by waiting. */
+  /** The time of `side` is up. */
   flag(side: Side, how: 'time' | 'slow') {
     if (side === this.me) this.far?.end(how);
-    const v = this.table.view.value;
-    const n = [0, 1].map((s) => v.stones[s] + v.hand[s]);
-    const winner = how === 'slow' || !this.setup.clock!.byStones ? other(side) : n[0] === n[1] ? 2 : n[0] > n[1] ? 0 : 1;
-    this.finish({ winner, how });
+    this.finish(late(side, how, this.setup.clock!, this.table.view.value));
   }
 
   // ---- the end ----
@@ -350,6 +347,12 @@ export class Match {
     clearInterval(this.timer);
     this.table.hands.value = 'none';
   }
+}
+
+/** What comes of it when the time of `side` is up, for the whole game or for one turn. Stones are counted only at the end of the game, or whoever is ahead could win by waiting. */
+export function late(side: Side, how: 'time' | 'slow', { byStones }: ClockSpec, { stones, hand }: Pick<View, 'stones' | 'hand'>): Result {
+  const [a, b] = [stones[0] + hand[0], stones[1] + hand[1]];
+  return { winner: how === 'slow' || !byStones ? other(side) : a === b ? 2 : a > b ? 0 : 1, how };
 }
 
 /** Chance that the first player wins, from a thought of `side`. */

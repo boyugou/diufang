@@ -27,8 +27,8 @@ export class Session {
   readonly asked = signal<{ ask: Ask; mine: boolean; id: number } | null>(null);
   readonly trouble = signal<Trouble | null>(null);
 
-  /** The two have met and there is a game: a new one, or one to be picked up where `state` says. */
-  onBegin = () => {};
+  /** The two have met and there is a game: a new one, or one to be picked up where `state` says. `before` is the one that it takes the place of. */
+  onBegin: (before: State | null) => void = () => {};
   /** The other side played. */
   onAct: (action: number) => void = () => {};
   /** The last actions were taken back, and this many remain. The game goes on even if it had ended. */
@@ -346,7 +346,7 @@ export class Session {
     const { side, log } = next;
     this.state.value = next;
     if (!last || hasMoved(last.log, log)) this.asked.value = null;
-    if (!last || last.side !== side || !isSameGame(last.log, log)) return this.meet();
+    if (!last || last.side !== side || !isSameGame(last.log, log)) return this.meet(last && !isSameGame(last.log, log) ? last : null);
     if (!this.met) return;
     const { actions } = last.log;
     let { over } = last.log;
@@ -360,9 +360,9 @@ export class Session {
     if (log.over && (log.over.how !== over?.how || (log.over.how !== 'draw' && log.over.by !== over.by))) this.onEnd(log.over);
   }
 
-  private meet() {
+  private meet(before: State | null = null) {
     this.met = true;
-    this.onBegin();
+    this.onBegin(before);
   }
 
   private isSensible(ask: Ask, by: Side) {

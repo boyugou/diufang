@@ -331,6 +331,9 @@ const refusal = (why: Trouble | 'done', id?: string): View => {
         <p>{L('棋在写请帖的那一页上开了，回那边下。这一页可以关了。', 'The game has begun on the page with your invitation. Go on there. This page can be closed.')}</p>
       </>,
     ];
+  const again = <Seal onClick={() => void (id ? open(id) : invite())}>{L('再试', 'Try again')}</Seal>;
+  // Whoever invites may have the friend at their side after all.
+  if (why === 'hidden' && !id) return [<Where about={tr(TROUBLES.hidden)} />, again];
   const reply = why === 'elsewhere' ? id : undefined;
   const title =
     why === 'moved'
@@ -355,8 +358,8 @@ const refusal = (why: Trouble | 'done', id?: string): View => {
       <Seal onClick={() => void takeBack()}>{L('在这搭接着下', 'Go on here')}</Seal>
     ) : why === 'busy' ? (
       <Seal onClick={() => (friend.value ? friend.value.show() : startOver(id))}>{L('接着下', 'Back to the game')}</Seal>
-    ) : why === 'offline' ? (
-      <Seal onClick={() => void (id ? open(id) : invite())}>{L('再试', 'Try again')}</Seal>
+    ) : why === 'offline' || why === 'hidden' ? (
+      again
     ) : (
       why !== 'unsupported' && <Seal onClick={() => startOver(id)}>{L('写张请帖', 'Write an invitation')}</Seal>
     ),

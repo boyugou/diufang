@@ -24,6 +24,11 @@ export type Form = 'v4' | 'v6' | 'name';
 export const formOf = (address: string): Form =>
   address.endsWith('.local') ? 'name' : address.includes(':') ? 'v6' : 'v4';
 
+// Inside a network, and inside that of a provider.
+const INNER = /^(10|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\./;
+/** Whether a device on another network can find somebody there. */
+export const leadsOut = ({ address, outer }: Route) => outer || (formOf(address) === 'v4' ? !INNER.test(address) : formOf(address) === 'v6');
+
 // With the camera allowed, a browser lists every interface, virtual machines and tunnels
 // included. IPv4 is cheap to carry, and which one is the Wi-Fi cannot be told.
 const ROOM: Record<Form, number> = { v4: 4, name: 2, v6: 1 };

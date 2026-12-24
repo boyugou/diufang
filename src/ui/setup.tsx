@@ -25,9 +25,11 @@ export function SetupPage() {
   const rule = presetById(c.ruleId)?.engine ?? c.own;
   // Before the page can be pressed, or it would throw away the game that was just started.
   useLayoutEffect(() => {
+    listing.value = false;
+    // A game with a friend lies there until there is another one, and the clock goes on.
+    if (friend.value?.playing && match.value?.far === friend.value) return;
     leaveMatch();
     table.hands.value = 'none';
-    listing.value = false;
   }, []);
   useEffect(() => {
     if (match.value) return;

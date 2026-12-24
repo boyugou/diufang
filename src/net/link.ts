@@ -21,7 +21,7 @@ import { keepAwake } from './awake';
 import { newCertificate, storedCertificate } from './certificate';
 import { findCode, fromCode, toCode } from './code';
 import type { Note } from './protocol';
-import type { Name, Peer } from './sdp';
+import { leadsOut, type Name, type Peer } from './sdp';
 import { LinkError, type Trouble } from './trouble';
 import { canLink, Wire } from './wire';
 
@@ -168,6 +168,7 @@ export class Link<M> {
     const { wire } = attempt;
     const me = await this.current(attempt, wire.offer().then(() => wire.describe()));
     if (!me.routes.length) throw this.drop('offline');
+    if (this.stun && !me.routes.some(leadsOut)) throw this.drop('hidden');
     attempt.invite = toCode(me, undefined, note);
     return this.handOut(attempt, me);
   }
@@ -180,6 +181,7 @@ export class Link<M> {
     const { wire } = attempt;
     const me = await this.current(attempt, wire.answer(host, false).then(() => wire.describe()));
     if (!me.routes.length && !host.routes.length) throw this.drop('offline');
+    if (this.stun && !me.routes.some(leadsOut)) throw this.drop('hidden');
     attempt.invite = invite;
     attempt.reply = toCode(me, invite);
     return this.handOut(attempt, me);
