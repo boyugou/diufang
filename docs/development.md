@@ -29,6 +29,7 @@ Node 22 or later. Rust ([rustup.rs](https://rustup.rs) and `rustup target add wa
 | `npm run build:single` | the whole game as one file, `dist/diufang.html` |
 | `npm run budget` | fails when players would have to download too much |
 | `npm run apk` | the Android app, in `android/build/`. Needs the Android SDK and a JDK, no Gradle |
+| `npm run mac`, `npm run ios` | the app for the Mac and the one for iPhone and iPad, in `apple/build/`. Needs a Mac with Xcode 26, see [apple.md](apple.md) |
 | `npm run release` | the folder for people who just want to play, in `release/` |
 | `npm run site` | the website with the game under `play/`, in `site/dist/`. `node site/build.mjs --pages` writes the pages alone, for a quick look |
 
@@ -45,8 +46,9 @@ Generated files are committed together with what they come from.
 | text of the website, or of what it quotes from `src/content/` | `npm run site:fonts`. A test says if a character is missing |
 | the sheet to print, `site/sheet.tsx` or its text | `node site/boards.mjs`: a PDF and a picture in every language. A test says if they are out of date |
 | `src/scene/pieces` | `node scripts/portraits.mjs`, the pictures of the stones in the interface |
-| the ground, the title in it, the look of the stones | `npm run icons`, icons and loading picture |
+| the ground, the title in it, the look of the stones | `npm run icons`, icons and loading picture, also of the Apple apps; then `node android/icon/pack.mjs` for the Android app |
 | ink, paper margin and magenta slips of the interface | `node scripts/textures.mjs` |
+| what the page asks of the apps, `Phone` in `src/android.ts` | by hand: `android/java/Main.java`, and `bridge.js` and `Game.swift` in `apple/App/` |
 | anything one can see | `node scripts/pictures.mjs zh` and `en`, the pictures of the README, two minutes each; `node site/pictures.mjs`, the photographs of the website |
 | the networks, trained again | `node scripts/levels.mjs <set>` measures how far apart the levels are. If they have drifted, add `--search` and put the line it prints into `WHIMS` in `levels.ts`. After long training the puzzles have to be made again as well |
 | the parameters of a rule set | networks, levels and puzzles, all of them; then `docs/rules-research.md`, the written rules and the lessons that speak of it. A game written as a code carries a fingerprint of its rules, so the examples in `docs/notation.md` and `tests/notation.test.ts` and the game in `scripts/pictures.mjs` have to be written again if they use that set |
@@ -79,6 +81,7 @@ Generated files are committed together with what they come from.
 | `src/wechat.ts` | what WeChat's own browser cannot do, see [wechat.md](wechat.md) |
 | `src/old.ts` | two functions that older browsers lack |
 | `android/` | the Android app: a WebView, plus vibration, saving files and the back button |
+| `apple/` | one app for Mac, iPhone and iPad: a window with the web version in it, see [apple.md](apple.md) |
 | `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, stories, sources and glossary come from `src/content/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx` |
 | `dev/` | pages to look at one thing alone: ground, stones, props, sound, engine, connection. `npm run dev`, then `/dev/<name>.html` |
 
@@ -155,16 +158,16 @@ In `wufang`, `liuzhou`, `wuhu` and `dabian` a side that cannot move has not lost
 The web page follows `main` by itself: every push runs the checks and then publishes the site and the game (`.github/workflows/pages.yml`). The files for downloading are made on the owner's machine, because the key that signs the Android app never leaves it.
 
 1. Raise `version` in `package.json` and write the section in [CHANGELOG.md](../CHANGELOG.md).
-2. `npm test`, `npm run test:engine`, `npm run apk`, `npm run release -- --github`.
+2. `npm test`, `npm run test:engine`, `npm run apk`, `npm run release -- --github`. If there is to be an app for the Mac, `npm run mac` comes before the last one. It has to be signed and checked by Apple, or it is not taken: [apple.md](apple.md#a-version-for-the-mac).
 3. Commit and push, wait for the checks, then
-   `gh release create v<version> release/diufang.html release/diufang.apk --title "丢方 Diufang <version>" --notes-file release/notes.md`.
+   `gh release create v<version> release/diufang.html release/diufang.apk --title "丢方 Diufang <version>" --notes-file release/notes.md`, with `release/diufang.dmg` behind the other two if it is there.
 4. Run the workflow “Website” once more by hand, so that the site offers the new Android app.
 
 Three things hold from the first release on:
 
 - **A rule set that has been released never changes under its `id`**, and neither does the order in which the engine lists the legal moves. A stored game is a list of numbers in that order, and with other rules it would be read wrongly. A changed set gets a new `id`.
 - If the meaning of a message between two devices or the format of `Engine.save` changes, raise `PROTOCOL` in `src/net/protocol.ts`, so that two versions notice that they cannot play together. Old saves have to stay readable: games that began from a set-up position are stored like that.
-- The id of the Android app, `com.boyugou.diufang`, and its signing key can never change, or phones take the next version for another app. The key is in `~/.config/diufang` and needs a backup. The rest is in [android.md](android.md).
+- The id of the Android app, `com.boyugou.diufang`, and its signing key can never change, or phones take the next version for another app. The key is in `~/.config/diufang` and needs a backup. The rest is in [android.md](android.md). The Apple apps go by the same id, see [apple.md](apple.md#what-can-never-change).
 
 ## What has been verified
 
@@ -178,11 +181,13 @@ Three things hold from the first release on:
 - **QR codes**: our own reader finds 95% of 17 kinds of difficult pictures, that of macOS 64%.
 - **Picture**: the lowest step shows its first image after 2 seconds on a processor slowed down six times. By pixels and operations an Intel HD 520 and an Adreno 610 should reach 60 frames per second with it.
 - **Android**: whole games in emulators of Android 12, 13 and 16, every page on 11, only the notice about an old WebView on 7.0. No move is lost in the background or when the system ends the app. Details at the end of [android.md](android.md).
+- **Mac, iPhone and iPad**: whole games on macOS 26.5 and in the simulators of iOS and iPadOS 26.5, each with the app ended by force in the middle and no move lost. Every page on the iPhone, every size of window on the iPad. Details at the end of [apple.md](apple.md#what-has-been-tried-and-what-has-not).
 
 ## What has not
 
 - Nobody who grew up with the game has played it here. All strength was measured between engines, and no expert has read the rules.
 - No real phone, no old laptop, no Windows. A real Chromium 86 was opened and played a whole game; Firefox 101 and Safari 15 were only compared with tables of features.
+- The Apple apps have not run on a real iPhone or iPad, on a Mac with Intel, or on any system but 26: neither on the current macOS 27 and iOS 27, nor on the older ones they are built for, from macOS 12 and iOS 15 on. None of them has been signed.
 - Sound was only measured (loudness, clipping, noise). **Nobody has listened to it.**
 - Two devices were never in two different networks. Some public Wi-Fi keeps devices from seeing each other. Two networks can only be connected with the help of a public STUN server, and with some mobile networks not even then. The interface says so.
 - No QR code was read with a real camera.
@@ -217,4 +222,5 @@ Three things hold from the first release on:
 
 - Ask old players in Guanzhong to play it, and to say what is wrong with the rules and the words.
 - More languages. Texts are written in pairs now, `L('中文', 'English')`; a third language needs a table that finds a text by its pair, and sentences are never put together from pieces, so that they can be translated.
-- A version for the App Store, and a mini game for WeChat; [wechat.md](wechat.md) says what that would take.
+- Publishing the apps for the Mac and the App Store. What is missing is the owner's signature: [apple.md](apple.md#what-only-the-owner-can-do).
+- A mini game for WeChat; [wechat.md](wechat.md) says what that would take.
