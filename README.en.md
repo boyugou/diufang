@@ -36,6 +36,7 @@ The web version can also be played inside WeChat, with a few limits: see [Diufan
 - **Games with a friend elsewhere**: scan a code or send a line of text, and the two devices talk to each other directly. There is no server in between.
 - **Five places and four sets of pieces**: earth in the shade of a tree, snow, lamplight, a stone table, a brick yard; pebbles and twigs, apricot stones and tile shards, dates and ginkgo nuts, black and white stones.
 - Everything in Chinese and in English. It can be played with the keyboard alone and with a screen reader, and older phones and computers get a lighter picture by themselves.
+- No account, no advertising, and nothing is collected. [Privacy](PRIVACY.md) has the details.
 
 ![Four phone screens: a lesson, a game by lamplight, a puzzle on snow, a review](docs/phone.en.webp)
 
