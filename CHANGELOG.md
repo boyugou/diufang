@@ -1,5 +1,23 @@
 # 更新记录 / Changelog
 
+## 1.0.1
+
+- 请帖再点开一回，就回到原来那盘棋。以前这一点，两头的棋都断了。
+- 学棋学到一半走了，回来接着学。
+- 按 M 静音，哪一页都管用。
+- 你问悔棋、和棋，对家正好走了一步的时候，会给你说一声。
+- 棋谱里按方向键，照着看见的次序走；没下完的棋，也能“留着”。
+- 从残局回到残局集，还在原来那一套里。
+- 屏幕窄的手机上，有几处摆不下的，摆下了。
+
+- An invitation that is opened once more leads back to its game. Before, this ended the game on both sides.
+- A lesson left half way goes on where you were.
+- M mutes the game on every page.
+- When you ask to take back a move, or for a draw, and your friend has just moved, the game tells you.
+- The arrow keys go through the game book in the order you see, and an unfinished game can be kept as well.
+- From a puzzle back to the collection, you are where you were.
+- On narrow phones, everything fits.
+
 ## 1.0.0
 
 头一版。

@@ -53,7 +53,7 @@ npm install
 npm run apk
 ```
 
-做好的应用在 `android/build/diufang-1.0.0.apk`，传到手机上点开就能装。活都是 `scripts/apk.mjs` 干的：它自己找 SDK 和 Java，缺了啥会说，不用 Gradle。
+做好的应用在 `android/build/diufang-<版本>.apk`，传到手机上点开就能装。活都是 `scripts/apk.mjs` 干的：它自己找 SDK 和 Java，缺了啥会说，不用 Gradle。
 
 不想装 Android Studio 的，有 JDK 17 以上，再跑一句 `sdkmanager "build-tools;36.0.0" "platforms;android-36"` 就够。
 
@@ -73,7 +73,7 @@ npm run apk
 - **丢了**，谁也找不回来。新做一把，签出来的新版手机不收：玩家得先删掉旧的，棋谱也跟着没了。
 - **漏出去了**，别人做的假货，手机会当成新版收下。所以不要放进仓库，也不要发给人。
 
-每次打完包，最后一行印着钥匙的指纹（SHA-256）。指纹一样，就是同一把。
+每次打完包，最后一行印着钥匙的指纹（SHA-256）。指纹一样，就是同一把。正式版的指纹写在 `scripts/apk.mjs` 开头的 `RELEASED`：拿别的钥匙签出来的，文件叫 `diufang-<版本>-own.apk`，`npm run release` 不收它。拿这份代码做你自己的应用，还得另起一个 ID，见下头。
 
 ### 发新版
 
@@ -167,7 +167,7 @@ npm install
 npm run apk
 ```
 
-The app is `android/build/diufang-1.0.0.apk`. Send it to a phone and tap it. `scripts/apk.mjs` does the work: it finds the SDK and Java by itself, says what is missing, and needs no Gradle.
+The app is `android/build/diufang-<version>.apk`. Send it to a phone and tap it. `scripts/apk.mjs` does the work: it finds the SDK and Java by itself, says what is missing, and needs no Gradle.
 
 Without Android Studio, a JDK from version 17 on and `sdkmanager "build-tools;36.0.0" "platforms;android-36"` are enough.
 
@@ -187,7 +187,7 @@ Android takes a new version only if it is signed with the same key as the old on
 - **If the key is lost**, nobody can bring it back. Phones refuse a version signed with a new one: every player has to remove the old app first, and their games go with it.
 - **If the key gets out**, others can make a fake that phones accept as a new version. So never put it into the repository, and never send it to anybody.
 
-The last line that `npm run apk` prints has the fingerprint of the key (SHA-256). The same fingerprint means the same key.
+The last line that `npm run apk` prints has the fingerprint of the key (SHA-256). The same fingerprint means the same key. That of the released app is in `RELEASED` at the top of `scripts/apk.mjs`. With any other key the file is called `diufang-<version>-own.apk`, and `npm run release` does not take it. An app of your own made from this code needs another id as well, see below.
 
 #### Publish a new version
 

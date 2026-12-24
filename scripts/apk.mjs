@@ -1,6 +1,7 @@
 // Packs the web app into an Android app, with the Android SDK and a JDK and nothing else.
 //
-//   npm run apk                       builds the web app first, then android/build/diufang-<version>.apk
+//   npm run apk                       builds the web app first, then android/build/diufang-<version>.apk,
+//                                     or diufang-<version>-own.apk if the key is not that of the released app
 //   node scripts/apk.mjs              the same from the dist/ that is there
 //   node scripts/apk.mjs --web <dir>  takes the web app from another folder
 //   node scripts/apk.mjs --debug      open to chrome://inspect; installs beside the real app, with a key of its own
@@ -8,13 +9,15 @@
 // docs/android.md has the rest, above all how to look after the signing key.
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, delimiter, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** What phones know the app by. It can never change once a version is out: they would take it for another app. */
 const APP_ID = 'com.boyugou.diufang';
+/** The key of the app that is out, as phones know it: the SHA-256 of its certificate. They take a new version with no other. */
+const RELEASED = '7e312de835870f5c77956d81cc978213d588551f4aa8bbaaae8c15b681ed6eb3';
 /** Android 7. See docs/android.md for why not less. */
 const OLDEST = 24;
 const TARGET = 36;
@@ -118,14 +121,14 @@ function key() {
   chmodSync(file, 0o600);
   if (!debug) {
     console.log(`
-  This is the first version signed here, so a new key was made for it:
+  There was no key on this computer, so a new one was made:
 
     ${file}
     ${secret}
 
-  Copy both to a safe place now, such as a password manager, and never put them into the repository.
-  Phones take an update only if it is signed with the same key. If it is lost, everybody has to remove
-  the game, and with it their records, before they can install a new version.
+  If you publish what is signed with it, copy both to a safe place now, such as a password manager, and
+  never put them into the repository. Phones take an update only if it is signed with the same key. If it
+  is lost, everybody has to remove the game, and with it their records, before they can install a new version.
 `);
   }
   return { file, password };
@@ -169,11 +172,16 @@ try {
 } catch {
   stop(`The signing key ${file} cannot be opened.`, 'Either the password is not the right one, or the file is damaged. Take both from the copy you keep.');
 }
-const apk = join(build, `diufang-${version}${debug ? '-debug' : ''}.apk`);
 // Newer versions of Java print warnings about how this tool works inside, unless told that it is fine.
 const signer = [...(javaIn(jdk) >= 24 ? ['--enable-native-access=ALL-UNNAMED'] : []), '-jar', join(tools, 'lib/apksigner.jar')];
-java('java', [...signer, 'sign', '--ks', file, '--ks-pass', 'env:KEY_PASSWORD', '--v4-signing-enabled', 'false', '--out', apk, at('aligned.apk')], { KEY_PASSWORD: password });
-const print = /SHA-256 digest: (\w+)/.exec(java('java', [...signer, 'verify', '--print-certs', apk]))[1];
+java('java', [...signer, 'sign', '--ks', file, '--ks-pass', 'env:KEY_PASSWORD', '--v4-signing-enabled', 'false', '--out', at('signed.apk'), at('aligned.apk')], { KEY_PASSWORD: password });
+const print = /SHA-256 digest: (\w+)/.exec(java('java', [...signer, 'verify', '--print-certs', at('signed.apk')]))[1];
+// Under a name of its own, an app with another key does not get among the released ones by mistake.
+const kind = debug ? '-debug' : print === RELEASED ? '' : '-own';
+const apk = join(build, `diufang-${version}${kind}.apk`);
+if (kind === '-own') rmSync(join(build, `diufang-${version}.apk`), { force: true });
+renameSync(at('signed.apk'), apk);
 
 console.log(`${relative(root, apk)}  ${(statSync(apk).size / 1024 / 1024).toFixed(1)} MB`);
+if (kind === '-own') console.log('Not signed with the key of the released app: phones that have that one refuse this one. It is for trying, or for an app of your own.');
 console.log(`${id} ${version} (${code}), signed with ${file}, SHA-256 ${print}`);
