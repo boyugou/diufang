@@ -48,7 +48,7 @@ function Names() {
         <IconCell icon="swap" label={L('换个先后', 'Swap who begins')} onClick={swap} />
         {name(1, () => inputs()[1].blur())}
       </div>
-      <p class="about">{L('不写也行，那就按子叫', 'You can leave them empty, and go by your stones')}</p>
+      <p class="about">{L('不写也行。写了名字，棋谱里就记着各人的输赢。', 'You can leave them empty. With names, the game book keeps score for each of you.')}</p>
     </Group>
   );
 }

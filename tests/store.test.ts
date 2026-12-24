@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { GameRecord, Setup } from '../src/game/store';
 import { presetById } from '../src/engine/rules';
+import { scored } from '../src/game/book';
 
 /** What the browser keeps, as far as the game uses it. */
 const shelf = new Map<string, string>();
@@ -29,6 +30,7 @@ it('finds everything as it was left', async () => {
     choice: { ruleId: 'own', own: far.setup.rule, opponent: 'watch', level: 6, first: 'lot', clock: 'match', watch: [1, 6], speed: 'slow', names: ['王二', ''] },
     records: [game, far, home],
     game: { ...game, date: undefined, result: undefined, kept: undefined, turn: 12_000.5 },
+    past: { 'far 王二': { won: 3, lost: 1, drawn: 0, at: 1_790_000_000_000 }, 'here ': { won: 0, lost: 0, drawn: 1, at: 0 } },
     tally: { 'wufang.2': [3, 1, 0], 'own.6': [0, 9, 1] },
     streak: { now: -3, best: 5 },
     learned: { square: true },
@@ -38,7 +40,7 @@ it('finds everything as it was left', async () => {
   };
   for (const [k, v] of Object.entries(all)) put(k, v);
   const s = await wake();
-  const now = { settings: s.settings, choice: s.choice, records: s.records, game: s.saved, tally: s.tally, streak: s.streak, learned: s.learned, solved: s.solved, tried: s.tried, daily: s.daily };
+  const now = { settings: s.settings, choice: s.choice, records: s.records, game: s.saved, past: s.past, tally: s.tally, streak: s.streak, learned: s.learned, solved: s.solved, tried: s.tried, daily: s.daily };
   for (const [k, v] of Object.entries(all)) expect(now[k as keyof typeof now].value, k).toEqual(JSON.parse(JSON.stringify(v)));
 });
 
@@ -89,6 +91,22 @@ it('leaves what only another version understands where it is', async () => {
   expect(s.records.value).toEqual([]);
 });
 
+it('knows how it went with others after the games have dropped out of the book', async () => {
+  const against = (id: number, winner: 0 | 1 | 2): GameRecord => ({ ...game, id: `${id}`, date: id, kept: undefined, setup: { ...setup, seats: [{ kind: 'human' }, { kind: 'remote', name: '王二' }] }, result: { winner, how: 'few' } });
+  // What an older version has left counts as well.
+  put('records', [against(4, 0), { ...against(3, 0), kept: true }, against(2, 1), against(1, 2)]);
+  const s = await wake();
+  const all = { 'far 王二': { won: 2, lost: 1, drawn: 1, at: 4 } };
+  const now = () => [s.records.value.filter((r) => +r.id < 5).map((r) => +r.id), s.past.value['far 王二'], scored(s.records.value, s.past.value)];
+  expect(now()).toEqual([[4, 3, 2, 1], undefined, all]);
+  const others = (n: number) => Array.from({ length: n }, () => s.remember({ ...game, id: s.newId(), kept: undefined }));
+  others(s.KEEP - 2);
+  expect(now()).toEqual([[4, 3, 2], { won: 0, lost: 0, drawn: 1, at: 1 }, all]);
+  others(5);
+  expect(now()).toEqual([[3], { won: 1, lost: 1, drawn: 1, at: 4 }, all]);
+  expect(lies('past')).toEqual(s.past.value);
+});
+
 it('takes over what another window has written', async () => {
   const s = await wake();
   put('records', [game]);
@@ -104,12 +122,12 @@ it('takes over what another window has written', async () => {
 
 it('starts whatever lies there', async () => {
   const fresh = await wake();
-  const usual = JSON.stringify([fresh.settings, fresh.choice, fresh.records, fresh.saved, fresh.tally, fresh.streak, fresh.daily].map((x) => x.value));
+  const usual = JSON.stringify([fresh.settings, fresh.choice, fresh.records, fresh.saved, fresh.past, fresh.tally, fresh.streak, fresh.daily].map((x) => x.value));
   const junk = [null, 5, true, 'x', [], [null], [{}], {}, { a: null }, { actions: [1] }, { setup: {}, actions: [], result: {} }];
   for (const j of junk) {
-    for (const k of ['settings', 'choice', 'records', 'game', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily']) put(k, j);
+    for (const k of ['settings', 'choice', 'records', 'game', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily']) put(k, j);
     const s = await wake();
-    expect(JSON.stringify([s.settings, s.choice, s.records, s.saved, s.tally, s.streak, s.daily].map((x) => x.value)), JSON.stringify(j)).toBe(usual);
+    expect(JSON.stringify([s.settings, s.choice, s.records, s.saved, s.past, s.tally, s.streak, s.daily].map((x) => x.value)), JSON.stringify(j)).toBe(usual);
   }
   shelf.set('diufang.1.records', '[{"id":');
   expect((await wake()).records.value).toEqual([]);

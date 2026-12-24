@@ -7,21 +7,22 @@ import { PRESETS } from '../engine/rules';
 import { isArchive } from '../game/archive';
 import { meIn } from '../game/book';
 import { findCode, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
-import { KEEP, records, streak, tally, type Ending, type GameRecord } from '../game/store';
+import { KEEP, past, records, streak, tally, type Ending, type GameRecord } from '../game/store';
 import { desk, lay, stage, still, table, takeUp, waits } from '../game/world';
-import { joint, L, locale, tr, type Text } from '../i18n';
+import { dense, joint, L, locale, tr, type Text } from '../i18n';
 import { canFile, canPaste, canShare } from '../wechat';
 import { useNames, useView } from './app';
 import { MiniBoard } from './board';
 import { useLot } from './browse';
 import { copy } from './copy';
-import { Icon, Tallied, type IconName } from './icons';
+import { Icon, type IconName } from './icons';
 import { Cell, Group, Item, Panel, Pick, Seal, Switch } from './kit';
 import { bring } from './moving';
 import './records.css';
 import { copyText, gameLink, pairing, save, send, setupOf, take } from './review';
 import { back, go, on } from './route';
 import { useBoard } from './solving';
+import { Counted, Fared, Others, withoutEngine } from './story';
 import { toast } from './toast';
 import { called, goOn, LEVELS, ruleName } from './words';
 
@@ -174,7 +175,7 @@ export function RecordsPage() {
           <Seal disabled={!got || got instanceof NotationError} onClick={() => add(got as Game)}>
             {L('抄下来', 'Add it')}
           </Seal>
-        ) : at === 'story' ? undefined : open ? (
+        ) : at === 'story' && [records, tally, past].some((x) => Object.keys(x.value).length) ? undefined : open ? (
           <Tools r={open} among={games} />
         ) : (
           <Seal onClick={() => go('setup')}>{L('去下棋', 'Play a game')}</Seal>
@@ -335,8 +336,8 @@ export function Words({ big, children }: { big: string; children: ComponentChild
   useLayoutEffect(() => void turnUp(box.current!), []);
   return (
     <div class="words" ref={box}>
-      <strong>{big}</strong>
-      <p>{children}</p>
+      <strong>{dense() ? big.replace(/(\d) /g, '$1\u00a0') : big}</strong>
+      {children && <p>{children}</p>}
     </div>
   );
 }
@@ -445,15 +446,6 @@ function Copying({ got }: { got: Game | NotationError | null }) {
 
 // ---- the player's own story ----
 
-/** Counted the way it is done on a wall: five strokes make a 正. */
-const Strokes = ({ n }: { n: number }) => (
-  <span class="strokes" aria-hidden="true">
-    {Array.from({ length: Math.ceil(Math.min(n, 50) / 5) }, (_, i) => (
-      <Tallied key={i} n={Math.min(5, n - i * 5)} size={21} />
-    ))}
-  </span>
-);
-
 const OWN = 'own';
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
@@ -464,10 +456,15 @@ function Story() {
   });
   const won = sum(rows.map((r) => r.won));
   const all = won + sum(rows.map((r) => r.lost + r.drawn));
-  if (!all)
+  if (!all) {
+    const { big, small } = withoutEngine();
     return (
-      <Words big={L('还没跟机器交过手', 'No games against the computer yet')}>{L('跟机器下完一盘，输赢就记在这里。碎娃好说话，先拿他练练手。', 'Finish one and it is counted here. The Kid is easy going, and a good place to begin.')}</Words>
+      <>
+        <Words big={big}>{small}</Words>
+        <Others />
+      </>
     );
+  }
 
   const setName = (id: string) => ruleName(id === OWN ? null : id);
   const { now, best } = streak.value;
@@ -497,16 +494,15 @@ function Story() {
           mine.length > 0 && (
             <Group key={id} title={setName(id)} class="beaten">
               {mine.map((r) => (
-                <div key={r.level} class="row">
-                  <b>{tr(LEVELS[r.level].name)}</b>
-                  <Strokes n={r.won} />
-                  <small>{[r.won && L('赢 {n}', '{n} won', { n: r.won }), r.lost && L('输 {n}', '{n} lost', { n: r.lost }), r.drawn && L('和 {n}', '{n} drawn', { n: r.drawn })].filter(Boolean).map((s) => <span key={s}>{s}</span>)}</small>
-                </div>
+                <Counted key={r.level} name={tr(LEVELS[r.level].name)} n={r.won}>
+                  <Fared {...r} />
+                </Counted>
               ))}
             </Group>
           )
         );
       })}
+      <Others />
     </>
   );
 }

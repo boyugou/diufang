@@ -1,6 +1,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Came } from '../src/game/archive';
+import { scored } from '../src/game/book';
 import type { GameRecord, Saved, Setup } from '../src/game/store';
 import { presetById, type RuleSpec } from '../src/engine/rules';
 import { breathe } from './setup';
@@ -22,7 +23,7 @@ vi.stubGlobal('localStorage', {
     shelf.delete(k);
   },
 });
-const NAMES = ['settings', 'choice', 'records', 'game', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily', 'name'];
+const NAMES = ['settings', 'choice', 'records', 'game', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily', 'name'];
 type Things = Record<string, unknown>;
 
 /** Opens the game on a device where all this lies in the store. */
@@ -93,6 +94,7 @@ const full = {
   choice: { ruleId: 'own', own, opponent: 'human', level: 5, first: 'lot', clock: 'match', watch: [2, 6], speed: 'slow', names: ['王二', '李四'] },
   records: [game('c', 1, { kept: true }), game('b', 2, { setup: { ...setup, ruleId: null, rule: own, seats: [{ kind: 'remote', name: '王二' }, { kind: 'human' }], clock: { game: 300_000, turn: 0, byStones: false } }, foreign: true, start: [0, 2, 255], left: [299_123.4, 0] }), game('a', 9, { setup: { ...setup, seats: [{ kind: 'human', name: '王二' }, { kind: 'human' }] } })],
   game: saved('d', [0, 6, 12, 18, 24], { turn: 12_000.5 }),
+  past: { 'far 王二': { won: 1, lost: 2, drawn: 0, at: NOW - 400 * DAY } },
   tally: { 'wufang.2': [3, 1, 0], 'own.6': [0, 9, 1] },
   streak: { now: -3, best: 5 },
   learned: { square: true, line: true },
@@ -273,6 +275,28 @@ describe('on a device with things of its own', () => {
     expect(s.myName.value).toBe('张三');
   });
 
+  it('counts no game with a friend twice, whether it is still in the book or not', async () => {
+    const against = (...days: number[]) => days.map((d) => game(`g${d}`, d, { setup: { ...setup, seats: [{ kind: 'human' }, { kind: 'remote', name: '王二' }] } }));
+    const score = (won: number, day: number, lost = 0) => ({ 'far 王二': { won, lost, drawn: 0, at: NOW - day * DAY } });
+    const total = ({ store: s }: Device) => scored(s.records.value, s.past.value);
+    // Two games were played there since, and two older ones have dropped out of that book.
+    const there = { records: against(1, 2, 11, 12, 13), past: score(5, 14) };
+    const here = { records: against(11, 12, 13, 14, 15), past: score(3, 16) };
+    for (const [from, to] of [[there, here], [here, there]]) {
+      const d = await move(from, to);
+      expect(d.store.records.value).toHaveLength(7);
+      expect(total(d)).toEqual(score(10, 1));
+      expect(come(d.merge(whole(d.open(await d.pack())))).any).toBe(false);
+      expect(come(d.merge(whole(d.open(made({ at: NOW, ...from }))))).any).toBe(false);
+      d.came.undo();
+      expect(lies()).toMatchObject(to);
+    }
+    // Games that were only ever played on one side add up.
+    expect(total(await move({ records: against(1, 2) }, { records: against(3), past: score(0, 9, 1) }))).toEqual(score(3, 1, 1));
+    // A version without such a count has the games all the same.
+    expect(total(await move({ records: against(1, 2) }, {}))).toEqual(score(2, 1));
+  });
+
   it('joins runs of days that touch, and no others', async () => {
     const days = async (a: [last: number, run: number], b: [last: number, run: number]) => {
       const [there, here] = [a, b].map(([last, run]) => ({ daily: { last: today - last, run, best: run } }));
@@ -393,6 +417,7 @@ describe('a text from anybody', () => {
             crowd({ id: 'home', setup: { ...setup, seats: [{ kind: 'human', name: `李\t${'四'.repeat(99)}` }, { kind: 'human', name: ' \u200b\n' }] } }),
           ],
           choice: { ...full.choice, names: ['妈\n', '爸'.repeat(99)] },
+          past: Object.fromEntries(['far ', 'here 爸', 'near 爸', '爸', 'here 爸\n', `far ${'长'.repeat(17)}`, 'far \u202e'].map((k) => [k, { won: 1, lost: 0, drawn: 0, at: 0 }])),
           game: { ...saved('g', [0, 6, 12, 18]), setup: { ...setup, seats: [{ kind: 'remote', name: '' }, { kind: 'human' }] } },
           tally: { 'wufang.0': [1, 1, 1], 'own.1x': [1, 1, 1], '': [1, 1, 1], __proto__: [1, 1, 1], 'own.3': [2, 0, 0] },
           daily: { last: today + 400, run: 1e9, best: 1 },
@@ -408,6 +433,7 @@ describe('a text from anybody', () => {
     expect(store.choice.value.names).toEqual(['妈', '爸'.repeat(16)]);
     expect(store.saved.value).toBeNull();
     expect(store.tally.value).toEqual({ 'own.3': [2, 0, 0] });
+    expect(Object.keys(store.past.value)).toEqual(['far ', 'here 爸']);
     expect(store.daily.value).toEqual(store.daily.usual);
     expect(store.myName.value).toHaveLength(16);
     for (const daily of [{ last: today, run: 1e9, best: 1e9 }, { last: today + 2, run: 1, best: 1 }]) expect(whole(open(made({ daily }))).book.daily).toEqual(store.daily.usual);

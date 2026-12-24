@@ -34,7 +34,8 @@
 [data-lang='en'] .passing .cell { font-size: 15.5px; }
 
 .words { padding: 22px 2px 6px; }
-.words strong { display: block; font: 400 29px/1.25 var(--display); letter-spacing: 0.04em; }
+.words strong { display: block; font: 400 29px/1.25 var(--display); letter-spacing: 0.04em; text-wrap: balance; }
+[data-lang='zh'] .words strong { word-break: keep-all; overflow-wrap: anywhere; }
 [data-lang='en'] .words strong { font-size: 27px; letter-spacing: 0; }
 .words p { padding-top: 9px; color: var(--soft); line-height: 1.75; }
 [data-lang='en'] .words p { line-height: 1.55; }
@@ -59,6 +60,13 @@
 .beaten small { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 11px; font-variant-numeric: tabular-nums; }
 .beaten small span { white-space: nowrap; }
 .strokes { display: flex; flex: none; flex-wrap: wrap; gap: 4px 7px; max-width: 45%; }
+/* A long name has what the strokes and the figures leave, and many strokes have a line to themselves. */
+.beaten.people b, [data-lang='en'] .beaten.people b { flex: 0 99 auto; width: auto; min-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people .strokes { flex-wrap: nowrap; }
+.solved b { width: 90px; white-space: nowrap; }
+.people .row[data-many], .solved .row[data-many] { flex-wrap: wrap; gap: 6px 14px; }
+.people [data-many] .strokes, .solved [data-many] .strokes { order: 1; flex: 1 0 100%; max-width: none; }
+[data-lang='en'] .beaten.solved b { width: 136px; }
 
 /* Beside the board the sheet is only as long as what is written on it. */
 @media (min-aspect-ratio: 21/20) {

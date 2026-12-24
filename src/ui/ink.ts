@@ -25,6 +25,15 @@ export interface Subject {
 }
 
 type Pen = CanvasRenderingContext2D;
+/** Breaks a line in two that are as long as each other: Chinese anywhere, as on a stone, all else between words. */
+function halves(text: string, long: (s: string) => number): [string, string] {
+  const all = [...text];
+  const may = (before: string, after: string) => before === ' ' || /^(\p{Script=Han}[\p{L}\p{N}]|.\p{Script=Han})$/u.test(before + after);
+  const cuts = all.flatMap((c, i): [string, string][] => (i && may(all[i - 1], c) ? [[all.slice(0, i).join('').trim(), all.slice(i).join('')]] : []));
+  const worth = ([a, b]: [string, string]) => Math.max(long(a), long(b));
+  return cuts.reduce((a, b) => (worth(b) < worth(a) ? b : a), [text, '']);
+}
+
 function sheet(w = WIDE, h = HIGH): Pen {
   const c = document.createElement('canvas');
   c.width = w;
@@ -221,14 +230,23 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
   d.globalCompositeOperation = 'source-over';
   d.textAlign = 'left';
   d.textBaseline = 'alphabetic';
-  const write = (text: string, y: number, px: number, room: number) => {
+  const ROOM = 730;
+  /** As large as the longest of these lines allows. */
+  const write = (px: number, ...lines: [text: string, y: number][]) => {
     d.font = `${px}px Display, serif`;
-    d.font = `${Math.min(px, (px * room) / d.measureText(text).width)}px Display, serif`;
-    d.fillText(text, 62, y);
+    d.font = `${Math.min(px, (px * ROOM) / Math.max(...lines.map(([text]) => d.measureText(text).width)))}px Display, serif`;
+    for (const [text, y] of lines) d.fillText(text, 62, y);
   };
-  write(writing[0], 1262, 66, 730);
-  write(writing[1], 1324, 35, 730);
-  write(writing[2], 1376, 35, 730);
+  const [said, ...rest] = writing;
+  d.font = '46px Display, serif';
+  const long = (s: string) => d.measureText(s).width;
+  // Long names take two lines, and the rest gives way a little.
+  const two = long(said) > ROOM;
+  if (two) {
+    const [a, b] = halves(said, long);
+    write(46, [a, 1236], [b, 1288]);
+  } else write(66, [said, 1262]);
+  rest.forEach((text, i) => write(35, [text, (two ? 1338 : 1324) + i * (two ? 48 : 52)]));
 
   const grain: [Float32Array, Float32Array, Float32Array] = [noise(seed + 1, 32, 8, 2), noise(seed + 2, 32, 8, 2), noise(seed + 3, 2, 4)];
   const black = sheet();

@@ -14,12 +14,13 @@ import { chosenLang, lang, setLang, type Lang } from '../i18n';
 import { isLang } from '../languages';
 import { fingerprint } from '../net/fingerprint';
 import { cleanName, MAX_ACTIONS } from '../net/protocol';
+import { scored, whoIn, type Scores } from './book';
 import { digits, undigits } from './notation';
 import { better, dayOf } from './solve';
-import { choice, daily, learned, myName, person, records, saved, SCRAP, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
+import { choice, daily, learned, myName, past, person, records, saved, SCRAP, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
 
 /** What goes along, by its name in the store. What was only for this device or for the moment stays: how far a lesson has got, a game with a friend. */
-const SHELF = { settings, choice, records, game: saved, tally, streak, learned, solved, tried, daily, name: myName };
+const SHELF = { settings, choice, records, game: saved, past, tally, streak, learned, solved, tried, daily, name: myName };
 type Book = { [K in keyof typeof SHELF]: (typeof SHELF)[K]['usual'] };
 const PARTS = Object.keys(SHELF) as (keyof Book)[];
 
@@ -132,6 +133,7 @@ function read(x: Record<string, unknown>): Archive {
     records: games,
     // Between two devices a game goes on by other ways.
     game: waiting && isSane(waiting) && waiting.setup.seats.every((s) => s.kind !== 'remote') ? clean(waiting) : null,
+    past: Object.fromEntries(Object.entries(part(past, x.past)).filter(([k]) => /^(far|here) /.test(k) && cleanName(whoIn(k).name) === whoIn(k).name)),
     tally: Object.fromEntries(Object.entries(part(tally, x.tally)).filter(([k]) => /\.[1-6]$/.test(k) && (k.startsWith('own.') || presetById(k.slice(0, -2))))),
     streak: part(streak, x.streak),
     learned: part(learned, x.learned),
@@ -235,12 +237,29 @@ function games(a: Book, b: Book, at: number): Pick<Book, 'records' | 'game'> {
   return { records, game };
 }
 
+/**
+ * How people fared in games that are in neither book any more. Of those only the numbers are left, and nobody knows
+ * which of them are still in the other book, so nobody gets more than the longer of both counts says.
+ */
+function older(a: Book, b: Book, both: GameRecord[]): Scores {
+  const [ours, theirs, now] = [scored(a.records, a.past), scored(b.records, b.past), scored(both)];
+  const none = { won: 0, lost: 0, drawn: 0, at: 0 };
+  const all = Object.keys({ ...ours, ...theirs }).map((k) => {
+    const [x, y, z] = [ours[k] ?? theirs[k], theirs[k] ?? ours[k], now[k] ?? none];
+    const rest = (n: 'won' | 'lost' | 'drawn') => Math.max(0, Math.max(x[n], y[n]) - z[n]);
+    return [k, { won: rest('won'), lost: rest('lost'), drawn: rest('drawn'), at: Math.max(x.at, y.at) }] as const;
+  });
+  return Object.fromEntries(all.filter(([, s]) => s.won || s.lost || s.drawn));
+}
+
 /** Puts an archive with what is here. Nothing goes away that is here, and the same archive a second time changes nothing. */
 export function merge({ at, lang: tongue, book: b }: Archive): Came | 'full' {
   const a = Object.fromEntries(PARTS.map((k) => [k, SHELF[k].value])) as Book;
   const done = union(a.solved, b.solved, (x, y) => (x.at <= y.at ? better(x, y) : better(y, x)));
+  const book = games(a, b, at);
   const both: Book = {
-    ...games(a, b, at),
+    ...book,
+    past: older(a, b, book.records),
     settings: settle(a.settings, b.settings),
     choice: choose(a.choice, b.choice),
     // Which games were counted on both sides nobody knows.

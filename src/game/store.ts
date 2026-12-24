@@ -6,6 +6,7 @@ import { cleanName } from '../net/protocol';
 import { byName, list, mended, number, oneOf, orNull, record, sifted, string, tagged, whole, yes, type Read } from '../readers';
 import type { Rate, Sharp } from '../scene/pace';
 import type { PieceId, Quality, SceneId } from '../scene/types';
+import { scored, type Score } from './book';
 
 // Everything a player has done lives in this browser. The number goes up when the stored
 // shape changes in a way old data cannot survive.
@@ -222,12 +223,17 @@ export const records = kept<GameRecord[]>(
   [],
   sifted(record<GameRecord>({ ...SAVED, id: string, date: number(-LATEST, LATEST), result }, { turn: time, kept: yes, foreign: yes, start })),
 );
+/** What came of the games with other people that the book no longer holds: see `scored`. */
+export const past = kept('past', {}, byName(record<Score>({ won: count, lost: count, drawn: count, at: number(-LATEST, LATEST) })));
 /** How many games the book holds besides those the player wants to keep, or more, if two books were put together. */
 export const KEEP = 300;
 export const remember = (r: GameRecord) => {
   let room = Math.max(KEEP, records.value.filter((x) => !x.kept).length);
   const known = records.value.find((x) => x.id === r.id);
-  records.value = [{ ...known, ...r }, ...records.value.filter((x) => x !== known)].filter((x) => x.kept || room-- > 0);
+  const all = [{ ...known, ...r }, ...records.value.filter((x) => x !== known)];
+  const stays = new Set(all.filter((x) => x.kept || room-- > 0));
+  records.value = [...stays];
+  if (stays.size < all.length) past.value = scored(all.filter((x) => !stays.has(x)), past.value);
 };
 
 let latest = 0;

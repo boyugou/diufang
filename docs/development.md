@@ -73,7 +73,7 @@ Generated files are committed together with what they come from.
 | `engine/tests/reference.rs` | a second, plain rules engine, only there to be compared with |
 | `models/`, `src/nets/` | the full weights from training (not in the repository) and the packed ones that ship |
 | `src/engine/` | the engine from TypeScript, the encoding of rules in `rules.ts`, the search on several threads in `ai.ts`, `pool.ts` and `split.ts`, the six levels in `levels.ts` |
-| `src/game/` | everything that does not care about the interface: one game on the board `table.ts`, a match `match.ts`, a match with a friend `friend.ts`, lessons `lesson.ts`, puzzles `solve.ts`, reviews `review.ts`, written games `notation.ts`, all that is stored in the browser `store.ts`, and the same packed for another device `archive.ts` |
+| `src/game/` | everything that does not care about the interface: one game on the board `table.ts`, a match `match.ts`, a match with a friend `friend.ts`, lessons `lesson.ts`, puzzles `solve.ts`, reviews `review.ts`, written games `notation.ts`, what the game book can tell `book.ts`, all that is stored in the browser `store.ts`, and the same packed for another device `archive.ts` |
 | `src/content/` | what people read: rules, lessons, puzzles, glossary. `puzzles.json` is written by `lab puzzles`, never by hand |
 | `src/scene/` | the picture in 3D: `stage.ts` runs it, `ground/`, `props/`, `pieces/`, `env/` for light and sky, `marks.ts` for the marks in the ground, `pace.ts` for how much a machine can draw |
 | `src/audio/` | sound, all of it calculated, nothing recorded |
@@ -110,6 +110,7 @@ The rules exist only in Rust. The interface asks the engine what is allowed. **N
 - On large screens the whole interface grows (`src/ui/grown.ts`). Then `getBoundingClientRect` and `clientX` count pixels of the window, `offsetWidth`, `scrollTop` and styles count pixels of the interface. Whoever mixes them has to multiply or divide by `grown`.
 - What is stored in the browser is called `diufang.1.<name>` and goes through `kept` in `src/game/store.ts`. Its third argument says which values count (`src/readers.ts`). Whatever another version has stored, or what is damaged: what is understood is used, what is not is left alone but never thrown away, and is put back when the entry is written the next time (`onto`). What was only read is never written back.
 - Whatever a player would miss on another device has to go into `src/game/archive.ts` as well: it reads by the same rules, adds and never takes away, and writes every entry once. Left out is what belongs to one device or one moment, such as `diufang.pace` or a lesson half done.
+- What came of games with people is counted from the games in the book (`scored` in `src/game/book.ts`), and only when a game drops out of the book does its result go into `diufang.1.past`. Results against the engine go into `diufang.1.tally` as each game ends.
 
 ## Boards with more than eight lines
 
