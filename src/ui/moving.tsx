@@ -224,7 +224,11 @@ function Arrived({ came, strange, onUndo }: { came: Came; strange: number; onUnd
     <>
       <div role="status">
         {came.any ? (
-          <Words big={came.games || came.puzzles ? luggage(came) : L('搬来了', 'It is here')}>{L('都搬来了，战绩和课也在里头。这边自己挑过的设置，没有动。', 'All of it is here now, with your results and lessons. What you have set here yourself stays as it is.')}</Words>
+          <Words big={came.games || came.puzzles ? luggage(came) : L('搬来了', 'It is here')}>
+            {came.stays
+              ? L('都搬来了，战绩和课也在里头。这边自家的规矩、自己挑过的设置，没有动。', 'All of it is here now, with your results and lessons. The rules and settings that you have made here yourself stay as they are.')
+              : L('都搬来了，连战绩、课、自家的规矩和设置。', 'All of it is here now, with your results, lessons, own rules and settings.')}
+          </Words>
         ) : (
           <Words big={L('没有新的', 'Nothing new')}>{L('那里头的，这边本来都有。', 'Everything in it is here already.')}</Words>
         )}

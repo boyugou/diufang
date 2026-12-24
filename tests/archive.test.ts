@@ -154,12 +154,12 @@ describe('the text', () => {
 describe('on a new device', () => {
   it('brings everything there, and nothing the second time', async () => {
     const { store, open, merge, pack, came, i18n } = await move(full, {});
-    expect(came).toMatchObject({ games: 4, puzzles: 2, any: true });
+    expect(came).toMatchObject({ games: 4, puzzles: 2, any: true, stays: false });
     expect(lies()).toEqual(JSON.parse(JSON.stringify({ ...full, settings: { ...full.settings, ...QUALITY } })));
     expect(i18n.lang.value).toBe('zh');
     const again = whole(open(await pack()));
     vi.setSystemTime(NOW + 3 * DAY);
-    expect(come(merge(again))).toMatchObject({ games: 0, puzzles: 0, any: false });
+    expect(come(merge(again))).toMatchObject({ games: 0, puzzles: 0, any: false, stays: false });
     expect(store.records.value).toHaveLength(3);
   });
 
@@ -287,14 +287,19 @@ describe('on a device with things of its own', () => {
     expect(await days([0, 1], [today, 0])).toEqual([0, 1, 1]);
   });
 
-  it('changes only settings and rules that nobody has touched here', async () => {
+  it('changes only settings and rules that nobody has touched here, and says if there were any', async () => {
     const settings = { ...full.settings, ...QUALITY, scene: 'loess', season: true, effects: 0.8, ambience: 0.5, mute: false, pieces: 'stone', help: true };
     const choice = { ruleId: 'yanan', own: rule('yanan'), opponent: 'ai', level: 1, first: 'me', clock: 'none', watch: [4, 5], speed: 'normal' };
-    const { store } = await move(full, { settings, choice });
+    const { store, came } = await move(full, { settings, choice });
+    expect(came.stays).toBe(true);
     expect(store.settings.value).toEqual({ ...settings, pieces: 'date', effects: 0.2, ambience: 0.3, mute: true, help: false });
     expect(store.choice.value).toEqual({ ...choice, own });
     const mine = { ...own, quiet: 11 };
-    expect((await move(full, { choice: { ...full.choice, own: mine } })).store.choice.value.own).toEqual(mine);
+    const there = await move(full, { choice: { ...full.choice, own: mine } });
+    expect(there.store.choice.value.own).toEqual(mine);
+    expect(there.came.stays).toBe(true);
+    // What each machine says for itself does not count.
+    expect((await move(full, { settings: { ...full.settings, ...QUALITY } })).came.stays).toBe(false);
   });
 });
 

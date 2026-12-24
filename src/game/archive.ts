@@ -157,6 +157,8 @@ export interface Came {
   puzzles: number;
   /** Not everything in it was here already. */
   any: boolean;
+  /** It had other settings or other rules of one's own, and what was chosen here was left alone. */
+  stays: boolean;
   /** Gives everything back that has not changed again since. */
   undo(): void;
 }
@@ -269,6 +271,7 @@ export function merge({ at, lang: tongue, book: b }: Archive): Came | 'full' {
     games: both.records.filter((r) => !had.has(`${r.id} ${r.date}`)).length + (both.game && both.game.id !== a.game?.id && !both.records.some((r) => r.id === both.game!.id) ? 1 : 0),
     puzzles: Object.keys(done).length - Object.keys(a.solved).length,
     any: changed.length > 0,
+    stays: GROUPS.flat().some((k) => both.settings[k] !== b.settings[k]) || (!isShipped(b.choice.own) && `${encodeRule(both.choice.own)}` !== `${encodeRule(b.choice.own)}`),
     undo,
   };
 }
