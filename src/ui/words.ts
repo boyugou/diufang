@@ -2,7 +2,7 @@
 import { L, named, T, tr, type Text } from '../i18n';
 import { aShape, capital, families, madeText, odd, safeText, shapeName } from '../content/say';
 import type { Level } from '../engine/ai';
-import { kindOf, MOVE, Phase, TAKE, toOf, type Refusal, type Side } from '../engine/engine';
+import { fromOf, kindOf, MOVE, Phase, TAKE, toOf, type Refusal, type Side } from '../engine/engine';
 import { presetById, type RuleSet, type RuleSpec, type RuleText } from '../engine/rules';
 import type { Match, Tip } from '../game/match';
 import { settings, type Result, type Seat, type Setup, type Speed } from '../game/store';
@@ -337,12 +337,12 @@ export function endingText({ winner, how }: Result, { rule, seats, clock }: Told
 }
 
 /** Points are named like a map: columns by letter, rows by number from the near side. */
-export const pointName = (p: number, r: RuleSpec) => `${'abcdefgh'[p % r.cols]}${r.rows - Math.floor(p / r.cols)}`;
+export const pointName = (p: number, r: RuleSpec) => `${String.fromCharCode(97 + (p % r.cols))}${r.rows - Math.floor(p / r.cols)}`;
 
 /** One turn in the notation of the records: d4, d4-d7, with x for stones taken. */
 export function notate(actions: number[], r: RuleSpec): string {
   return actions
-    .map((a) => (kindOf(a) === TAKE ? `x${pointName(toOf(a), r)}` : kindOf(a) === MOVE ? `${pointName((a >> 7) & 127, r)}-${pointName(toOf(a), r)}` : pointName(toOf(a), r)))
+    .map((a) => (kindOf(a) === TAKE ? `x${pointName(toOf(a), r)}` : kindOf(a) === MOVE ? `${pointName(fromOf(a), r)}-${pointName(toOf(a), r)}` : pointName(toOf(a), r)))
     .join('');
 }
 

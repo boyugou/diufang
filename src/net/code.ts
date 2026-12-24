@@ -1,5 +1,5 @@
 import type { Side } from '../engine/engine';
-import { RULE_RANGES, type RuleSpec } from '../engine/rules';
+import { isSmall, RULE_RANGES, SMALL_RANGES, type RuleSpec } from '../engine/rules';
 import { fingerprint } from './fingerprint';
 import { cleanName, type Note, type Terms } from './protocol';
 import { formOf, type Form, type Peer, type Route } from './sdp';
@@ -9,10 +9,12 @@ import { LinkError } from './trouble';
 // of checksum. Letters and digits only: chat apps cannot take any of it for markup, and a
 // double click selects all of it. The letters are for 丢 and 方; a new format takes new ones.
 //
-// An invitation also says who sends it and to which game, for the guest to read.
+// An invitation also says who sends it and to which game, for the guest to read. With a board that
+// first came later it has a letter of its own, so that older versions say that they are too old.
 
 export type Kind = 'invite' | 'reply';
 const LETTER: Record<Kind, string> = { invite: 'D', reply: 'F' };
+const LARGE = 'E';
 
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const ICE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -54,7 +56,7 @@ interface Content {
   note: Note | null;
 }
 
-function walk(tape: Tape, { peer: p, tag, note }: Content): Content {
+function walk(tape: Tape, { peer: p, tag, note }: Content, large: boolean): Content {
   const num = (value: number, range: number) => Number(tape(BigInt(value), BigInt(range)));
   const yes = (value: boolean) => num(value ? 1 : 0, 2) === 1;
   const word = (s: string) => {
@@ -75,7 +77,7 @@ function walk(tape: Tape, { peer: p, tag, note }: Content): Content {
   const seconds = (ms: number) => num(Math.round(ms / 1000), 86_401) * 1000;
   const terms = ({ rule, clock, side }: Terms): Terms => ({
     rule: Object.fromEntries(
-      Object.entries(RULE_RANGES).map(([key, [min, max, count]]) => {
+      Object.entries(large ? RULE_RANGES : SMALL_RANGES).map(([key, [min, max, count]]) => {
         const v = rule[key as keyof RuleSpec];
         const one = (x: number) => min + num(x - min, max - min + 1);
         return [key, count ? Array.from({ length: count }, (_, i) => one((v as number[])[i])) : one(v as number)];
@@ -122,6 +124,7 @@ export const fits = (reply: string, mark: number) => unpack(reply, 'reply').tag 
 
 /** Packs a description: as the reply to `invite`, or else as an invitation, with a note if there is one. */
 export function toCode(peer: Peer, invite?: string, note: Note | null = null): string {
+  const large = note !== null && !isSmall(note.terms.rule);
   let sum = 0n;
   let unit = 1n;
   walk(
@@ -131,8 +134,9 @@ export function toCode(peer: Peer, invite?: string, note: Note | null = null): s
       return value;
     },
     { peer, tag: invite ? tagOf(invite) : 0, note },
+    large,
   );
-  const body = LETTER[invite ? 'reply' : 'invite'] + digits(sum);
+  const body = (large ? LARGE : LETTER[invite ? 'reply' : 'invite']) + digits(sum);
   return body + checksum(body);
 }
 
@@ -155,11 +159,15 @@ function unpack(code: string, want: Kind): Content {
 
   let rest = 0n;
   for (const c of body.slice(1)) rest = rest * 62n + BigInt(DIGITS.indexOf(c));
-  const content = walk((_, range) => {
-    const value = rest % range;
-    rest /= range;
-    return value;
-  }, NOTHING);
+  const content = walk(
+    (_, range) => {
+      const value = rest % range;
+      rest /= range;
+      return value;
+    },
+    NOTHING,
+    code[0] === LARGE,
+  );
   // The checksum only catches accidents. Anyone can make up a code that passes it.
   const { user, pass, routes } = content.peer;
   if (rest !== 0n || user.length < 4 || pass.length < 22 || routes.some((r) => r.port === 0)) throw new LinkError('damaged');
@@ -167,7 +175,7 @@ function unpack(code: string, want: Kind): Content {
 }
 
 export const kindOf = (code: string): Kind | null =>
-  code[0] === LETTER.invite ? 'invite' : code[0] === LETTER.reply ? 'reply' : null;
+  code[0] === LETTER.invite || code[0] === LARGE ? 'invite' : code[0] === LETTER.reply ? 'reply' : null;
 
 /**
  * Finds the code in whatever was pasted or scanned: the code alone, a link that carries

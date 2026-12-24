@@ -22,12 +22,7 @@ import { called, ruleName } from './words';
 // ---- what goes on the paper ----
 
 /** In words on a Chinese stone, in figures everywhere else. */
-const many = (n: number): Text => ({
-  zh: n < 100 ? zhNumber(n) : `${zhNumber(Math.floor(n / 100))}百${n % 100 ? (n % 100 < 10 ? '零' : n % 100 < 20 ? '一' : '') + zhNumber(n % 100) : ''}`,
-  en: String(n),
-  n,
-  other: () => String(n),
-});
+const many = (n: number): Text => ({ zh: zhNumber(n), en: String(n), n, other: () => String(n) });
 
 /** 丙午年十一月十五, the way an inscription is dated in China. Browsers know the old calendar; without it the usual one has to do. */
 function dated(d: Date): string {

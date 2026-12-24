@@ -259,6 +259,9 @@ b { font-weight: 400; }
 .mini path { fill: none; stroke: currentColor; stroke-width: 0.075; opacity: 0.85; }
 .mini .a { fill: currentColor; }
 .mini .b { stroke-width: 0.22; opacity: 1; }
+.mini[data-fine] path { stroke-width: 0.1; opacity: 0.6; }
+.mini[data-fine] .a, .mini[data-fine] .b { stroke-width: 0.8; stroke-linecap: round; opacity: 1; }
+.mini[data-fine] .b { stroke-width: 0.26; }
 .item { display: flex; width: 100%; justify-content: flex-start; padding: 12px 14px; border: 1px solid var(--rule); gap: 16px; text-align: left; }
 .item small { font-family: var(--text); letter-spacing: 0; }
 .item .end { margin-left: auto; flex: none; font: 400 14px/1.3 var(--text); letter-spacing: 0; color: var(--soft); text-align: right; }

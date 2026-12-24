@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { SITE } from '../content/credits';
 import { familiar, isOwn } from '../content/own';
 import { describeRule, LORE, type Section } from '../content/rules';
 import { presetById, readRule, type RuleSpec } from '../engine/rules';
 import { choice, saved, type Setup } from '../game/store';
 import { match, stage, takeBoard } from '../game/world';
-import { L, tr } from '../i18n';
+import { joint, L, lang, tr } from '../i18n';
 import { useView } from './app';
-import { MiniBoard } from './board';
+import { ShapeBoard } from './board';
 import { Chapter, Chapters, useReading } from './book';
 import { useEscape } from './keys';
 import { Cell, IconCell, Item, Scroll, Seal } from './kit';
@@ -189,7 +190,7 @@ function Shapes({ rule, section, onPlay }: { rule: RuleSpec; section: Section; o
               onPlay?.(i);
             }}
           >
-            <MiniBoard rule={rule} size={58} cells={Array.from({ length: rule.cols * rule.rows }, (_, p) => +s.cells.includes(p))} />
+            <ShapeBoard rule={rule} size={58} points={s.cells} />
             <b>{tr(s.name)}</b>
             <small>{L('掐{n}子', 'takes {n}', { n: s.gain })}</small>
           </Cell>
@@ -208,6 +209,7 @@ function Story({ id, rule, mine }: { id: string; rule: RuleSpec; mine: boolean }
       <Chapter part="story" title={L('来历', 'Where it comes from')}>
         <p>{mine ? L('这套规矩是你自己定的，书上查不着。', 'These rules are your own. You will not find them in any book.') : L('这是下那一盘的人自己定的，书上查不着。', 'Whoever played that game made these rules. You will not find them in any book.')}</p>
         <p>{tr(familiar(rule))}</p>
+        {mine && <Tell>{L('你们那搭就是这么下的？', 'Is this how it is played where you come from?')}</Tell>}
       </Chapter>
     );
   const notes = (recorded: boolean) => lore.notes.filter((n) => n.recorded === recorded);
@@ -241,6 +243,18 @@ function Story({ id, rule, mine }: { id: string; rule: RuleSpec; mine: boolean }
           ))}
         </ul>
       </div>
+      <Tell>{L('你们那搭下得不一样？', 'Is it played differently where you come from?')}</Tell>
     </Chapter>
   );
 }
+
+/** The website asks about it, one thing after another. */
+const Tell = ({ children }: { children: string }) => (
+  <p class="tell">
+    {children}
+    {joint('', ' ')}
+    <a href={`${SITE}${lang.value === 'zh' ? '' : 'en/'}yours/`} target="_blank" rel="noopener">
+      {L('给我们说一声', 'Tell us')}
+    </a>
+  </p>
+);

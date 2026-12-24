@@ -2,7 +2,7 @@
 import { effect, signal } from '@preact/signals';
 import { audio } from '../audio';
 import { MEANWHILE, MY_TURN, type Remark } from '../content/lessons';
-import { fromOf, kindOf, makePosition, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Effect, type Engine, type Refusal, type Side } from '../engine/engine';
+import { at, fromOf, kindOf, makePosition, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Effect, type Engine, type Refusal, type Side } from '../engine/engine';
 import { enter } from '../engine/levels';
 import { presetById, type RuleSpec } from '../engine/rules';
 import type { Position } from '../engine/worker';
@@ -71,7 +71,7 @@ export const readMoves = (s: string, r: RuleSpec) =>
   s
     .split(/[ |]+/)
     .filter(Boolean)
-    .map((w) => (w[0] === 'x' ? TAKE | pointAt(w.slice(1), r) : w[2] === '-' ? mkMove(pointAt(w, r), pointAt(w.slice(3), r)) : PLACE | pointAt(w, r)));
+    .map((w) => (w[0] === 'x' ? TAKE | at(pointAt(w.slice(1), r)) : w[2] === '-' ? mkMove(pointAt(w, r), pointAt(w.slice(3), r)) : PLACE | at(pointAt(w, r))));
 
 /** A board drawn in rows. Stones that are not on it are still in the hands, or were taken long ago. */
 export function readBoard(rows: string, rule: RuleSpec, phase: Phase.Place | Phase.Move): { start: Uint8Array; lost: [number, number] } {

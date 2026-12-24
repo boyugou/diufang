@@ -1,6 +1,6 @@
 import { effect, signal, type Signal } from '@preact/signals';
 import type { Effort, Level } from '../engine/ai';
-import type { Side } from '../engine/engine';
+import { LAST_ACTION, type Side } from '../engine/engine';
 import { PRESETS, readRule, RULE_RANGES, type RuleSpec } from '../engine/rules';
 import { byName, list, mended, number, oneOf, orNull, record, sifted, string, tagged, whole, yes, type Read } from '../readers';
 import type { Rate, Sharp } from '../scene/pace';
@@ -188,7 +188,7 @@ const SAVED = {
     seats: list<Seat, [Seat, Seat]>(seat, 2),
     clock: orNull(record<ClockSpec>({ game: time, turn: time, byStones: yes })),
   }),
-  actions: list(whole(0, 0xffff), 0, Infinity),
+  actions: list(whole(0, LAST_ACTION), 0, Infinity),
   left: list<number, [number, number]>(time, 2),
   hints: count,
   undos: count,
@@ -264,11 +264,10 @@ export const choice = kept('choice', FIRST, mended(FIRST, {
   speed: oneOf<Speed>('slow', 'normal', 'fast'),
 }));
 
-export const CLOCKS: Record<Choice['clock'], ClockSpec | null> = {
-  none: null,
-  quick: { game: 5 * 60_000, turn: 0, byStones: false },
-  match: { game: 30 * 60_000, turn: 60_000, byStones: true },
-};
+/** Minutes a side for a whole game at a brisk pace, about five seconds a move. */
+export const brisk = ({ cols, rows }: RuleSpec) => (cols * rows > 121 ? 20 : cols * rows > 64 ? 10 : 5);
+export const clockFor = (clock: Choice['clock'], rule: RuleSpec): ClockSpec | null =>
+  clock === 'none' ? null : clock === 'quick' ? { game: brisk(rule) * 60_000, turn: 0, byStones: false } : { game: 30 * 60_000, turn: 60_000, byStones: true };
 
 /** Wins, losses and draws against each level, by rule set. */
 export type Tally = Record<string, [won: number, lost: number, drawn: number]>;

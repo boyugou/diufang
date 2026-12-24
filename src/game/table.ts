@@ -1,6 +1,6 @@
 import { computed, signal } from '@preact/signals';
 import { audio } from '../audio';
-import { type Engine, fromOf, KIND, kindOf, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Effect, type Refusal, type Side, type View } from '../engine/engine';
+import { at, type Engine, fromOf, KIND, kindOf, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Effect, type Refusal, type Side, type View } from '../engine/engine';
 import type { RuleSpec } from '../engine/rules';
 import type { Mark } from '../scene/marks';
 import type { BoardState, Stage, StageEvent, StageInput } from '../scene/stage';
@@ -50,7 +50,9 @@ const EMPTY_VIEW: View = {
 export class Table implements StageInput {
   private start: Uint8Array | null = null;
   private first: { view: View; board: BoardState } = { view: EMPTY_VIEW, board: { cells: [], hand: [0, 0], lost: [0, 0] } };
+  /** what may be done now, in the order of the engine, and once more to look something up */
   private legal: number[] = [];
+  private known = new Set<number>();
   /** a review shows an earlier position without forgetting what came after */
   private shown = signal(0);
   private all = signal<Step[]>([]);
@@ -192,7 +194,7 @@ export class Table implements StageInput {
     this.clean();
     this.early = early;
     this.view.value = step.view;
-    this.legal = this.engine.actions();
+    this.ask();
     this.moving.value = true;
     const done = this.stage.play(eventsOf(step, before));
     // The thread stays around what was made until the last stone for it has been taken.
@@ -204,6 +206,10 @@ export class Table implements StageInput {
     this.take();
   }
 
+  private ask() {
+    this.legal = this.engine.actions();
+    this.known = new Set(this.legal);
+  }
   private cut(n: number) {
     this.all.value = this.all.value.slice(0, n);
     this.goto(n);
@@ -226,7 +232,7 @@ export class Table implements StageInput {
     this.quiet = Promise.resolve();
     this.moving.value = false;
     this.view.value = this.engine.view();
-    this.legal = this.engine.actions();
+    this.ask();
     this.stage.arrange(this.board, seconds);
     this.take();
   }
@@ -250,7 +256,7 @@ export class Table implements StageInput {
     }
     // One step ahead is played properly.
     this.view.value = step.view;
-    this.legal = this.engine.actions();
+    this.ask();
     this.stage.time.finish();
     this.stage.untie();
     const done = this.stage.play(eventsOf(step, before));
@@ -277,17 +283,24 @@ export class Table implements StageInput {
     return this.hands.value === 'both' || side === this.view.value.side ? toOf(action) : null;
   }
   private can(a: number) {
-    return this.legal.includes(a) && (!this.allow || this.allow(a));
+    return this.known.has(a) && (!this.allow || this.allow(a));
   }
   /** What choosing this point would mean on its own, or null. */
   private direct(p: number) {
     if (p < 0) return null;
     const v = this.view.value;
-    const a = v.pending ? TAKE | p : v.phase === Phase.Place ? PLACE | p : null;
+    const a = v.pending ? TAKE | at(p) : v.phase === Phase.Place ? PLACE | at(p) : null;
     return a !== null && this.can(a) ? a : null;
   }
   private movable(p: number) {
     return this.legal.some((a) => kindOf(a) === MOVE && fromOf(a) === p && this.can(a));
+  }
+
+  /** Pressing this point would do something, or letting go there of what is in the hand. */
+  useful(p: number) {
+    const from = this.picked.value;
+    if (this.direct(p) !== null || (from !== null && this.can(mkMove(from, p)))) return true;
+    return from !== null && this.pressed ? p === from : !this.view.value.pending && this.movable(p);
   }
 
   /** The turn has come: whoever's hand is over the board already takes the next stone. */
@@ -428,18 +441,18 @@ export class Table implements StageInput {
       this.refresh();
       return true;
     }
-    const at = this.cursor.value ?? Math.floor(rows / 2) * cols + Math.floor(cols / 2);
+    const from = this.cursor.value ?? Math.floor(rows / 2) * cols + Math.floor(cols / 2);
     if (k === 'act' && this.cursor.value !== null) {
-      this.press(at);
-      this.release(at);
+      this.press(from);
+      this.release(from);
       this.by = 'keys';
       this.refresh();
       return true;
     }
     this.by = 'keys';
-    const c = (at % cols) + (k === 'left' ? -1 : k === 'right' ? 1 : 0);
-    const r = Math.floor(at / cols) + (k === 'up' ? -1 : k === 'down' ? 1 : 0);
-    if (this.cursor.value === null) this.cursor.value = at;
+    const c = (from % cols) + (k === 'left' ? -1 : k === 'right' ? 1 : 0);
+    const r = Math.floor(from / cols) + (k === 'up' ? -1 : k === 'down' ? 1 : 0);
+    if (this.cursor.value === null) this.cursor.value = from;
     else if (c >= 0 && r >= 0 && c < cols && r < rows) {
       this.cursor.value = r * cols + c;
       audio.play('hover');

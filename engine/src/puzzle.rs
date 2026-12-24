@@ -1,17 +1,19 @@
 //! Puzzles from self-play: positions where exactly one action is any good, followed
 //! through the enemy's best defence for as long as that stays true.
 
-use crate::eval::{symmetries, Net, Node, SCALE};
-use crate::native::*;
-use crate::pos::*;
-use crate::rules::*;
-use crate::search::*;
+use super::eval::{symmetries, Net, Node, SCALE};
+use super::native::*;
+use super::pos::*;
+use super::rules::*;
+use super::search::*;
+use super::{from_of, to_of, Act, BB};
+use crate::set::Set;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::Mutex;
 
 pub struct Puzzle {
     start: Pos,
-    line: Vec<u16>,
+    line: Vec<Act>,
     /// how many actions of `line` belong to the puzzle; the rest shows what it was for
     ask: usize,
     theme: &'static str,
@@ -64,7 +66,7 @@ fn bar(score: i32) -> Option<i32> {
 }
 
 struct Answer {
-    action: u16,
+    action: Act,
     score: i32,
     bar: i32,
 }
@@ -100,7 +102,7 @@ fn only(s: &mut Searcher, g: &Game, net: &Net, p: Pos, nodes: u64) -> Option<Ans
 }
 
 /// Nodes after which a player with these weights settles on `a`.
-fn effort(s: &mut Searcher, g: &Game, naive: &Net, p: Pos, a: u16) -> u64 {
+fn effort(s: &mut Searcher, g: &Game, naive: &Net, p: Pos, a: Act) -> u64 {
     s.clear();
     s.path.clear();
     let mut since = None;
@@ -119,7 +121,7 @@ fn count(g: &Game, p: &Pos) -> usize {
 /// Points where `who` could complete a shape if it were to act now.
 fn doors(g: &Game, p: &Pos, who: u8) -> BB {
     if p.phase == Phase::Over || p.phase == Phase::Press {
-        return 0;
+        return BB::NONE;
     }
     let mut q = *p;
     q.side = who;
@@ -127,23 +129,23 @@ fn doors(g: &Game, p: &Pos, who: u8) -> BB {
     q.yielding = false;
     let mut acts = Actions::new();
     q.actions(g, &mut acts);
-    acts.as_slice().iter().filter(|&&a| q.gain_of(g, a) > 0).fold(0, |m, &a| m | bit(to_of(a)))
+    acts.as_slice().iter().filter(|&&a| q.gain_of(g, a) > 0).fold(BB::NONE, |m, &a| m | bit(to_of(a)))
 }
 
 /// Would a beginner play this without thinking: the one shape there is to complete, or
 /// one of the last two stones that can be taken?
-fn plain(g: &Game, p: &Pos, a: u16) -> bool {
+fn plain(g: &Game, p: &Pos, a: Act) -> bool {
     if a & KIND == TAKE {
         return count(g, p) <= 2;
     }
-    p.gain_of(g, a) > 0 && doors(g, p, p.side).count_ones() == 1
+    p.gain_of(g, a) > 0 && doors(g, p, p.side).len() == 1
 }
 
-fn theme(g: &Game, start: &Pos, line: &[u16], ask: usize) -> &'static str {
+fn theme(g: &Game, start: &Pos, line: &[Act], ask: usize) -> &'static str {
     let me = start.side;
     let mut p = *start;
     // points left open by breaking up a shape of one's own
-    let mut holes: BB = 0;
+    let mut holes = BB::NONE;
     let (mut double, mut long, mut mill, mut fork, mut block, mut siege) = (false, false, false, false, false, false);
     for (i, &a) in line.iter().enumerate() {
         let mine = p.side == me;
@@ -156,16 +158,16 @@ fn theme(g: &Game, start: &Pos, line: &[u16], ask: usize) -> &'static str {
             if a & KIND == MOVE {
                 let f = from_of(a);
                 let opens = g.gain_at(own & !bit(f), f) > 0;
-                mill |= !made.is_empty() && (opens || holes & bit(to_of(a)) != 0);
+                mill |= !made.is_empty() && (opens || (holes & bit(to_of(a))).any());
                 if opens && asked {
                     holes |= bit(f);
                 }
             }
-            block |= asked && made.is_empty() && doors(g, &p, 1 - me) & bit(to_of(a)) != 0;
+            block |= asked && made.is_empty() && (doors(g, &p, 1 - me) & bit(to_of(a))).any();
         }
         let before = p.stones()[1 - me as usize];
         p.apply(g, a);
-        fork |= mine && asked && a & KIND != TAKE && made.is_empty() && doors(g, &p, me).count_ones() >= 2;
+        fork |= mine && asked && a & KIND != TAKE && made.is_empty() && doors(g, &p, me).len() >= 2;
         siege |= mine && asked && a & KIND != TAKE && before >= p.stones()[1 - me as usize] + 2;
     }
     match () {
@@ -204,7 +206,7 @@ fn stand(s: &mut Searcher, g: &Game, net: &Net, mut p: Pos, me: u8, nodes: u64) 
 }
 
 /// Plays `a`. Returns the stones the enemy of `me` loses by it, less those `me` loses.
-fn step(g: &Game, p: &mut Pos, a: u16, me: u8) -> i32 {
+fn step(g: &Game, p: &mut Pos, a: Act, me: u8) -> i32 {
     let (side, before) = (p.side, p.stones());
     p.apply(g, a);
     let after = p.stones();
@@ -276,7 +278,7 @@ fn follow(s: &mut Searcher, g: &Game, net: &Net, mut start: Pos) -> Option<Puzzl
 /// answers at a glance, which says little about how hard they are for a person, so this asks
 /// a player with the hand-written weights. A long string of answers is a level harder, and
 /// another one if it is very long, or if turn after turn there is nothing to be had.
-fn level(s: &mut Searcher, g: &Game, start: &Pos, asked: &[u16], answers: usize) -> usize {
+fn level(s: &mut Searcher, g: &Game, start: &Pos, asked: &[Act], answers: usize) -> usize {
     let naive = Net::crafted(g);
     let (mut p, mut hardest, mut calm) = (*start, 0, 0);
     for &a in asked {
@@ -291,7 +293,7 @@ fn level(s: &mut Searcher, g: &Game, start: &Pos, asked: &[u16], answers: usize)
     (1 + far + (answers > 2) as usize + (answers > 3 || calm > 2) as usize).min(5)
 }
 
-fn best(s: &mut Searcher, g: &Game, net: &Net, p: Pos, nodes: u64) -> u16 {
+fn best(s: &mut Searcher, g: &Game, net: &Net, p: Pos, nodes: u64) -> Act {
     s.path.clear();
     s.think(g, net, &Node::new(g, p), &Limits { depth: 40, nodes, deadline: f64::MAX }, |_, _| {})[0].action
 }
@@ -398,13 +400,13 @@ pub fn confirm(g: &Game, net: &Net, all: Vec<Puzzle>, threads: usize) -> Vec<Puz
 }
 
 fn turn(g: &Game, b: BB, m: &[usize]) -> BB {
-    (0..g.n).filter(|&q| b & bit(q) != 0).fold(0, |x, q| x | bit(m[q]))
+    (0..g.n).filter(|&q| (b & bit(q)).any()).fold(BB::NONE, |x, q| x | bit(m[q]))
 }
 
 /// Stones that differ between two boards seen by their solvers, over all mirror images.
 fn apart(g: &Game, a: &Pos, b: &Pos) -> u32 {
     let (x, y) = (a.side as usize, b.side as usize);
-    let differ = |m: &Vec<usize>| (turn(g, a.bb[x], m) ^ b.bb[y]).count_ones() + (turn(g, a.bb[1 - x], m) ^ b.bb[1 - y]).count_ones();
+    let differ = |m: &Vec<usize>| (turn(g, a.bb[x], m) ^ b.bb[y]).len() + (turn(g, a.bb[1 - x], m) ^ b.bb[1 - y]).len();
     symmetries(g.w, g.h).iter().map(differ).min().unwrap()
 }
 
@@ -478,6 +480,7 @@ fn json(g: &Game, rule: &str, z: &Puzzle) -> serde_json::Value {
     let me = z.start.side as usize;
     let looks = |m: &Vec<usize>| (turn(g, z.start.bb[me], m), turn(g, z.start.bb[1 - me], m), turn(g, z.start.dead, m));
     let (own, foe, dead) = symmetries(g.w, g.h).iter().map(looks).min().unwrap();
+    let [own, foe, dead] = [own, foe, dead].map(|x| x.word());
     let name = Rng(own ^ foe.rotate_left(21) ^ dead.rotate_left(42) ^ (z.start.pending as u64) << 60).next() & 0xff_ffff;
     serde_json::json!({
         "id": format!("{rule}-{name:06x}"),

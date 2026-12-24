@@ -7,6 +7,7 @@ import type { Ai } from '../src/engine/ai';
 import { Engine, fromOf, kindOf, makePosition, mkMove, MOVE, PLACE, Phase, TAKE, toOf, winChance } from '../src/engine/engine';
 import { enter } from '../src/engine/levels';
 import { presetById } from '../src/engine/rules';
+import type { Position } from '../src/engine/worker';
 import { better, dayOf, nextFor, puzzleFor, puzzleOf, runOn, skill, Solve } from '../src/game/solve';
 import { daily, learned, solved, tried } from '../src/game/store';
 import { Table } from '../src/game/table';
@@ -85,21 +86,27 @@ const stage = () =>
     hop() {},
   }) as unknown as Stage;
 
-/** The engine without its network and its workers. */
-function thinker(): Ai {
+/** The engine without its network and its workers. It can also tell which move but `right` is the worst. */
+function thinker(): Ai & { worst(p: Position, right: number): number } {
   const e = new Engine(wasm);
   e.searchInit(16);
-  const ask = (deep: 'think' | 'rank') => async (p: Parameters<Ai['analyse']>[0]) => {
+  const ask = async (p: Position) => {
     enter(e, p);
-    const moves = e[deep](5, 20_000, Infinity);
+    const moves = e.think(5, 20_000, Infinity);
     return { moves, line: moves.length ? e.line(moves[0].action, 8) : [], depth: 5, nodes: e.nodes() };
+  };
+  const worst = (p: Position, right: number) => {
+    enter(e, p);
+    e.begin(Infinity);
+    const wrong = e.actions().filter((a) => a !== right).map((a) => ({ a, worth: e.value(a, 4, -32000, 32000) }));
+    return wrong.reduce((x, y) => (y.worth < x.worth ? y : x)).a;
   };
   const setRule: Ai['setRule'] = async (r) => {
     e.setRule(r);
     e.setNet(null);
     e.searchClear();
   };
-  return { setRule, setEffort() {}, analyse: ask('think'), rank: ask('rank'), choose: ask('think'), dispose() {} };
+  return { setRule, setEffort() {}, analyse: ask, choose: ask, worst, dispose() {} };
 }
 
 function sit(p: Puzzle, o: { ai?: Ai; day?: number; late?: boolean; auto?: boolean } = {}) {
@@ -189,8 +196,7 @@ describe('solving', () => {
     const ai = thinker();
     const at = sit(p, { ai });
     await until(at.s, 'ask');
-    const worst = (await ai.rank(at.table.position, { ms: 0 })).moves.at(-1)!.action;
-    expect(worst).not.toBe(p.line[0]);
+    const worst = ai.worst(at.table.position, p.line[0]);
     hand(at.table, worst);
     // Whatever that move earned is taken first.
     while (at.s.state.value === 'ask' && at.table.view.value.pending && at.s.stray.value) {

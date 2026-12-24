@@ -26,9 +26,11 @@ export interface Field {
 
 /** lines each way */
 export const LEAST = 4;
-export const MOST = 8;
+export const MOST = 15;
 /** what a line or a diagonal may take at most */
 const TAKES = 8;
+/** and below how many stones a game may be lost */
+const LOST = 8;
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 const clamp = (n: number, from: number, to: number) => Math.max(from, Math.min(to, n));
 
@@ -59,7 +61,7 @@ export function tidy(wish: RuleSpec): RuleSpec {
   // The game is named after the square, so that always counts.
   r.square = Math.max(1, r.square);
   r.diag = r.diag.map((gain, i) => (i + 3 <= longest(r) ? gain : 0));
-  r.loseBelow = clamp(r.loseBelow, 1, Math.min(MOST, Math.min(...r.hand) - 1));
+  r.loseBelow = clamp(r.loseBelow, 1, Math.min(LOST, Math.min(...r.hand) - 1));
   if (crowded(r)) r.press = Math.max(1, r.press);
   if (r.placeMode === 0 || r.placeMode === 3) r.press = Math.min(1, r.press);
   if (r.placeMode !== 3) r.pressBonus = 0;
@@ -77,16 +79,16 @@ function reshape(wish: RuleSpec, change: Partial<RuleSpec>): RuleSpec {
   const next = { ...wish, ...change };
   if (was.diag.some((gain) => gain > 0)) {
     next.diag = next.diag.map((gain) => gain);
-    for (let i = longest(was) - 2; i <= longest(next) - 3; i++) next.diag[i] ||= Math.min(TAKES, next.diag[i - 1] + 1);
+    // Longer ones than those in the list never count.
+    for (let i = longest(was) - 2; i <= longest(next) - 3 && i < next.diag.length; i++) next.diag[i] ||= Math.min(TAKES, next.diag[i - 1] + 1);
   }
   return filled(was) ? fillHands(next) : next;
 }
 
-const HAND = 100;
-const SIZE = 10;
-/** A board as the value of the field `size`, and back. */
-export const sized = (cols: number, rows: number) => cols * SIZE + rows;
-export const sided = (v: number): [cols: number, rows: number] => [Math.floor(v / SIZE), v % SIZE];
+const PAIR = 1000;
+/** Two numbers as one: a board as the value of the field `size`, the stones of both sides as that of `hand`. And back. */
+export const paired = (a: number, b: number) => a * PAIR + b;
+export const parted = (v: number): [a: number, b: number] => [Math.floor(v / PAIR), v % PAIR];
 
 /** Everything about these wishes that can be changed, in the order of the written rules. */
 export function fieldsOf(wish: RuleSpec): Field[] {
@@ -119,14 +121,14 @@ export function fieldsOf(wish: RuleSpec): Field[] {
     part: 'board',
     kind: 'size',
     label: t('横竖几道线', 'Lines'),
-    value: sized(r.cols, r.rows),
-    values: range(LEAST, MOST).flatMap((rows) => range(LEAST, MOST).map((cols) => sized(cols, rows))),
+    value: paired(r.cols, r.rows),
+    values: range(LEAST, MOST).flatMap((rows) => range(LEAST, MOST).map((cols) => paired(cols, rows))),
     text: (v) => {
-      const [cols, rows] = sided(v);
+      const [cols, rows] = parted(v);
       return t('横{rows}道，竖{cols}道', '{cols} by {rows} lines', { cols, rows });
     },
     set: (v) => {
-      const [cols, rows] = sided(v);
+      const [cols, rows] = parted(v);
       return reshape(wish, { cols, rows });
     },
   });
@@ -136,8 +138,8 @@ export function fieldsOf(wish: RuleSpec): Field[] {
   // ---- placing ----
 
   const half = Math.floor(open(r) / 2);
-  const hands = range(Math.max(LEAST + 1, r.loseBelow + 1), half).map((n) => n * HAND + n);
-  if (open(r) % 2) hands.push((half + 1) * HAND + half);
+  const hands = range(Math.max(LEAST + 1, r.loseBelow + 1), half).map((n) => paired(n, n));
+  if (open(r) % 2) hands.push(paired(half + 1, half));
   const spare = open(r) - total(r);
   out.push({
     id: 'hand',
@@ -145,13 +147,13 @@ export function fieldsOf(wish: RuleSpec): Field[] {
     kind: 'count',
     label: t('一家几子', 'Stones each'),
     hint: spare ? t('空出{n}个点', 'Leaves {n, plural, one {# point} other {# points}} open', { n: spare }) : t('正好丢满', 'Enough to fill the board'),
-    value: r.hand[0] * HAND + r.hand[1],
+    value: paired(...r.hand),
     values: hands,
     text: (v) => {
-      const [a, b] = [Math.floor(v / HAND), v % HAND];
+      const [a, b] = parted(v);
       return a === b ? same(a) : t('{a}和{b}', '{a} and {b}', { a, b });
     },
-    set: (v) => put({ hand: [Math.floor(v / HAND), v % HAND] }),
+    set: (v) => put({ hand: parted(v) }),
   });
   if (odd(r)) toggle('place', 'centerFirst', t('头一子丢正中', 'First stone on the centre'));
   toggle('place', 'noCorners', t('四个角不丢子', 'Nothing on the corners'), t('走子的时候才进得去', 'Stones can move there later'), (v) => reshape(wish, { noCorners: v }));
@@ -268,7 +270,7 @@ export function fieldsOf(wish: RuleSpec): Field[] {
     label: t('剩下不够几子就输', 'Lose with fewer than'),
     hint: r.loseBelow === 1 ? t('拿光了才输', 'Only when none is left') : undefined,
     value: r.loseBelow,
-    values: range(1, Math.min(MOST, Math.min(...r.hand) - 1)),
+    values: range(1, Math.min(LOST, Math.min(...r.hand) - 1)),
     text: (v) => t('{n}子', '{n}', { n: v }),
     set: (v) => put({ loseBelow: v }),
   });

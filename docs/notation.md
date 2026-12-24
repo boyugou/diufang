@@ -90,7 +90,7 @@ An English summary follows the Chinese text.
 规矩：自家规矩（7x7 hand=25,24 centerFirst=1 placeMode=2 press=2 pressFirst=1 moveFirst=1 slide=1 lineEdge=3 lineInner=3 quiet=20）
 ```
 
-开头是竖线数乘横线数，`hand` 是两家各有几子。其余的等于平常值就不写：
+开头是竖线数乘横线数，三道到十五道都行；`hand` 是两家各有几子。其余的等于平常值就不写：
 
 | 名字 | 平常值 | 意思 |
 |---|---|---|
@@ -123,7 +123,7 @@ An English summary follows the Chinese text.
 
 `P` 开头，末两位是校验，中间是一个 62 进制的大数，数字、大写、小写依次当 0 到 61。读的时候一样一样往外取，取一样就除一回：
 
-1. 规矩，32 种里的一种：0 是自家规矩，后面跟着每一项的值；1 到 10 是 `SETS` 里的那几套。
+1. 规矩，32 种里的一种：0 是自家规矩，后面跟着每一项的值；31 也是自家规矩，盘上有过了八道线的，后面的项一样，只是取值的范围大些；从 1 起是 `SETS` 里的那几套。
 2. 两家是谁，各 8 种：0 人，1 到 6 机器的本事，7 带名字的人。
 3. 是不是从空盘下起。
 4. 怎么完的：0 由规矩说了算，不用记步数；认输、超时、说和、没下完，后面跟着谁赢和一共几步。
@@ -187,6 +187,6 @@ Every header line may be missing. Without `Rules`, the game belongs to the first
 
 Capitals, full-width letters, line breaks, commas and other dashes or crosses do not matter. Remarks in brackets, lines without a move, `!`, `?` and a leading `>` are skipped. Anything else that cannot be read, and any turn that breaks a rule, is reported with its line.
 
-House rules are spelled out in the `Rules` line: columns by rows, both hands, and every field that differs from the usual value in the table above.
+House rules are spelled out in the `Rules` line: columns by rows, from 3 to 15 each, both hands, and every field that differs from the usual value in the table above.
 
-The code in a link is one large number in base 62, with `P` in front and two characters behind that show whether it arrived whole. Each choice is taken off the number by division, in the order listed above. A turn is not named but counted among the legal ones, in ascending order of the engine's action numbers, and likely ones cost less. These shares and this order must never change, and neither may a rule set that has been published under a name, or links that people have kept will stop working.
+The code in a link is one large number in base 62, with `P` in front and two characters behind that show whether it arrived whole. Each choice is taken off the number by division, in the order listed above. The first says which rules: 0 for house rules, 31 for house rules with more than eight lines, whose values have wider ranges, and the numbers from 1 on for the sets in `SETS`. A turn is not named but counted among the legal ones, in ascending order of the engine's action numbers, and likely ones cost less. These shares and this order must never change, and neither may a rule set that has been published under a name, or links that people have kept will stop working.

@@ -4,10 +4,15 @@ export const PLACE = 0;
 export const MOVE = 1 << 14;
 export const TAKE = 2 << 14;
 export const KIND = 3 << 14;
+/** No action is a larger number. */
+export const LAST_ACTION = 0x3ffff;
+// A point takes seven bits. Only boards of more than 128 points need an eighth, and it stands above all others.
 export const kindOf = (a: number) => a & KIND;
-export const toOf = (a: number) => a & 127;
-export const fromOf = (a: number) => (a >> 7) & 127;
-export const mkMove = (from: number, to: number) => MOVE | (from << 7) | to;
+export const toOf = (a: number) => (a & 127) | ((a >> 9) & 128);
+export const fromOf = (a: number) => ((a >> 7) & 127) | ((a >> 10) & 128);
+/** The bits that say where an action ends. */
+export const at = (p: number) => (p & 127) | ((p & 128) << 9);
+export const mkMove = (from: number, to: number) => MOVE | ((from & 127) << 7) | ((from & 128) << 10) | at(to);
 
 export type Side = 0 | 1;
 export const enum Phase {
@@ -113,7 +118,8 @@ export interface Exports {
   gain(a: number): number;
   view(): number;
   load(len: number): number;
-  formed(side: number): bigint;
+  lay(): number;
+  formed(side: number): void;
   lead(): number;
   reason(p: number): number;
   net_space(len: number): number;
@@ -121,7 +127,6 @@ export interface Exports {
   search_init(bits: number): void;
   search_clear(): void;
   think(depth: number, nodes: number, ms: number): number;
-  rank(depth: number, nodes: number, ms: number): number;
   begin(ms: number): void;
   value(a: number, depth: number, alpha: number, beta: number): number;
   nodes(): number;
@@ -130,9 +135,11 @@ export interface Exports {
 
 export type Report = (depth: number, score: number, nodes: number, best: number) => void;
 
-function points(b: bigint): number[] {
+/** How the engine writes a set of points: a bit for each. */
+const SET = 32;
+function points(b: Uint8Array, at = 0): number[] {
   const out: number[] = [];
-  for (let i = 0; b; i++, b >>= 1n) if (b & 1n) out.push(i);
+  for (let i = 0; i < SET * 8; i++) if (b[at + (i >> 3)] & (1 << (i & 7))) out.push(i);
   return out;
 }
 
@@ -188,34 +195,35 @@ export class Engine {
     this.x.reset();
   }
   actions(): number[] {
-    const n = this.x.actions();
+    return this.list(this.x.actions());
+  }
+  /** Actions that the engine has written down. */
+  private list(n: number): number[] {
     const d = this.dv;
-    return Array.from({ length: n }, (_, i) => d.getUint16(i * 2, true));
+    return Array.from({ length: n }, (_, i) => d.getUint32(i * 4, true));
   }
   apply(a: number): Effect | null {
     if (!this.x.apply(a)) return null;
-    const d = this.dv;
+    const b = this.io;
+    const rest = 2 * SET;
     return {
-      formed: points(d.getBigUint64(0, true)),
-      shapes: Array.from({ length: d.getUint8(18) }, (_, i) => {
-        const at = 19 + i * 11;
-        return {
-          kind: SHAPES[d.getUint8(at)],
-          cells: points(d.getBigUint64(at + 3, true)),
-          gain: d.getUint8(at + 1),
-          barred: d.getUint8(at + 2) !== 0,
-        };
+      formed: points(b),
+      shapes: Array.from({ length: b[rest + 2] }, (_, i) => {
+        const at = rest + 3 + i * (SET + 3);
+        return { kind: SHAPES[b[at]], cells: points(b, at + 3), gain: b[at + 1], barred: b[at + 2] !== 0 };
       }),
-      surrounded: points(d.getBigUint64(8, true)),
-      gain: d.getUint8(16),
-      barred: d.getUint8(17) !== 0,
+      surrounded: points(b, SET),
+      gain: b[rest],
+      barred: b[rest + 1] !== 0,
     };
   }
   gain(a: number) {
     return this.x.gain(a);
   }
+  /** The stones of one side that stand in completed shapes. */
   formed(side: Side) {
-    return points(BigInt.asUintN(64, this.x.formed(side)));
+    this.x.formed(side);
+    return points(this.io);
   }
   /** Who would win if the quiet moves ran out now: more than 0 the first player, less than 0 the second, 0 nobody. */
   lead() {
@@ -256,16 +264,13 @@ export class Engine {
   private moves(n: number): Scored[] {
     const d = this.dv;
     return Array.from({ length: n }, (_, i) => ({
-      action: d.getUint16(i * 6, true),
-      score: d.getInt16(i * 6 + 2, true),
-      depth: d.getInt16(i * 6 + 4, true),
+      action: d.getUint32(i * 8, true),
+      score: d.getInt16(i * 8 + 4, true),
+      depth: d.getInt16(i * 8 + 6, true),
     }));
   }
   think(depth: number, nodes: number, ms: number) {
     return this.moves(this.x.think(depth, nodes, ms));
-  }
-  rank(depth: number, nodes: number, ms: number) {
-    return this.moves(this.x.rank(depth, nodes, ms));
   }
   begin(ms: number) {
     this.x.begin(ms);
@@ -277,9 +282,7 @@ export class Engine {
     return this.x.nodes();
   }
   line(first: number, max: number) {
-    const n = this.x.line(first, max);
-    const d = this.dv;
-    return Array.from({ length: n }, (_, i) => d.getUint16(i * 2, true));
+    return this.list(this.x.line(first, max));
   }
 }
 

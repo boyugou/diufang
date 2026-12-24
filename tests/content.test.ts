@@ -4,6 +4,7 @@ import { TERMS } from '../src/content/glossary';
 import { LORE, describeRule } from '../src/content/rules';
 import { capital, enNumber, madeText, safeText, shapeName, zhNumber } from '../src/content/say';
 import {
+  at,
   DRAW,
   END_QUIET,
   Engine,
@@ -38,7 +39,7 @@ function scoring(rule: RuleSpec) {
   for (let last = 0; last < rule.cols * rule.rows; last++) {
     const board = Array.from({ length: rule.cols * rule.rows }, (_, p) => (p === last ? 0 : 1));
     engine.load(makePosition(board, { phase: Phase.Place, hand: [1, 1], placed: board.length - 1 }));
-    found.push(...engine.apply(PLACE | last)!.shapes);
+    found.push(...engine.apply(PLACE | at(last))!.shapes);
   }
   return found;
 }
@@ -76,7 +77,7 @@ function expectTrue(rule: RuleSpec) {
     expectWhole(how);
     const board = Array.from({ length: rule.cols * rule.rows }, (_, p) => (p !== last && cells.includes(p) ? 1 : 0));
     engine.load(makePosition(board, { phase: Phase.Place, hand: [1, 1], placed: cells.length }));
-    const done = engine.apply(PLACE | last)!;
+    const done = engine.apply(PLACE | at(last))!;
     expect(done.gain).toBe(gain);
     expect(new Set(done.shapes.map((s) => s.kind))).toEqual(new Set([kind]));
     expect(done.formed).toEqual([...cells].sort((a, b) => a - b));
@@ -285,7 +286,7 @@ it.each([
   const board = [...points].map((c) => (c === 'a' ? 1 : c === 'b' ? 2 : 0));
   engine.setRule({ ...rule, placeMode: 1 });
   engine.load(makePosition(board, { phase: Phase.Place, hand: [1, 1], placed: 9 }));
-  const made = madeText(engine.apply(PLACE | points.indexOf('*'))!, rule);
+  const made = madeText(engine.apply(PLACE | at(points.indexOf('*')))!, rule);
   expect(made && { zh: made.zh, en: capital(made.en) }).toEqual(zh && { zh, en });
 });
 

@@ -16,6 +16,14 @@
     "gap": { "zh": "《周至县志》里连满一线也算，还多下“带斜”；这里有意只算方，好上手。无子可动就再逼一回子，借自五虎棋；谁也吃不着了就比谁掐得多，为补定。", "en": "The Zhouzhi county gazetteer also scores full lines and mentions play with slants; only squares count here, to keep it simple. Another exchange for a blocked side is borrowed from Five Tigers; comparing the stones taken when neither side can take any more is our addition." }
   },
   {
+    "id": "shiwufang",
+    "zh": { "name": "十五方", "tag": "十五横十五竖", "brief": "横竖各十五道的大方，一家一百一十来个子。规矩跟五方差不多，就是盘大，一盘能下一后晌。" },
+    "en": { "name": "Great Fifteen", "tag": "15 × 15", "brief": "Fifteen lines each way and well over a hundred stones a side. The rules are much like those of Little Five, but a game can fill an afternoon." },
+    "engine": { "cols": 15, "rows": 15, "hand": [113, 112], "centerFirst": 0, "noCorners": 0, "placeMode": 2, "press": 2, "pressBonus": 0, "pressFirst": 1, "moveFirst": 1, "slide": 1, "palace": 0, "square": 1, "lineEdge": 0, "lineInner": 0, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 0, "loseBelow": 4, "stuck": 2, "quiet": 20, "quietResult": 1, "repeat": 0, "surround": 0 },
+    "sources": ["https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/", "http://dfz.shaanxi.gov.cn/sqzlk/xbsxz/sxdyl/xas_16198/zouzhixz/201610/t20161025_715223.html"],
+    "gap": { "zh": "书上有七道、九道、十一道、十三道的盘，十五道的是听会下的人说的，规矩照五方。谁也吃不着了就数子，是照《乾县志》；各走二十步才数，跟七方一样。", "en": "Books have boards of seven, nine, eleven and thirteen lines. Fifteen we know only from people who play it, and the rules follow Little Five. Counting stones when neither side can take is in the Qianxian gazetteer; the wait of twenty quiet moves each is that of Guanzhong Seven." }
+  },
+  {
     "id": "qiafang",
     "zh": { "name": "华县掐方", "tag": "七路带九宫", "brief": "棋盘正中有九宫，宫内可走斜线；走子一次一格，步步为营。" },
     "en": { "name": "Huaxian Pinch", "tag": "7 × 7 with palace", "brief": "A palace sits at the centre and stones may cross it diagonally. One step at a time." },

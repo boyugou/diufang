@@ -7,8 +7,13 @@ import { TERMS } from './glossary';
 export const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 const DIGITS = '零一两三四五六七八九';
+/** 两百零五, 一百一十三: a number the way one says it, up to 999. */
 export function zhNumber(n: number): string {
-  if (n > 99) return String(n);
+  if (n > 999) return String(n);
+  if (n > 99) {
+    const rest = n % 100;
+    return `${DIGITS[Math.floor(n / 100)]}百${rest ? (rest < 10 ? '零' : rest < 20 ? '一' : '') + zhNumber(rest) : ''}`;
+  }
   if (n < 10) return DIGITS[n];
   const digit = (d: number) => (d === 2 ? '二' : DIGITS[d]);
   const tens = Math.floor(n / 10);

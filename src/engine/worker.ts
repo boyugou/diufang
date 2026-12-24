@@ -10,8 +10,8 @@ export interface Position {
 
 /** Work for one engine thread, done in the order it arrives. */
 type Job =
-  /** Takes up a position and deepens alone for a moment, for the best move or for `every` one. */
-  | { t: 'root'; pos: Position; ms: number; every?: boolean }
+  /** Takes up a position and deepens alone for a moment. */
+  | { t: 'root'; pos: Position; ms: number }
   /** What a root move is worth to the side that plays it, searched with the window [alpha, beta]. */
   | { t: 'value'; action: number; depth: number; alpha: number; beta: number }
   /** The move a player of this level picks, all by himself. */
@@ -78,7 +78,7 @@ function work(j: Job & { spent?: number }): Result | null {
     case 'root': {
       root = j.pos;
       enter(engine, root);
-      const moves = j.every ? engine.rank(60, Infinity, j.ms) : engine.think(60, Infinity, j.ms);
+      const moves = engine.think(60, Infinity, j.ms);
       nodes += engine.nodes();
       return { moves };
     }

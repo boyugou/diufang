@@ -548,6 +548,18 @@ const ZHOUZHI = source(
   'Zhouzhi county gazetteer, “Farmers’ sports” (site down, seen only in extract)',
   `${GAZETTEERS}/xbsxz/sxdyl/xas_16198/zouzhixz/201610/t20161025_715223.html`,
 );
+/** Where the scanned county gazetteers of Shaanxi are listed, one PDF for each. */
+const SHELF = 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/';
+const QIANXIAN = source(
+  '《乾县志》第660页，2003年，陕西省地方志网站上有扫描本',
+  'Qianxian county gazetteer, p. 660, 2003, scanned by the province’s gazetteer office (in Chinese)',
+  SHELF,
+);
+const BAOJI = source(
+  '《宝鸡县志》农民体育，1996年，也在那个网站上',
+  'Baoji county gazetteer, “Farmers’ sports”, 1996, on the same site (in Chinese)',
+  SHELF,
+);
 const BLOG = source(
   '博客《丢方-中国方棋介绍》，2014年',
   'Blog, “Diufang: an introduction”, 2014',
@@ -700,6 +712,42 @@ export const LORE: Partial<Record<string, Lore>> = {
       ),
     ],
     sources: [ZHOUZHI, BLOG],
+  },
+
+  shiwufang: {
+    story: [
+      t(
+        '横竖各十五道，两百二十五个点，一家一百一十来个子，是这里头最大的盘。书上还没见过十五道的，是会下的乡党捎话来说：他们那搭丢的就是这么大。',
+        'Fifteen lines each way, 225 points and well over a hundred stones a side: the largest board here. We have not found it in any book. People who play it told us that this is the size where they come from.',
+      ),
+      t(
+        '大盘倒是早有记载。《乾县志》数丢方的名目，七方、九方，还有十一方、十三方，后头这两样就叫“大方”。《宝鸡县志》里也有“十二大方”。',
+        'Large boards as such are on record. The gazetteer of Qianxian county lists the game with seven, nine, eleven and thirteen lines, and calls the last two 大方 (dà fāng), the great squares. The one of Baoji county has a great board of twelve.',
+      ),
+      t(
+        '规矩跟五方差不多，下起来可是两回事。光丢子就得两百来手，这头掐着，那头又起了方；走开了，一子能从地这头溜到那头。急不得，一盘就是一后晌。',
+        'The rules are much those of Little Five, but it is another game altogether. Placing alone takes over two hundred turns, and while you pinch in one corner a square grows in the next. Once stones move, one can slide from end to end of the board. Take your time: a game can fill an afternoon.',
+      ),
+    ],
+    notes: [
+      recorded(
+        '七道、九道、十一道、十三道的盘，见《乾县志》。它还说，下到最后“以数目的多少分胜负”，所以这里末了也是数剩下的子。',
+        'Boards of seven, nine, eleven and thirteen lines are in the Qianxian gazetteer. It adds that in the end the numbers decide, so here, too, the stones left are counted.',
+      ),
+      ours(
+        '十五道的盘，书上没有查到。规矩也只听说跟小盘差不多，所以别的都照五方：丢满为止，成方掐一子，先掐散子，不够四子就输，走不动再逼一回子。',
+        'No book we know of has a board of fifteen lines, and of its rules we have only heard that they are much the same. So everything else follows Little Five: fill the board, one stone for a square, loose stones first, a loss below four stones, and another exchange for a side that cannot move.',
+      ),
+      ours(
+        '一家一百一十三子，一家一百一十二子，刚好把盘丢满，这是照小盘推出来的。各走二十步没成方才数子，也跟七方一样。',
+        'The 113 stones against 112, just enough to fill the board, are worked out from the smaller ones. The wait of twenty quiet moves each before counting is that of Guanzhong Seven.',
+      ),
+      ours(
+        '你们那搭要是不一样，在“自家规矩”里改，也给我们说一声。',
+        'If you play it differently, change it under “House rules”, and tell us about it.',
+      ),
+    ],
+    sources: [QIANXIAN, BAOJI, ZHOUZHI],
   },
 
   qiafang: {

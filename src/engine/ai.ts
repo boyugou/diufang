@@ -3,7 +3,7 @@ import type { Scored } from './engine';
 import { obvious, pause } from './levels';
 import { abortable, browser, type Crew, Pool } from './pool';
 import type { RuleSpec } from './rules';
-import { DECIDED, type Question, Split } from './split';
+import { type Question, Split } from './split';
 import type { Position } from './worker';
 
 /** 1 碎娃, 2 后生, 3 庄稼汉, 4 老把式, 5 高方, 6 方王 */
@@ -28,8 +28,6 @@ export interface Ai {
   choose(p: Position, level: Level, o?: { signal?: AbortSignal }): Promise<Thought>;
   /** The engine's honest opinion, for hints, the balance thread and reviews. */
   analyse(p: Position, o: { ms: number; signal?: AbortSignal; onUpdate?: (t: Thought) => void }): Promise<Thought>;
-  /** Exact scores for every legal move at a shared depth. */
-  rank(p: Position, o: { ms: number; signal?: AbortSignal }): Promise<Thought>;
   /** Holds from the next request on, and stretches or shortens the time that request asks for. */
   setEffort(e: Effort): void;
   dispose(): void;
@@ -51,7 +49,6 @@ const EFFORTS: Record<Effort, Allowance> = {
 
 /** ms each worker deepens alone before the work is shared out */
 const WARM = 20;
-const INF = 32000;
 
 /** Phones get fewer workers and smaller tables, and every device keeps cores free for drawing. */
 function fit() {
@@ -151,96 +148,6 @@ function deepen(crew: Crew, pos: Position, o: Span): Promise<Thought> {
   });
 }
 
-/** Deepens every move on its own, the shallowest first, so that all scores are exact and comparable. */
-function survey(crew: Crew, pos: Position, ms: number): Promise<Thought> {
-  interface Track {
-    action: number;
-    /** exact scores, one for each depth from `first` on */
-    scores: number[];
-    window: [number, number];
-    /** whether a search has shown that the score is not below, or not above, the window */
-    sure: [boolean, boolean];
-    /** how far the window opens on the side where the score fell out of it */
-    stride: number;
-    busy: boolean;
-    worker: number;
-  }
-  const around = (score: number) => ({ window: [score - 40, score + 40] as [number, number], sure: [false, false] as [boolean, boolean], stride: 160 });
-  return new Promise((resolve) => {
-    let tracks: Track[] = [];
-    let first = 1;
-    let nodes = 0;
-    let stop = false;
-    let over = false;
-    const last = (t: Track) => t.scores[t.scores.length - 1];
-    const decided = (t: Track) => Math.abs(last(t)) > DECIDED;
-    const shared = () => Math.min(...tracks.map((t) => (t.scores.length && decided(t) ? Infinity : t.scores.length)));
-
-    const finish = () => {
-      stop = true;
-      // Even with no time left, every move gets one honest look.
-      if (over || !tracks.length || shared() < 1) return;
-      over = true;
-      cancel();
-      const n = Math.min(shared(), Math.max(...tracks.map((t) => t.scores.length)));
-      const depth = n + first - 1;
-      const moves = tracks.map((t) => ({ action: t.action, score: t.scores[n - 1] ?? last(t), depth })).sort((a, b) => b.score - a.score);
-      const best = tracks.find((t) => t.action === moves[0].action)!;
-      crew.ask(best.worker, { t: 'line', action: best.action }, (r) => resolve({ moves, line: r.line!, depth, nodes }));
-    };
-    const cancel = crew.clock.after(ms, finish);
-
-    const feed = (w: number) => {
-      if (stop) finish();
-      if (over) return;
-      const free = tracks.filter((t) => !t.busy && !(t.scores.length && decided(t)) && t.scores.length < 40 && (!stop || !t.scores.length));
-      if (!free.length) return tracks.some((t) => t.busy) ? undefined : finish();
-      const low = Math.min(...free.map((t) => t.scores.length));
-      const next = free.filter((t) => t.scores.length === low);
-      const t = next.find((x) => x.worker === w) ?? next[0];
-      const [alpha, beta] = t.window;
-      t.busy = true;
-      t.worker = w;
-      crew.ask(w, { t: 'value', action: t.action, depth: t.scores.length + first - 1, alpha, beta }, (r) => {
-        const v = r.value!;
-        nodes += r.nodes;
-        t.busy = false;
-        if (v <= alpha && !t.sure[0]) {
-          t.window = [Math.max(-INF, v - t.stride), v + 1];
-          t.sure[1] = true;
-          t.stride *= 4;
-        } else if (v >= beta && !t.sure[1]) {
-          t.window = [v - 1, Math.min(INF, v + t.stride)];
-          t.sure[0] = true;
-          t.stride *= 4;
-        } else {
-          // A search may contradict an earlier one. Then the edge of the window is as exact as it gets.
-          const score = Math.max(alpha + 1, Math.min(beta - 1, v));
-          t.scores.push(score);
-          Object.assign(t, around(score));
-        }
-        feed(w);
-      });
-    };
-    for (let w = 0; w < crew.size; w++) {
-      crew.ask(w, { t: 'root', pos, ms: Math.min(WARM, ms / 4), every: true }, (r) => {
-        nodes += r.nodes;
-        const moves = r.moves!;
-        if (moves.length < 2) {
-          cancel();
-          return resolve({ moves, line: moves.map((m) => m.action), depth: 0, nodes });
-        }
-        if (!tracks.length) {
-          const { depth } = moves[0];
-          first = Math.max(1, depth);
-          tracks = moves.map(({ action, score }) => ({ action, scores: depth ? [score] : [], ...around(score), busy: false, worker: w }));
-        }
-        feed(w);
-      });
-    }
-  });
-}
-
 /** Lets one worker play as somebody of this level would. */
 const impersonate = (crew: Crew, pos: Position, level: Exclude<Level, 6>) =>
   new Promise<Thought>((resolve) => {
@@ -272,7 +179,6 @@ export function serve(pool: Pool, workers: (e: Effort) => number): Ai {
       return t;
     },
     analyse: (p, { ms, signal, onUpdate }) => pool.run((crew) => deepen(crew, p, { ms: time(ms), onDepth: onUpdate }), signal),
-    rank: (p, { ms, signal }) => pool.run((crew) => survey(crew, p, time(ms)), signal),
     setEffort(e) {
       effort = e;
       pool.resize(workers(e));

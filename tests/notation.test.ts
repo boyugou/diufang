@@ -19,9 +19,9 @@ function dice(seed: number) {
 }
 
 /** Any rules the engine takes, sensible or not. */
-function madeUp(seed: number): RuleSpec {
+function madeUp(seed: number, most = 8): RuleSpec {
   const roll = dice(seed * 77 + 5);
-  const [cols, rows] = [3 + roll(6), 3 + roll(6)];
+  const [cols, rows] = [3 + roll(most - 2), 3 + roll(most - 2)];
   const r = fillHands({
     ...{ cols, rows, hand: [0, 0], centerFirst: roll(2), noCorners: roll(2), placeMode: roll(4), press: roll(3) },
     ...{ pressBonus: roll(2), pressFirst: roll(3), moveFirst: roll(3), slide: roll(2), palace: roll(2), square: roll(4) },
@@ -95,6 +95,23 @@ describe('a game written down', () => {
       played++;
     }
     expect(played).toBeGreaterThan(200);
+  });
+
+  it('is the same game on boards of up to fifteen lines each way', () => {
+    const sizes = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const g = play(madeUp(seed, 15), null, seed);
+      if (!g.actions.length) continue;
+      expect(expectKept(g).length).toBeLessThan(4000);
+      sizes.add(g.setup.rule.cols * g.setup.rule.rows);
+    }
+    expect(Math.max(...sizes)).toBeGreaterThan(180);
+  });
+
+  it('says so if its rules are from a version that knows more of them', () => {
+    // The first number in a link is the rule set, one of 32.
+    const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    expect(() => unpack(engine, `P${digits[30]}00`)).toThrow('This link was made by a newer version');
   });
 
   it('spells out a shipped rule set that has changed since', () => {
@@ -202,7 +219,7 @@ describe('a game typed by hand', () => {
     expect(trouble(line(3, '规矩：十七方'))).toBe('Line 3: no rules here are called “十七方”');
     expect(trouble(line(3, '规矩：107x7'))).toBe('Line 3: no rules here are called “107x7”');
     expect(trouble(line(3, `规矩：5x5 ${'a'.repeat(1000)}`))).toBe('Line 3: this is too long to be a game');
-    expect(trouble(line(3, '规矩：自家规矩 (9x9 hand=40,40)'))).toBe('Line 3: a board has 3 to 8 lines each way');
+    expect(trouble(line(3, '规矩：自家规矩 (16x9 hand=72,72)'))).toBe('Line 3: a board has 3 to 15 lines each way');
     expect(trouble(line(3, '规矩：自家规矩 (5x5 hand=13,12 speed=9)'))).toBe('Line 3: cannot make sense of speed=9 in the rules');
     expect(trouble('你吃了没')).toBe('There are no moves in this');
     expect(trouble('')).toBe('There are no moves in this');

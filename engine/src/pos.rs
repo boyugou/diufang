@@ -1,26 +1,18 @@
 //! Game state. A turn is one placement or move, followed by any captures it earned;
 //! each of those is a separate action by the same side.
 
-use crate::rules::*;
+use super::rules::*;
+use super::{at, from_of, mk_move, to_of, Act, BB, MAX_ACTIONS, MAX_POINTS};
+use crate::set::Set;
 
-pub const PLACE: u16 = 0;
-pub const MOVE: u16 = 1 << 14;
-pub const TAKE: u16 = 2 << 14;
-pub const KIND: u16 = 3 << 14;
-pub const NO_ACTION: u16 = 0xffff;
+#[path = "pos/lay.rs"]
+pub mod lay;
 
-#[inline(always)]
-pub fn to_of(a: u16) -> usize {
-    (a & 127) as usize
-}
-#[inline(always)]
-pub fn from_of(a: u16) -> usize {
-    ((a >> 7) & 127) as usize
-}
-#[inline(always)]
-pub fn mk_move(from: usize, to: usize) -> u16 {
-    MOVE | ((from as u16) << 7) | to as u16
-}
+pub const PLACE: Act = 0;
+pub const MOVE: Act = 1 << 14;
+pub const TAKE: Act = 2 << 14;
+pub const KIND: Act = 3 << 14;
+pub const NO_ACTION: Act = Act::MAX;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
@@ -40,9 +32,8 @@ pub const END_FEW: u8 = 1; // too few stones left to form anything
 pub const END_STUCK: u8 = 2;
 pub const END_QUIET: u8 = 3;
 
-pub const MAX_ACTIONS: usize = 512;
 pub struct Actions {
-    pub a: [u16; MAX_ACTIONS],
+    pub a: [Act; MAX_ACTIONS],
     pub n: usize,
 }
 impl Actions {
@@ -51,12 +42,12 @@ impl Actions {
         Actions { a: [0; MAX_ACTIONS], n: 0 }
     }
     #[inline(always)]
-    pub fn push(&mut self, x: u16) {
+    pub fn push(&mut self, x: Act) {
         self.a[self.n] = x;
         self.n += 1;
     }
     #[inline(always)]
-    pub fn as_slice(&self) -> &[u16] {
+    pub fn as_slice(&self) -> &[Act] {
         &self.a[..self.n]
     }
 }
@@ -163,8 +154,8 @@ impl Watch for () {
 impl Pos {
     pub fn new(g: &Game) -> Pos {
         Pos {
-            bb: [0, 0],
-            dead: 0,
+            bb: [BB::NONE; 2],
+            dead: BB::NONE,
             hash: 0,
             hand: g.rule.hand,
             owed: [0, 0],
@@ -207,7 +198,11 @@ impl Pos {
             | ((self.first_form & 3) as u64) << 21
             | ((self.first_presser & 3) as u64) << 23
             | (self.captured_any as u64) << 25
-            | (self.again as u64) << 26;
+            | (self.again as u64) << 26
+            // What does not fit into its place above, which takes a board of many lines.
+            | (self.owed[0] as u64 >> 6) << 32
+            | (self.owed[1] as u64 >> 6) << 40
+            | (self.pending as u64 >> 5) << 48;
         self.hash ^ used ^ zob(meta ^ 0xD1F0_0000_0000_0000)
     }
 
@@ -218,11 +213,11 @@ impl Pos {
 
     pub fn cell(&self, p: usize) -> u8 {
         let b = bit(p);
-        if self.bb[0] & b != 0 {
+        if (self.bb[0] & b).any() {
             1
-        } else if self.bb[1] & b != 0 {
+        } else if (self.bb[1] & b).any() {
             2
-        } else if self.dead & b != 0 {
+        } else if (self.dead & b).any() {
             3
         } else {
             0
@@ -259,7 +254,7 @@ impl Pos {
             PROTECT_NONE => foe,
             m => {
                 let loose = foe & !g.formed(foe);
-                if loose != 0 || m == PROTECT_HARD {
+                if loose.any() || m == PROTECT_HARD {
                     loose
                 } else {
                     foe
@@ -273,7 +268,7 @@ impl Pos {
     pub fn open(&self, g: &Game) -> BB {
         let e = self.empty(g);
         if self.placed == 0 && g.rule.center_first != 0 && g.w % 2 == 1 && g.h % 2 == 1 {
-            return bit(g.n / 2);
+            return e & bit(g.n / 2);
         }
         if g.rule.no_corners != 0 {
             e & !g.corners
@@ -289,30 +284,26 @@ impl Pos {
         }
         if self.pending > 0 {
             let mut t = self.targets(g);
-            while t != 0 {
-                out.push(TAKE | t.trailing_zeros() as u16);
-                t &= t - 1;
+            while t.any() {
+                out.push(TAKE | at(t.pop()));
             }
             return;
         }
         match self.phase {
             Phase::Place => {
                 let mut e = self.open(g);
-                while e != 0 {
-                    out.push(PLACE | e.trailing_zeros() as u16);
-                    e &= e - 1;
+                while e.any() {
+                    out.push(PLACE | at(e.pop()));
                 }
             }
             Phase::Move => {
                 let empty = self.empty(g);
                 let mut own = self.bb[self.side as usize];
-                while own != 0 {
-                    let p = own.trailing_zeros() as usize;
-                    own &= own - 1;
+                while own.any() {
+                    let p = own.pop();
                     let mut t = g.reach(p, empty);
-                    while t != 0 {
-                        out.push(mk_move(p, t.trailing_zeros() as usize));
-                        t &= t - 1;
+                    while t.any() {
+                        out.push(mk_move(p, t.pop()));
                     }
                 }
             }
@@ -322,7 +313,7 @@ impl Pos {
 
     /// Captures that placing on / moving to `to` would earn, honouring the repetition rule.
     #[inline]
-    pub fn gain_of(&self, g: &Game, a: u16) -> u8 {
+    pub fn gain_of(&self, g: &Game, a: Act) -> u8 {
         let s = self.side as usize;
         match a & KIND {
             PLACE if g.rule.place_mode == PLACE_NONE => 0,
@@ -356,7 +347,7 @@ impl Pos {
 
     /// (mask of new shapes, gain, pattern ids, barred)
     fn shapes(&self, g: &Game, own: BB, p: usize, from: usize) -> (BB, u8, [u8; 4], bool) {
-        let (mut mask, mut gain, mut used, mut k, mut barred) = (0, 0u8, [NONE; 4], 0, false);
+        let (mut mask, mut gain, mut used, mut k, mut barred) = (BB::NONE, 0u8, [NONE; 4], 0, false);
         self.each_shape(g, own, p, from, |i, denied| {
             let pat = &g.patterns[i as usize];
             mask |= pat.mask;
@@ -375,7 +366,7 @@ impl Pos {
 
     /// Shapes the placement or move `a` would complete, as (pattern id, captures it is good
     /// for, whether the repetition rule denies them), for display.
-    pub fn completes(&self, g: &Game, a: u16) -> Vec<(u8, u8, bool)> {
+    pub fn completes(&self, g: &Game, a: Act) -> Vec<(u8, u8, bool)> {
         let own = self.bb[self.side as usize];
         let mut out = vec![];
         let (own, from) = match a & KIND {
@@ -393,20 +384,20 @@ impl Pos {
     /// Why no action can start on `p`, or `Refusal::None` if one can.
     pub fn refusal(&self, g: &Game, p: usize) -> Refusal {
         let (b, s) = (bit(p), self.side as usize);
-        let (own, foe) = (self.bb[s] & b != 0, self.bb[1 - s] & b != 0);
+        let (own, foe) = ((self.bb[s] & b).any(), (self.bb[1 - s] & b).any());
         if self.phase == Phase::Over {
             return Refusal::Over;
         }
         if self.phase == Phase::Place && self.pending == 0 {
             return match () {
-                _ if self.open(g) & b != 0 => Refusal::None,
-                _ if self.dead & b != 0 => Refusal::Dead,
+                _ if (self.open(g) & b).any() => Refusal::None,
+                _ if (self.dead & b).any() => Refusal::Dead,
                 _ if own || foe => Refusal::Occupied,
                 _ if self.placed == 0 && g.rule.center_first != 0 => Refusal::Centre,
                 _ => Refusal::Corner,
             };
         }
-        if self.dead & b != 0 {
+        if (self.dead & b).any() {
             return Refusal::Dead;
         }
         if !own && !foe {
@@ -415,14 +406,14 @@ impl Pos {
         if self.pending > 0 && !self.yielding {
             return match () {
                 _ if own => Refusal::Own,
-                _ if self.targets(g) & b != 0 => Refusal::None,
+                _ if (self.targets(g) & b).any() => Refusal::None,
                 _ if g.rule.protect == PROTECT_HARD => Refusal::FormedAlways,
                 _ => Refusal::Formed,
             };
         }
         if foe {
             Refusal::Enemy
-        } else if self.yielding || g.reach(p, self.empty(g)) != 0 {
+        } else if self.yielding || g.reach(p, self.empty(g)).any() {
             Refusal::None
         } else {
             Refusal::Blocked
@@ -430,11 +421,11 @@ impl Pos {
     }
 
     #[inline]
-    pub fn apply(&mut self, g: &Game, a: u16) -> Effect {
+    pub fn apply(&mut self, g: &Game, a: Act) -> Effect {
         self.apply_with(g, a, &mut ())
     }
 
-    pub fn apply_with<W: Watch>(&mut self, g: &Game, a: u16, w: &mut W) -> Effect {
+    pub fn apply_with<W: Watch>(&mut self, g: &Game, a: Act, w: &mut W) -> Effect {
         let s = self.side as usize;
         let o = 1 - s;
         let mut fx = Effect::default();
@@ -443,7 +434,7 @@ impl Pos {
                 let p = to_of(a);
                 self.set(w, p, 0, s as u8 + 1);
                 self.hand[s] -= 1;
-                self.placed += 1;
+                self.placed = self.placed.saturating_add(1);
                 let (mask, gain, _, _) = self.shapes(g, self.bb[s], p, MAX_POINTS);
                 fx.formed = mask;
                 fx.gain = if g.rule.place_mode == PLACE_NONE { 0 } else { gain };
@@ -455,9 +446,9 @@ impl Pos {
                         if g.rule.surround != 0 {
                             fx.surrounded = self.surround(g, p, w);
                         }
-                        self.pending = gain.min(self.targets(g).count_ones() as u8);
+                        self.pending = gain.min(self.targets(g).len() as u8);
                     }
-                    PLACE_COUNT => self.owed[s] += gain,
+                    PLACE_COUNT => self.owed[s] = self.owed[s].saturating_add(gain),
                     _ => {}
                 }
                 if self.pending == 0 {
@@ -490,10 +481,10 @@ impl Pos {
                         return fx;
                     }
                 }
-                self.pending = gain.min(self.targets(g).count_ones() as u8);
+                self.pending = gain.min(self.targets(g).len() as u8);
                 // Where formed stones are always safe a shape may take nothing. If that
                 // counted, two sides could open and close shapes for ever.
-                if self.pending > 0 || fx.surrounded != 0 {
+                if self.pending > 0 || fx.surrounded.any() {
                     self.quiet = 0;
                 }
                 if self.pending == 0 {
@@ -522,7 +513,7 @@ impl Pos {
                 if (self.phase == Phase::Move || self.again) && self.short_of_stones(g, o) {
                     return fx;
                 }
-                if self.pending > 0 && self.targets(g) == 0 {
+                if self.pending > 0 && !self.targets(g).any() {
                     self.pending = 0;
                 }
                 if self.pending == 0 {
@@ -537,20 +528,18 @@ impl Pos {
     fn surround<W: Watch>(&mut self, g: &Game, p: usize, w: &mut W) -> BB {
         let o = 1 - self.side as usize;
         let empty = self.empty(g);
-        let mut gone = 0;
+        let mut gone = BB::NONE;
         let mut seeds = g.orth[p] & self.bb[o];
-        while seeds != 0 {
-            let mut group = seeds & seeds.wrapping_neg();
+        while seeds.any() {
+            let mut group = seeds.first();
             let mut edge = group;
             let mut free = false;
-            while edge != 0 {
-                let mut next = 0;
-                while edge != 0 {
-                    let q = edge.trailing_zeros() as usize;
-                    edge &= edge - 1;
-                    next |= g.orth[q];
+            while edge.any() {
+                let mut next = BB::NONE;
+                while edge.any() {
+                    next |= g.orth[edge.pop()];
                 }
-                free |= next & empty != 0;
+                free |= (next & empty).any();
                 edge = next & self.bb[o] & !group;
                 group |= edge;
             }
@@ -561,12 +550,10 @@ impl Pos {
         }
         let mut t = gone;
         let stays = self.phase == Phase::Place && g.rule.place_mode == PLACE_MARK;
-        while t != 0 {
-            let q = t.trailing_zeros() as usize;
-            t &= t - 1;
-            self.set(w, q, o as u8 + 1, if stays { 3 } else { 0 });
+        while t.any() {
+            self.set(w, t.pop(), o as u8 + 1, if stays { 3 } else { 0 });
         }
-        if gone != 0 {
+        if gone.any() {
             self.captured_any = true;
         }
         gone
@@ -582,7 +569,7 @@ impl Pos {
     }
 
     fn short_of_stones(&mut self, g: &Game, who: usize) -> bool {
-        if (self.bb[who].count_ones() as u8) < g.rule.lose_below {
+        if self.bb[who].len() < g.rule.lose_below as u32 {
             self.finish(1 - who as u8, END_FEW);
             return true;
         }
@@ -596,7 +583,7 @@ impl Pos {
                 if self.hand[self.side as usize] == 0 {
                     self.side ^= 1;
                 }
-                if self.hand == [0, 0] || self.open(g) == 0 {
+                if self.hand == [0, 0] || !self.open(g).any() {
                     self.end_placing(g, w);
                 }
             }
@@ -629,18 +616,16 @@ impl Pos {
     pub fn lead(&self, g: &Game, side: usize) -> i32 {
         let [a, b] = [side, 1 - side].map(|s| match g.rule.quiet_result {
             QUIET_DRAW => 0,
-            QUIET_TAKEN => self.bb[s].count_ones() as i32 - g.rule.hand[s] as i32,
-            _ => self.bb[s].count_ones() as i32,
+            QUIET_TAKEN => self.bb[s].len() as i32 - g.rule.hand[s] as i32,
+            _ => self.bb[s].len() as i32,
         });
         a - b
     }
 
     fn end_placing<W: Watch>(&mut self, g: &Game, w: &mut W) {
         let mut d = self.dead;
-        while d != 0 {
-            let p = d.trailing_zeros() as usize;
-            d &= d - 1;
-            self.set(w, p, 3, 0);
+        while d.any() {
+            self.set(w, d.pop(), 3, 0);
         }
         self.phase = Phase::Press;
         self.hand = [0, 0];
@@ -652,7 +637,7 @@ impl Pos {
         if g.rule.place_mode == PLACE_COUNT {
             let [a, b] = self.owed;
             if g.rule.press_bonus != 0 && (a == 0) != (b == 0) {
-                self.owed = if a > 0 { [a + 1, 1] } else { [1, b + 1] };
+                self.owed = if a > 0 { [a.saturating_add(1), 1] } else { [1, b.saturating_add(1)] };
             } else if a == 0 && b == 0 && one_each {
                 self.owed = [1, 1];
             }
@@ -675,7 +660,7 @@ impl Pos {
 
     fn start_press(&mut self, g: &Game, s: usize) {
         self.side = s as u8;
-        self.pending = self.owed[s].min(self.targets(g).count_ones() as u8);
+        self.pending = self.owed[s].min(self.targets(g).len() as u8);
         if self.pending == 0 {
             self.end_turn(g, &mut ());
         }
@@ -715,7 +700,7 @@ impl Pos {
                 self.pending = 1;
             }
             // Where formed stones are always safe there may be nothing to take for anybody.
-            STUCK_PRESS if self.targets(g) | foe.targets(g) != 0 => {
+            STUCK_PRESS if (self.targets(g) | foe.targets(g)).any() => {
                 self.phase = Phase::Press;
                 self.again = true;
                 self.first_presser = self.side;
@@ -754,7 +739,9 @@ impl Pos {
             _ => phase(Phase::Press),
         };
         let pressed = !phase(Phase::Press) || b[2] == 0 || b[15] < 2;
-        if !marked || !pressed || !(b[24] < 2 || b[24] == NONE) {
+        // Nobody holds more stones than there are.
+        let held = b[4] <= g.rule.hand[0] && b[5] <= g.rule.hand[1];
+        if !marked || !pressed || !held || !(b[24] < 2 || b[24] == NONE) {
             return None;
         }
         let mut p = Pos::new(g);
@@ -790,6 +777,6 @@ impl Pos {
     }
 
     pub fn stones(&self) -> [u32; 2] {
-        [self.bb[0].count_ones(), self.bb[1].count_ones()]
+        [self.bb[0].len(), self.bb[1].len()]
     }
 }

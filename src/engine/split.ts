@@ -12,7 +12,7 @@ export interface Question {
 }
 
 const INF = 32000;
-export const DECIDED = MATE - 1000;
+const DECIDED = MATE - 1000;
 const DEEPEST = 60;
 /** A value near zero is known well enough once it is pinned down this closely. */
 const GRAIN = 12;

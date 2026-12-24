@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
-import { END_QUIET, Engine, Phase, makePosition, mkMove, winChance } from '../src/engine/engine';
-import { PRESETS, encodeRule, netFor, presetById } from '../src/engine/rules';
+import { at, END_QUIET, Engine, fromOf, kindOf, LAST_ACTION, makePosition, mkMove, MOVE, Phase, TAKE, toOf, winChance } from '../src/engine/engine';
+import { fillHands, PRESETS, encodeRule, netFor, presetById } from '../src/engine/rules';
 
 const wasm = new WebAssembly.Module(readFileSync(new URL('../src/engine/diufang.wasm', import.meta.url)));
 
@@ -77,10 +77,10 @@ describe.each(PRESETS.map((p) => [p.id, p] as const))('%s', (_id, preset) => {
     e.setRule({ ...preset.engine, cols: 4, rows: 4, hand: [8, 8] });
     e.setNet(null);
     e.searchInit(12);
-    const plain = e.rank(3, 20_000, 5000);
+    const plain = e.think(3, 20_000, 5000);
     expect(e.setNet(shipped(preset.id))).toBe(false);
     e.searchInit(12);
-    expect(e.rank(3, 20_000, 5000)).toEqual(plain);
+    expect(e.think(3, 20_000, 5000)).toEqual(plain);
   });
 
   it('has a full board of stones and its own network slot', () => {
@@ -131,6 +131,54 @@ describe('the shapes an action completes', () => {
     expect(again.shapes).toEqual([{ kind: 'square', cells: [0, 1, 7, 8], gain: 1, barred: true }]);
     expect(again).toMatchObject({ gain: 0, barred: true });
     expect(e.view().side).toBe(1);
+  });
+});
+
+describe('a large board', () => {
+  it('has room for every point in an action, and changes none that a small board has', () => {
+    const all = Array.from({ length: 225 }, (_, p) => p);
+    for (const p of all) {
+      expect([toOf(at(p)), toOf(TAKE | at(p)), kindOf(at(p)), kindOf(TAKE | at(p))]).toEqual([p, p, 0, TAKE]);
+      for (const q of all) {
+        const a = mkMove(p, q);
+        if (fromOf(a) !== p || toOf(a) !== q || kindOf(a) !== MOVE || a > LAST_ACTION) expect.fail(`${p} to ${q}: ${a}`);
+        if (Math.max(p, q) < 128 && a !== (MOVE | (p << 7) | q)) expect.fail(`${p} to ${q} has changed`);
+      }
+    }
+  });
+
+  it('shows what happens in its last corner', () => {
+    const e = new Engine(wasm);
+    e.setRule(fillHands({ ...presetById('wufang')!.engine, cols: 15, rows: 15 }));
+    const play = (p: number, kind = 0) => {
+      expect(e.actions()).toContain(kind | at(p));
+      return e.apply(kind | at(p))!;
+    };
+    for (const p of [208, 0, 209, 1, 223, 2]) expect(play(p)).toMatchObject({ formed: [], gain: 0 });
+    expect(play(224)).toMatchObject({ formed: [208, 209, 223, 224], gain: 1, shapes: [{ kind: 'square', cells: [208, 209, 223, 224], gain: 1, barred: false }] });
+    expect(e.formed(0)).toEqual([208, 209, 223, 224]);
+    expect([224, 2, 100].map((p) => e.reason(p))).toEqual(['own', null, 'empty']);
+    play(2, TAKE);
+    expect(e.view()).toMatchObject({ side: 1, stones: [4, 2], hand: [109, 109], placed: 7 });
+    expect(e.view().cells[2]).toBe(3);
+  });
+
+  it('gives way to a small one and comes back', () => {
+    const e = new Engine(wasm);
+    e.searchInit(14);
+    const sizes = [5, 15, 8, 9].map((n) => fillHands({ ...presetById('wufang')!.engine, cols: n, rows: n }));
+    for (const r of [...sizes, ...sizes]) {
+      e.setRule(r);
+      e.setNet(null);
+      expect(e.actions()).toHaveLength(r.cols * r.rows);
+      const moves = e.think(3, 2000, 1000);
+      // On a large board the search soon leaves the unpromising ones alone.
+      expect(moves).toHaveLength(r.cols * r.rows > 64 ? 24 : r.cols * r.rows);
+      expect(e.line(moves[0].action, 3)[0]).toBe(moves[0].action);
+      expect(e.nodes()).toBeGreaterThan(100);
+      e.apply(moves[0].action);
+      expect(e.save()).toHaveLength(26 + r.cols * r.rows);
+    }
   });
 });
 

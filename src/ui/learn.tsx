@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio';
 import { isPlan, LESSONS, REMARKS } from '../content/lessons';
-import { Phase } from '../engine/engine';
+import { LAST_ACTION, Phase } from '../engine/engine';
 import { presetById } from '../engine/rules';
 import { version } from '../../package.json';
 import { type Card, Coach, Lesson, type Line, type Place, type Plan, readBoard, readMoves, readPoints } from '../game/lesson';
@@ -27,7 +27,7 @@ import { endingText, promptFor, refusal, ruleName, type Prompt } from './words';
 
 /** The lesson opened last, and the moves of a first game that was left half-way. */
 const begun = kept('lesson', '', string);
-const moves = list(whole(0, 0xffff), 0, Infinity);
+const moves = list(whole(0, LAST_ACTION), 0, Infinity);
 const played = kept<number[]>('first-game', [], moves);
 /** How far one had come in a lesson that was left half-way. In another version it may ask for other things. */
 const halfway = kept<(Place & { id: string; app: string }) | null>(

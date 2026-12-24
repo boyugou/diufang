@@ -1,9 +1,11 @@
 //! Principal variation search with iterative deepening, a transposition table,
 //! late-move reductions and a capture-only quiescence search.
 
-use crate::eval::{Net, Node, Step, MAX_FEATS};
-use crate::pos::*;
-use crate::rules::*;
+use super::eval::{Net, Node, Step};
+use super::pos::*;
+use super::rules::*;
+use super::{at, from_of, mk_move, to_of, Act, BB, LARGE, MAX_POINTS, MAX_WINDOWS};
+use crate::set::Set;
 
 pub const MATE: i32 = 30_000;
 pub const INF: i32 = 32_000;
@@ -14,11 +16,18 @@ const STONE: i32 = 250;
 /// What going round in circles is worth to the side with more stones, where they are
 /// counted in the end. Less than a clear win, so that it still prefers to finish the game.
 const AHEAD: i32 = 1500;
+/// Hundreds of actions are legal on a large board, and nearly all of them are beside the point. Once every
+/// one has had a look, the search goes on with this many. At 10,000 nodes a move that is worth 90 Elo.
+const WIDE: usize = if LARGE { 24 } else { usize::MAX };
+/// How many plies from the leaves a node stops after the most promising actions, and after how many of
+/// them: these, and six more for every ply.
+const NARROW: i32 = if LARGE { 4 } else { 2 };
+const FEW: usize = if LARGE { 8 } else { 6 };
 
 #[derive(Clone, Copy, Default)]
 struct Entry {
     key: u32,
-    best: u16,
+    best: Act,
     score: i16,
     depth: i8,
     flag: u8,
@@ -29,7 +38,7 @@ const UPPER: u8 = 3;
 
 #[derive(Clone, Copy, Debug)]
 pub struct RootMove {
-    pub action: u16,
+    pub action: Act,
     pub score: i32,
     pub depth: i32,
 }
@@ -44,7 +53,7 @@ pub struct Limits {
 pub struct Searcher {
     tt: Vec<Entry>,
     mask: usize,
-    killers: [[u16; 2]; 128],
+    killers: [[Act; 2]; 128],
     history: Vec<i32>,
     lmr: [[i8; 64]; 32],
     /// Keys of the positions since the last capture, first those of the game, then those
@@ -58,7 +67,7 @@ pub struct Searcher {
     clock: fn() -> f64,
     pub stopped: bool,
     /// ordered actions of every node on the current path: order, action, gain
-    list: Vec<(i32, u16, u8)>,
+    list: Vec<(i32, Act, u8)>,
     /// The trainer learns from what the search looks at: every `sample` nodes, the
     /// position being evaluated goes into `samples`. 0 means never.
     #[cfg(not(target_arch = "wasm32"))]
@@ -97,7 +106,7 @@ impl Searcher {
             tt: vec![Entry::default(); 1 << tt_bits],
             mask: (1 << tt_bits) - 1,
             killers: [[NO_ACTION; 2]; 128],
-            history: vec![0; 2 * 65 * 64],
+            history: vec![0; 2 * (MAX_POINTS + 1) * MAX_POINTS],
             lmr,
             path: Vec::with_capacity(256),
             trunk: 0,
@@ -134,9 +143,9 @@ impl Searcher {
     }
 
     #[inline]
-    fn hist_index(side: usize, a: u16) -> usize {
-        let from = if a & KIND == MOVE { from_of(a) } else { 64 };
-        (side * 65 + from) * 64 + to_of(a)
+    fn hist_index(side: usize, a: Act) -> usize {
+        let from = if a & KIND == MOVE { from_of(a) } else { MAX_POINTS };
+        (side * (MAX_POINTS + 1) + from) * MAX_POINTS + to_of(a)
     }
 
     #[inline]
@@ -153,7 +162,7 @@ impl Searcher {
         (e.flag != 0 && e.key == (key >> 32) as u32).then_some(e)
     }
 
-    fn store(&mut self, key: u64, best: u16, score: i32, depth: i32, flag: u8, ply: usize) {
+    fn store(&mut self, key: u64, best: Act, score: i32, depth: i32, flag: u8, ply: usize) {
         let s = if score > WON {
             score + ply as i32
         } else if score < -WON {
@@ -170,7 +179,7 @@ impl Searcher {
     }
 
     /// Value of playing `a`, for the side that plays it.
-    pub fn value(&mut self, g: &Game, net: &Net, n: &Node, a: u16, depth: i32, alpha: i32, beta: i32, ply: usize) -> i32 {
+    pub fn value(&mut self, g: &Game, net: &Net, n: &Node, a: Act, depth: i32, alpha: i32, beta: i32, ply: usize) -> i32 {
         let c = n.child(g, a);
         self.down(g, net, n.pos.side, &c, depth, alpha, beta, ply)
     }
@@ -215,13 +224,12 @@ impl Searcher {
             _ => (1u16.wrapping_neg(), 1u16.wrapping_neg()),
         };
         let stage = g.feats.stage(&n.pos);
-        let mut list = [(0, 0u16); MAX_POINTS];
+        let mut list: [(i32, Act); MAX_POINTS] = [(0, 0); MAX_POINTS];
         let mut k = 0;
         let mut t = n.pos.targets(g);
-        while t != 0 {
-            let p = t.trailing_zeros() as usize;
-            t &= t - 1;
-            let a = TAKE | p as u16;
+        while t.any() {
+            let p = t.pop();
+            let a = TAKE | at(p);
             list[k] = (if a == hint { INF } else { -net.shift(&g.feats, stage, &n.acc.idx[foe], p, d3, d4) }, a);
             k += 1;
         }
@@ -283,30 +291,27 @@ impl Searcher {
         let pos = &n.pos;
         let s = pos.side as usize;
         let own = pos.bb[s];
-        let mut acts: [(u8, u16); 64] = [(0, 0); 64];
+        let mut acts: [(u8, Act); 64] = [(0, 0); 64];
         let mut k = 0;
         let all_empty = pos.empty(g);
         let mut spots = g.ripe(own)
             & match pos.phase {
-                Phase::Place if g.rule.place_mode == PLACE_NONE => 0,
+                Phase::Place if g.rule.place_mode == PLACE_NONE => BB::NONE,
                 Phase::Place => pos.open(g),
                 _ => all_empty,
             };
-        while spots != 0 {
-            let p = spots.trailing_zeros() as usize;
-            spots &= spots - 1;
+        while spots.any() {
+            let p = spots.pop();
             if pos.phase == Phase::Place {
                 if k < 64 {
-                    acts[k] = (g.gain_at(own, p), PLACE | p as u16);
+                    acts[k] = (g.gain_at(own, p), PLACE | at(p));
                     k += 1;
                 }
             } else {
                 // Movement is reversible, so reach(p) finds the stones that can come here.
                 let mut from = g.reach_from(p, all_empty) & own;
-                while from != 0 {
-                    let f = from.trailing_zeros() as usize;
-                    from &= from - 1;
-                    let a = mk_move(f, p);
+                while from.any() {
+                    let a = mk_move(from.pop(), p);
                     let gain = pos.gain_of(g, a);
                     if gain > 0 && k < 64 {
                         acts[k] = (gain, a);
@@ -319,7 +324,7 @@ impl Searcher {
         acts.sort_unstable_by(|a, b| b.0.cmp(&a.0));
         for &(gain, a) in acts.iter() {
             // The biggest gain comes first. If it cannot catch up, none can, unless it ends the game.
-            if stand + STONE * gain as i32 + 60 < alpha && pos.bb[1 - s].count_ones() >= g.rule.lose_below as u32 + gain as u32 {
+            if stand + STONE * gain as i32 + 60 < alpha && pos.bb[1 - s].len() >= g.rule.lose_below as u32 + gain as u32 {
                 break;
             }
             let c = n.child(g, a);
@@ -339,13 +344,13 @@ impl Searcher {
     }
 
     /// Is `a` legal here? Asked only of actions from the table, where two positions can collide.
-    fn fits(g: &Game, pos: &Pos, a: u16) -> bool {
+    fn fits(g: &Game, pos: &Pos, a: Act) -> bool {
         let to = to_of(a);
         match a & KIND {
-            PLACE => pos.phase == Phase::Place && to < g.n && pos.open(g) & bit(to) != 0,
+            PLACE => pos.phase == Phase::Place && to < g.n && (pos.open(g) & bit(to)).any(),
             MOVE => {
                 let from = from_of(a);
-                pos.phase == Phase::Move && to < g.n && from < g.n && pos.bb[pos.side as usize] & bit(from) != 0 && g.reach(from, pos.empty(g)) & bit(to) != 0
+                pos.phase == Phase::Move && to < g.n && from < g.n && (pos.bb[pos.side as usize] & bit(from)).any() && (g.reach(from, pos.empty(g)) & bit(to)).any()
             }
             _ => false,
         }
@@ -355,7 +360,7 @@ impl Searcher {
     /// Near the leaves history decides; from depth 3 on, what the enemy would think of the
     /// board afterwards.
     #[allow(clippy::too_many_arguments)]
-    fn order(&mut self, g: &Game, net: &Net, n: &Node, depth: i32, ply: usize, skip: u16, enough: usize) {
+    fn order(&mut self, g: &Game, net: &Net, n: &Node, depth: i32, ply: usize, skip: Act, enough: usize) {
         let s = n.pos.side as usize;
         let (own, foe) = (n.pos.bb[s], n.pos.bb[1 - s]);
         let f = &g.feats;
@@ -364,13 +369,13 @@ impl Searcher {
         let first = self.list.len();
         let (list, history) = (&mut self.list, &self.history);
         let (ripe, wanted, formed) = (g.ripe(own), g.ripe(foe), g.formed(own));
-        let gain_of = |a: u16| if ripe & bit(to_of(a)) != 0 { n.pos.gain_of(g, a) } else { 0 };
-        let mut push = |a: u16, gain: u8, shift: i32, opens: bool| {
+        let gain_of = |a: Act| if (ripe & bit(to_of(a))).any() { n.pos.gain_of(g, a) } else { 0 };
+        let mut push = |a: Act, gain: u8, shift: i32, opens: bool| {
             let mut o = if gain > 0 {
                 (1 << 24) + gain as i32 * 4096
             } else {
                 let past = history[Self::hist_index(s, a)];
-                let block = if wanted & bit(to_of(a)) != 0 { g.gain_at(foe, to_of(a)) as i32 } else { 0 };
+                let block = if (wanted & bit(to_of(a))).any() { g.gain_at(foe, to_of(a)) as i32 } else { 0 };
                 let calm = if look { past / 32 - shift + block * 300 } else { past / 8 + block * 3000 };
                 calm + if killers.contains(&a) { 1500 } else { 0 }
             };
@@ -382,10 +387,9 @@ impl Searcher {
         if n.pos.phase == Phase::Place {
             let stage = f.placing_stage(n.pos.placed + 1);
             let mut open = n.pos.open(g);
-            while open != 0 {
-                let p = open.trailing_zeros() as usize;
-                open &= open - 1;
-                let a = PLACE | p as u16;
+            while open.any() {
+                let p = open.pop();
+                let a = PLACE | at(p);
                 if a != skip {
                     let gain = gain_of(a);
                     let shift = if look && gain == 0 { net.shift(f, stage, &n.acc.idx[1 - s], p, ARRIVES, ARRIVES) } else { 0 };
@@ -396,24 +400,22 @@ impl Searcher {
             let stage = f.stage(&n.pos);
             let empty = n.pos.empty(g);
             let mut movers = own;
-            while movers != 0 {
-                let p = movers.trailing_zeros() as usize;
-                movers &= movers - 1;
+            while movers.any() {
+                let p = movers.pop();
                 let mut reach = g.reach(p, empty);
-                if reach == 0 {
+                if !reach.any() {
                     continue;
                 }
-                let opens = formed & bit(p) != 0;
+                let opens = (formed & bit(p)).any();
                 // Lift the stone once, then try it on every point it can reach.
-                let mut idx: [u16; MAX_FEATS] = n.acc.idx[1 - s];
+                let mut idx: [u16; MAX_WINDOWS] = n.acc.idx[1 - s];
                 let mut lift = 0;
                 if look {
                     lift = net.shift(f, stage, &idx, p, LEAVES, LEAVES);
                     idx.step(f.links_at(p), LEAVES);
                 }
-                while reach != 0 {
-                    let q = reach.trailing_zeros() as usize;
-                    reach &= reach - 1;
+                while reach.any() {
+                    let q = reach.pop();
                     let a = mk_move(p, q);
                     if a != skip {
                         let gain = gain_of(a);
@@ -485,7 +487,7 @@ impl Searcher {
             self.path.push(here);
         }
         // How many actions a node this close to the leaves tries before it gives up.
-        let many = if depth <= 2 && !pv { 6 + depth as usize * 6 } else { usize::MAX };
+        let many = if depth <= NARROW && !pv { FEW + depth as usize * 6 } else { usize::MAX };
         // The table's move often ends the search here, so the others wait until it has failed.
         let from = self.list.len();
         if tt_move != NO_ACTION {
@@ -604,6 +606,9 @@ impl Searcher {
         for depth in 1..=lim.depth {
             let mut alpha = -INF;
             let mut done = 0;
+            if depth == 2 {
+                moves.truncate(WIDE);
+            }
             for i in 0..moves.len() {
                 let a = moves[i].action;
                 let v = if i == 0 {
@@ -647,28 +652,8 @@ impl Searcher {
         moves
     }
 
-    /// Every root move with an exact score; used for hints and for the weaker levels.
-    pub fn rank(&mut self, g: &Game, net: &Net, n: &Node, lim: &Limits) -> Vec<RootMove> {
-        self.begin(lim);
-        let mut moves = self.root_moves(g, net, n);
-        for depth in 1..=lim.depth {
-            let mut next = moves.clone();
-            for m in next.iter_mut() {
-                let v = self.value(g, net, n, m.action, depth - 1, -INF, INF, 0);
-                if self.stopped {
-                    return moves;
-                }
-                m.score = v;
-                m.depth = depth;
-            }
-            next.sort_by(|a, b| b.score.cmp(&a.score));
-            moves = next;
-        }
-        moves
-    }
-
     /// The line the table expects from here.
-    pub fn line(&self, g: &Game, n: &Node, first: u16, max: usize) -> Vec<u16> {
+    pub fn line(&self, g: &Game, n: &Node, first: Act, max: usize) -> Vec<Act> {
         let mut out = vec![first];
         let mut p = n.pos;
         p.apply(g, first);

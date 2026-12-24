@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio';
-import { familiar, fieldsOf, isOwn, LEAST, MOST, sided, sized, tidy, type Field, type Part } from '../content/own';
+import { familiar, fieldsOf, isOwn, LEAST, MOST, paired, parted, tidy, type Field, type Part } from '../content/own';
 import { describeRule } from '../content/rules';
 import { encodeRule, netFor, PRESETS, type RuleSpec } from '../engine/rules';
 import type { Chapter as Scene } from '../game/demo';
@@ -10,10 +10,10 @@ import { choice } from '../game/store';
 import { setupFrom, startMatch } from '../game/world';
 import { L, tr } from '../i18n';
 import { useView } from './app';
-import { MiniBoard } from './board';
+import { MiniBoard, ShapeBoard } from './board';
 import { Chapter, Chapters, useReading } from './book';
 import { useEscape } from './keys';
-import { Choices, IconCell, Item, Pick, Scroll, Seal, Switch } from './kit';
+import { Choices, IconCell, Item, Pick, Scroll, Seal, Switch, Track } from './kit';
 import { back, go, later } from './route';
 import { hush, show } from './show';
 import { toast } from './toast';
@@ -171,7 +171,7 @@ function Control({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
     case 'switch':
       return <Switch label={label} hint={hint} value={!!f.value} onChange={(v) => onSet(+v)} />;
     case 'count':
-      return <Counter label={label} hint={hint} f={f} onSet={onSet} image={f.shape && <MiniBoard rule={rule} size={46} cells={rule && Array.from({ length: rule.cols * rule.rows }, (_, p) => +f.shape!.cells.includes(p))} />} />;
+      return <Counter label={label} hint={hint} f={f} onSet={onSet} image={f.shape && <ShapeBoard rule={rule} size={46} points={f.shape.cells} />} />;
     case 'pick':
       return (
         <div class="ask">
@@ -183,7 +183,10 @@ function Control({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
   }
 }
 
-/** Steps through the values that make sense. Holding a button down runs on. */
+/** More values than anybody wants to step through. */
+const MANY = 40;
+
+/** Steps through the values that make sense. Holding a button down runs on, and where there are many of them a pebble goes all the way in one move. */
 function Counter({ f, label, hint, image, onSet }: { f: Field; label: string; hint?: string; image?: ComponentChildren; onSet: (v: number) => void }) {
   const i = f.values.indexOf(f.value);
   const next = useRef<(by: number) => boolean>(() => false);
@@ -220,8 +223,9 @@ function Counter({ f, label, hint, image, onSet }: { f: Field; label: string; hi
       onPointerCancel={stop}
     />
   );
+  const last = f.values.length - 1;
   return (
-    <div class="row stepper" role="group" aria-label={label}>
+    <div class="row stepper" role="group" aria-label={label} data-long={last >= MANY || undefined}>
       {image}
       <span class="row-text">
         <span>{label}</span>
@@ -232,6 +236,7 @@ function Counter({ f, label, hint, image, onSet }: { f: Field; label: string; hi
         <output>{tr(f.text(f.value))}</output>
         {button(1)}
       </span>
+      {last >= MANY && <Track label={label} value={i / last} step={1 / last} onChange={(k) => onSet(f.values[Math.round(k * last)])} />}
     </div>
   );
 }
@@ -239,14 +244,14 @@ function Counter({ f, label, hint, image, onSet }: { f: Field; label: string; hi
 /** The size of the board, chosen by dragging its corner over the largest one there is. */
 function Lattice({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const [cols, rows] = sided(f.value);
+  const [cols, rows] = parted(f.value);
   const within = (n: number) => Math.max(LEAST, Math.min(MOST, n));
   /** how far from its middle the stone was taken up */
   const grip = useRef([0, 0]);
   const reach = (e: PointerEvent) => {
     const r = box.current!.getBoundingClientRect();
     const line = (d: number, whole: number) => within(Math.round((d / whole) * (MOST - 1)) + 1);
-    const v = sized(line(e.clientX - grip.current[0] - r.left, r.width), line(e.clientY - grip.current[1] - r.top, r.height));
+    const v = paired(line(e.clientX - grip.current[0] - r.left, r.width), line(e.clientY - grip.current[1] - r.top, r.height));
     if (v === f.value) return;
     audio.play('hover');
     onSet(v);
@@ -255,12 +260,14 @@ function Lattice({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
     const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (!by) return;
     e.preventDefault();
-    const v = sized(within(cols + by[0]), within(rows + by[1]));
+    const v = paired(within(cols + by[0]), within(rows + by[1]));
     onSet(v);
     box.current!.querySelector<HTMLElement>(`[data-v="${v}"]`)!.focus();
   };
   const grid = (w: number, h: number) => [...Array.from({ length: w }, (_, x) => `M${x} 0V${h - 1}`), ...Array.from({ length: h }, (_, y) => `M0 ${y}H${w - 1}`)].join('');
   const [x, y] = [(cols - 1) / 2, (rows - 1) / 2];
+  /** how far along the whole lattice a line is */
+  const along = (line: number) => (line - 1) / (MOST - 1);
   return (
     <div class="size">
       <div
@@ -268,7 +275,7 @@ function Lattice({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
         class="lattice"
         role="radiogroup"
         aria-label={tr(f.label)}
-        style={{ '--c': cols - 1, '--r': rows - 1 }}
+        style={{ '--c': along(cols), '--r': along(rows), '--gaps': MOST - 1 }}
         onKeyDown={step}
         onPointerDown={(e) => {
           const stone = (e.target as Element).closest('.pebble');
@@ -290,7 +297,7 @@ function Lattice({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
           </svg>
         </span>
         {f.values.map((v) => {
-          const [c, r] = sided(v);
+          const [c, r] = parted(v);
           return (
             <button
               key={v}
@@ -300,7 +307,7 @@ function Lattice({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
               aria-checked={v === f.value}
               aria-label={tr(f.text(v))}
               tabIndex={v === f.value ? 0 : -1}
-              style={{ '--x': c - 1, '--y': r - 1 }}
+              style={{ '--x': along(c), '--y': along(r) }}
               onClick={() => onSet(v)}
             />
           );

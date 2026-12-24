@@ -66,10 +66,11 @@
 .rules .notes ul { margin: 0; padding: 0; list-style: none; }
 .rules .notes li { padding: 5px 0; font-size: 14.5px; line-height: 1.75; color: var(--soft); }
 [data-lang='en'] .rules .notes li { line-height: 1.55; }
-.rules .notes a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px; transition: color 0.14s; }
+.rules .book a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px; transition: color 0.14s; }
 @media (hover: hover) {
-  .rules .notes a:hover { color: var(--white); text-decoration-color: var(--red-lit); }
+  .rules .book a:hover { color: var(--white); text-decoration-color: var(--red-lit); }
 }
+.rules.read .text > .tell { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--rule); }
 
 .rules.read > footer { display: flex; align-items: center; gap: 8px; }
 .rules.read > footer .cell { flex: 0 1 auto; padding: 8px 14px; text-align: center; font-size: calc(19px / var(--zoom)); line-height: 1.15; text-wrap: balance; }
@@ -92,10 +93,15 @@
   animation: write 0.7s ease-out;
 }
 
-.rules .size { display: flex; align-items: center; gap: 30px; padding: 18px 0 20px 13px; }
+.rules .stepper[data-long] { flex-wrap: wrap; row-gap: 4px; }
+.rules .stepper .track { flex: 1 0 100%; max-width: none; }
+
+.rules .size { display: flex; align-items: center; gap: 26px; padding: 18px 0 20px 13px; }
 .rules .size p { display: flex; flex-direction: column; font-size: 14px; line-height: 1.7; color: var(--soft); }
 .rules .size b { font: 400 calc(40px / var(--zoom))/1.2 var(--display); color: var(--white); white-space: nowrap; }
-.rules .lattice { --step: 30px; position: relative; flex: none; width: calc(var(--step) * 7); height: calc(var(--step) * 7); touch-action: pan-y; cursor: grab; }
+.rules .lattice { position: relative; flex: 1; min-width: 0; max-width: 280px; touch-action: pan-y; cursor: grab; }
+/* As high as wide. */
+.rules .lattice::before { content: ''; display: block; padding-top: 100%; }
 .rules .lattice:active { cursor: grabbing; }
 .rules .lattice svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--faint); stroke-width: 1; }
 .rules .lattice path { vector-effect: non-scaling-stroke; }
@@ -103,16 +109,16 @@
   position: absolute;
   left: -13px;
   top: -13px;
-  width: calc(var(--c) * var(--step) + 26px);
-  height: calc(var(--r) * var(--step) + 26px);
+  width: calc(var(--c) * 100% + 26px);
+  height: calc(var(--r) * 100% + 26px);
   border: 3px solid transparent;
   background: var(--paper) padding-box;
   border-image: url(../assets/ui/bare.webp) 48 fill / 24px / 0 repeat;
   transition: width 0.16s var(--out), height 0.16s var(--out);
 }
-.rules .sheet svg { left: 10px; top: 10px; width: calc(100% - 20px); height: calc(100% - 20px); stroke: var(--ink); stroke-width: 1.6; }
-.rules .lattice button { position: absolute; width: var(--step); height: var(--step); left: calc((var(--x) - 0.5) * var(--step)); top: calc((var(--y) - 0.5) * var(--step)); cursor: inherit; }
-.rules .lattice .pebble { left: calc(var(--c) * var(--step) - 13px); top: calc(var(--r) * var(--step) - 12px); touch-action: none; transition: left 0.16s var(--out), top 0.16s var(--out); }
+.rules .sheet svg { left: 10px; top: 10px; width: calc(100% - 20px); height: calc(100% - 20px); stroke: var(--ink); stroke-width: 1.3; }
+.rules .lattice button { position: absolute; width: calc(100% / var(--gaps)); height: calc(100% / var(--gaps)); left: calc((var(--x) - 0.5 / var(--gaps)) * 100%); top: calc((var(--y) - 0.5 / var(--gaps)) * 100%); cursor: inherit; }
+.rules .lattice .pebble { left: calc(var(--c) * 100% - 13px); top: calc(var(--r) * 100% - 12px); touch-action: none; transition: left 0.16s var(--out), top 0.16s var(--out); }
 /* Room for a finger. */
 .rules .lattice .pebble::before { content: ''; position: absolute; inset: -11px; }
 
@@ -132,7 +138,8 @@
   .rules .lead p { font-size: 22px; }
   [data-lang='en'] .rules .lead p { font-size: 21px; }
   .rules .size { gap: 24px; }
-  .rules .lattice { --step: 26px; }
+  /* Never so large that the stone at its corner is not to be seen at first. */
+  .rules .lattice { max-width: 176px; }
 }
 
 /* Between the bars of a browser there is little room for what one came to read or to change. */
@@ -152,7 +159,6 @@
 }
 
 @media (max-width: 352px) {
-  .rules .lattice { --step: 21px; }
   .panel.rules > footer .seal { padding: 0 8px; font-size: calc(20px / var(--zoom)); }
   .rules.read > footer .cell { min-width: 80px; padding: 8px 4px; font-size: calc(17px / var(--zoom)); }
   .rules .chapters .cell { padding: 4px 1px; font-size: calc(15px / var(--zoom)); }
@@ -176,7 +182,6 @@
   .rules .lead p, [data-lang='en'] .rules .lead p { font-size: 20px; }
   .rules .chapter { padding: 14px 0 16px; }
   .rules .size { padding: 12px 0 16px 13px; }
-  .rules .lattice { --step: 21px; }
   .panel.rules > footer { padding: 7px 12px 6px; }
   .panel.rules > footer .seal { min-height: 42px; font-size: 20px; }
   .panel.rules > footer .cell { min-height: 42px; font-size: 17px; }

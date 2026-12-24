@@ -10,7 +10,7 @@ import { gunzip } from '../src/engine/gunzip';
 import { Player } from '../src/engine/levels';
 import { Pool, type Thread } from '../src/engine/pool';
 import { fillHands, PRESETS, type RuleSpec } from '../src/engine/rules';
-import { DECIDED, Split, type Question } from '../src/engine/split';
+import { Split, type Question } from '../src/engine/split';
 
 const at = (p: string) => new URL(p, import.meta.url);
 const module = new WebAssembly.Module(readFileSync(at('../src/engine/diufang.wasm')));
@@ -311,25 +311,6 @@ describe('service', () => {
     expect(depths).toEqual(sorted(depths));
   });
 
-  it('ranks every move at one depth, and a fair one, whatever the rules', busy, async () => {
-    for (const { engine: r } of PRESETS) {
-      await ai.setRule(r);
-      for (const length of [14, 30]) {
-        const actions = opening(r, length);
-        const pos = { start: null, actions };
-        let t = await ai.rank(pos, { ms: 100 });
-        // On a busy machine a moment may be too short, but not a few seconds.
-        if (t.depth < 5) t = await ai.rank(pos, { ms: 3000 });
-        const { moves, depth } = t;
-        expect(sorted(moves.map((m) => m.action))).toEqual(legal(r, actions));
-        expect(moves.every((m) => m.depth === depth)).toBe(true);
-        expect(moves.map((m) => m.score)).toEqual(sorted(moves.map((m) => m.score)).reverse());
-        if (moves.length > 1 && Math.abs(moves[0].score) < DECIDED) expect(depth).toBeGreaterThan(4);
-      }
-    }
-    await ai.setRule(seven);
-  });
-
   it('answers at once when there is one move, and copes when there is none', async () => {
     const forced = await ai.analyse({ start: null, actions: [] }, { ms: 5000 });
     expect(forced.moves.map((m) => m.action)).toEqual([24]);
@@ -343,14 +324,13 @@ describe('service', () => {
     expect(await outcome(ai.analyse(pos, { ms: 5000, signal: AbortSignal.abort() }))).toBe('AbortError');
     const calls = [
       (signal: AbortSignal) => ai.analyse(pos, { ms: 5000, signal }),
-      (signal: AbortSignal) => ai.rank(pos, { ms: 5000, signal }),
       (signal: AbortSignal) => ai.choose(pos, 6, { signal }),
       (signal: AbortSignal) => ai.choose(pos, 2, { signal }),
     ];
     for (let k = 0; k < 24; k++) {
       const stop = new AbortController();
-      const running = outcome(calls[k % 4](stop.signal));
-      const queued = outcome(calls[(k + 1) % 4](stop.signal));
+      const running = outcome(calls[k % 3](stop.signal));
+      const queued = outcome(calls[(k + 1) % 3](stop.signal));
       await sleep(Math.random() * 40);
       const t = performance.now();
       stop.abort();
@@ -365,7 +345,7 @@ describe('service', () => {
     const [a, b] = [opening(seven, 12), opening(seven, 31)];
     const five = rule('wufang');
     const first = ai.analyse({ start: null, actions: a }, { ms: 80 });
-    const second = ai.rank({ start: null, actions: b }, { ms: 80 });
+    const second = ai.analyse({ start: null, actions: b }, { ms: 80 });
     const swap = ai.setRule(five);
     const third = ai.analyse({ start: null, actions: [12] }, { ms: 80 });
     expect(sorted((await first).moves.map((m) => m.action))).toEqual(legal(seven, a));

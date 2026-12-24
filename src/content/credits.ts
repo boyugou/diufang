@@ -7,6 +7,8 @@ import { version } from '../../package.json';
 
 export { version };
 export const SOURCE = 'https://github.com/boyugou/diufang';
+export const PRIVACY = `${SOURCE}/blob/main/PRIVACY.md`;
+export const SITE = 'https://boyugou.github.io/diufang/';
 
 // (© comes from these files. It stands here so that scripts/fonts.py finds it.)
 const by = (licence: string) => /^Copyright.*$/m.exec(licence)![0];

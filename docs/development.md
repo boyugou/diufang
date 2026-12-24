@@ -61,14 +61,15 @@ Generated files are committed together with what they come from.
 
 | Path | What is there |
 |---|---|
-| `rules/presets.json` | the ten rule sets: parameters, names and summaries in both languages, sources, and what we have added |
-| `engine/src/rules.rs` | `Rule`, plain data, and `Game`, the tables made from it |
-| `engine/src/pos.rs` | positions, legal actions, placing, taking, the end. Taking a stone after a shape is an action of its own. `completes` says which shapes a move makes, `refusal` why a point cannot be chosen |
+| `rules/presets.json` | the eleven rule sets, in the order in which they are shown: parameters, names and summaries in both languages, sources, and what we have added |
+| `engine/src/rule.rs`, `rules.rs` | `Rule`, plain data, and `Game`, the tables made from it |
+| `engine/src/small/`, `large/` | the two sizes of board for which the engine is compiled, each with its own types; `set.rs` has the sets of points of both |
+| `engine/src/pos.rs` | positions, legal actions, placing, taking, the end. Taking a stone after a shape is an action of its own. `completes` says which shapes a move makes, `refusal` why a point cannot be chosen. `pos/lay.rs` takes positions laid out by hand |
 | `engine/src/eval.rs` | the networks, their incremental update, the hand-written weights `crafted`, the compact format `pack` and `unpack` |
 | `engine/src/search.rs` | the search |
-| `engine/src/wasm.rs` | what WebAssembly exports. Data goes through one shared buffer; there is no wasm-bindgen |
+| `engine/src/wasm.rs`, `api.rs` | what WebAssembly exports, and what does it for either size. Data goes through one shared buffer; there is no wasm-bindgen |
 | `engine/src/puzzle.rs` | finds puzzles in games of the engine against itself. Never part of the WebAssembly |
-| `engine/src/bin/train.rs`, `lab.rs` | training, and `lab` with `bench` for speed, `match` for games between two networks, `balance` for the first move, `puzzles`, and `pack` |
+| `engine/src/train.rs`, `lab.rs` | training, and `lab` with `bench` for speed, `match` for games between two networks, `balance` for the first move, `puzzles`, and `pack` |
 | `engine/tests/reference.rs` | a second, plain rules engine, only there to be compared with |
 | `models/`, `src/nets/` | the full weights from training (not in the repository) and the packed ones that ship |
 | `src/engine/` | the engine from TypeScript, the encoding of rules in `rules.ts`, the search on several threads in `ai.ts`, `pool.ts` and `split.ts`, the six levels in `levels.ts` |
@@ -103,12 +104,19 @@ The rules exist only in Rust. The interface asks the engine what is allowed. **N
 - The stones of the two sides differ in **shape**, not only in colour.
 - Large text is set in ZCOOL XiaoWei. Its 一 is as thin as a thread, so large lines avoid it.
 - A whole game can be played with the keyboard, and listened to with a screen reader (`src/ui/grid.tsx`). If the system asks for less motion, camera and shadows stand still.
-- **The oldest browsers are Chromium 86, Firefox 101 and Safari 15**, because browsers and phones in China often carry old engines. Styles may not use `:has()`, `:is()` or a `translate:` of its own, and write `vh` before `dvh`. Scripts may not use lookbehind in regular expressions, `findLast`, `toSorted` or `structuredClone`.
+- **The oldest browsers are Chromium 86, Firefox 101 and Safari 15**, because browsers and phones in China often carry old engines. Styles may not use `:has()`, `:is()` or a `translate:` of its own, and write `vh` before `dvh`. (Where the value has a `var()` in it, that does not help: such a declaration is only found to be wrong when the one before it is forgotten already. There it takes `@supports`.) Scripts may not use lookbehind in regular expressions, `findLast`, `toSorted` or `structuredClone`.
 - Review, rubbing, puzzle and invitation show an address that opens them on another device, so that a browser, or WeChat, can pass on what is there. The page keeps its own address in `history.state` (`passable` in `src/ui/route.ts`). To know which page this is, ask `route`, never `location.hash`. Our own apps find their way back by the address alone, so there it stays the page's own.
 - A panel says with `data-inset` which side it covers, and the camera makes room (`useView` in `src/ui/app.tsx`).
 - On large screens the whole interface grows (`src/ui/grown.ts`). Then `getBoundingClientRect` and `clientX` count pixels of the window, `offsetWidth`, `scrollTop` and styles count pixels of the interface. Whoever mixes them has to multiply or divide by `grown`.
 - What is stored in the browser is called `diufang.1.<name>` and goes through `kept` in `src/game/store.ts`. Its third argument says which values count (`src/readers.ts`). Whatever another version has stored, or what is damaged: what is understood is used, what is not is left alone but never thrown away, and is put back when the entry is written the next time (`onto`). What was only read is never written back.
 - Whatever a player would miss on another device has to go into `src/game/archive.ts` as well: it reads by the same rules, adds and never takes away, and writes every entry once. Left out is what belongs to one device or one moment, such as `diufang.pace` or a lesson half done.
+
+## Boards with more than eight lines
+
+They are drawn on the same piece of ground, with their lines closer together. How close is one number, `pitch` in `src/scene/layout.ts`: 1 for up to eight lines, 8/15 for fifteen. Stones, furrows, names and marks take their size from it, and whatever is done only for large boards asks whether it is below 1.
+
+- All stones of the same shape are drawn in one call (`src/scene/pieces/crowd.ts`), for there can be 225 of them. What differs from stone to stone stands in a small texture.
+- On a phone fifteen lines are 24 pixels apart, and a fingertip covers 50. So a finger that rests has a magnifying glass over it (`src/scene/loupe.ts`), wherever lines are less than 38 pixels apart on the screen. Between two points a finger means the one where something can be done (`Layout.meant`), and what it does in the last tenth of a second before it is lifted does not count.
 
 ## Slow machines
 
@@ -116,13 +124,16 @@ The rules exist only in Rust. The interface asks the engine what is allowed. **N
 
 ## The engine
 
+- **Two sizes of board**: up to 64 points, and up to fifteen lines by fifteen. All that depends on it is one code, compiled twice. In `small` a set of points is one machine word and an action has 16 bits, in `large` four words and 32 bits. So the small boards are as fast as if there were no others, and every rule is still written once. TypeScript does not notice the difference: the fields of an action lie in the same places, and `at`, `mkMove`, `fromOf` and `toOf` in `engine.ts` put it together and take it apart. Whoever does that by hand gets it wrong from the 129th point on.
 - **Evaluation**: an n-tuple network. Every window of 3×3 points looks up a table, and so do every full line and diagonal that counts and the number of stones of both sides. The sum is the log-odds that the side to move wins. Windows that mirror each other share a table. Placing and moving have four phases each with weights of their own. Where dead stones stay on the board, placing has windows of 2×3 as well, which can tell a dead stone from an empty point. It was chosen because in Diufang everything turns on local shapes, and because lookups are fast enough for a deep search. It needs only the processor.
+- **One network for all large boards**: its windows are blocks of 3×3 and 2×2 points. Only the two lines next to an edge are special, and all blocks further in are alike, so they share their tables, whatever the size of the board. Lines and diagonals have no tables there. It is trained on fifteen lines by fifteen, and on any size from nine lines up it scores 0.94 or more against the hand-written weights (100 games each, 1000 nodes per move).
 - **Training**: games against itself, 800 nodes per move. The target is half the result of the game and half the score of the search, fitted by logistic regression with AdaGrad. Every third generation plays 400 games against the champion and replaces it unless it loses. **Positions met inside the search are sampled, too**, each with a search of its own as the target: most of what the search has to judge are positions after a bad move, and those never come up in good games. This alone made `qifang` 211 Elo stronger (95% interval 187 to 238).
 - **Search**: iterative deepening with PVS, transposition table, killer moves and history, late move reductions, pruning near the leaves, a quiescence search over captures. Tried without gain: null move (−55 Elo), transposition table in the quiescence search (−34), continuation history (−4).
+- **Search on large boards**: hundreds of actions are legal, and nearly all of them are beside the point. Once every one has had a look, the search goes on with the best 24 (`WIDE` in `search.rs`), and near the leaves with fewer than on small boards. At 10,000 nodes a move that is worth 90 Elo.
 - **Several cores**: without SharedArrayBuffer, which needs response headers that neither the single file nor most static hosts can give. Every worker has a table of its own and answers yes-or-no questions of the kind “is this move worth at least that much” (`split.ts`).
 - **The limit of quiet moves**: a game in which nobody takes anything for a while ends by the rules. How far away that limit is changes what a position is worth, so the keys of the transposition table and the table of stone counts take it into account.
-- **Files of the networks**: entries that are symmetrical are kept once, rounded to 4, stored as differences to the phase before, then packed with gzip; 3.4 MB for all ten. Rounding to 4 costs nothing, rounding to 8 about 30 Elo, leaving out rare patterns more than 20.
-- **Rules of one's own**: `netFor` in `rules.ts` finds a network of the same shape. If there is none, the hand-written weights play.
+- **Files of the networks**: entries that are symmetrical are kept once, rounded to 4, stored as differences to the phase before, then packed with gzip; 3.7 MB for all eleven. Rounding to 4 costs nothing, rounding to 8 about 30 Elo, leaving out rare patterns more than 20.
+- **Rules of one's own**: `netFor` in `rules.ts` finds a network of the same shape; all large boards have the same. If there is none, the hand-written weights play.
 - **Six levels**: 1 to 5 all “play by eye”. `EYES` in `levels.ts` says how far they look, how much they overlook, how greedy they are and how fond of playing beside the last stone. On top comes some whim, whose size `WHIMS` was measured for every network, so that each level wins about three games in four against the one below (2000 games per level, 75% to 82%; rules of one's own have no network, 64% to 89%). How much they look at is counted in positions, not in time, so they are equally strong on every machine, and the moment they take is only for show. Level 6 is the full search, for 1.4, 2.9 or 4 seconds depending on the settings. It wins 92% to 100% of 40 games against level 5; that step is meant to be there.
 - **Puzzles**: `engine/target/release/lab puzzles <set> models/<set>.bin <puzzles> <games>` adds to `src/content/puzzles.json` until the set has that many. That a solution is the only one holds for the network they were made with, so after long training the old ones have to be taken out of the file and all made again. There are 314: 61 for `qifang`, 58 for `wufang`, 22 to 27 for each of the others. How hard one is depends on how deep the hand-written weights have to search for its hardest move. Three right moves or more make it one level harder, four or more, or three quiet ones in a row, another one.
 
@@ -132,9 +143,9 @@ The rules exist only in Rust. The interface asks the engine what is allowed. **N
 scripts/train-all.sh
 ```
 
-This takes 143 minutes in all and uses every core; `THREADS=10` in front leaves some free. A `4` behind it trains four times as long. It goes on from the networks in `models/`, or in a fresh clone from those in `src/nets/`, and packs every set into `src/nets/` as soon as it is done. It can be stopped at any time, but then the whole script has to be stopped. A network that does not beat the old one does not replace it.
+This takes 188 minutes in all and uses every core; `THREADS=10` in front leaves some free. A `4` behind it trains four times as long. It goes on from the networks in `models/`, or in a fresh clone from those in `src/nets/`, and packs every set into `src/nets/` as soon as it is done. It can be stopped at any time, but then the whole script has to be stopped. A network that does not beat the old one does not replace it.
 
-Score against the hand-written weights with 3000 nodes per move, 200 games: `ningxia`, `yanan`, `weifang` and `xinjiang` above 0.99, `qifang` 0.98, `liuzhou` 0.97, `qiafang` 0.93, `wufang` and `dabian` 0.91, `wuhu` 0.86. The last generations scored only 0.49 to 0.55 against their champion, so as much training again would gain little.
+Score against the hand-written weights with 3000 nodes per move, 200 games: `shiwufang`, `ningxia`, `yanan`, `weifang` and `xinjiang` above 0.99, `qifang` 0.98, `liuzhou` 0.97, `qiafang` 0.93, `wufang` and `dabian` 0.91, `wuhu` 0.86. The last generations scored only 0.49 to 0.55 against their champion, so as much training again would gain little. Not so `shiwufang`: its second 45 minutes made it 207 Elo stronger, and a third 45 are likely to be worth it.
 
 ### Who has the better start
 
@@ -144,6 +155,7 @@ The final networks against themselves, 10 ms per move, 400 games per set (their 
 |---|---|---|---|---|
 | `qifang` | 0.57 | 53%, 39%, 7% | 110 | 20% |
 | `wufang` | 0.61 | 33%, 10%, 57% | 67 | 65% |
+| `shiwufang` | 0.30 | 30%, 70%, 0 | 578 | 3% |
 | `qiafang` | 0.73 | 70%, 23%, 7% | 87 | 29% |
 | `ningxia` | 0.45 | 35%, 46%, 19% | 125 | 19% |
 | `xinjiang` | 0.39 | 28%, 50%, 22% | 105 | 22% |
@@ -178,14 +190,14 @@ Four things hold from the first release on:
 
 ## What has been verified
 
-- **Rules**: the ten sets and 400 random combinations, compared step by step with the second engine over random games: legal actions, board, phase and result are the same.
+- **Rules**: the eleven sets and 500 random combinations, 100 of them on large boards, compared step by step with the second engine over random games: legal actions, board, phase and result are the same.
 - **WebAssembly and native engine agree**: 2688 searches gave the same move, score and number of nodes, so what was measured natively holds for the app.
-- **Speed**: 3.2 to 5.5 million nodes per second and thread on an M5 Max.
+- **Speed**: 3.2 to 5.5 million nodes per second and thread on an M5 Max, 2.0 to 3.9 million on fifteen lines.
 - **Browsers**: Chrome, Firefox and WebKit, all pages, in the sizes of phones, tablets, laptops and large screens, in both languages. The main pages in the iPhone simulator (iOS 26.5).
 - **The single file**: opened from the disk in Chrome, Edge, Firefox and WebKit. It plays, a game is still there after closing, and it makes no network request. On Android 16 it starts from the Files app and from another app when a browser is chosen. The previews of an iPhone and of Android's HTML Viewer run no scripts; there the file says how to get to the game.
 - **Offline and updates of the web version**: it plays on without a network or a server. A new version is not mentioned during a game, only on the home page, and changes when one agrees. If the browser throws the stored files away, they are fetched again.
 - **Moving to another device**: from Safari to the home screen of an iPhone, with 300 games, and of an iPad, both in the simulator (iOS 26.5). As a file, out and in again: on that iPhone's home screen, in our apps for iPhone and Android (emulator, Android 13), and in Chrome, the single file included. As text: in the same apps, on the iPad too, and in Chrome. A text damaged or cut at any place, and a device with games of its own.
-- **Two devices**: the three engines in all nine pairs, codes of about 130 characters, twenty kinds of interruption. All on one machine.
+- **Two devices**: the three engines in all nine pairs, codes of about 130 characters, twenty kinds of interruption, 330 turns on fifteen lines. All on one machine.
 - **QR codes**: our own reader finds 95% of 17 kinds of difficult pictures, that of macOS 64%.
 - **Picture**: the lowest step shows its first image after 2 seconds on a processor slowed down six times. By pixels and operations an Intel HD 520 and an Adreno 610 should reach 60 frames per second with it.
 - **Android**: whole games in emulators of Android 12, 13 and 16, every page on 11, only the notice about an old WebView on 7.0. No move is lost in the background or when the system ends the app. Details at the end of [android.md](android.md).

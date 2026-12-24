@@ -6,11 +6,11 @@ import { computed, signal } from '@preact/signals';
 import { version } from '../../package.json';
 import { audio } from '../audio';
 import { Engine, type Side } from '../engine/engine';
-import { netFor } from '../engine/rules';
+import { netFor, type RuleSpec } from '../engine/rules';
 import { L, lang, named, type Text } from '../i18n';
 import { findCode, fits, fromCode, kindOf, markOf, noteIn, toCode } from '../net/code';
 import { Link, type Ticket } from '../net/link';
-import { cleanName, codec, PHRASES, readPlayer, readState, type Ask, type Log, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
+import { cleanName, codec, hasBoard, PHRASES, readPlayer, readState, type Ask, type Log, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
 import type { Name } from '../net/sdp';
 import { Session } from '../net/session';
 import { awaitReply, handOver } from '../net/share';
@@ -72,6 +72,8 @@ export class Friend implements Far {
     const { rule, clock } = state.log;
     return toCode(fromCode(code, 'invite'), undefined, { name: me.name, terms: { rule, clock, side: state.side } });
   });
+  /** Whether the two can play by these rules, as far as is known. */
+  canPlay = (rule: RuleSpec) => !this.session.opponent.value || hasBoard(this.session.opponent.value, rule);
   /** What a tab needs to be this player again. */
   private readonly keepsake = computed<Kept>(() => ({
     id: this.link.id,
@@ -428,7 +430,10 @@ export function challenge() {
   const f = friend.value;
   refused.value = null;
   if (f?.here.value) {
-    f.askAgain(chosen());
+    const terms = chosen();
+    // The setup page says why.
+    if (!f.canPlay(terms.rule)) return go('setup');
+    f.askAgain(terms);
     f.show();
     return;
   }

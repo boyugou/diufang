@@ -1,8 +1,8 @@
 // A game written down in two ways: as text that people read, write and pass on, described in
 // docs/notation.md, and as a code short enough to sit inside a link.
 import type { Level } from '../engine/ai';
-import { END_FEW, END_STUCK, fromOf, kindOf, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Effect, type Engine, type Refusal, type Side } from '../engine/engine';
-import { encodeRule, fillHands, PRESETS, presetById, type RuleSpec } from '../engine/rules';
+import { at, END_FEW, END_STUCK, fromOf, kindOf, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Effect, type Engine, type Refusal, type Side } from '../engine/engine';
+import { encodeRule, fillHands, isSmall, presetById, RULE_RANGES, SMALL_RANGES, type RuleSpec } from '../engine/rules';
 import { T, type Text } from '../i18n';
 import { fingerprint } from '../net/fingerprint';
 import { cleanName, MAX_ACTIONS } from '../net/protocol';
@@ -123,8 +123,8 @@ const FIELDS: [key: Count, most: number, least?: number][] = [
   ['repeat', 2],
   ['surround', 1],
 ];
-const [LEAST, MOST] = [3, 8];
-const HAND = 32;
+const [LEAST, MOST] = RULE_RANGES.cols;
+const HAND = RULE_RANGES.hand[1];
 const DIAGS = 6;
 const GAIN = 9;
 
@@ -345,8 +345,8 @@ function attempt(e: Engine, entries: Entry[], setup: Rules, start?: number[]) {
       error = onLine(line, T('棋盘上没有 {point}', 'there is no {point} on this board', { point: off.name }));
       break;
     }
-    const at = points.map((p) => (rule.rows - p.row) * rule.cols + p.col);
-    const a = kind === MOVE ? mkMove(at[0], at[1]) : kind | at[0];
+    const [p, q] = points.map((p) => (rule.rows - p.row) * rule.cols + p.col);
+    const a = kind === MOVE ? mkMove(p, q) : kind | at(p);
     const why = e.actions().includes(a) ? null : whyNot(e, a, rule);
     if (why) {
       error = onLine(line, why, text);
@@ -358,7 +358,8 @@ function attempt(e: Engine, entries: Entry[], setup: Rules, start?: number[]) {
   return { setup, start, actions, error, end: ruling(e) };
 }
 
-const presets = (): Rules[] => PRESETS.map((p) => ({ ruleId: p.id, rule: p.engine }));
+/** In the order in which they came, so that a text without rules is always taken for the same. */
+const presets = (): Rules[] => SETS.map((id) => ({ ruleId: id, rule: presetById(id)!.engine }));
 
 /** Capitals and the two kinds of apostrophe make no difference to a name. */
 const alike = (s: string) => s.toLowerCase().replace(/’/g, "'");
@@ -372,7 +373,9 @@ function readRule(s: string, line: number): Rules {
     return [p.id, p.zh.name, p.en.name].map(alike);
   };
   const all = presets();
-  const set = all.find((p) => names(p.ruleId).some((n) => given.includes(n))) ?? all.find((p) => given.length > 1 && names(p.ruleId).some((n) => n.includes(given)));
+  // 五方 is a part of 十五方, so the longest name that is there is the one that is meant.
+  const named = all.map((p) => ({ p, length: Math.max(...names(p.ruleId).map((n) => (given.includes(n) ? n.length : 0))) })).sort((a, b) => b.length - a.length)[0];
+  const set = named.length ? named.p : all.find((p) => given.length > 1 && names(p.ruleId).some((n) => n.includes(given)));
   if (set) return set;
   if (size) return { ruleId: null, rule: unspell(s, size, line) };
   throw onLine(line, T('没听过“{name}”这套规矩', 'no rules here are called “{name}”', { name: s }));
@@ -464,8 +467,10 @@ const LETTER = 'P';
 const CHECK = 2;
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 /** Only ever add at the end. */
-const SETS = ['qifang', 'wufang', 'qiafang', 'ningxia', 'xinjiang', 'yanan', 'liuzhou', 'wuhu', 'dabian', 'weifang'];
+const SETS = ['qifang', 'wufang', 'qiafang', 'ningxia', 'xinjiang', 'yanan', 'liuzhou', 'wuhu', 'dabian', 'weifang', 'shiwufang'];
+/** The first number says which set it is: 0 for somebody's own rules, the last one for own rules with a large board. */
 const MOST_SETS = 32;
+const LARGE = MOST_SETS - 1;
 /** Ends that are not in the actions. Only ever add at the end; there is room for seven. */
 const DECLARED: Ending[] = ['resign', 'time', 'agreed', 'open', 'slow'];
 const NAME = 16;
@@ -530,11 +535,14 @@ function position(t: Tape, { cols, rows }: RuleSpec, b?: number[]): number[] {
 }
 
 function ruleSet(t: Tape, { ruleId, rule: r }: Rules): Rules {
-  const id = SETS[t.num(SETS.indexOf(ruleId ?? '') + 1, MOST_SETS) - 1];
+  const which = t.num(SETS.indexOf(ruleId ?? '') + 1 || (isSmall(r) ? 0 : LARGE), MOST_SETS);
+  const id = SETS[which - 1];
   if (id) return { ruleId: id, rule: presetById(id)!.engine };
+  if (which && which !== LARGE) throw new NotationError({ zh: '这条链接是新版丢方做的，这一版还打不开。更新了再试', en: 'This link was made by a newer version of the app. Update this one and try again' });
   const from = (least: number, most: number, v: number) => least + t.num(v - least, most - least + 1);
-  const rule = bare(from(LEAST, MOST, r.cols), from(LEAST, MOST, r.rows));
-  rule.hand = [from(1, HAND, r.hand[0]), from(1, HAND, r.hand[1])];
+  const { cols, rows, hand } = which === LARGE ? RULE_RANGES : SMALL_RANGES;
+  const rule = bare(from(cols[0], cols[1], r.cols), from(rows[0], rows[1], r.rows));
+  rule.hand = [from(hand[0], hand[1], r.hand[0]), from(hand[0], hand[1], r.hand[1])];
   rule.diag = rule.diag.map((_, i) => from(0, GAIN, r.diag[i]));
   for (const [k, most, least = 0] of FIELDS) rule[k] = from(least, most, r[k]);
   return { ruleId: null, rule };

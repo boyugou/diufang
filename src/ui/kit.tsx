@@ -173,29 +173,37 @@ export function Switch({ label, hint, value, onChange }: { label: string; hint?:
   );
 }
 
-export function Slider({ label, value, onChange, onDone }: { label: string; value: number; onChange: (v: number) => void; onDone?: () => void }) {
+/** A groove along which a pebble can be pushed, from 0 to 1. */
+export function Track({ label, value, step = 0.05, onChange, onDone }: { label?: string; value: number; step?: number; onChange: (v: number) => void; onDone?: () => void }) {
   /** what it stood at before a finger came down, and whether that finger only wanted to scroll */
   const held = useRef({ value, scrolls: false });
   return (
-    <label class="row slider" style={{ '--k': value }}>
+    <span class="track" style={{ '--k': value }}>
+      <input
+        type="range"
+        aria-label={label}
+        min="0"
+        max="1"
+        step={step}
+        value={value}
+        onPointerDown={() => (held.current = { value, scrolls: false })}
+        onPointerCancel={() => {
+          held.current.scrolls = true;
+          onChange(held.current.value);
+        }}
+        onInput={(e) => onChange(+e.currentTarget.value)}
+        onChange={() => held.current.scrolls || onDone?.()}
+      />
+      <i class="pebble" />
+    </span>
+  );
+}
+
+export function Slider({ label, ...track }: { label: string; value: number; onChange: (v: number) => void; onDone?: () => void }) {
+  return (
+    <label class="row slider">
       <span class="row-text">{label}</span>
-      <span class="track">
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          value={value}
-          onPointerDown={() => (held.current = { value, scrolls: false })}
-          onPointerCancel={() => {
-            held.current.scrolls = true;
-            onChange(held.current.value);
-          }}
-          onInput={(e) => onChange(+e.currentTarget.value)}
-          onChange={() => held.current.scrolls || onDone?.()}
-        />
-        <i class="pebble" />
-      </span>
+      <Track {...track} />
     </label>
   );
 }

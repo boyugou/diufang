@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Trains every rule set by self-play and packs the networks into the app.
 #
-#   scripts/train-all.sh            143 minutes of self-play in total, on every core
+#   scripts/train-all.sh            188 minutes of self-play in total, on every core
 #   scripts/train-all.sh 4          four times as long (leave it running overnight)
 #
 # Training continues from the network in models/, or after a fresh clone from the one in
@@ -14,7 +14,7 @@ mkdir -p models
 scale=${1:-1}
 export THREADS=${THREADS:-$(getconf _NPROCESSORS_ONLN)}
 cargo build --release --manifest-path engine/Cargo.toml
-for job in "qifang 32" "wufang 7" "ningxia 18" "xinjiang 18" "qiafang 16" "weifang 12" "yanan 12" "liuzhou 12" "wuhu 8" "dabian 8"; do
+for job in "qifang 32" "wufang 7" "ningxia 18" "xinjiang 18" "qiafang 16" "weifang 12" "yanan 12" "liuzhou 12" "wuhu 8" "dabian 8" "shiwufang 45"; do
   set -- $job
   minutes=$(awk "BEGIN{print $2*$scale}")
   if [ ! -f "models/$1.bin" ] && [ -f "src/nets/$1.bin.gz" ]; then

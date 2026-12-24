@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { familiar, fieldsOf, isOwn, tidy } from '../src/content/own';
+import { familiar, fieldsOf, isOwn, paired, tidy } from '../src/content/own';
 import { describeRule } from '../src/content/rules';
 import { Engine, Phase, kindOf, TAKE } from '../src/engine/engine';
 import { PRESETS, type RuleSpec } from '../src/engine/rules';
@@ -107,11 +107,12 @@ describe('the editor of own rules', () => {
   });
 
   it('brings a setting back when it makes sense again', () => {
-    const size = (r: RuleSpec, v: number) => fieldsOf(r).find((f) => f.id === 'size')!.set(v);
+    const size = (r: RuleSpec, cols: number, rows: number) => fieldsOf(r).find((f) => f.id === 'size')!.set(paired(cols, rows));
     const palace = PRESETS.find((p) => p.id === 'qiafang')!.engine;
-    const even = size(palace, 66);
+    const even = size(palace, 6, 6);
     expect(tidy(even)).toMatchObject({ cols: 6, rows: 6, palace: 0, centerFirst: 0, hand: [18, 18] });
-    expect(tidy(size(even, 77))).toEqual(palace);
+    expect(tidy(size(even, 7, 7))).toEqual(palace);
+    expect(tidy(size(size(palace, 15, 15), 7, 7))).toEqual(palace);
   });
 });
 

@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { Engine, Phase, type Side } from '../src/engine/engine';
-import { PRESETS, RULE_RANGES, type RuleSpec } from '../src/engine/rules';
+import { presetById, PRESETS, RULE_RANGES, type RuleSpec } from '../src/engine/rules';
 import { findCode, fits, fromCode, markOf, noteIn, toCode } from '../src/net/code';
 import { fingerprint } from '../src/net/fingerprint';
-import { codec, merge, PROTOCOL, type Ask, type Log, type Message, type Note, type State, type Terms } from '../src/net/protocol';
+import { codec, hasBoard, merge, PROTOCOL, type Ask, type Log, type Message, type Note, type State, type Terms } from '../src/net/protocol';
 import { qr } from '../src/net/qr';
 import { leadsOut, readSdp, writeSdp, type Peer } from '../src/net/sdp';
 import { Session } from '../src/net/session';
@@ -88,6 +88,26 @@ describe('codes', () => {
     expect(toCode(chrome, undefined, notes[0]).length).toBeLessThanOrEqual(155);
     expect(noteIn(toCode(chrome))).toBeNull();
     expect(noteIn(toCode(chrome, undefined, { ...notes[0], name: ' a\u0000\u202eb\n ' }))?.name).toBe('a b');
+  });
+
+  test('to a small board read alike in every version', () => {
+    // Written by version 1.0, which knew no board larger than eight lines by eight.
+    const old = 'D9r29V5hYaiReOjUsLfPmLVmA8mX8hbRe8iYxbEElU5EDrQ9ltiaNfPdTJ9T7COSnafiCjnDnW4T3r47oW3OzqskBKVDxvWpdCQedY7tDDR6GSvZIpWgaoUcnf6vTKCwuYVmKz8KtA6dqjQhgFiy3ik1TF0RjF';
+    const terms: Terms = { rule: presetById('ningxia')!.engine, clock: { game: 1_800_000, turn: 60_000, byStones: true }, side: 1 };
+    expect(noteIn(old)).toEqual({ name: '老王', terms });
+    expect(toCode(chrome, undefined, { name: '老王', terms })).toBe(old);
+  });
+
+  test('to a large board have a letter that old versions do not know', () => {
+    const rule = { ...PRESETS[1].engine, cols: 15, rows: 15, hand: [113, 112] as [number, number] };
+    for (const r of [rule, { ...rule, cols: 9, rows: 7 }, { ...PRESETS[1].engine, hand: [33, 12] as [number, number] }]) {
+      const note: Note = { name: '老王', terms: { rule: r, clock: null, side: 0 } };
+      const invite = toCode(chrome, undefined, note);
+      expect(invite[0]).toBe('E');
+      expect(noteIn(invite)).toEqual(note);
+      expect(findCode(`来下一盘：${invite} 等你`)).toBe(invite);
+      expect(fromCode(toCode(firefox, invite), 'reply', invite)).toEqual(firefox);
+    }
   });
 
   test('fit an invitation however its note is worded', () => {
@@ -213,7 +233,7 @@ describe('messages', () => {
     const state = (change: object) => ({ t: 'state', side: 0, hash: 1, log: { ...log, ...change } });
     const bad: unknown[] = [
       '', 'null', '[]', '"act"', '{', '{"t":"act"}', { t: 'toString' }, { t: '__proto__' }, { t: 'constructor' }, { t: ['act'] }, { t: 'stranger', v: 2 },
-      { t: 'act', at: [1, 0, 2], a: 65536, hash: 1, left: 0 }, { t: 'act', at: [1, 0, 2], a: 1.5, hash: 1, left: 0 }, { t: 'act', at: [1, 0], a: 1, hash: 1, left: 0 },
+      { t: 'act', at: [1, 0, 2], a: 0x40000, hash: 1, left: 0 }, { t: 'act', at: [1, 0, 2], a: 1.5, hash: 1, left: 0 }, { t: 'act', at: [1, 0], a: 1, hash: 1, left: 0 },
       { t: 'act', at: [1, 0, -1], a: 1, hash: 1, left: 0 }, { t: 'act', at: [1, 0, 2], a: '1', hash: 1, left: 0 }, { t: 'say', i: 99 }, { t: 'say', i: -1 },
       { t: 'ask', at: [1, 0, 2], ended: false, id: 1, ask: { what: 'everything' } }, { t: 'ask', at: [1, 0, 2], ended: false, id: 1, ask: { what: 'again', terms: { rule: {}, clock: null, side: 0 } } },
       state({ match: '<img src=x>' }), state({ game: 0 }), state({ actions: Array(5001).fill(1) }), state({ actions: [1, null] }), state({ left: [0] }), state({ over: { how: 'magic', by: 0 } }),
@@ -243,6 +263,14 @@ describe('messages', () => {
     expect(read({ t: 'hello', v: PROTOCOL + 1, anything: [] })).toEqual({ t: 'stranger', v: PROTOCOL + 1 });
     expect(read({ t: 'hello', v: PROTOCOL, name: 5, lang: 'zh', app: '1', state: null })).toEqual({ t: 'stranger', v: PROTOCOL });
     expect(read({ t: 'hello', v: PROTOCOL, name: 'a', lang: 'fr', app: '2', state: null })).toMatchObject({ t: 'hello', name: 'a', lang: 'en' });
+  });
+
+  test('say who can play on a large board', () => {
+    const [small, large] = ['qifang', 'shiwufang'].map((id) => presetById(id)!.engine);
+    const can = (app: string, rule: RuleSpec) => hasBoard({ name: '', lang: 'zh', app }, rule);
+    expect(can('1.0.1', small)).toBe(true);
+    expect(can('1.0.1', large)).toBe(false);
+    for (const app of ['1.1.0', '1.10.0', '2.0.0']) expect(can(app, large)).toBe(true);
   });
 
   test('cannot be sent malformed', () => {

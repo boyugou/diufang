@@ -1,7 +1,7 @@
 import data from '../../rules/presets.json';
 import { list, record, whole, type Read } from '../readers';
 
-/** Mirrors `Rule` in engine/src/rules.rs; field order is the wire order. */
+/** Mirrors `Rule` in engine/src/rule.rs; field order is the wire order. */
 export interface RuleSpec {
   cols: number;
   rows: number;
@@ -69,9 +69,9 @@ export function encodeRule(r: RuleSpec): Uint8Array {
  * carry them in this order.
  */
 export const RULE_RANGES: { [K in keyof RuleSpec]: [min: number, max: number, count?: number] } = {
-  cols: [3, 8],
-  rows: [3, 8],
-  hand: [1, 32, 2],
+  cols: [3, 15],
+  rows: [3, 15],
+  hand: [1, 113, 2],
   centerFirst: [0, 1],
   noCorners: [0, 1],
   placeMode: [0, 3],
@@ -95,14 +95,22 @@ export const RULE_RANGES: { [K in keyof RuleSpec]: [min: number, max: number, co
   repeat: [0, 2],
   surround: [0, 1],
 };
+/**
+ * The boards that there were at first. Links and invitations give them the ranges they had then, so that
+ * old ones still open here and new ones in old versions.
+ */
+export const SMALL_RANGES: typeof RULE_RANGES = { ...RULE_RANGES, cols: [3, 8], rows: [3, 8], hand: [1, 32, 2] };
+export const isSmall = (r: RuleSpec) => Math.max(r.cols, r.rows) <= SMALL_RANGES.cols[1] && Math.max(...r.hand) <= SMALL_RANGES.hand[1];
+
 export const readRule: Read<RuleSpec> = record(
   Object.fromEntries(
     Object.entries(RULE_RANGES).map(([k, [min, max, count]]) => [k, count ? list(whole(min, max), count) : whole(min, max)]),
   ) as { [K in keyof RuleSpec]: Read<RuleSpec[K]> },
 );
 
-/** Two rule sets with the same shape of network can share trained weights. */
+/** Two rule sets with the same shape of network can share trained weights, and all boards of more than 64 points do. */
 export function netShape(r: RuleSpec): string {
+  if (r.cols * r.rows > 64) return 'large';
   const lines = r.lineEdge + r.lineInner > 0;
   const diag = r.diag.some((d) => d > 0);
   return [r.cols, r.rows, r.placeMode === 2, lines, diag].join();

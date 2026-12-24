@@ -2,7 +2,7 @@
 // came from: the book, a link, a puzzle or a match on two devices.
 import { signal } from '@preact/signals';
 import type { Ai } from '../engine/ai';
-import { fromOf, kindOf, MOVE, Phase, TAKE, toOf, type Engine } from '../engine/engine';
+import { fromOf, kindOf, LAST_ACTION, MOVE, Phase, TAKE, toOf, type Engine } from '../engine/engine';
 import { encodeRule } from '../engine/rules';
 import { aborted } from '../engine/pool';
 import { fingerprint } from '../net/fingerprint';
@@ -70,7 +70,7 @@ const notes = kept<Notes[]>(
     record<Notes>({
       key: whole(0, 0xffffffff),
       seen: list(number(-1, 1), 0, Infinity),
-      knots: list(record<Knot>({ at: whole(0, Infinity), line: list(whole(0, 0xffff), 0, Infinity), before: number(0, 1), after: number(0, 1) }), 0, MOST),
+      knots: list(record<Knot>({ at: whole(0, Infinity), line: list(whole(0, LAST_ACTION), 0, Infinity), before: number(0, 1), after: number(0, 1) }), 0, MOST),
       done: yes,
     }),
   ),
@@ -101,7 +101,7 @@ export class Review {
   ) {
     this.steps = replay(engine, game);
     this.turns = turnsOf(this.steps);
-    this.key = fingerprint([...encodeRule(game.setup.rule), ...(game.start ?? []), ...game.actions.flatMap((a) => [a & 255, a >> 8])]);
+    this.key = fingerprint([...encodeRule(game.setup.rule), ...(game.start ?? []), ...game.actions.flatMap((a) => (a > 0xffff ? [a & 255, (a >> 8) & 255, a >> 16] : [a & 255, a >> 8]))]);
     const known = notes.value.find((n) => n.key === this.key);
     this.seen = [...(known?.seen ?? [])];
     this.knots.value = known?.knots ?? [];

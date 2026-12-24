@@ -1,9 +1,10 @@
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { spelled } from '../content/say';
 import type { Level } from '../engine/ai';
 import { presetById } from '../engine/rules';
 import { challenge, friend } from '../game/friend';
-import { choice, tally, type Choice, type Speed } from '../game/store';
+import { brisk, choice, tally, type Choice, type Speed } from '../game/store';
 import { lay, leaveMatch, match, setupFrom, startMatch, still, table } from '../game/world';
 import { L, tr } from '../i18n';
 import { useView } from './app';
@@ -49,6 +50,8 @@ export function SetupPage() {
   const won = tally.value[`${c.ruleId}.${c.level}`];
   const far = c.opponent === 'friend';
   const here = far && friend.value?.here.value && friend.value;
+  const outdated = here && !here.canPlay(rule);
+  const minutes = spelled(brisk(rule));
   return (
     <Panel
       title={L('开局', 'New game')}
@@ -58,6 +61,7 @@ export function SetupPage() {
       foot={
         <>
           <Seal
+            disabled={outdated}
             onClick={() => {
               if (far) return challenge();
               startMatch(setupFrom());
@@ -125,6 +129,7 @@ export function SetupPage() {
             }}
           />
         )}
+        {outdated && <p class="about">{L('{who}那边的丢方是旧版，没有这么大的盘。那边更新了，你再重新请。', '{Who} has an older Diufang without boards of this size. Invite {who} again once it is updated.', { who: here.who })}</p>}
       </Group>
       {(c.opponent === 'ai' || c.opponent === 'friend') && (
         <Group title={L('谁先丢', 'Who begins')}>
@@ -148,11 +153,11 @@ export function SetupPage() {
             onPick={(clock) => set({ clock })}
             options={[
               { value: 'none', label: L('不计时', 'None') },
-              { value: 'quick', label: L('五分钟', '5 minutes') },
+              { value: 'quick', label: L('{n}分钟', '{n} minutes', { n: { ...minutes, en: String(minutes.n) } }) },
               { value: 'match', label: L('千阳赛制', 'Tournament') },
             ]}
           />
-          {c.clock === 'quick' && <p class="about">{L('一人五分钟，下完一盘。谁的先用完，谁输。', 'Five minutes a side for the whole game. Whoever runs out first loses.')}</p>}
+          {c.clock === 'quick' && <p class="about">{L('一人{n}分钟，下完一盘。谁的先用完，谁输。', '{N} minutes a side for the whole game. Whoever runs out first loses.', { n: minutes })}</p>}
           {c.clock === 'match' && <p class="about">{L('一人三十分钟，用完了数子，剩子多的赢。一步一分钟；超了算输，这一条是我们添的。', 'As at the tournaments of Qianyang: thirty minutes a side, and when they are up, whoever has more stones left wins. One minute a move. That a move over the minute loses is our own addition.')}</p>}
         </Group>
       )}

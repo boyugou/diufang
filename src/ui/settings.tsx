@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { canVibrate } from '../android';
 import { audio } from '../audio';
-import { NOTICES, SOURCE, version } from '../content/credits';
+import { NOTICES, PRIVACY, SOURCE, version } from '../content/credits';
 import type { Effort } from '../engine/ai';
 import { friend } from '../game/friend';
 import { change, forget, settings } from '../game/store';
@@ -237,6 +237,10 @@ export function SettingsPage() {
           {forgetful
             ? L('丢方不要钱，没有广告，也不收集任何东西。下过的棋只存在这台机器上，隔得久了没来，Safari 会把它们清掉。', 'Diufang is free, has no advertising and collects nothing. Your games stay on this device, but Safari erases them after a while away.')
             : L('丢方不要钱，没有广告，也不收集任何东西。下过的棋只存在这台机器上。', 'Diufang is free, has no advertising and collects nothing. Your games stay on this device.')}
+          {joint('', ' ')}
+          <a href={PRIVACY} target="_blank" rel="noopener">
+            {L('隐私，细说在这里', 'More about privacy')}
+          </a>
         </p>
         <p class="about">
           {L('这是 {version} 版。做它的代码是公开的，谁都能拿去看、拿去改：', 'This is version {version}. Its source is open to everybody, to read and to change:', { version })}

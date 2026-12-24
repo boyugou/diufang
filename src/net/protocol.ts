@@ -9,8 +9,8 @@
 // a takeback or the end of a game is announced. If a log cannot be replayed, or says something
 // that is not for the other side to decide, the game stops, and both say so.
 
-import type { Side } from '../engine/engine';
-import { readRule, type RuleSpec } from '../engine/rules';
+import { LAST_ACTION, type Side } from '../engine/engine';
+import { isSmall, readRule, type RuleSpec } from '../engine/rules';
 import type { Lang, Text } from '../i18n';
 import { list, matching, oneOf, orNull, record, tagged, whole, yes, type Read } from '../readers';
 
@@ -26,6 +26,9 @@ export interface Player {
   /** version of the app, for display */
   app: string;
 }
+
+/** Whether the app of that version has boards of this size. A proposal it cannot read stays without an answer. */
+export const hasBoard = ({ app }: Player, rule: RuleSpec) => isSmall(rule) || !app.startsWith('1.0.');
 
 /** Times are in milliseconds. */
 export interface Clock {
@@ -169,7 +172,7 @@ const log = record<Log>({
   rule: readRule,
   clock,
   left: list<number, [number, number]>(time, 2),
-  actions: list(whole(0, 0xffff), 0, MAX_ACTIONS),
+  actions: list(whole(0, LAST_ACTION), 0, MAX_ACTIONS),
   over: orNull(record<Over>({ how: oneOf('resign', 'time', 'slow', 'draw'), by: side })),
 });
 const state = record<State>({
@@ -200,7 +203,7 @@ const READ: { [T in Exclude<Message['t'], 'stranger'>]: Read<Wired<T>> } = {
     const s = state(x);
     return s && { t: 'state', ...s };
   },
-  act: record<Wired<'act'>>({ t: oneOf('act'), at: place, a: whole(0, 0xffff), hash: whole(0, 0xffffffff), left: time }),
+  act: record<Wired<'act'>>({ t: oneOf('act'), at: place, a: whole(0, LAST_ACTION), hash: whole(0, 0xffffffff), left: time }),
   ask: record<Wired<'ask'>>({ t: oneOf('ask'), at: place, ended: yes, id: whole(1, 1e9), ask: tagged<Ask>('what', ASKS) }),
   no: record<Wired<'no'>>({ t: oneOf('no'), id: whole(1, 1e9) }),
   say: record<Wired<'say'>>({ t: oneOf('say'), i: whole(0, PHRASES.length - 1) }),

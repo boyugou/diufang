@@ -145,6 +145,9 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
 
   const { cols, rows } = rule;
   const step = Math.min(760 / (cols - 1), 752 / (rows - 1), 190);
+  /** With more than eight lines everything is finer, and the lines more so than the stones, or twigs would be lost among them. */
+  const fine = Math.min(1, step / (752 / 7));
+  const cut = fine ** 1.4;
   const left = WIDE / 2 - (step * (cols - 1)) / 2;
   const top = 322 + (752 - step * (rows - 1)) / 2;
   const [ox, oy] = [left, top];
@@ -173,19 +176,19 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
   const lean = () => (roll() - 0.5) * step * 0.05;
   for (let c = 0; c < cols; c++) {
     const [x] = spot(c, 0);
-    line([x + lean(), oy - over()], [x + lean(), oy + step * (rows - 1) + over()], 9);
+    line([x + lean(), oy - over()], [x + lean(), oy + step * (rows - 1) + over()], 9 * cut);
   }
   for (let r = 0; r < rows; r++) {
     const [, y] = spot(0, r);
-    line([ox - over(), y + lean()], [ox + step * (cols - 1) + over(), y + lean()], 9);
+    line([ox - over(), y + lean()], [ox + step * (cols - 1) + over(), y + lean()], 9 * cut);
   }
   if (rule.palace) {
     const [c, r] = [(cols - 1) / 2, (rows - 1) / 2];
-    line(spot(c - 1, r - 1), spot(c + 1, r + 1), 7);
-    line(spot(c - 1, r + 1), spot(c + 1, r - 1), 7);
+    line(spot(c - 1, r - 1), spot(c + 1, r + 1), 7 * cut);
+    line(spot(c - 1, r + 1), spot(c + 1, r - 1), 7 * cut);
   }
 
-  const size = Math.min(step * 0.98, 172);
+  const size = Math.min(step * (fine < 1 ? 1.12 : 0.98), 172);
   Array.from(cells).forEach((cell, p) => {
     if (!cell) return;
     const { shape, ink, pale } = [first, second][(cell - 1) % 2];
@@ -205,10 +208,10 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
       }
     };
     d.globalCompositeOperation = 'source-over';
-    wide(pale && !dead ? 9 : 15);
+    wide((pale && !dead ? 9 : 15) * fine);
     d.globalCompositeOperation = 'destination-out';
     if (pale && !dead) put(shape);
-    else wide(6);
+    else wide(6 * fine);
     d.globalCompositeOperation = 'source-over';
     put(dead ? shape : ink);
     d.restore();

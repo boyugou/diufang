@@ -1,5 +1,5 @@
 import { describeRule, type Section } from '../content/rules';
-import { type Engine, fromOf, kindOf, makePosition, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Side } from '../engine/engine';
+import { at, type Engine, fromOf, kindOf, makePosition, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Side } from '../engine/engine';
 import type { RuleSpec } from '../engine/rules';
 import type { Mark, MarkKind } from '../scene/marks';
 
@@ -163,7 +163,7 @@ class Sketch {
     const taken: number[] = [];
     while (this.view.pending && this.view.side === side) {
       const p = this.options.map(toOf).reduce((a, b) => (rank(b) > rank(a) ? b : a));
-      this.act(TAKE | p, hold);
+      this.act(TAKE | at(p), hold);
       taken.push(p);
     }
     return taken;
@@ -223,15 +223,15 @@ const place = (e: Engine, rule: RuleSpec) =>
     const theirs = s.scatter(1, 4, rule.noCorners ? s.corners : []);
     s.fresh();
     [mine[0], mine[3], mine[1]].forEach((p, i) => {
-      s.act(PLACE | p, 0.12);
-      s.act(PLACE | theirs[i], 0.12);
+      s.act(PLACE | at(p), 0.12);
+      s.act(PLACE | at(theirs[i]), 0.12);
     });
     if (rule.placeMode) {
-      if (s.act(PLACE | mine[2], 0.6).surrounded.length) return null;
+      if (s.act(PLACE | at(mine[2]), 0.6).surrounded.length) return null;
       const [gone] = s.pinch((p) => s.row(p), 0.5);
       if (gone !== undefined && rule.placeMode === 2) s.show({ marks: mark('cross', [gone]), hold: 0.9 });
       // A point is free again where stones are lifted at once.
-      const next = PLACE | (gone !== undefined && rule.placeMode === 1 ? gone : theirs[3]);
+      const next = PLACE | at(gone !== undefined && rule.placeMode === 1 ? gone : theirs[3]);
       if (s.options.includes(next)) s.act(next, 0.4);
     }
     return s.scene();
@@ -360,10 +360,10 @@ function press(e: Engine, rule: RuleSpec) {
   // The centre goes first if it has to; otherwise it is left for last.
   if (rule.centerFirst && s.w % 2 && s.h % 2) queue[0].unshift(queue[0].pop()!);
   s.fresh();
-  for (let left = queue[0].length + queue[1].length; left > 1; left--) s.skip(PLACE | queue[s.view.side].shift()!);
+  for (let left = queue[0].length + queue[1].length; left > 1; left--) s.skip(PLACE | at(queue[s.view.side].shift()!));
   const last = queue[s.view.side].shift();
   if (last === undefined) return null;
-  s.act(PLACE | last, 0.7);
+  s.act(PLACE | at(last), 0.7);
   while (s.view.phase === Phase.Press) s.pinch((p) => -s.out(p), 0.5);
   s.idle([]);
   return s.scene();

@@ -40,6 +40,7 @@ const EYES: Eye[] = [
 const WHIMS: Record<string, number[]> = {
   qifang: [155, 145, 124, 378, 270],
   wufang: [155, 120, 92, 400, 242],
+  shiwufang: [155, 123, 113, 142, 94],
   qiafang: [155, 131, 110, 179, 112],
   ningxia: [155, 107, 88, 304, 212],
   xinjiang: [155, 94, 65, 303, 208],
