@@ -50,6 +50,7 @@ ${phone ? `把“${name}.apk”传到手机上，点开它，照着提示装上�
 ${site ? `用 Safari 打开 ${site}\n先别急着下，先把它放到主屏幕上：挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。“共享”也许只是个图：方框里一个朝上的箭头。往后都从主屏幕上打开。头一回打开要连着网，再往后没有网也能下。\n光在 Safari 里下，隔得久了没来，棋就叫它清掉了。已经在那搭下过的，到“设置”里点“放到主屏幕上”，照着做，棋都跟着过去。` : '这个文件在苹果手机上打不开，拿电脑下吧。'}
 
 头一回下，先点“学棋”，几分钟就会。
+从五道线的小盘到十五道线的大盘都有：点“规矩”，挑你们那搭的那一套。哪一套都不对，点“改一改”，自己定。
 下过的棋都记在这台机器上。换个浏览器，或者换台机器，到“设置”里点“搬家”，就能都带过去。
 ${site ? '那个网址在微信里点开也能下，可微信一退出账号，下过的棋就没了。想长久下，用浏览器打开。\n' : ''}这是大家的东西，随便传，不收钱。
 `;
@@ -77,6 +78,7 @@ IPHONE OR IPAD
 ${site ? `Open ${site} in Safari.\nBefore you play, put it on your home screen: tap “…”, “Share”, “View More” and “Add to Home Screen” in turn, and skip what is not there. Share may be just a box with an arrow pointing up. From then on, open it there. The first time takes a connection; after that it plays without one.\nSafari itself erases your games when you have been away for a while. If you have played there already, go to Settings, choose “To the home screen” and follow the steps: your games come along.` : 'This file does not open on an iPhone. Use a computer.'}
 
 New to the game? Start with “Learn”; it takes a few minutes.
+There are boards from five lines to fifteen: open “Rules” and choose the way you know. If none is quite right, tap “Make it your own”.
 Your games are kept on this device. To take them to another browser or device, go to Settings and choose “Move to another device”.
 ${site ? 'That address also opens in WeChat, but your games there are gone once you log out of WeChat. To keep them, open it in a browser.\n' : ''}Free for everybody. Pass it on.
 `;
