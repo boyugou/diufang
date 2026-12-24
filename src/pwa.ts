@@ -2,6 +2,7 @@ import { effect, signal } from '@preact/signals';
 import { kept, records, settings } from './game/store';
 import { match } from './game/world';
 import { L } from './i18n';
+import { launch } from './launch';
 import { yes } from './readers';
 import { toast } from './ui/toast';
 import { wechat } from './wechat';
@@ -60,6 +61,7 @@ effect(() => {
 
 /** Keeps the game for times without a connection, and says so when there is a new version of it. */
 export async function keep() {
+  if (byHand === 'home') launch();
   const here = navigator.serviceWorker;
   // The Android app and the single file have everything with them.
   if (!import.meta.env.PROD || import.meta.env.MODE === 'single' || window.phone || !here) return;

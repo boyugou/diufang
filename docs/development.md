@@ -80,6 +80,7 @@ Generated files are committed together with what they come from.
 | `src/readers.ts` | checks what comes from outside: messages of the other device, invitations, what lies in the browser's store |
 | `src/wechat.ts` | what WeChat's own browser cannot do, see [wechat.md](wechat.md) |
 | `src/old.ts` | two functions that older browsers lack |
+| `src/launch.ts` | the picture that an iPhone or iPad shows while the game starts from its home screen |
 | `android/` | the Android app: a WebView, plus vibration, saving files and the back button |
 | `apple/` | one app for Mac, iPhone and iPad: a window with the web version in it, see [apple.md](apple.md) |
 | `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, stories, sources and glossary come from `src/content/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx` |
