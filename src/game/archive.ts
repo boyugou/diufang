@@ -244,10 +244,12 @@ export function merge({ at, lang: tongue, book: b }: Archive): Came | 'full' {
     daily: join(a.daily, b.daily),
     name: a.name || b.name,
   };
-  const changed = PARTS.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(both[k]));
+  const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+  const changed = PARTS.filter((k) => !same(a[k], both[k]));
+  // The game may since have written the same once more.
   const turn = (from: Book, to: Book) =>
     batch(() => {
-      for (const k of changed) if (SHELF[k].value === from[k]) (SHELF[k] as Kept<unknown>).value = to[k];
+      for (const k of changed) if (same(SHELF[k].value, from[k])) (SHELF[k] as Kept<unknown>).value = to[k];
     });
   const speech = lang.value;
   const taught = !!tongue && !chosenLang();

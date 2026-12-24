@@ -166,6 +166,8 @@ describe('on a new device', () => {
   it('gives it all back', async () => {
     const before = { records: [game('z', 0)], solved: { 'wufang-9': { tries: 1, at: NOW } } };
     const { came, store } = await move(full, before);
+    // This is how the new loudness gets to the ear.
+    store.change({});
     came.undo();
     expect(lies()).toMatchObject(before);
     for (const k of ['settings', 'choice', 'streak', 'daily', 'learned', 'tally', 'tried'] as const) expect(store[k].value, k).toEqual(store[k].usual);
