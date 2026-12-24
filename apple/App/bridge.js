@@ -20,6 +20,10 @@
     removeItem.call(this, key);
   };
 
+  // What the system lays over the page opens where it was touched last.
+  let last = [0, 0];
+  addEventListener('pointerup', (e) => (last = [e.clientX, e.clientY]), true);
+
   const { clipboard } = navigator;
   const [writeText, readText] = [clipboard.writeText, clipboard.readText].map((f) => f.bind(clipboard));
   window.phone = {
@@ -31,7 +35,7 @@
     awake: (on) => tell('awake', on),
     canVibrate: () => false,
     vibrate() {},
-    share: (title, text, name, type, bytes) => tell('share', text, name, bytes),
+    share: (title, text, name, type, bytes) => tell('share', text, name, bytes, ...last),
     keep: (name, type, bytes) => tell('keep', bytes),
     copy: writeText,
     // WebKit asks with a small bubble. An app that looks by itself brings up a dialog of the system.

@@ -11,7 +11,7 @@ protocol Shell: AnyObject {
   /// The player has chosen the other language.
   func translated()
   func awake(_ on: Bool)
-  func share(_ text: String, _ file: URL?)
+  func share(_ text: String, _ file: URL?, at: CGPoint)
   /// Puts a picture among the player's own. False where that is not usual, or not allowed.
   func keep(_ picture: Data, _ done: @escaping (Bool) -> Void)
   func open(_ url: URL)
@@ -69,7 +69,7 @@ final class Game: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageH
     case "painted": shell.cover(false)
     case "at": shell.at(deep: on(1), full: on(2), scene: text(3))
     case "awake": shell.awake(on(1))
-    case "share": shell.share(text(1), text(2).isEmpty ? nil : put(bytes(3), as: text(2)))
+    case "share": shell.share(text(1), text(2).isEmpty ? nil : put(bytes(3), as: text(2)), at: CGPoint(x: words[4] as? Double ?? 0, y: words[5] as? Double ?? 0))
     case "keep": return shell.keep(bytes(1)) { reply($0, nil) }
     default: break
     }

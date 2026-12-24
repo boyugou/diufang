@@ -66,7 +66,11 @@ final class Screen: UIViewController, Shell, UIGestureRecognizerDelegate {
   }
 
   func cover(_ on: Bool) {
-    guard on else { return UIView.animate(withDuration: 0.3) { self.ground.alpha = 0 } }
+    guard on else {
+      // So that it hears a keyboard without having been touched.
+      game.web.becomeFirstResponder()
+      return UIView.animate(withDuration: 0.3) { self.ground.alpha = 0 }
+    }
     ground.alpha = 1
     ground.frame = view.bounds
     view.addSubview(ground)
@@ -92,6 +96,15 @@ final class Screen: UIViewController, Shell, UIGestureRecognizerDelegate {
 
   func translated() {}
 
+  /// A window on an iPad has three buttons, which lie on the page and are not part of the safe area. They are there
+  /// when one of the upper corners needs more room than the other; round corners alone need the same.
+  override func viewWillLayoutSubviews() {
+    guard #available(iOS 26, *), let window = view.window else { return }
+    let beside = window.edgeInsets(for: .safeArea(cornerAdaptation: .horizontal))
+    let below = window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical))
+    additionalSafeAreaInsets.top = beside.left == beside.right ? 0 : below.top - window.safeAreaInsets.top
+  }
+
   /// The keyboard pushes the page up instead of covering it. The small one of an iPad floats, and can be moved away.
   @objc private func keyboard(_ n: Notification) {
     guard let window = view.window, let end = n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -112,11 +125,11 @@ final class Screen: UIViewController, Shell, UIGestureRecognizerDelegate {
     UIApplication.shared.isIdleTimerDisabled = on
   }
 
-  func share(_ text: String, _ file: URL?) {
+  func share(_ text: String, _ file: URL?, at: CGPoint) {
     let sheet = UIActivityViewController(activityItems: [file as Any?, text.isEmpty ? nil : text].compactMap { $0 }, applicationActivities: nil)
-    // An iPad wants to know where to put it.
-    sheet.popoverPresentationController?.sourceView = view
-    sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 40, width: 0, height: 0)
+    // An iPad hangs it on what was touched.
+    sheet.popoverPresentationController?.sourceView = game.web
+    sheet.popoverPresentationController?.sourceRect = CGRect(origin: at, size: .zero).insetBy(dx: -20, dy: -20)
     present(sheet, animated: true)
   }
 

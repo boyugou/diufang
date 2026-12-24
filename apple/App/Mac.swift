@@ -124,10 +124,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, Shell {
   }
 
   /// To save a file is what the page shares on a Mac, and a text where it has no other way.
-  func share(_ text: String, _ file: URL?) {
+  func share(_ text: String, _ file: URL?, at: CGPoint) {
     guard let file else {
-      let here = NSRect(origin: game.web.convert(window.mouseLocationOutsideOfEventStream, from: nil), size: .zero)
-      return NSSharingServicePicker(items: [text]).show(relativeTo: here, of: game.web, preferredEdge: .minY)
+      return NSSharingServicePicker(items: [text]).show(relativeTo: NSRect(origin: at, size: .zero), of: game.web, preferredEdge: .minY)
     }
     let panel = NSSavePanel()
     panel.nameFieldStringValue = file.lastPathComponent
