@@ -1,6 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import { audio } from '../audio';
-import { createAi, type Ai } from '../engine/ai';
+import { createAi, type Ai, type Level } from '../engine/ai';
 import { Engine } from '../engine/engine';
 import { PRESETS, presetById, type RuleSpec } from '../engine/rules';
 import { Stage } from '../scene/stage';
@@ -9,7 +9,7 @@ import { L } from '../i18n';
 import { toast } from '../ui/toast';
 import { Match, type Ended, type Far } from './match';
 import { placeFor } from './season';
-import { change, CLOCKS, choice, saved, settings, shelve, type GameRecord, type Saved, type Seat, type Settings, type Setup } from './store';
+import { change, CLOCKS, choice, saved, settings, shelve, type GameRecord, type Saved, type Seat, type Settings, type Setup, type Speed } from './store';
 import { Table } from './table';
 import { rulesModule } from './wasm';
 
@@ -113,14 +113,23 @@ function goAlong() {
   open(next);
 }
 
+/** Seconds between two moves of the engine against itself. */
+const PACES: Record<Speed, number> = { slow: 1.8, normal: 0.35, fast: 0 };
+/** Takes effect with the next move of the game that one looks on at. */
+export function setSpeed(speed: Speed) {
+  choice.value = { ...choice.value, speed };
+  if (match.value?.watching && !match.value.idle) match.value.pace = PACES[speed];
+}
+
 /** Turns what was chosen on the setup page into a game. */
 export function setupFrom(): Setup {
   const c = choice.value;
   const preset = presetById(c.ruleId);
-  const foe: Seat = c.opponent === 'friend' ? { kind: 'remote', name: '' } : { kind: 'ai', level: c.level };
+  const engine = (level: Level): Seat => ({ kind: 'ai', level });
+  const foe: Seat = c.opponent === 'friend' ? { kind: 'remote', name: '' } : engine(c.level);
   const human: Seat = { kind: 'human' };
   const first = c.first === 'lot' ? Math.random() < 0.5 : c.first === 'me';
-  const seats: [Seat, Seat] = c.opponent === 'human' ? [human, human] : c.opponent === 'watch' ? [foe, foe] : first ? [human, foe] : [foe, human];
+  const seats: [Seat, Seat] = c.opponent === 'human' ? [human, human] : c.opponent === 'watch' ? [engine(c.watch[0]), engine(c.watch[1])] : first ? [human, foe] : [foe, human];
   return { ruleId: preset ? preset.id : null, rule: preset?.engine ?? c.own, seats, clock: c.opponent === 'watch' ? null : CLOCKS[c.clock] };
 }
 
@@ -130,7 +139,7 @@ export function startMatch(setup: Setup, from: Saved | null = null, far: Far | n
   stage.loud = 1;
   lay(setup.rule, from ? 0 : 1.6);
   const m = new Match(table, setup, ai, from, false, far);
-  if (m.watching) m.pace = 0.35;
+  if (m.watching) m.pace = PACES[choice.value.speed];
   // Only one game can wait to be played on.
   if (!far && from !== saved.value && shelve()) toast(L('先头那盘没下完，收在棋谱里了', 'Your unfinished game is in the game book'), undefined, 5000);
   open(m);

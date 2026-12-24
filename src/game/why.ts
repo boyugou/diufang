@@ -1,0 +1,63 @@
+// What speaks for a move, as somebody at the edge of the board would put it. The engine has reasons of its
+// own, which nobody can read. Said here is only what anybody can check on the board.
+import { kindOf, Phase, TAKE, toOf, type Effect, type Engine, type Side } from '../engine/engine';
+
+export type Why =
+  /** it completes a shape, and so many stones may be taken for it at once */
+  | { t: 'makes'; effect: Effect; takes: number }
+  /** the enemy would have completed one next, and now cannot */
+  | { t: 'blocks' }
+  /** a shape can be completed next, whatever the enemy does */
+  | { t: 'sure' }
+  /** a shape can be completed next, unless the enemy sees to it */
+  | { t: 'soon' };
+
+/** Looks around from the position on `e`, and leaves it there. */
+export function why(e: Engine, action: number): Why | null {
+  const here = e.save();
+  try {
+    return look(e, here, action);
+  } finally {
+    e.load(here);
+  }
+}
+
+/** The points where the side to move could complete something that counts. */
+const goals = (e: Engine) => new Set(e.actions().filter((a) => kindOf(a) !== TAKE && e.gain(a) > 0).map(toOf));
+/** The same for either side, as if it were its turn in the position `from`. */
+function chances(e: Engine, from: Uint8Array, who: Side) {
+  const b = from.slice();
+  b[0] = who;
+  b[2] = 0;
+  e.load(b);
+  return goals(e);
+}
+
+function look(e: Engine, here: Uint8Array, action: number): Why | null {
+  const { side, phase, yielding } = e.view();
+  // Where both sides lift a stone in turn the reason is always the same, and the prompt gives it.
+  if (yielding || phase === Phase.Press) return null;
+  const foe = (1 - side) as Side;
+  const threats = chances(e, here, foe);
+  const had = chances(e, here, side);
+
+  e.load(here);
+  const effect = e.apply(action)!;
+  const v = e.view();
+  if (kindOf(action) !== TAKE && effect.gain) return { t: 'makes', effect, takes: v.side === side ? v.pending : 0 };
+  // The last stone before something else begins, or one of several that are taken at once.
+  if (v.side !== foe || v.phase !== phase || v.pending) return null;
+  const there = e.save();
+  const left = chances(e, there, foe);
+  if ([...threats].some((p) => !left.has(p))) return { t: 'blocks' };
+  if (![...chances(e, there, side)].some((p) => !had.has(p))) return null;
+
+  e.load(there);
+  const holds = (reply: number) => {
+    e.load(there);
+    e.apply(reply);
+    const w = e.view();
+    return w.side === side && w.phase === phase && !w.pending && goals(e).size > 0;
+  };
+  return { t: !left.size && e.actions().every(holds) ? 'sure' : 'soon' };
+}

@@ -18,6 +18,7 @@ import { Icon } from './icons';
 import { Cell, Group, Item, Panel, Pick, Slider, Sure, Switch, type Option } from './kit';
 import { toHome } from './moving';
 import { back, go } from './route';
+import { Scenery } from './scenery';
 
 const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -110,6 +111,7 @@ export function SettingsPage() {
         />
         {desktop && <p class="about">{L('键盘也能下：方向键挑点，回车落子，U 悔棋，H 支招，M 静音。Esc 退回去，下棋时打开菜单。', 'The keyboard works, too: arrows choose a point and Enter plays there. U takes back, H gives a hint, M mutes. Esc leads back, and opens the menu in a game.')}</p>}
       </Group>
+      <Scenery />
       <Group title={L('画面与省电', 'Picture and battery')}>
         <Setting
           label={L('画质', 'Detail')}

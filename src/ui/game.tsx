@@ -5,8 +5,8 @@ import { Phase, type Side } from '../engine/engine';
 import { presetById } from '../engine/rules';
 import { comeBack, Friend, friend } from '../game/friend';
 import type { Match } from '../game/match';
-import { choice, records, saved, settings, type GameRecord, type Setup } from '../game/store';
-import { match, setupFrom, setVolume, showEnd, startMatch, table } from '../game/world';
+import { choice, records, saved, settings, type GameRecord, type Setup, type Speed } from '../game/store';
+import { match, setSpeed, setupFrom, setVolume, showEnd, startMatch, table } from '../game/world';
 import { L, tr } from '../i18n';
 import { useView } from './app';
 import { Called, FarBar, FarEnding, Said } from './far';
@@ -17,7 +17,8 @@ import { Act, Cell, IconCell, Plaque, Pop, Seal, Sure } from './kit';
 import { portrait } from './portrait';
 import { back, go, route } from './route';
 import { consult } from './rules';
-import { called, endingText, goOn, LEVELS, outcome, promptFor, ruleName, seatName, seatNote, size } from './words';
+import { toast } from './toast';
+import { called, endingText, goOn, LEVELS, outcome, promptFor, ruleName, seatName, seatNote, size, SPEEDS } from './words';
 
 const menu = signal(false);
 
@@ -99,7 +100,7 @@ function Board({ m }: { m: Match }) {
         {m.result.value ? f ? <FarEnding m={m} f={f} /> : <Ending m={m} /> : f ? <FarBar m={m} f={f} /> : <Bar m={m} />}
       </Hud>
       <BoardGrid table={m.table} />
-      <Announcer table={m.table} />
+      <Announcer table={m.table} tip={m.advice?.action} />
     </>
   );
 }
@@ -148,19 +149,29 @@ function Tag({ m, side }: { m: Match; side: Side }) {
 }
 
 function Bar({ m }: { m: Match }) {
-  const mine = m.setup.seats[m.table.view.value.side].kind === 'human';
   return (
     <PromptBar {...promptFor(m)} above={(settings.value.balance || m.watching) && <Balance m={m} />}>
       {m.watching ? (
-        <Act icon={m.paused.value ? 'play' : 'pause'} name={m.paused.value ? goOn(m.setup.seats) : L('停一下', 'Pause')} onClick={() => (m.paused.value = !m.paused.value)} />
+        <>
+          <Act icon={m.paused.value ? 'play' : 'pause'} name={m.paused.value ? goOn(m.setup.seats) : L('停一下', 'Pause')} onClick={() => (m.paused.value = !m.paused.value)} />
+          <Pace />
+        </>
       ) : (
         <>
           <Act icon="undo" name={L('悔棋', 'Undo')} letter="U" disabled={!m.canUndo} onClick={() => m.undo()} />
-          <Act icon="hint" name={L('支招', 'Hint')} letter="H" disabled={!mine} data-busy={m.wondering.value || undefined} onClick={() => void m.hint()} />
+          <Act icon="hint" name={L('支招', 'Hint')} letter="H" disabled={!m.canAsk && !m.wondering.value} data-busy={m.wondering.value || undefined} onClick={() => void m.hint()} />
         </>
       )}
     </PromptBar>
   );
+}
+
+/** How fast the two that one looks on at play: every press is a step faster, and after the fastest comes the slowest. */
+function Pace() {
+  const all = Object.keys(SPEEDS) as Speed[];
+  const { speed } = choice.value;
+  const name = tr(SPEEDS[speed]);
+  return <Act icon={speed} name={name} says={L(`快慢：${name}`, `Pace: ${name}`)} onClick={() => setSpeed(all[(all.indexOf(speed) + 1) % all.length])} />;
 }
 
 function Balance({ m }: { m: Match }) {
@@ -216,6 +227,15 @@ function Ending({ m }: { m: Match }) {
   );
 }
 
+/** Asks the machine for a draw, and passes on what it says. */
+async function offerDraw(m: Match) {
+  menu.value = false;
+  const name = seatName(m.setup.seats, (1 - m.me) as Side);
+  const answer = await m.offer();
+  if (answer === 'early') toast(L(`${name}说，子还没丢完哩`, `The ${name} says it is too early: there are stones left to place`));
+  if (answer === 'no') toast(L(`${name}不干，还想赢哩`, `The ${name} says no, and still hopes to win`));
+}
+
 const toggleSound = () => setVolume({ mute: !settings.value.mute });
 
 function More({ m }: { m: Match }) {
@@ -242,6 +262,11 @@ function More({ m }: { m: Match }) {
           }}
         >
           {L('说和', 'Agree a draw')}
+        </Cell>
+      )}
+      {!over && m.alone && !f && (
+        <Cell disabled={!m.canAsk} onClick={() => void offerDraw(m)}>
+          {L('说和', 'Offer a draw')}
         </Cell>
       )}
       {!over && !m.watching && !m.alone && !f && (

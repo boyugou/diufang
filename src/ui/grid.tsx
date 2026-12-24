@@ -99,11 +99,14 @@ export function BoardGrid({ table: t }: { table: Table }) {
   );
 }
 
-/** Says the last turn aloud. */
-export function Announcer({ table: t }: { table: Table }) {
+/** Says the last turn aloud, and what is recommended for the next one. */
+export function Announcer({ table: t, tip }: { table: Table; tip?: number }) {
   const s = t.last.value;
   let text = '';
-  if (s) {
+  if (tip !== undefined) {
+    const at = `${kindOf(tip) === MOVE ? `${pointName(fromOf(tip), t.rule)} ${L('走到', 'to')} ` : ''}${pointName(toOf(tip), t.rule)}`;
+    text = L(`支招：${at}`, `Hint: ${at}`);
+  } else if (s) {
     const p = pointName(toOf(s.action), t.rule);
     const who = stoneName(s.side);
     if (kindOf(s.action) === TAKE) text = L(`${p} 被掐`, `${p} taken`);

@@ -1,0 +1,98 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { Engine, kindOf, makePosition, mkMove, Phase, PLACE, TAKE, type Side } from '../src/engine/engine';
+import { presetById, PRESETS } from '../src/engine/rules';
+import { why } from '../src/game/why';
+
+const wasm = new WebAssembly.Module(readFileSync(new URL('../src/engine/diufang.wasm', import.meta.url)));
+const e = new Engine(wasm);
+const wufang = presetById('wufang')!.engine;
+
+/** Sets up a board of 5 by 5 from its rows: 1 and 2 for the stones, a dot for an open point. */
+function lay(rows: string, o: { side?: Side; phase?: Phase; pending?: number }) {
+  const cells = [...rows.replace(/\s/g, '')].map((c) => (c === '.' ? 0 : +c));
+  const n = [1, 2].map((s) => cells.filter((c) => c === s).length);
+  const placing = (o.phase ?? Phase.Place) === Phase.Place;
+  e.setRule(wufang);
+  e.load(makePosition(cells, { side: 0, phase: Phase.Place, ...o, placed: placing ? n[0] + n[1] : 25, hand: placing ? [13 - n[0], 12 - n[1]] : [0, 0] }));
+}
+const at = (row: number, col: number) => row * 5 + col;
+
+describe('what speaks for a move', () => {
+  test('completing a square', () => {
+    lay('11... 1.... ..... ...22 .....', {});
+    expect(why(e, PLACE | at(1, 1))).toMatchObject({ t: 'makes', takes: 1 });
+  });
+
+  test('standing where the enemy needs a stone', () => {
+    lay('..... .22.. .2... ..... 1...1', {});
+    expect(why(e, PLACE | at(2, 2))).toEqual({ t: 'blocks' });
+  });
+
+  test('two squares to come, of which only one can be stopped', () => {
+    lay('.1... 1.1.. ..... ..... 2.2.2', {});
+    expect(why(e, PLACE | at(1, 1))).toEqual({ t: 'sure' });
+  });
+
+  test('one square to come', () => {
+    lay('1.... 1.... ..... ..... 2.2.2', {});
+    expect(why(e, PLACE | at(0, 1))).toEqual({ t: 'soon' });
+  });
+
+  test('taking the stone without which the enemy has no square', () => {
+    lay('11..2 11..2 ..... .22.. 2.2.1', { phase: Phase.Move, pending: 1 });
+    expect(why(e, TAKE | at(3, 1))).toEqual({ t: 'blocks' });
+  });
+
+  test('nothing in particular', () => {
+    lay('..... ..... ..1.. ..... 2....', {});
+    expect(why(e, PLACE | at(0, 4))).toBeNull();
+    // What could be had before is no reason for a move that does not take it.
+    lay('11... 1.... ..... ..... 2.2.2', {});
+    expect(why(e, PLACE | at(4, 1))).toBeNull();
+  });
+
+  test('moving out of a square and back into it', () => {
+    lay('11... 11... ..... ...22 ...21', { phase: Phase.Move });
+    expect(why(e, mkMove(at(1, 1), at(1, 2)))).toEqual({ t: 'sure' });
+  });
+
+  // What is said has to be true under all rules, and the position must be the same afterwards.
+  test.each(PRESETS.map((p) => [p.id, p.engine] as const))('is true in games by the rules of %s', (_, rule) => {
+    const heard = new Map<string, number>();
+    let slowest = 0;
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    e.setRule(rule);
+    e.reset();
+    for (let i = 0; i < 260; i++) {
+      const v = e.view();
+      if (v.phase === Phase.Over) e.reset();
+      const legal = e.actions();
+      // Now and then the best that can be had at once, so that shapes come about.
+      const good = legal.filter((a) => kindOf(a) !== TAKE && e.gain(a) > 0);
+      const a = good.length && random(3) ? good[random(good.length)] : legal[random(legal.length)];
+      const here = e.save();
+      const t0 = performance.now();
+      const w = why(e, a);
+      slowest = Math.max(slowest, performance.now() - t0);
+      expect(e.save()).toEqual(here);
+      heard.set(w?.t ?? 'nothing', (heard.get(w?.t ?? 'nothing') ?? 0) + 1);
+      const { side } = e.view();
+      const effect = e.apply(a)!;
+      if (w?.t === 'makes') expect(effect.gain).toBeGreaterThan(0);
+      if (w?.t === 'blocks' || w?.t === 'soon') expect([e.view().side, e.view().pending, effect.gain]).toEqual([1 - side, 0, 0]);
+      if (w?.t === 'sure') {
+        const there = e.save();
+        for (const r of e.actions()) {
+          e.load(there);
+          e.apply(r);
+          expect(e.view().side).toBe(side);
+          expect(e.actions().some((x) => kindOf(x) !== TAKE && e.gain(x) > 0)).toBe(true);
+        }
+        e.load(there);
+      }
+    }
+    console.log(_, [...heard].map((x) => x.join(' ')).join(', '), 'slowest', slowest.toFixed(1), 'ms');
+  });
+});

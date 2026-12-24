@@ -1,23 +1,27 @@
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import type { Level } from '../engine/ai';
 import { presetById } from '../engine/rules';
 import { challenge, friend } from '../game/friend';
-import { change, choice, settings, tally, type Choice } from '../game/store';
-import { follow, lay, leaveMatch, match, setupFrom, stage, startMatch, still, table } from '../game/world';
+import { choice, tally, type Choice, type Speed } from '../game/store';
+import { lay, leaveMatch, match, setupFrom, startMatch, still, table } from '../game/world';
 import { L, tr } from '../i18n';
-import type { PieceId, SceneId } from '../scene/types';
 import { useView } from './app';
 import { MiniBoard } from './board';
 import { useEscape } from './keys';
-import { Cell, Group, Item, Panel, Pick, Seal, Switch } from './kit';
+import { Cell, Group, Item, Panel, Pick, Seal } from './kit';
 import { Newcomer } from './newcomer';
 import { RuleList } from './own';
-import { portrait } from './portrait';
 import { back, go } from './route';
-import { LEVELS, levelOptions, PIECES, ruleName, SCENES, size } from './words';
+import { Scenery } from './scenery';
+import { LEVELS, levelOptions, ruleName, size, SPEEDS } from './words';
 
 const set = (c: Partial<Choice>) => (choice.value = { ...choice.value, ...c });
 const listing = signal(false);
+
+const Levels = ({ label, value, onPick }: { label: string; value: Level; onPick: (l: Level) => void }) => (
+  <Pick label={label} cols={3} value={value} onPick={onPick} options={levelOptions.map((l) => ({ value: l, label: tr(LEVELS[l].name) }))} />
+);
 
 export function SetupPage() {
   useView('game');
@@ -81,14 +85,27 @@ export function SetupPage() {
           ]}
         />
       </Group>
-      {(c.opponent === 'ai' || c.opponent === 'watch') && (
+      {c.opponent === 'ai' && (
         <Group title={L('本事', 'Strength')}>
-          <Pick label={L('本事', 'Strength')} cols={3} value={c.level} onPick={(level) => set({ level })} options={levelOptions.map((l) => ({ value: l, label: tr(LEVELS[l].name) }))} />
+          <Levels label={L('本事', 'Strength')} value={c.level} onPick={(level) => set({ level })} />
           <p class="about">
             {tr(LEVELS[c.level].about)}
-            {won && c.opponent === 'ai' && <em> {L(`你赢过 ${won[0]} 盘，输过 ${won[1]} 盘。`, `You have won ${won[0]} and lost ${won[1]}.`)}</em>}
+            {won && <em> {L(`你赢过 ${won[0]} 盘，输过 ${won[1]} 盘。`, `You have won ${won[0]} and lost ${won[1]}.`)}</em>}
           </p>
         </Group>
+      )}
+      {c.opponent === 'watch' && (
+        <>
+          <Group title={L('先手的本事', 'First player')}>
+            <Levels label={L('先手的本事', 'First player')} value={c.watch[0]} onPick={(level) => set({ watch: [level, c.watch[1]] })} />
+          </Group>
+          <Group title={L('后手的本事', 'Second player')}>
+            <Levels label={L('后手的本事', 'Second player')} value={c.watch[1]} onPick={(level) => set({ watch: [c.watch[0], level] })} />
+          </Group>
+          <Group title={L('快慢', 'Pace')}>
+            <Pick label={L('快慢', 'Pace')} value={c.speed} onPick={(speed) => set({ speed })} options={(Object.keys(SPEEDS) as Speed[]).map((s) => ({ value: s, label: tr(SPEEDS[s]) }))} />
+          </Group>
+        </>
       )}
       <Group title={L('规矩', 'Rules')} box={rules}>
         <Item
@@ -139,50 +156,7 @@ export function SetupPage() {
           {c.clock === 'match' && <p class="about">{L('一人三十分钟，用完了数子，剩子多的赢。一步一分钟；超了算输，这一条是我们添的。', 'As at the tournaments of Qianyang: thirty minutes a side, and when they are up, whoever has more stones left wins. One minute a move. That a move over the minute loses is our own addition.')}</p>}
         </Group>
       )}
-      <Group title={L('在哪搭下', 'Where')}>
-        <Pick
-          label={L('在哪搭下', 'Where')}
-          cols={5}
-          class="tight"
-          value={settings.value.scene}
-          onPick={(scene) => {
-            change({ scene, season: false });
-            stage.setScene(scene);
-          }}
-          options={(Object.keys(SCENES) as SceneId[]).map((s) => ({ value: s, label: tr(SCENES[s]) }))}
-        />
-        <Switch
-          label={L('跟着时令换', 'Follow the season')}
-          hint={L('冬天在雪地，天黑了点灯', 'Snow in winter, a lamp after dark')}
-          value={settings.value.season}
-          onChange={(season) => {
-            change({ season });
-            follow();
-          }}
-        />
-      </Group>
-      <Group title={L('拿啥当子', 'Pieces')}>
-        <Pick
-          label={L('拿啥当子', 'Pieces')}
-          cols={4}
-          class="pieces"
-          value={settings.value.pieces}
-          onPick={(pieces) => {
-            change({ pieces });
-            stage.setPieces(pieces);
-          }}
-          options={(Object.keys(PIECES) as PieceId[]).map((p) => ({
-            value: p,
-            name: PIECES[p].map(tr).join(L('对', ' and ')),
-            label: (
-              <span class="pair">
-                <img src={portrait(p, 0)} alt="" />
-                <img src={portrait(p, 1)} alt="" />
-              </span>
-            ),
-          }))}
-        />
-      </Group>
+      <Scenery />
     </Panel>
   );
 }

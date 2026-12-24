@@ -247,8 +247,12 @@ export interface Choice {
   /** who begins: the player, the other side, or by lot */
   first: 'me' | 'them' | 'lot';
   clock: 'none' | 'quick' | 'match';
+  /** the two levels to look on at, and how fast they play */
+  watch: [Level, Level];
+  speed: Speed;
 }
-const FIRST: Choice = { ruleId: 'wufang', own: PRESETS[0].engine, opponent: 'ai', level: 1, first: 'me', clock: 'none' };
+export type Speed = 'slow' | 'normal' | 'fast';
+const FIRST: Choice = { ruleId: 'wufang', own: PRESETS[0].engine, opponent: 'ai', level: 1, first: 'me', clock: 'none', watch: [4, 5], speed: 'normal' };
 export const choice = kept('choice', FIRST, mended(FIRST, {
   ruleId: oneOf('own', ...PRESETS.map((p) => p.id)),
   own: rule,
@@ -256,6 +260,8 @@ export const choice = kept('choice', FIRST, mended(FIRST, {
   level,
   first: oneOf<Choice['first']>('me', 'them', 'lot'),
   clock: oneOf<Choice['clock']>('none', 'quick', 'match'),
+  watch: list<Level, [Level, Level]>(level, 2),
+  speed: oneOf<Speed>('slow', 'normal', 'fast'),
 }));
 
 export const CLOCKS: Record<Choice['clock'], ClockSpec | null> = {

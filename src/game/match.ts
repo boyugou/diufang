@@ -5,8 +5,11 @@ import { END_FEW, END_STUCK, fromOf, kindOf, MOVE, Phase, TAKE, toOf, winChance,
 import type { Mark } from '../scene/marks';
 import { countUp, newId, records, remember, saved, SCRAP, shelve, type ClockSpec, type Result, type Saved, type Setup } from './store';
 import type { Step, Table } from './table';
+import type { Why } from './why';
 
 const other = (s: Side) => (1 - s) as Side;
+/** The engine agrees to a draw if the player's chances are at least this good. */
+const FAIR = 0.45;
 /** If the clock has not ticked for so many ms, the device was asleep. */
 const ASLEEP = 5000;
 
@@ -18,6 +21,14 @@ export function beginsTurn(steps: Step[], i: number) {
 }
 /** Whether the turn an action belongs to is not over yet, because it has earned another stone. */
 const goesOn = ({ side, phase, view }: Step) => view.side === side && view.phase === phase && view.pending > 0;
+
+/** What the engine recommends, and what can be said for it. */
+export interface Tip {
+  /** the turn it was asked for after */
+  after: Step | null;
+  action: number;
+  why: Why | null;
+}
 
 /** The other device, if someone there has one of the seats. */
 export interface Far {
@@ -49,6 +60,7 @@ export class Match {
   readonly left = signal<[number, number]>([0, 0]);
   readonly turnLeft = signal(0);
   readonly paused = signal(false);
+  private readonly tip = signal<Tip | null>(null);
 
   /** what it is called wherever it is put away: in the book, and in other windows */
   readonly id: string;
@@ -207,6 +219,7 @@ export class Match {
   rewind(n: number) {
     const { done } = this;
     this.undos++;
+    this.tip.value = null;
     this.uncount();
     this.uncount = () => {};
     this.result.value = null;
@@ -218,23 +231,52 @@ export class Match {
     this.next();
   }
 
-  async hint() {
+  /** Whether the engine can be asked for something: only on a turn that is played here. */
+  get canAsk() {
     const v = this.table.view.value;
-    if (this.far || this.wondering.value || this.setup.seats[v.side].kind !== 'human' || v.phase === Phase.Over) return;
+    return !this.far && !this.wondering.value && this.setup.seats[v.side].kind === 'human' && v.phase !== Phase.Over && !this.result.value;
+  }
+  /** What the engine thinks of the game, or null if something else happened meanwhile. */
+  private async consult(ms: number): Promise<Thought | null> {
+    if (!this.canAsk) return null;
+    const { side } = this.table.view.value;
     this.abort?.abort();
     this.asking = new AbortController();
     this.wondering.value = true;
     try {
-      const t = await this.ai.analyse(this.table.position, { ms: 1400, signal: this.asking.signal });
-      this.hints++;
-      this.balance.value = chance(t, v.side);
-      this.table.extra.value = suggestion(t.moves[0].action);
-      this.table.refresh();
+      const t = await this.ai.analyse(this.table.position, { ms, signal: this.asking.signal });
+      this.balance.value = chance(t, side);
+      return t;
     } catch (e) {
       if ((e as Error).name !== 'AbortError') throw e;
+      return null;
     } finally {
       this.wondering.value = false;
     }
+  }
+  async hint() {
+    const t = await this.consult(1400);
+    if (!t) return;
+    this.hints++;
+    const { action } = t.moves[0];
+    this.tip.value = { after: this.table.last.value, action, why: this.table.why(action) };
+    this.table.extra.value = suggestion(action);
+    this.table.refresh();
+  }
+  /** The hint, as long as nothing has been played on it. */
+  get advice(): Tip | null {
+    const tip = this.tip.value;
+    return tip && tip.after === this.table.last.value ? tip : null;
+  }
+  /** Offers the engine a draw. It agrees as soon as the stones are placed, unless it has the better of it. */
+  async offer(): Promise<'yes' | 'no' | 'early' | null> {
+    if (this.canAsk && this.table.view.value.phase !== Phase.Move) return 'early';
+    const t = await this.consult(700);
+    if (!t) return null;
+    // Where there is only one way to go on, the engine does not weigh the game.
+    if (t.moves.length < 2 || winChance(t.moves[0].score) < FAIR) return 'no';
+    this.agree();
+    return 'yes';
   }
 
   resign(side: Side = this.alone ? this.me : this.table.view.value.side) {

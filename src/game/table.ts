@@ -4,6 +4,7 @@ import { type Engine, fromOf, KIND, kindOf, mkMove, MOVE, Phase, PLACE, TAKE, to
 import type { RuleSpec } from '../engine/rules';
 import type { Mark } from '../scene/marks';
 import type { BoardState, Stage, StageEvent, StageInput } from '../scene/stage';
+import { why, type Why } from './why';
 
 /** One action, with everything the interface may want to know about it later. */
 export interface Step {
@@ -149,6 +150,10 @@ export class Table implements StageInput {
   get ahead(): Side | null {
     const n = this.engine.lead();
     return n ? (n > 0 ? 0 : 1) : null;
+  }
+  /** What speaks for an action. */
+  why(action: number): Why | null {
+    return why(this.engine, action);
   }
   viewAt(n: number) {
     return n ? this.all.value[n - 1].view : this.first.view;
@@ -475,7 +480,12 @@ export class Table implements StageInput {
     v.cells.forEach((c, p) => c > 2 && marks.push({ kind: 'cross', p }));
     if (this.mine) {
       if (v.pending && this.help.value) {
-        for (const a of this.legal) if (this.can(a)) marks.push({ kind: toOf(a) === this.lit ? 'red' : 'choice', p: toOf(a) });
+        // Among rings around all of them, the one that is recommended would not be seen.
+        const told = this.extra.value.some((m) => m.kind === 'hint');
+        for (const a of this.legal) {
+          const lit = toOf(a) === this.lit;
+          if (this.can(a) && (lit || !told)) marks.push({ kind: lit ? 'red' : 'choice', p: toOf(a) });
+        }
       } else if (from !== null) {
         marks.push({ kind: 'ring', p: from });
         const here = this.stage.layout.point(from);

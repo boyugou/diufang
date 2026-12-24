@@ -25,7 +25,7 @@ it('finds everything as it was left', async () => {
   const far: GameRecord = { ...game, id: 'b2', setup: { ruleId: null, rule: { ...setup.rule, hand: [12, 12], quiet: 9 }, seats: [{ kind: 'remote', name: '王二' }, { kind: 'human' }], clock: null }, foreign: true, start: [0, 2, 255] };
   const all = {
     settings: { scene: 'snow', season: true, pieces: 'date', effects: 0, ambience: 0.3, mute: true, help: false, aim: false, names: true, balance: true, haptics: false, still: false, quality: 'low', sharp: 'full', rate: 'full', effort: 'light' },
-    choice: { ruleId: 'own', own: far.setup.rule, opponent: 'watch', level: 6, first: 'lot', clock: 'match' },
+    choice: { ruleId: 'own', own: far.setup.rule, opponent: 'watch', level: 6, first: 'lot', clock: 'match', watch: [1, 6], speed: 'slow' },
     records: [game, far],
     game: { ...game, date: undefined, result: undefined, kept: undefined, turn: 12_000.5 },
     tally: { 'wufang.2': [3, 1, 0], 'own.6': [0, 9, 1] },
@@ -50,7 +50,7 @@ it('makes the best of what another version left', async () => {
   const s = await wake();
   expect(s.settings.value).toMatchObject({ scene: 'loess', pieces: 'date', effects: 0.8, aim: true });
   expect(s.settings.value).not.toHaveProperty('language');
-  expect(s.choice.value).toMatchObject({ ruleId: 'wufang', level: 1, first: 'them' });
+  expect(s.choice.value).toMatchObject({ ruleId: 'wufang', level: 1, first: 'them', watch: [4, 5], speed: 'normal' });
   expect(s.records.value.map((r) => r.id)).toEqual(['a1', 'c3']);
   expect(s.records.value[0].setup.rule.quietResult).toBe(0);
   expect(s.tally.value).toEqual({ 'wufang.2': [1, 2, 3] });

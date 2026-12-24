@@ -5,8 +5,8 @@ import { capital, families, list, madeText, odd, safeText, shapeName } from '../
 import type { Level } from '../engine/ai';
 import { kindOf, MOVE, Phase, TAKE, toOf, type Refusal, type Side } from '../engine/engine';
 import { presetById, type RuleSpec } from '../engine/rules';
-import type { Match } from '../game/match';
-import { settings, type GameRecord, type Result, type Seat, type Setup } from '../game/store';
+import type { Match, Tip } from '../game/match';
+import { settings, type GameRecord, type Result, type Seat, type Setup, type Speed } from '../game/store';
 import type { Table } from '../game/table';
 import type { PieceId, SceneId } from '../scene/types';
 
@@ -19,6 +19,12 @@ export const LEVELS: Record<Level, { name: Text; about: Text }> = {
   6: { name: { zh: '方王', en: 'King' }, about: { zh: '自己跟自己下了上百万盘，想得深，算得远。', en: 'Has played over a million games against itself, and looks very far ahead.' } },
 };
 export const levelOptions = [1, 2, 3, 4, 5, 6] as Level[];
+
+export const SPEEDS: Record<Speed, Text> = {
+  slow: { zh: '慢慢看', en: 'Slow' },
+  normal: { zh: '平常', en: 'Normal' },
+  fast: { zh: '快快下', en: 'Fast' },
+};
 
 export const SCENES: Record<SceneId, Text> = {
   loess: { zh: '树荫', en: 'Shade' },
@@ -173,8 +179,36 @@ export interface Prompt {
   warn?: boolean;
 }
 
+/** What the engine recommends, and why, if that can be said. */
+function advice({ action, why }: Tip, rule: RuleSpec): Pick<Prompt, 'big' | 'small'> {
+  const kind = kindOf(action);
+  const big = kind === TAKE ? L('掐这个', 'Take this one') : kind === MOVE ? L('这么走', 'Like this') : L('丢在这搭', 'Place it here');
+  switch (why?.t) {
+    case 'makes': {
+      const { zh, en } = madeText(why.effect, rule)!;
+      return { big, small: why.takes ? L(`${zh}，能掐${num(why.takes)}子`, `${en}, and ${num(why.takes)} to take`) : L(`${zh}，先记着`, `${en}, to be paid out later`) };
+    }
+    case 'blocks':
+      return { big, small: kind === TAKE ? L('掐了它，他下一手就成不了', 'Without it they cannot score next turn') : L('他就差这一子，先给他堵上', 'They need this point to score, so be there first') };
+    case 'sure':
+      return { big, small: kind === TAKE ? L('掐了它，你下一手准能成', 'Without it you are sure to score next turn') : L('下一手准能成，他堵不住', 'You will score next turn, whatever they do') };
+    case 'soon':
+      return { big, small: kind === TAKE ? L('掐了它，你下一手就能成', 'Without it you can score next turn') : L('占住这搭，下一手就能成', 'From here you can score next turn') };
+    default:
+      return { big, small: '' };
+  }
+}
+
 /** The line at the heart of the interface: what is going on and what to do. */
 export function promptFor(m: Match): Prompt {
+  const usual = turnFor(m);
+  const tip = m.advice;
+  if (!tip || usual.warn) return usual;
+  const { big, small } = advice(tip, m.setup.rule);
+  return { ...usual, big, small: small || usual.small };
+}
+
+function turnFor(m: Match): Prompt {
   const t = m.table;
   const v = t.view.value;
   const { rule, seats } = m.setup;
