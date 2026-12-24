@@ -44,7 +44,8 @@ Generated files are committed together with what they come from.
 | the lines or diagonals that count in a rule set | the networks get another shape: delete that set from `models/` and `src/nets/`, then train again |
 | text of the interface | `npm run fonts`, or new characters come out in a system font. First `pip install fonttools brotli` |
 | text of the website, or of what it quotes from `src/content/` | `npm run site:fonts`. A test says if a character is missing |
-| the sheet to print, `site/sheet.tsx` or its text | `node site/boards.mjs`: a PDF and a picture in every language. A test says if they are out of date |
+| a sheet to print, `site/sheet.tsx` or its text | `node site/boards.mjs`: each sheet as a PDF and as a picture, in every language. A test says if they are out of date |
+| what the website asks about local ways of playing, `ASKED` in `site/pages/yours.tsx` or its text | `node site/boards.mjs`, and by hand `.github/ISSUE_TEMPLATE/local.yml`, which asks the same. A test says where they differ |
 | `src/scene/pieces` | `node scripts/portraits.mjs`, the pictures of the stones in the interface |
 | the ground, the title in it, the look of the stones | `npm run icons`, icons and loading picture, also of the Apple apps; then `node android/icon/pack.mjs` for the Android app |
 | ink, paper margin and magenta slips of the interface | `node scripts/textures.mjs` |

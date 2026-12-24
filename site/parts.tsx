@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { together } from './render';
 import { LANGUAGES, Photo, file, page, play, say, t, to, up, type ShotName } from './site';
 
 /** The pages that the menu names, in its order. */
@@ -222,7 +223,7 @@ export const Arrow = () => (
 /** A link that leads on, with an arrow. */
 export const Onward = ({ href, children, ...rest }: { href: string; children: ComponentChildren; [name: string]: unknown }) => (
   <a class="onward d" href={href} {...rest}>
-    <span>{children}</span>
+    <span>{together(children)}</span>
     <Arrow />
   </a>
 );

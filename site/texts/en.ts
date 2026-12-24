@@ -12,7 +12,7 @@ const en: Texts = {
     title: 'Diufang: a board game from the fields of Guanzhong',
     about: 'A folk board game from northwest China. Scratch a few lines into the ground, pick up pebbles, break some twigs: four stones around one box make a square. Free, nothing to install.',
     picture: 'In the shade of a tree, a board of five lines by five scratched into the yellow earth, the name 丢方 carved beside it, an enamel mug and a rough bowl. A red thread runs around four pebbles that hold the corners of one box; a twig next to them is ringed, about to be taken.',
-    lines: ['A board game from the fields of Guanzhong, the plain around Xi’an in China.', 'Scratch a few lines into the ground. You pick up pebbles, I break some twigs, and we begin.'],
+    lines: ['A board game from the fields of Guanzhong, the plain around Xi’an in\u00a0China.', 'Scratch a few lines into the ground. You pick up pebbles, I break some twigs, and we begin.'],
     see: 'How it goes',
 
     how: {
@@ -141,8 +141,8 @@ const en: Texts = {
         { when: '2011', where: 'Xi’an', text: 'In the park outside Wenchang Gate, two old men squat over a board in chalk, sticks against pebbles. One is from Huxian. The other has come from the “Shaanxi village” in Kazakhstan. His forefathers left Shaanxi a hundred and fifty years ago, he says, and the children there still know the game. “Haha, now this really is an international game.”', from: '[Sanqin Metropolis Daily](@sanqin), 2011' },
         { when: '1992', where: 'Dabancheng, Xinjiang', text: 'Two young workers are playing on the ground, broken pottery against pebbles, a quarter of an hour to a game. Watching them is Kōichi Masukawa, a Japanese historian of board games, who has never seen the like. At home he goes through Chinese, European and American books and finds nothing. Five years later he learns that it is called fang.', from: '[Board Game Studies](@longmen), 2002' },
         { when: '1984', where: 'Ningxia', text: 'Every county plays by its own rules. The sports bureau of Ningxia begins to gather them into one set, and a first tournament is held in Guyuan. In 1986 the game joins the minority games of the region.', from: '[China Radio International](@cri), 2010' },
-        { when: 'Before 1936', where: 'Longmen Caves, Luoyang', text: 'A board of eleven lines by eleven is scratched into the stone floor of the Wanfo Cave. It can just be made out in a photograph in a survey published in 1941, which is how we know that it is older than 1936. Two Japanese scholars could not tell what game it was for until they had asked around in Shaanxi. Who made it, nobody knows.', from: '[Board Game Studies](@longmen), 2002' },
-        { when: '1877 to 1882', where: 'Central Asia', text: 'The forefathers of the Dungans flee to Russia and, as the Finnish scholar Olli Salmi has it, take the game with them. There it is called diufang to this day, and written дю фон. The board is drawn on the ground with spread fingers, [as it is in Liquan](@lu37), and the stones are bits of reed, pebbles or sheep droppings.', from: '[Olli Salmi](@salmi), 2006' },
+        { when: 'Before 1936', where: 'Longmen\u00a0Caves, Luoyang', text: 'A board of eleven lines by eleven is scratched into the stone floor of the Wanfo Cave. It can just be made out in a photograph in a survey published in 1941, which is how we know that it is older than 1936. Two Japanese scholars could not tell what game it was for until they had asked around in Shaanxi. Who made it, nobody knows.', from: '[Board Game Studies](@longmen), 2002' },
+        { when: '1877 to 1882', where: 'Central Asia', text: 'The forefathers of the Dungans flee to Russia and, as the Finnish scholar Olli Salmi has it, take the game with them. There it is called diufang to this day, and written дю\u00a0фон. The board is drawn on the ground with spread fingers, [as it is in Liquan](@lu37), and the stones are bits of reed, pebbles or sheep droppings.', from: '[Olli Salmi](@salmi), 2006' },
       ],
       then: 'Below that, there are only legends.',
       legends: [
@@ -217,7 +217,7 @@ const en: Texts = {
       ],
       all: 'What was found on each point, in whose words, and how sure it is, stands in our [notes on the rules](research) (in Chinese).',
     },
-    now: { title: 'Do you know the game?', text: 'What the books leave out, somebody old may still know. Next time you are home, ask.', link: 'Tell us', rules: 'The ways to play, one by one' },
+    now: { title: 'Do you know the game?', text: 'What the books leave out, somebody old may still know. Next time you are home, ask.', link: 'Tell us', rules: 'The ways to play, one\u00a0by\u00a0one' },
   },
 
   rules: {
@@ -353,7 +353,7 @@ const en: Texts = {
       done: 'Done? Take a photograph',
       scan: 'Send it to whoever gave you this sheet. Or scan the code, tap in the same answers, and send them as a text.',
     },
-    now: { title: 'Nothing comes back to you?', text: 'See how others play. That may jog your memory.', link: 'Find yours', rules: 'The ways to play, one by one' },
+    now: { title: 'Nothing comes back to you?', text: 'See how others play. That may jog your memory.', link: 'Find yours', rules: 'The ways to play, one\u00a0by\u00a0one' },
   },
 
   footer: {

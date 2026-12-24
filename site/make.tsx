@@ -138,8 +138,11 @@ export function sheets(names: Record<string, string>): Map<string, Page> {
   );
 }
 
-/** Tells whether a sheet is still the one that its files were made from. */
-export const mark = (html: string) => createHash('sha256').update(html.slice(html.indexOf('<style>'))).digest('hex').slice(0, 12);
+/**
+ * Tells whether a sheet is still the one that its files were made from. Which words end a line together does not count:
+ * that follows the dictionary in Node, and another version of it may know other words.
+ */
+export const mark = (html: string) => createHash('sha256').update(html.slice(html.indexOf('<style>')).replace(/<span class="tail">|<\/span>/g, '')).digest('hex').slice(0, 12);
 
 /** What search engines read. They look for robots.txt only where a site has a host to itself. */
 export function lists() {

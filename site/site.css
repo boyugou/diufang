@@ -35,7 +35,7 @@ body { margin: 0; overflow-x: hidden; color: var(--ink); background: var(--paper
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; font-weight: 400; }
 ul, ol { list-style: none; }
 h1, h2, h3, h4, .d { font-family: var(--display); }
-h1, h2, h3, h4, blockquote { text-wrap: balance; }
+h1, h2, h3, h4, blockquote, .shapes b, .pick { text-wrap: balance; }
 .s { font-family: var(--text); }
 b, strong, i, em, cite { font-weight: 400; font-style: normal; }
 img { display: block; width: 100%; height: auto; }
@@ -102,12 +102,13 @@ main:focus { outline: 0; }
 .cell[aria-current]::before { opacity: 1; }
 /* A field that stands on the page by itself. */
 .plaque.cell::before { top: -5px; right: -5px; bottom: -5px; left: -5px; }
-.plaque.cell { padding: 4px 16px; font-size: 20px; box-shadow: 0 0 0 5px var(--paper), 0 1px 2px 5px rgb(38 20 4 / 0.28); }
+.plaque.cell { padding: 4px 16px; font-size: 20px; white-space: nowrap; box-shadow: 0 0 0 5px var(--paper), 0 1px 2px 5px rgb(38 20 4 / 0.28); }
 .plaque.cell:focus-visible { outline-offset: 7px; outline-color: var(--red); }
 
 .seal {
   position: relative;
   display: inline-block;
+  white-space: nowrap;
   min-height: 60px;
   padding: 0 34px;
   color: #fff;
@@ -151,7 +152,7 @@ main:focus { outline: 0; }
 [data-lang='zh'] .slip, .slip[lang='zh-CN'] { letter-spacing: 0.14em; }
 [data-lang='zh'] .slip span, .slip[lang='zh-CN'] span { writing-mode: vertical-rl; white-space: nowrap; padding: 9px 5px 5px; }
 
-.onward { display: inline-flex; align-items: center; gap: 12px; font-size: 22px; line-height: 1.45; text-decoration: none; border-bottom: 1.5px solid currentColor; padding: 0 2px 7px; }
+.onward { display: inline-flex; max-width: 100%; align-items: center; gap: 12px; font-size: 22px; line-height: 1.45; text-decoration: none; border-bottom: 1.5px solid currentColor; padding: 0 2px 7px; }
 .onward span { min-width: 0; }
 .onward svg { flex: none; fill: currentColor; transition: transform 0.2s var(--out); }
 @media (hover: hover) {
@@ -259,7 +260,7 @@ main:focus { outline: 0; }
 [data-lang='zh'] .colophon { writing-mode: vertical-rl; padding: 18px 8px 8px 6px; color: var(--soft); font-size: 17.5px; line-height: 1.68; letter-spacing: 0.1em; white-space: nowrap; }
 [data-lang='en'] .stele { flex-wrap: wrap; right: 21px; }
 [data-lang='en'] .stele h1 { flex: 1 0 100%; padding: 5px 16px 0; font-size: 34px; line-height: 1.15; order: -2; }
-[data-lang='en'] .colophon { flex: 1 0 100%; order: -1; padding: 3px 16px 10px; border: 0; border-bottom: 1px solid var(--rule); color: var(--soft); font: 400 15px/1.42 var(--text); }
+[data-lang='en'] .colophon { flex: 1 0 100%; order: -1; padding: 3px 16px 10px; border: 0; border-bottom: 1px solid var(--rule); color: var(--soft); font: 400 15px/1.42 var(--text); text-wrap: balance; }
 [data-lang='en'] .colophon span + span { display: none; }
 [data-lang='en'] .stele .cell { flex: 1 0 auto; min-height: 54px; font-size: 22px; letter-spacing: 0; }
 [data-lang='en'] .stele .first { flex-grow: 1.6; font-size: 28px; }
@@ -440,6 +441,11 @@ main:focus { outline: 0; }
 .leaf .tag { margin-bottom: 8px; }
 .leaf .where { margin-top: 10px; color: var(--soft); font-size: 14.5px; line-height: 1.6; }
 .leaf .seal { margin: 30px 3px 0; }
+/* Names of places are not broken, nor other words that stand in a narrow column. */
+[data-lang='zh'] .where, [data-lang='zh'] .tag small, [data-lang='zh'] .take h3, [data-lang='zh'] .take .lead > p { min-width: 0; word-break: keep-all; }
+@media (max-width: 359px) {
+  .leaf .seal, .night .seal { padding: 0 14px; }
+}
 [data-lang='zh'] .leaf .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; }
 [data-lang='zh'] .leaf figure { grid-column: 1 / -1; }
 [data-lang='zh'] .leaf h1 { writing-mode: vertical-rl; white-space: nowrap; font-size: 58px; line-height: 1; letter-spacing: 0.08em; }
@@ -660,10 +666,10 @@ main:focus { outline: 0; }
   .take .lead { grid-column: 1 / 5; }
   .ledger { grid-column: 5 / -1; margin: 14px 0 0; }
   .note { grid-column: 5 / -1; }
-  .ledger li { display: grid; grid-template-columns: 3fr 5fr 3fr; column-gap: 32px; align-items: center; padding: 24px 0; }
+  .ledger li { display: grid; grid-template-columns: 3fr 7fr; column-gap: 32px; align-items: baseline; padding: 24px 0; }
   .ledger h3 { font-size: 28px; }
   .ledger p { margin: 0; }
-  .ledger .plaque { justify-self: end; margin: 5px; }
+  .ledger .plaque { grid-column: 2; justify-self: start; margin: 20px 5px 5px; }
 
   .night .ask { right: clamp(40px, 5.4vw, 92px); bottom: 12%; width: 470px; padding: 24px 30px 34px; }
   .night h2 { font-size: 46px; }
@@ -717,7 +723,6 @@ main:focus { outline: 0; }
   [data-lang='en'] .evening .quotes { width: 440px; }
 
   .points { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; padding: 130px 0 0; }
-  .points .ledger li { grid-template-columns: 3fr 7fr; align-items: baseline; }
   .points + .black { margin-top: 120px; }
 
   .asks { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 72px; padding: 104px 0 130px; }
@@ -757,6 +762,7 @@ main:focus { outline: 0; }
   .leaf { padding: 112px 0 104px; }
   .leaf .wrap, [data-lang='zh'] .leaf .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr) 57%; column-gap: 40px; }
   .leaf figure, [data-lang='zh'] .leaf figure { grid-column: 3; grid-row: 1; margin: 12px; box-shadow: 0 0 0 12px var(--paper), 0 20px 70px 12px #000; }
+  .leaf figure { align-self: start; }
   .leaf figure::after { display: none; }
   .leaf h1 { font-size: 72px; line-height: 1.06; }
   [data-lang='zh'] .leaf h1 { font-size: 104px; }
@@ -796,6 +802,27 @@ main:focus { outline: 0; }
 }
 @media (min-width: 900px) and (max-width: 1160px) {
   [data-lang='en'] .names { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  [data-lang='zh'] .leaf .wrap { grid-template-columns: auto minmax(0, 1fr) 52%; column-gap: 30px; }
+  [data-lang='zh'] .leaf h1 { font-size: 84px; }
+  .leaf .seal { padding: 0 22px; }
+  .facts dl > div { display: block; }
+  .years b { font-size: 64px; }
+  .take h3 { font-size: 24px; }
+  .now { column-gap: 40px; }
+  .now > .seal { padding: 12px 28px; font-size: 32px; }
+  [data-lang='en'] .big { font-size: 64px; }
+  [data-lang='zh'] .big { font-size: 84px; }
+  [data-lang='zh'] .lead { gap: 26px; }
+  [data-lang='zh'] .lead > p { font-size: 17.5px; }
+}
+/* The button beside its text, once there is room for both. Chinese needs less. */
+@media (min-width: 1200px) {
+  [data-lang='zh'] .take li { grid-template-columns: 26% minmax(0, 1fr) max-content; align-items: center; }
+  [data-lang='zh'] .take .plaque { grid-column: 3; margin: 5px; }
+}
+@media (min-width: 1400px) {
+  .take li { grid-template-columns: 26% minmax(0, 1fr) max-content; align-items: center; }
+  .take .plaque { grid-column: 3; margin: 5px; }
 }
 @media (min-width: 1700px) and (min-height: 860px) {
   :root { --k: 1.25; }

@@ -3,21 +3,65 @@ import { Fragment, h, type ComponentChildren, type VNode } from 'preact';
 const VOID = new Set(['area', 'br', 'col', 'hr', 'img', 'input', 'link', 'meta', 'source']);
 /** What is written in the display face: headings, and whatever has the class `d`. Nothing else may ask for it. */
 const DISPLAY = /^h[1-4]$/;
-const PARAGRAPH = /^(p|figcaption|li|dd|small)$/;
+const PARAGRAPH = /^(p|figcaption|li|dt|dd|small)$/;
 
 const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const quoted = (s: string) => safe(s).replace(/"/g, '&quot;');
 
+const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length;
+const flat = (x: ComponentChildren): ComponentChildren[] => (Array.isArray(x) ? x.flatMap(flat) : x === null || x === undefined || typeof x === 'boolean' || x === '' ? [] : [x]);
+const INLINE = /^(a|b|em|i|span)$/;
+/** Whether a text ends in Chinese. English ones may well have Chinese words in them. */
+const CHINESE = /(?:[\u4e00-\u9fff][^\p{L}\p{N}]*|[。？！）》])$/u;
+const WORDS = new Intl.Segmenter('zh', { granularity: 'word' });
+
 /**
- * The last words of a longer paragraph stay together, or its last line would now and then hold a single character: in
- * Chinese the last clause if it is short and otherwise three characters, elsewhere two words.
+ * The last words of a paragraph stay together, or its last line would now and then hold a single character: in Chinese
+ * the last clauses if they are short and otherwise as many words as make three characters, elsewhere two words, or three
+ * if they are no longer than one. A link at the end counts like the words around it.
  */
-function together(x: ComponentChildren, enough = 12): ComponentChildren {
-  if (Array.isArray(x)) return [...x.slice(0, -1), together(x[x.length - 1], x.length > 1 ? 5 : enough)];
-  if (typeof x !== 'string' || x.length < enough) return x;
-  if (!/[\u4e00-\u9fff][。？”）]*$/.test(x)) return x.replace(/ (\S{1,9})$/, '\u00a0$1');
-  const clause = /(?:^|[，。、；：？！“”（）])([^，。、；：？！“”（）]{1,8}[。？”）]*)$/.exec(x)?.[1] ?? /.{3}[。？”）]*$/.exec(x)![0];
-  return [x.slice(0, -clause.length), h('span', { class: 'tail' }, clause)];
+export function together(children: ComponentChildren): ComponentChildren {
+  const parts = flat(children);
+  // Links in a row are no sentence.
+  if (parts.length > 1 && parts.every((x) => typeof x === 'object')) return children;
+  const end: ComponentChildren[] = [];
+  for (let need = 3; need > 0 && parts.length; ) {
+    const last = parts.pop();
+    if (typeof last === 'object') {
+      const { type, props } = last as VNode<{ children?: ComponentChildren; class?: string }>;
+      const words = typeof type === 'string' && INLINE.test(type) && !props.class && flat(props.children);
+      if (!words || words.some((w) => typeof w === 'object')) return children;
+      // A short link stands with the words before it. A short span is something of its own, such as a place in a list.
+      if (letters(words.join('')) < 8) {
+        if (type === 'span') return children;
+        end.unshift(last);
+        need -= letters(words.join(''));
+        continue;
+      }
+      // Nothing that closes a sentence begins a line, so a full stop after the link follows its words by itself.
+      parts.push(h(type as string, props, together(words)), ...end);
+      return parts;
+    }
+    const text = String(last);
+    if (!letters(text)) end.unshift(text);
+    else if (CHINESE.test(text)) {
+      const clauses = text.split(/(?<=[，。、；：？！“”（）《》])/);
+      let kept = '';
+      while (clauses.length && letters(kept) < need && letters(clauses[clauses.length - 1] + kept) <= 8) kept = clauses.pop() + kept;
+      if (letters(kept) < need || (kept === text && !parts.length && letters(kept) > 5)) {
+        const words = [...WORDS.segment(text)].map((x) => x.segment);
+        for (kept = ''; words.length && (letters(kept) < need || /^[“（《]$/.test(words[words.length - 1])); ) kept = words.pop() + kept;
+      }
+      if (kept.length < text.length) parts.push(text.slice(0, -kept.length));
+      end.unshift(kept);
+      need -= letters(kept);
+      if (kept.length < text.length) break;
+    } else {
+      const words = text.replace(/ ([^ ]{0,9})$/, '\u00a0$1');
+      return [...parts, words.replace(/ (?=[^ ]+ [^ ]+$)(?=.{1,12}$)([^ ]+) /, ' $1\u00a0'), ...end];
+    }
+  }
+  return parts.length ? [...parts, h('span', { class: 'tail' }, end)] : children;
 }
 
 /** Chinese words in another language: with their reading, which goes into one line with them and is no matter for the display face, or alone. */
