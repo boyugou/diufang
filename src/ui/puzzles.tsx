@@ -3,15 +3,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { PUZZLES, THEMES, type Puzzle, type Theme } from '../content/puzzles';
 import { decodeView } from '../engine/engine';
 import { PRESETS } from '../engine/rules';
-import { dayOf, nextFor, runOn, skill, todays } from '../game/solve';
+import { dayOf, nextFor, puzzleFor, runOn, skill } from '../game/solve';
 import { choice, daily, solved, tried } from '../game/store';
-import { lay, stage, table } from '../game/world';
+import { lay, stage, still, table } from '../game/world';
 import { L, tr } from '../i18n';
 import { useView } from './app';
 import { MiniBoard } from './board';
 import { copy } from './copy';
 import { useEscape } from './keys';
 import { Cell, Choices, Group, IconCell, Item, Panel, Pick, Seal } from './kit';
+import { Month, ringAround, written } from './month';
 import { dateOf, EFFORT, howItWent, inARow, question, report, weekdayOf } from './puzzle-words';
 import './puzzles.css';
 import { back, go, later, on } from './route';
@@ -30,14 +31,13 @@ function Diagram({ puzzle: p, size = 56 }: { puzzle: Puzzle; size?: number }) {
   const lines = [...Array.from({ length: cols }, (_, c) => `M${c} 0V${rows - 1}`), ...Array.from({ length: rows }, (_, r) => `M0 ${r}H${cols - 1}`)];
   const [mx, my] = [(cols - 1) / 2, (rows - 1) / 2];
   const done = solved.value[p.id];
-  const [rx, ry] = [mx + 0.62, my + 0.62];
   return (
     <svg class="diagram" viewBox={`-0.9 -0.9 ${cols + 0.8} ${rows + 0.8}`} width={size} height={(size * (rows + 0.8)) / (cols + 0.8)} aria-hidden="true" data-done={done ? '' : undefined}>
       <path class="lines" d={lines.join('') + (palace ? `M${mx - 1} ${my - 1}l2 2m0 -2l-2 2` : '')} />
       <path class="dots" d={draw(1, (x, y) => `M${x - 0.34} ${y}a.34 .34 0 1 0 .68 0a.34 .34 0 1 0 -.68 0`)} />
       <path class="strokes" d={draw(2, (x, y) => `M${x - 0.34} ${y + 0.17}l.68 -.34`)} />
       <path class="gone" d={draw(3, (x, y) => `M${x - 0.2} ${y - 0.2}l.4 .4m0 -.4l-.4 .4`)} />
-      {done && <path class="ring" data-help={done.help || undefined} d={`M${mx - rx * 0.5} ${my - ry * 0.9}C${mx - rx * 1.5} ${my - ry * 0.3} ${mx - rx * 1.1} ${my + ry * 1.1} ${mx} ${my + ry}S${mx + rx * 1.3} ${my - ry * 0.2} ${mx + rx * 0.7} ${my - ry * 0.8}S${mx - rx * 0.5} ${my - ry * 1.15} ${mx - rx * 0.86} ${my - ry * 0.44}`} />}
+      {done && <path class="ring" data-help={done.help || undefined} d={ringAround(mx, my, mx + 0.62, my + 0.62)} />}
     </svg>
   );
 }
@@ -86,6 +86,9 @@ function Shelf({ label, puzzles, at, onPick }: { label: string; puzzles: Puzzle[
 const chosen = signal<Puzzle | null>(null);
 const level = signal<Puzzle['level'] | null>(null);
 const only = signal<string | null>(null);
+/** The day on the white sheet, if it is not today, and whether the calendar below it is open. */
+const leaf = signal<number | null>(null);
+const leafing = signal(false);
 let scrolled = 0;
 
 function solve(p: Puzzle, id = p.id) {
@@ -97,14 +100,36 @@ function Book() {
   useView('game');
   const ours = useBoard('puzzles');
   const [day] = useState(() => dayOf(new Date()));
-  const today = todays(day, PUZZLES);
+  const today = puzzleFor(day, PUZZLES);
   const next = nextFor(PUZZLES, choice.value.ruleId, today);
   useMemo(() => {
-    if (!chosen.value || solved.value[chosen.value.id]) chosen.value = solved.value[today.id] ? (next ?? today) : today;
+    if (!chosen.value || solved.value[chosen.value.id]) {
+      chosen.value = solved.value[today.id] ? (next ?? today) : today;
+      leaf.value = null;
+    }
     level.value ??= Math.min(5, Math.round(skill(PUZZLES))) as Puzzle['level'];
   }, []);
   const at = chosen.value!;
   const pick = (p: Puzzle) => (chosen.value = p);
+  // What lies on the white sheet
+  const sheet = leaf.value ?? day;
+  const its = leaf.value === null ? today : puzzleFor(sheet, PUZZLES);
+  const enter = () => solve(its, leaf.value === null ? 'today' : written(sheet));
+  const turn = (d: number) => {
+    leaf.value = d === day ? null : d;
+    pick(puzzleFor(d, PUZZLES));
+  };
+  const leaves = () => {
+    leafing.value = !leafing.value;
+    if (!leafing.value && leaf.value !== null) turn(day);
+  };
+  useEscape(leaves, leafing.value);
+  const calendar = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(leafing.value);
+  useEffect(() => {
+    if (leafing.value && !wasOpen.current) calendar.current!.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
+    wasOpen.current = leafing.value;
+  }, [leafing.value]);
 
   // The puzzle that is looked at lies on the ground as well.
   useEffect(() => {
@@ -124,9 +149,25 @@ function Book() {
   }, []);
 
   return (
-    <Panel title={L('残局', 'Puzzles')} onClose={back} data-inset="right" class="puzzles" foot={ours === false ? <Taken /> : <Foot at={at} today={today} known={at === today || at === next} />}>
+    <Panel title={L('残局', 'Puzzles')} onClose={back} data-inset="right" class="puzzles" foot={ours === false ? <Taken /> : <Foot at={at} today={today} known={(at === its && sheet === day) || at === next} onGo={at === its ? enter : () => solve(at)} />}>
       <div ref={page}>
-        <Today puzzle={today} day={day} at={at} onPick={pick} />
+        <Sheet puzzle={its} day={sheet} late={sheet < day} at={at} onPick={pick} onOpen={enter} />
+        {(daily.value.last > 0 || Object.keys(solved.value).length > 0) && (
+          <div class="earlier" ref={calendar}>
+            <Item title={L('往日的', 'Earlier days')} end={leafing.value ? L('收起', 'Close') : L('翻开', 'Open')} aria-expanded={leafing.value} onClick={leaves} />
+            {leafing.value && (
+              <Month
+                today={day}
+                day={sheet}
+                onPick={turn}
+                onOpen={(d) => {
+                  turn(d);
+                  solve(puzzleFor(d, PUZZLES), d === day ? 'today' : written(d));
+                }}
+              />
+            )}
+          </div>
+        )}
         {next && (
           <Group title={L('接下来试试这个', 'You could try this next')}>
             <Item
@@ -147,7 +188,7 @@ function Book() {
 }
 
 /** The way in. A drawing from the shelves does not say what is asked, so it is said here. */
-function Foot({ at, today, known }: { at: Puzzle; today: Puzzle; known: boolean }) {
+function Foot({ at, today, known, onGo }: { at: Puzzle; today: Puzzle; known: boolean; onGo: () => void }) {
   const done = solved.value[at.id];
   return (
     <>
@@ -160,18 +201,19 @@ function Foot({ at, today, known }: { at: Puzzle; today: Puzzle; known: boolean 
           </small>
         </p>
       )}
-      <Seal onClick={() => solve(at, at === today ? 'today' : at.id)}>{done ? L('重做这道', 'Once more') : at === today ? L('做今天的', 'Solve today’s') : L('做这道', 'Solve this one')}</Seal>
+      <Seal onClick={onGo}>{done ? L('重做这道', 'Once more') : at === today ? L('做今天的', 'Solve today’s') : L('做这道', 'Solve this one')}</Seal>
     </>
   );
 }
 
-function Today({ puzzle: p, day, at, onPick }: { puzzle: Puzzle; day: number; at: Puzzle; onPick: (p: Puzzle) => void }) {
+/** The puzzle of a day, as on a calendar with a leaf for each. */
+function Sheet({ puzzle: p, day, late, at, onPick, onOpen }: { puzzle: Puzzle; day: number; late: boolean; at: Puzzle; onPick: (p: Puzzle) => void; onOpen: () => void }) {
   const done = solved.value[p.id];
-  const run = runOn(day);
+  const run = late ? 0 : runOn(day);
   const open = daily.value.last < day;
   return (
     <div class="today" data-chosen={at === p || undefined}>
-      <Cell aria-pressed={at === p} onClick={() => onPick(p)} onDblClick={() => solve(p, 'today')}>
+      <Cell aria-pressed={at === p} onClick={() => onPick(p)} onDblClick={onOpen}>
         <span class="dateline">
           {dateOf(day)} <i>{weekdayOf(day)}</i>
         </span>

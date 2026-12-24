@@ -167,7 +167,7 @@ const settle = (a: Settings, b: Settings): Settings =>
 
 /** Rules of one's own begin as a copy of a shipped set. */
 const isShipped = (r: RuleSpec) => PRESETS.some((p) => `${encodeRule(p.engine)}` === `${encodeRule(r)}`);
-const isUntouched = ({ own, ...rest }: Choice) => isShipped(own) && Object.entries(rest).every(([k, v]) => v === choice.usual[k as keyof Choice]);
+const isUntouched = ({ own, ...rest }: Choice) => isShipped(own) && Object.entries(rest).every(([k, v]) => `${v}` === `${choice.usual[k as keyof Choice]}`);
 const choose = (a: Choice, b: Choice): Choice => (isUntouched(b) ? a : isUntouched(a) ? b : isShipped(a.own) && !isShipped(b.own) ? { ...a, own: b.own } : a);
 
 /** Two runs of days that touch are one. */
@@ -175,7 +175,7 @@ function join(a: Book['daily'], b: Book['daily']): Book['daily'] {
   const [early, late] = b.last > a.last ? [a, b] : [b, a];
   const eve = late.last - late.run;
   const run = late.last - (early.run && early.last >= eve ? Math.min(eve, early.last - early.run) : eve);
-  return { ...late, run, best: Math.max(a.best, b.best, run) };
+  return { ...late, run, best: Math.max(a.best, b.best, run), ...((a.days || b.days) && { days: { ...b.days, ...a.days } }) };
 }
 
 const union = <T>(a: Record<string, T>, b: Record<string, T>, both: (a: T, b: T) => T): Record<string, T> => ({

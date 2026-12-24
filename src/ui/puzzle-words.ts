@@ -197,6 +197,21 @@ export function dateOf(day: number) {
   return L(`${spoken(d.getUTCMonth() + 1)}月${spoken(d.getUTCDate())}`, `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`);
 }
 export const weekdayOf = (day: number) => tr(WEEKDAYS[(day + 3) % 7]);
+/** What stands at the head of a calendar. */
+export const WEEK: Text[] = [
+  { zh: '一', en: 'Mo' },
+  { zh: '二', en: 'Tu' },
+  { zh: '三', en: 'We' },
+  { zh: '四', en: 'Th' },
+  { zh: '五', en: 'Fr' },
+  { zh: '六', en: 'Sa' },
+  { zh: '日', en: 'Su' },
+];
+/** The month a day is in. */
+export function monthOf(day: number) {
+  const m = new Date(day * 86_400_000).getUTCMonth();
+  return L(`${spoken(m + 1)}月`, MONTHS[m]);
+}
 
 /** How many days in a row, for people who see no strokes. `open`: today's is still to be solved. */
 export const inARow = (n: number, open = false) =>

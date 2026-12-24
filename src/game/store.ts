@@ -340,5 +340,14 @@ export interface Solved {
 export const solved = kept<Record<string, Solved>>('solved', {}, byName(record<Solved>({ tries: count, at: number(0, Infinity) }, { help: count })));
 /** Puzzles that have been tried, but not solved yet. */
 export const tried = kept('tried', {}, byName(record<{ tries: number; help: number }>({ tries: count, help: count })));
-/** The daily puzzle: the last day it was solved on, counted from 1970, how many days in a row, and which one it was that day. */
-export const daily = kept<{ last: number; run: number; best: number; id?: string }>('daily', { last: 0, run: 0, best: 0 }, record({ last: count, run: count, best: count }, { id: string }));
+/** The puzzle of the day. Days are counted from 1970. */
+export interface Daily {
+  /** the last day it was solved on, and how many days in a row that makes, now and at best */
+  last: number;
+  run: number;
+  best: number;
+  /** Which one was solved for a day, on the day or later. Versions before 1.1 only knew that of the last one, as `id`. */
+  days?: Record<string, string>;
+  id?: string;
+}
+export const daily = kept<Daily>('daily', { last: 0, run: 0, best: 0 }, record({ last: count, run: count, best: count }, { days: byName(string), id: string }));

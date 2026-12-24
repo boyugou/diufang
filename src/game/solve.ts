@@ -142,8 +142,9 @@ export class Solve {
     private scout: Engine,
     readonly puzzle: Puzzle,
     private o: {
-      /** the day this is the puzzle of, if it is a daily one */
+      /** the day this is the puzzle of, if it is a daily one, and whether that day has gone by */
       day: number | null;
+      late?: boolean;
       /** play the rest of the line without being asked */
       auto: boolean;
       /** stretches all pauses */
@@ -158,6 +159,9 @@ export class Solve {
 
   private get rule() {
     return presetById(this.puzzle.rule)!.engine;
+  }
+  get day() {
+    return this.o.day;
   }
   get tries() {
     return this.before.tries + this.misses.value + 1;
@@ -506,7 +510,7 @@ export class Solve {
     solved.value = { ...solved.value, [id]: better(solved.value[id], now) };
     const { [id]: _, ...rest } = tried.value;
     tried.value = rest;
-    if (this.o.day !== null) carry(this.o.day, id);
+    if (this.o.day !== null) carry(this.o.day, id, !!this.o.late);
   }
 }
 
@@ -538,10 +542,16 @@ const met = (rule: string) =>
   rule === 'wufang' ||
   (rule === 'qifang' && (learned.value.line || records.value.some((r) => !r.foreign && r.setup.ruleId === rule) || Object.keys(solved.value).some((id) => id.startsWith(rule))));
 
-/** The puzzle of the day for whoever sits here. Once solved it stays, whatever they learn after it and whatever a new version brings. */
-export function todays(day: number, all: Puzzle[]): Puzzle {
-  const { last, id } = daily.value;
-  return (last === day && all.find((p) => p.id === id)) || puzzleOf(day, all.filter((p) => met(p.rule)));
+/** Which puzzles were solved for which days. */
+const solvedFor = (): Record<string, string> => {
+  const { last, id, days } = daily.value;
+  return { ...(id ? { [last]: id } : {}), ...days };
+};
+
+/** The puzzle of a day for whoever sits here. Once solved it stays, whatever they learn after it and whatever a new version brings. */
+export function puzzleFor(day: number, all: Puzzle[]): Puzzle {
+  const id = solvedFor()[day];
+  return all.find((p) => p.id === id) ?? puzzleOf(day, all.filter((p) => met(p.rule)));
 }
 
 /** The puzzle of a day, the same for everybody who knows the same rules. None comes back before the others of its level have had their turn. */
@@ -559,10 +569,12 @@ export function puzzleOf(day: number, puzzles: Puzzle[]): Puzzle {
 /** Days in a row on which the daily puzzle was solved. The chain holds until a whole day has gone by without. */
 export const runOn = (day: number) => (daily.value.last >= day - 1 ? daily.value.run : 0);
 
-function carry(day: number, id: string) {
-  if (daily.value.last >= day) return;
-  const run = runOn(day) + 1;
-  daily.value = { last: day, run, best: Math.max(run, daily.value.best), id };
+/** Writes down what was solved for a day. For the run only those count that were solved on their day. */
+function carry(day: number, id: string, late: boolean) {
+  const { last, run, best } = daily.value;
+  const days = { ...solvedFor(), [day]: id };
+  const now = runOn(day) + 1;
+  daily.value = late || last >= day ? { last, run, best, days } : { last: day, run: now, best: Math.max(now, best), days };
 }
 
 /** Where somebody stands between 1 and 5: up with every puzzle solved unaided, down when the move had to be shown. */

@@ -33,7 +33,7 @@ it('finds everything as it was left', async () => {
     learned: { square: true },
     solved: { 'wufang-1': { tries: 2, at: 1_798_000_000_000, help: 1 }, 'wufang-2': { tries: 1, at: 1 } },
     tried: { 'wufang-3': { tries: 4, help: 2 } },
-    daily: { last: 20_811, run: 3, best: 8 },
+    daily: { last: 20_811, run: 3, best: 8, days: { 20_810: 'wufang-1', 20_811: 'wufang-2' } },
   };
   for (const [k, v] of Object.entries(all)) put(k, v);
   const s = await wake();

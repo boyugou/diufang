@@ -24,6 +24,26 @@
 .run .icon-cell { margin: -8px -12px -8px auto; flex: none; width: 46px; height: 46px; }
 .tally { display: inline-flex; flex-wrap: wrap; gap: 3px; }
 
+/* The calendar hangs from the sheet. Where it goes on below the page, the page fades out. */
+.earlier { scroll-margin-bottom: 46px; }
+.earlier > .item { min-height: 46px; margin-top: -1px; padding: 8px 18px; }
+.earlier > .item b { font-size: 17px; }
+.month { border: 1px solid var(--rule); border-top: 0; padding: 6px 8px 10px; }
+.month-head { display: flex; align-items: center; justify-content: space-between; }
+.month-head p { text-align: center; }
+.month-head b { display: block; font: 400 21px/1.25 var(--display); letter-spacing: 0.06em; }
+.month-head small { font: 400 13px/1.4 var(--text); letter-spacing: 0; color: var(--soft); font-variant-numeric: tabular-nums; }
+.month-head .icon-cell { width: 46px; height: 46px; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 4px; }
+.days > i { padding: 4px 0; font: 400 13px/1.4 var(--text); color: var(--soft); text-align: center; }
+.days .cell { position: relative; min-width: 0; height: 44px; padding: 0; font: 400 19px/1 var(--display); letter-spacing: 0; }
+[data-lang='en'] .days .cell { font-size: 17px; }
+.days span { position: relative; }
+.days svg { position: absolute; top: 50%; left: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; overflow: visible; }
+.days .cell:disabled { opacity: 0.45; }
+/* Today, whichever leaf is on top */
+.days [data-today] span { padding-bottom: 2px; border-bottom: 2px solid currentColor; }
+
 .next-one b { font-size: 19px; }
 .next-one[aria-pressed='true'] small { color: rgb(21 18 15 / 0.72); }
 
@@ -46,8 +66,11 @@
 .diagram .dots { fill: currentColor; stroke: none; }
 .diagram .strokes { stroke-width: 0.23; }
 .diagram .gone { stroke-width: 0.09; }
-.diagram .ring { stroke: var(--red-lit); stroke-width: 0.15; stroke-linecap: round; }
+.ring { fill: none; stroke: var(--red-lit); stroke-linecap: round; }
+.diagram .ring { stroke: var(--red-lit); stroke-width: 0.15; }
 .diagram .ring[data-help] { stroke-dasharray: 0.7 0.42; }
+.days .ring { stroke-width: 1.9; }
+.days .ring[data-help] { stroke-dasharray: 8 5; }
 [aria-checked='true'] .ring, [aria-pressed='true'] .ring { stroke: var(--red); }
 .diagram[data-done] .lines { opacity: 0.28; }
 .diagram[data-done] .dots, .diagram[data-done] .strokes { opacity: 0.6; }

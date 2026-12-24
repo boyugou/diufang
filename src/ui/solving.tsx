@@ -2,7 +2,7 @@ import { effect, signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { PUZZLES, type Puzzle } from '../content/puzzles';
 import { presetById } from '../engine/rules';
-import { dayOf, nextFor, runOn, Solve, todays } from '../game/solve';
+import { dayOf, nextFor, puzzleFor, runOn, Solve } from '../game/solve';
 import { settings, solved } from '../game/store';
 import { ai, desk, lay, match, stage, still, table, takeBoard } from '../game/world';
 import { L, tr } from '../i18n';
@@ -14,6 +14,7 @@ import { Announcer, BoardGrid } from './grid';
 import { Big, Hud, PromptBar, TitleTag } from './hud';
 import { Tallied } from './icons';
 import { Act, Cell, IconCell, Plaque, Pop, Seal } from './kit';
+import { dayIn } from './month';
 import { portrait } from './portrait';
 import { after, dateOf, EFFORT, inARow, praise, promptOf, question, report } from './puzzle-words';
 import { back, go, later, on, up, type Page } from './route';
@@ -78,10 +79,13 @@ const menu = signal(false);
 export function Sitting({ id }: { id: string }) {
   const ours = useBoard('puzzles');
   // The day the page was opened counts, also if it is solved after midnight.
-  const [{ day, puzzle, today }] = useState(() => {
-    const day = dayOf(new Date());
-    const today = todays(day, PUZZLES);
-    return { day, today, puzzle: id === 'today' ? today : PUZZLES.find((p) => p.id === id) };
+  const [{ day, late, puzzle }] = useState(() => {
+    const now = dayOf(new Date());
+    const day = id === 'today' ? now : dayIn(id);
+    if (day !== null) return { day, late: day < now, puzzle: day > now ? undefined : puzzleFor(day, PUZZLES) };
+    // Today's may have been picked from the shelves as well.
+    const puzzle = PUZZLES.find((p) => p.id === id);
+    return { day: puzzle === puzzleFor(now, PUZZLES) ? now : null, late: false, puzzle };
   });
   const [s, setSolve] = useState<Solve | null>(null);
   useEffect(() => {
@@ -91,7 +95,7 @@ export function Sitting({ id }: { id: string }) {
       return;
     }
     if (!ours || !on('puzzles', id)) return;
-    if (current?.puzzle !== puzzle) current = new Solve(table, ai, desk, puzzle, { day: puzzle === today ? day : null, auto: !still() });
+    if (current?.puzzle !== puzzle || current.day !== day) current = new Solve(table, ai, desk, puzzle, { day, late, auto: !still() });
     const mine = current;
     stage.setNear(puzzle.side);
     lay(ruleOf(puzzle), 1.1);
@@ -116,10 +120,10 @@ export function Sitting({ id }: { id: string }) {
         </Plaque>
       </Hud>
     );
-  return s && <Board id={id} s={s} day={puzzle === today ? day : null} />;
+  return s && <Board id={id} s={s} day={day} late={late} />;
 }
 
-function Board({ id, s, day }: { id: string; s: Solve; day: number | null }) {
+function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null; late: boolean }) {
   useView('game');
   const { puzzle: p } = s;
   useCard('puzzles', id, L(`丢方残局：${question(p)}`, `A Diufang puzzle: ${question(p)}`), `puzzles/${p.id}`);
@@ -170,8 +174,8 @@ function Board({ id, s, day }: { id: string; s: Solve; day: number | null }) {
         top={
           <>
             <TitleTag
-              title={day === null ? ruleName(p.rule) : L('今天的残局', 'Today’s puzzle')}
-              sub={day === null ? tr(EFFORT[p.level]) : [dateOf(day), <span> · {ruleName(p.rule)}</span>]}
+              title={day === null ? ruleName(p.rule) : late ? L(`${dateOf(day)}的残局`, `Puzzle of ${dateOf(day)}`) : L('今天的残局', 'Today’s puzzle')}
+              sub={day === null ? tr(EFFORT[p.level]) : late ? ruleName(p.rule) : [dateOf(day), <span> · {ruleName(p.rule)}</span>]}
               onBack={back}
             />
             <Plaque class="corner">
@@ -182,7 +186,7 @@ function Board({ id, s, day }: { id: string; s: Solve; day: number | null }) {
         }
       >
         <Cord found={s.found.value} goal={s.goal} done={state === 'solved'} />
-        {state === 'solved' ? <Solved s={s} day={day} next={next} onward={onward} /> : <Working s={s} next={next} onward={onward} />}
+        {state === 'solved' ? <Solved s={s} day={day} late={late} next={next} onward={onward} /> : <Working s={s} next={next} onward={onward} />}
       </Hud>
       <BoardGrid table={table} />
       <Announcer table={table} />
@@ -236,9 +240,9 @@ function Working({ s, next, onward }: { s: Solve; next: Puzzle | null; onward: (
   );
 }
 
-function Solved({ s, day, next, onward }: { s: Solve; day: number | null; next: Puzzle | null; onward: () => void }) {
+function Solved({ s, day, late, next, onward }: { s: Solve; day: number | null; late: boolean; next: Puzzle | null; onward: () => void }) {
   const p = s.puzzle;
-  const run = day === null ? 0 : runOn(day);
+  const run = day === null || late ? 0 : runOn(day);
   return (
     <Plaque class="bar solving" data-done>
       <img src={portrait(settings.value.pieces, p.side)} alt="" />

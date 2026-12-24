@@ -7,7 +7,7 @@ import type { Ai } from '../src/engine/ai';
 import { Engine, fromOf, kindOf, makePosition, mkMove, MOVE, PLACE, Phase, TAKE, toOf, winChance } from '../src/engine/engine';
 import { enter } from '../src/engine/levels';
 import { presetById } from '../src/engine/rules';
-import { better, dayOf, nextFor, puzzleOf, runOn, skill, Solve, todays } from '../src/game/solve';
+import { better, dayOf, nextFor, puzzleFor, puzzleOf, runOn, skill, Solve } from '../src/game/solve';
 import { daily, learned, solved, tried } from '../src/game/store';
 import { Table } from '../src/game/table';
 import { setLang } from '../src/i18n';
@@ -102,9 +102,9 @@ function thinker(): Ai {
   return { setRule, setEffort() {}, analyse: ask('think'), rank: ask('rank'), choose: ask('think'), dispose() {} };
 }
 
-function sit(p: Puzzle, o: { ai?: Ai; day?: number; auto?: boolean } = {}) {
+function sit(p: Puzzle, o: { ai?: Ai; day?: number; late?: boolean; auto?: boolean } = {}) {
   const table = new Table(stage(), new Engine(wasm));
-  const s = new Solve(table, o.ai ?? thinker(), new Engine(wasm), p, { day: o.day ?? null, auto: o.auto ?? false, pace: 0 });
+  const s = new Solve(table, o.ai ?? thinker(), new Engine(wasm), p, { day: o.day ?? null, late: o.late, auto: o.auto ?? false, pace: 0 });
   s.open();
   return { s, table };
 }
@@ -381,15 +381,15 @@ describe('the puzzle of the day', () => {
 
   it('is one of the small board until somebody has learnt the big one', async () => {
     const days = Array.from({ length: 30 }, (_, i) => monday + i);
-    const rules = () => new Set(days.map((d) => todays(d, PUZZLES).rule));
+    const rules = () => new Set(days.map((d) => puzzleFor(d, PUZZLES).rule));
     expect([...rules()]).toEqual(['wufang']);
-    const first = todays(monday, PUZZLES);
+    const first = puzzleFor(monday, PUZZLES);
     await solve(sit(first, { day: monday }));
     // The first lesson on the big board.
     const { id } = LESSONS.find((l) => l.rule === 'qifang')!;
     learned.value = { [id]: true };
     expect(rules()).toEqual(new Set(['wufang', 'qifang']));
-    expect(todays(monday, PUZZLES)).toBe(first);
+    expect(puzzleFor(monday, PUZZLES)).toBe(first);
   });
 
   it('gets harder through the week, and does not repeat itself while it can', () => {
@@ -410,6 +410,21 @@ describe('the puzzle of the day', () => {
     expect(runOn(monday + 5)).toBe(1);
     expect(runOn(monday + 6)).toBe(0);
     expect(daily.value.best).toBe(3);
+  });
+
+  it('can be made up for later, which changes nothing about the days in a row', async () => {
+    const today = monday + 9;
+    // What 1.0 left behind.
+    daily.value = { last: today - 1, run: 2, best: 4, id: 'wufang-x' };
+    const missed = puzzleFor(monday, PUZZLES);
+    await solve(sit(missed, { day: monday, late: true }));
+    expect(daily.value).toEqual({ last: today - 1, run: 2, best: 4, days: { [today - 1]: 'wufang-x', [monday]: missed.id } });
+    expect(runOn(today)).toBe(2);
+    await solve(sit(PUZZLES[1], { day: today }));
+    expect(daily.value).toMatchObject({ last: today, run: 3, best: 4 });
+    // It stays that day's, whatever they learn after it.
+    learned.value = { [LESSONS.find((l) => l.rule === 'qifang')!.id]: true };
+    expect([monday, today].map((d) => puzzleFor(d, PUZZLES))).toEqual([missed, PUZZLES[1]]);
   });
 });
 
