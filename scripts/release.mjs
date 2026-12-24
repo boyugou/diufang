@@ -28,7 +28,7 @@ ${phone ? `把“${name}.apk”传到手机上，点开它，照着提示装上�
 不想装的，` : ''}把“${name}.html”传到手机上${phone ? '也行' : ''}：点开它，选浏览器打开，别选“HTML 查看程序”。下回还点这一个，下过的棋才在。
 
 【苹果手机、平板】
-${site ? `用 Safari 打开 ${site}\n先别急着下，先把它放到主屏幕上：点“分享”（要是没有，先点“…”），再点“添加到主屏幕”，往后都从那搭打开。\n光在 Safari 里下，隔得久了没来，棋就叫它清掉了；在那搭下过的，也不会自己跟到主屏幕上去。` : '这个文件在苹果手机上打不开，拿电脑下吧。'}
+${site ? `用 Safari 打开 ${site}\n先别急着下，先把它放到主屏幕上：挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。“共享”也许只是个图：方框里一个朝上的箭头。往后都从主屏幕上打开。\n光在 Safari 里下，隔得久了没来，棋就叫它清掉了；在那搭下过的，也不会自己跟到主屏幕上去。` : '这个文件在苹果手机上打不开，拿电脑下吧。'}
 
 头一回下，先点“学棋”，几分钟就会。
 下过的棋都记在这台机器上。换个浏览器，或者换台机器，就看不见以前的棋了。
@@ -50,7 +50,7 @@ If it came through WeChat, its name may end in “.1”. Remove that first.
 If you would rather not install anything, send` : 'Send'} “${name}.html” to your phone${phone ? ' instead' : ''}. Tap it and open it with a browser, not with “HTML Viewer”. Open it from the same place next time, and your games will still be there.
 
 IPHONE OR IPAD
-${site ? `Open ${site} in Safari.\nBefore you play, put it on your home screen: tap Share (if it is not there, tap … first), then “Add to Home Screen”. From then on, open it there.\nSafari itself erases your games when you have been away for a while, and those played in it do not move to the home screen by themselves.` : 'This file does not open on an iPhone. Use a computer.'}
+${site ? `Open ${site} in Safari.\nBefore you play, put it on your home screen: tap “…”, “Share”, “View More” and “Add to Home Screen” in turn, and skip what is not there. Share may be just a box with an arrow pointing up. From then on, open it there.\nSafari itself erases your games when you have been away for a while, and those played in it do not move to the home screen by themselves.` : 'This file does not open on an iPhone. Use a computer.'}
 
 New to the game? Start with “Learn”; it takes a few minutes.
 Your games are kept on this device. In another browser or on another device you start afresh.

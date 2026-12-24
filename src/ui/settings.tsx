@@ -196,11 +196,11 @@ export function SettingsPage() {
         {byHand && (
           <p class="about">
             {!forgetful
-              ? L('想把丢方放到主屏幕上：在 Safari 里点“分享”（要是没有，先点“…”），再点“添加到主屏幕”。没有网也能下。', 'To put Diufang on your home screen, tap Share in Safari (if it is not there, tap … first), then Add to Home Screen. It plays without a connection, too.')
+              ? L('想把丢方放到主屏幕上：在 Safari 里打开，挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。“共享”也许只是个图：方框里一个朝上的箭头。没有网也能下。', 'To put Diufang on your home screen, open it in Safari and tap …, Share, View More and Add to Home Screen in turn; skip what is not there. Share may be just a box with an arrow pointing up. It plays without a connection, too.')
               : byHand === 'home'
               ? L(
-                  '在 Safari 里下，隔得久了没来，它会把你的棋和设置都清掉。放到主屏幕上就不清：点“分享”（要是没有，先点“…”），再点“添加到主屏幕”。没有网也能下。先头在这搭下过的棋，不会自己跟过去。',
-                  'Safari erases your games and settings when you have been away for a while. On the home screen they stay: tap Share (if it is not there, tap … first), then Add to Home Screen. It plays without a connection, too. Games you have played here do not move there by themselves.',
+                  '在 Safari 里下，隔得久了没来，它会把你的棋和设置都清掉。放到主屏幕上就不清：挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。“共享”也许只是个图：方框里一个朝上的箭头。没有网也能下。先头在这搭下过的棋，不会自己跟过去。',
+                  'Safari erases your games and settings when you have been away for a while. On the home screen they stay: tap …, Share, View More and Add to Home Screen in turn, and skip what is not there. Share may be just a box with an arrow pointing up. It plays without a connection, too. Games you have played here do not move there by themselves.',
                 )
               : L(
                   '在 Safari 里下，隔得久了没来，它会把你的棋和设置都清掉。放到程序坞上就不清：在菜单“文件”里点“添加到程序坞”，没有的话，换个浏览器下。没有网也能下。先头在这搭下过的棋，不会自己跟过去。',
