@@ -208,6 +208,8 @@ export interface Prompt {
   room?: string;
   /** a word of warning rather than an instruction */
   warn?: boolean;
+  /** A stone hangs over the board until one taps again, and these are the words that say so. */
+  waits?: boolean;
 }
 
 /** What the engine recommends, and why, if that can be said. */
@@ -234,7 +236,7 @@ function advice({ action, why }: Tip, rule: RuleSpec): Pick<Prompt, 'big' | 'sma
 export function promptFor(m: Match): Prompt {
   const usual = turnFor(m);
   const tip = m.advice;
-  if (!tip || usual.warn) return usual;
+  if (!tip || usual.warn || usual.waits) return usual;
   const { big, small } = advice(tip, m.setup.rule);
   return { ...usual, big, small: small || usual.small };
 }
@@ -272,6 +274,16 @@ function turnFor(m: Match): Prompt {
       big: seat.kind === 'remote' || alike(seats) ? L('该{who}了', '{Who} to play', { who }) : L('{who}在看棋', '{Who} is looking', { who }),
       small: news(m) || (v.phase === Phase.Place ? L('丢子 · 还有 {n} 子', 'Placing · {n, plural, one {# stone} other {# stones}} to go', { n: left }) : v.phase === Phase.Press ? v.again ? shutIn(m) : L('逼子', 'The exchange') : L('走子', 'Moving')),
       room,
+    };
+  }
+  // Where points are close together a tap has only aimed, and the stone waits for another one.
+  if (t.aimed.value !== null) {
+    if (v.pending) return { big: L('再点一下，就掐掉了', 'Tap once more to take it'), small: L('想换一个，就点别的', 'Or tap another one'), room, waits: true };
+    return {
+      big: v.phase === Phase.Place ? L('再点一下，就丢下了', 'Tap once more to place it') : L('再点一下，就走过去了', 'Tap once more to move it'),
+      small: L('想换地方，就点别处', 'Or tap where you would rather have it'),
+      room,
+      waits: true,
     };
   }
   if (own) return { big: L('对家没路走了', 'The other side cannot move'), small: L('你得让出自己一子，给人家腾条路', 'Lift one of your own stones to let them out') };

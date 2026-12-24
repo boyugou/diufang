@@ -72,7 +72,11 @@ export class Table implements StageInput {
   /** another page lies over the game */
   frozen = false;
   /** presses that came while the last stone was on its way, one after the other, and where each was let go */
-  private early: { p: number; up: number | null }[] = [];
+  private early: { p: number; up: number | null; sure: boolean }[] = [];
+  /** Where lines are close together a tap only aims: the stone hangs over this point until another tap means it. */
+  readonly aimed = signal<number | null>(null);
+  /** the marks that were shown from elsewhere when it was aimed */
+  private told: Mark[] = [];
   readonly cursor = signal<number | null>(null);
   /** counts the presses that found nothing for anybody here to do on the board */
   readonly vain = signal(0);
@@ -227,6 +231,7 @@ export class Table implements StageInput {
     this.pressed = null;
     this.early = [];
     this.land = null;
+    this.wait(null);
   }
   private settle(seconds: number) {
     this.quiet = Promise.resolve();
@@ -296,11 +301,16 @@ export class Table implements StageInput {
     return this.legal.some((a) => kindOf(a) === MOVE && fromOf(a) === p && this.can(a));
   }
 
-  /** Pressing this point would do something, or letting go there of what is in the hand. */
-  useful(p: number) {
+  /** A finger between two points means the one where something can be done. */
+  pull(p: number) {
     const from = this.picked.value;
-    if (this.direct(p) !== null || (from !== null && this.can(mkMove(from, p)))) return true;
-    return from !== null && this.pressed ? p === from : !this.view.value.pending && this.movable(p);
+    // Another tap most likely means the stone that hangs there, and yet has to be able to mean the point beside it.
+    if (p === this.aimed.value) return 1.65;
+    if (this.direct(p) !== null || (from !== null && this.can(mkMove(from, p)))) return 1;
+    // A stone in the hand is meant to go somewhere, rather than back.
+    if (from !== null && this.pressed) return p === from ? 1 : 0;
+    if (p === from) return 0.6;
+    return !this.view.value.pending && this.movable(p) ? 1 : 0;
   }
 
   /** The turn has come: whoever's hand is over the board already takes the next stone. */
@@ -310,9 +320,9 @@ export class Table implements StageInput {
     if (this.early.length && this.mine) {
       // What was pressed meanwhile happens as if stones fell in no time.
       while (this.early.length && this.mine) {
-        const { p, up } = this.early.shift()!;
+        const { p, up, sure } = this.early.shift()!;
         this.press(p, by === 'finger');
-        if (up !== null) this.drop(up);
+        if (up !== null) this.drop(up, sure);
         this.by = by;
       }
     } else if (!this.mine) this.refresh();
@@ -326,6 +336,7 @@ export class Table implements StageInput {
   hover(p: number) {
     this.lit = p;
     this.by = 'mouse';
+    this.wait(null);
     if (this.mine) this.lift(p);
   }
 
@@ -352,9 +363,12 @@ export class Table implements StageInput {
     this.by = touch ? 'finger' : 'mouse';
     this.note.value = null;
     if (!this.mine) {
-      // Quick players need not wait for the last stone to lie. A second click on the same point means nothing.
+      // Quick players need not wait for the last stone to lie. A second click on the same point means nothing, unless the
+      // first was only a tap.
+      const last = this.early[this.early.length - 1];
       if (!this.due) this.vain.value++;
-      else if (p !== (this.early[this.early.length - 1]?.p ?? this.clicked)) this.early.push({ p, up: null });
+      else if (p !== (last?.p ?? this.clicked)) this.early.push({ p, up: null, sure: true });
+      else if (last) last.sure = true;
       return;
     }
     this.pressed = { p, wasPicked: this.picked.value === p };
@@ -365,15 +379,28 @@ export class Table implements StageInput {
     this.lit = p;
     if (this.mine) this.lift(p);
   }
-  release(p: number) {
+  release(p: number, sure = true) {
     const late = this.early[this.early.length - 1];
-    if (late?.up === null) late.up = p;
-    else this.drop(p);
+    if (late?.up !== null) this.drop(p, sure);
+    else {
+      Object.assign(late, { up: p, sure });
+      return !sure && this.direct(p) !== null;
+    }
+    return this.aimed.value !== null;
   }
-  private drop(p: number) {
+  private drop(p: number, sure: boolean) {
     const down = this.pressed;
     this.pressed = null;
     if (!this.mine || !down) return;
+    const aimed = this.aimed.value;
+    if (aimed !== null) {
+      if (p < 0) return this.letGo();
+      // Near the stone that hangs there nothing else can be meant, unless it could hang there as well.
+      const { cols } = this.rule;
+      if (Math.max(Math.abs((p % cols) - (aimed % cols)), Math.abs(Math.floor(p / cols) - Math.floor(aimed / cols))) < 2 && this.wish(p) === null) p = aimed;
+    }
+    if (!sure && p !== aimed && this.mistakable(p)) return this.hang(p);
+    this.wait(null);
     this.choose(p, down);
     if (this.by === 'finger') {
       this.lit = -1;
@@ -383,11 +410,58 @@ export class Table implements StageInput {
     }
   }
 
+  /** What letting go at this point would do, or null. */
+  private wish(p: number) {
+    const from = this.picked.value;
+    return this.direct(p) ?? (p >= 0 && from !== null && this.can(mkMove(from, p)) ? mkMove(from, p) : null);
+  }
+  /** A tap here may well have meant a point beside it. Where only one can be chosen, or they lie apart as the steps of a stone do, it has not. */
+  private mistakable(p: number) {
+    if (this.direct(p) !== null) return this.legal.filter((a) => this.can(a)).length > 1;
+    if (this.wish(p) === null) return false;
+    const { cols } = this.rule;
+    return [p % cols ? p - 1 : -1, (p + 1) % cols ? p + 1 : -1, p - cols, p + cols].some((q) => q !== this.picked.value && this.wish(q) !== null);
+  }
+  /** Has a stone wait over this point, or the one that is to be taken be ringed, until another tap means it. */
+  private hang(p: number) {
+    const v = this.view.value;
+    const from = this.picked.value;
+    this.lit = p;
+    this.told = this.extra.value;
+    this.wait(p);
+    if (!v.pending) {
+      this.land = p;
+      this.stage.carry(from === null ? { side: v.side } : { point: from }, { above: p });
+    }
+    this.refresh();
+  }
+  private wait(p: number | null) {
+    if (p === this.aimed.value) return;
+    this.aimed.value = p;
+    this.stage.aim(p);
+  }
+  /** A stone that hangs over a point goes back to where it came from. */
+  letGo() {
+    if (this.aimed.value === null) return;
+    this.wait(null);
+    this.picked.value = this.land = null;
+    this.lit = -1;
+    this.stage.putBack();
+    this.refresh();
+  }
+  /** Another way to mean it: by pressing the words that say so. */
+  mean() {
+    const p = this.aimed.value;
+    const a = p === null || !this.mine ? null : this.wish(p);
+    if (a !== null) this.commit(a);
+  }
+
   cancel() {
     this.early = this.early.filter((e) => e.up !== null);
     this.pressed = null;
     this.lit = -1;
     this.land = this.picked.value = null;
+    this.wait(null);
     if (!this.mine) return;
     this.stage.putBack();
     this.refresh();
@@ -419,6 +493,7 @@ export class Table implements StageInput {
   private commit(a: number) {
     this.picked.value = null;
     this.land = null;
+    this.wait(null);
     this.stage.mark(this.trace());
     this.onChoose(a);
   }
@@ -435,7 +510,8 @@ export class Table implements StageInput {
   key(k: 'up' | 'down' | 'left' | 'right' | 'act' | 'cancel') {
     const { cols, rows } = this.rule;
     if (k === 'cancel') {
-      if (this.picked.value === null) return false;
+      if (this.aimed.value !== null) this.letGo();
+      else if (this.picked.value === null) return false;
       this.picked.value = null;
       this.stage.putBack();
       this.refresh();
@@ -485,6 +561,8 @@ export class Table implements StageInput {
   }
 
   refresh() {
+    // Nothing hangs over the board any more when it is somebody else's turn, or when a hint shows another way.
+    if (this.aimed.value !== null && (!this.due || this.extra.value !== this.told)) return this.letGo();
     const marks: Mark[] = [];
     const v = this.view.value;
     const from = this.picked.value;
@@ -492,12 +570,13 @@ export class Table implements StageInput {
     // A stone that is dead but still lies there is crossed out.
     v.cells.forEach((c, p) => c > 2 && marks.push({ kind: 'cross', p }));
     if (this.mine) {
-      if (v.pending && this.help.value) {
+      if (v.pending) {
+        const help = this.help.value;
         // Among rings around all of them, the one that is recommended would not be seen.
         const told = this.extra.value.some((m) => m.kind === 'hint');
         for (const a of this.legal) {
           const lit = toOf(a) === this.lit;
-          if (this.can(a) && (lit || !told)) marks.push({ kind: lit ? 'red' : 'choice', p: toOf(a) });
+          if (this.can(a) && (lit ? help || this.aimed.value !== null : help && !told)) marks.push({ kind: lit ? 'red' : 'choice', p: toOf(a) });
         }
       } else if (from !== null) {
         marks.push({ kind: 'ring', p: from });
@@ -508,7 +587,7 @@ export class Table implements StageInput {
               marks.push({ kind: 'dent', p: toOf(a), delay: this.stage.layout.point(toOf(a)).distanceTo(here) * 0.03 });
       }
     }
-    if (this.mine && this.land !== null && this.aim.value) marks.push({ kind: this.by === 'finger' ? 'aim' : 'land', p: this.land });
+    if (this.mine && this.land !== null && (this.aim.value || this.aimed.value !== null)) marks.push({ kind: this.by === 'finger' ? 'aim' : 'land', p: this.land });
     if (this.cursor.value !== null) marks.push({ kind: 'cursor', p: this.cursor.value });
     this.stage.mark([...marks, ...this.extra.value]);
   }

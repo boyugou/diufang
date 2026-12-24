@@ -341,10 +341,10 @@ export class Layout {
 
   /**
    * The point a finger means, or -1. Where lines are close together it covers more than one, and may be `blur` (in gaps
-   * between lines) off the mark: one where something can be done comes before one where nothing can. The one it `was` at
-   * until now counts for a little more, for it trembles.
+   * between lines) off the mark: then points draw it with a `pull` from 0 to 1 or a little more. The one it `was` at until
+   * now counts for a little more as well, for it trembles.
    */
-  meant(x: number, z: number, reach: number, blur: number, was: number, useful: (p: number) => boolean) {
+  meant(x: number, z: number, reach: number, blur: number, was: number, pull: (p: number) => number) {
     const at = this.nearest(x, z, reach);
     if (at < 0) return at;
     const { cols, rows } = this.board;
@@ -353,7 +353,7 @@ export class Layout {
       const p = at + r * cols + c;
       if (p < 0 || p >= cols * rows || Math.abs((p % cols) - (at % cols)) > 1) continue;
       const to = this.point(p);
-      const far = Math.hypot(to.x - x, to.z - z) / this.pitch + (useful(p) ? 0 : blur) - (p === was ? 0.14 : 0);
+      const far = Math.hypot(to.x - x, to.z - z) / this.pitch - blur * pull(p) - (p === was ? 0.14 : 0);
       if (far < least) [best, least] = [p, far];
     }
     return best;

@@ -56,6 +56,7 @@ export function GamePage({ id }: { id?: string }) {
     return () => {
       if (!m.far) m.paused.value = true;
       table.frozen = true;
+      table.letGo();
       menu.value = false;
     };
   }, [m]);

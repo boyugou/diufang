@@ -103,6 +103,7 @@ export function PromptBar({
   small,
   room,
   warn,
+  waits,
   above,
   children,
   nods,
@@ -113,6 +114,8 @@ export function PromptBar({
   /** a line that is not shown, but has its place kept */
   room?: string;
   warn?: boolean;
+  /** The words ask for another tap, and are as good a place for it as the board. */
+  waits?: boolean;
   /** drawn on the upper edge, such as the balance thread */
   above?: ComponentChildren;
   children?: ComponentChildren;
@@ -125,7 +128,7 @@ export function PromptBar({
   return (
     <Plaque class={`bar ${c}`}>
       {above}
-      <div class="prompt" data-warn={warn || undefined} role="status">
+      <div class="prompt" data-warn={warn || undefined} data-waits={waits || undefined} role="status">
         <Big key={big} text={big} />
         <div class="small">
           {line(small)}
@@ -135,6 +138,7 @@ export function PromptBar({
             </div>
           )}
         </div>
+        {waits && <button type="button" class="meant" aria-label={big} onClick={() => table.mean()} />}
       </div>
       {children && (
         <div class="acts" ref={acts}>

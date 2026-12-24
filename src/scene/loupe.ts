@@ -20,11 +20,13 @@ const ROOM = 18;
 /** So far apart lines look in it. */
 const WIDE = 50;
 /** Where they are farther apart than this on the screen, a finger hits what it means without it. */
-export const NEEDED = 38;
+export const NEEDED = 40;
 /** Whoever only taps never sees it: seconds until it comes, and it comes and goes in as many. */
 const [WAIT, COME, LEAVE] = [0.09, 0.14, 0.1];
 /** A finger that has moved so far is looking for its point, and need not wait. */
 const SEEKS = 7;
+/** Farther than this no finger goes from one moment to the next: it is somewhere else now. */
+const LEAP = 14;
 
 const VERT = /* glsl */ `
 uniform float uSize;
@@ -76,8 +78,12 @@ export class Loupe {
   /** 0 is gone, 1 is there */
   private k = 0;
   private wait = 0;
-  private finger: Spot | null = null;
+  /** where it is to be, where it is, and how far it still is behind */
+  private goal: Spot | null = null;
   private at: Spot = { x: 0, y: 0 };
+  private lag: Spot = { x: 0, y: 0 };
+  /** where its own middle was drawn, and how much larger things looked in it */
+  private drawn = { x: 0, y: 0, times: 1 };
   /** the side it goes to when it cannot be above */
   private side = 1;
   private uniforms = { uSize: { value: R + ROOM }, uR: { value: R }, uShow: { value: 0 } };
@@ -106,27 +112,43 @@ export class Loupe {
     return this.k > 0;
   }
 
-  /** A finger is at this spot of a window as wide as `w`; or none is, or it needs no help. */
-  follow(finger: Spot | null, w: number) {
-    if (finger && !this.finger) {
-      this.wait = WAIT;
-      this.at = { ...finger };
-      if (!this.shown) this.side = finger.x < w / 2 ? 1 : -1;
-    }
-    this.finger = finger && { ...finger };
-    if (finger && Math.hypot(finger.x - this.at.x, finger.y - this.at.y) > SEEKS) this.wait = 0;
-    if (finger && !this.wait) this.at = { ...finger };
+  /** Shows this spot of a window as wide as `w`, or goes. Under a finger it waits a moment, for that may be only a tap. */
+  follow(spot: Spot | null, w: number, finger = true) {
+    const old = this.goal;
+    this.goal = spot && { ...spot };
+    if (!spot) return;
+    if (!old) this.wait = finger ? WAIT : 0;
+    if (!this.shown) {
+      if (!old) {
+        this.side = spot.x < w / 2 ? 1 : -1;
+        this.at = { ...spot };
+      }
+      if (Math.hypot(spot.x - this.at.x, spot.y - this.at.y) > SEEKS) this.wait = 0;
+      this.lag = { x: 0, y: 0 };
+    } else if (!old || Math.hypot(spot.x - old.x, spot.y - old.y) > LEAP) this.lag = { x: this.at.x - spot.x, y: this.at.y - spot.y };
   }
 
-  /** True while it comes or goes. With `atOnce` it is simply there. */
+  /** True while it comes, goes, or glides from one place to another. With `atOnce` it is simply there. */
   update(dt: number, atOnce = false): boolean {
     const was = this.k;
-    if (this.finger && this.wait > 0) this.wait = Math.max(0, this.wait - dt);
-    else {
-      if (this.finger) this.at = { ...this.finger };
-      this.k = clamp(was + (this.finger ? dt / COME : -dt / LEAVE) * (atOnce ? 99 : 1), 0, 1);
+    const { goal, lag } = this;
+    if (goal && this.wait > 0) {
+      this.wait = Math.max(0, this.wait - dt);
+      return false;
     }
-    return this.k !== was;
+    this.k = clamp(was + (goal ? dt / COME : -dt / LEAVE) * (atOnce ? 99 : 1), 0, 1);
+    const glides = Math.hypot(lag.x, lag.y) > 0.3;
+    const left = glides && !atOnce ? Math.exp(-dt * 16) : 0;
+    this.lag = { x: lag.x * left, y: lag.y * left };
+    if (goal) this.at = { x: goal.x + this.lag.x, y: goal.y + this.lag.y };
+    return this.k !== was || glides;
+  }
+
+  /** For a finger that comes down on the glass itself: tells what is seen where it is. */
+  through(spot: Spot): ((s: Spot) => Spot) | null {
+    const [at, { x, y, times }] = [this.at, this.drawn];
+    if (!this.shown || Math.hypot(spot.x - x, spot.y - y) > R) return null;
+    return (s) => ({ x: at.x + (s.x - x) / times, y: at.y + (s.y - y) / times });
   }
 
   /**
@@ -149,6 +171,7 @@ export class Loupe {
     renderer.clearDepth();
     renderer.render(this.hole, this.eye);
     const times = Math.max(1.4, WIDE / gap);
+    this.drawn = { x, y, times };
     return { x: this.at.x - half / times, y: this.at.y - half / times, side: (half * 2) / times, times };
   }
 

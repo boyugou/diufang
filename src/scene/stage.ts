@@ -27,11 +27,13 @@ export interface StageInput {
   press(p: number, touch: boolean): void;
   /** the pointer is held down and is over another point now */
   drag(p: number): void;
-  release(p: number): void;
+  /** `sure` is false for a tap that was over before anybody could see which of the points under the finger it would be.
+   *  Says whether another tap has to mean it. */
+  release(p: number, sure: boolean): boolean;
   /** nothing was meant by it after all: a second finger came down, or the system took the first one away */
   cancel(): void;
-  /** Something can be done at this point now. That is the one meant by a finger that lies between two. */
-  useful(p: number): boolean;
+  /** How strongly this point draws a finger that lies between two: 0 where nothing can be done at the moment, else about 1. */
+  pull(p: number): number;
 }
 
 export type View = 'home' | 'game';
@@ -51,9 +53,14 @@ const MEMORY = 'diufang.pace';
 const FORGET = 3 * 24 * 3600_000;
 
 const UP = new THREE.Vector3(0, 1, 0);
+const away = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** So far off the mark a finger may be, in CSS pixels. */
-const BLUR = 11;
+/** So far off the mark a finger may be, in CSS pixels, and so far apart two taps on the same place. */
+const [BLUR, AGAIN] = [11, 6];
+/** It takes so many ms to see through the magnifying glass where a finger is, and nobody has seen it when a second tap comes so soon. */
+const [LOOKS, TWICE] = [550, 700];
+/** Where lines are so close together, in CSS pixels, that every few taps would hit the wrong point, a tap only aims. */
+const AIMS = 32;
 /** In the last ms before it is lifted it only rolls, if it goes no farther than so many pixels. */
 const ROLLS = { ms: 90, px: 10 };
 
@@ -83,7 +90,7 @@ export class Stage {
   readonly time = new Timeline();
   readonly layout = new Layout();
   /** What the pointer does on the ground. Points are -1 when it is not near one. */
-  input: StageInput = { hover() {}, press() {}, drag() {}, release() {}, cancel() {}, useful: () => false };
+  input: StageInput = { hover() {}, press() {}, drag() {}, release: () => false, cancel() {}, pull: () => 0 };
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -118,6 +125,12 @@ export class Stage {
   /** where the pointer is in the window, and how far apart lines were there when it last needed help */
   private spot: Spot = { x: 0, y: 0 };
   private apart = NEEDED;
+  /** the last tap that was over too soon to be sure, and until when another one belongs to it */
+  private tap: { p: number; at: Spot; until: number } | null = null;
+  /** the point over which a stone hangs until another tap means it */
+  private aimed: number | null = null;
+  /** What is seen through the glass, if the finger is on that. */
+  private through: ((s: Spot) => Spot) | null = null;
   private board: BoardSpec = { cols: 7, rows: 7, palace: false, corners: true };
 
   constructor(
@@ -553,8 +566,9 @@ export class Stage {
   private pick(e: PointerEvent) {
     const r = this.canvas.getBoundingClientRect();
     this.spot = { x: e.clientX - r.left, y: e.clientY - r.top };
+    const at = this.through?.(this.spot) ?? this.spot;
     const ray = new THREE.Raycaster();
-    ray.setFromCamera(new THREE.Vector2((this.spot.x / r.width) * 2 - 1, 1 - (this.spot.y / r.height) * 2), this.camera);
+    ray.setFromCamera(new THREE.Vector2((at.x / r.width) * 2 - 1, 1 - (at.y / r.height) * 2), this.camera);
     const { pitch, size } = this.layout;
     // Aim at the middle of the stones rather than the ground beneath them.
     this.ground = ray.ray.intersectPlane(new THREE.Plane(UP, -0.1 * size), new THREE.Vector3());
@@ -564,7 +578,10 @@ export class Stage {
     if (!this.finger) return this.layout.nearest(x, z, 0.52 * pitch);
     // A finger is as thick where lines are close together. It may come down farther outside of these.
     if (!this.close) return this.layout.nearest(x, z, 0.62);
-    return this.layout.meant(x, z, Math.max(0.62 * pitch, 0.5), Math.min(0.45, BLUR / this.gap(x, z)), this.hovered, (p) => this.input.useful(p));
+    const gap = this.gap(x, z) * (this.through ? 2 : 1);
+    // Two quick taps are one thing, and the second need not be aimed as well.
+    if (this.tap && away(this.tap.at, this.spot) < (e.timeStamp < this.tap.until ? 1.5 * gap : AGAIN)) return this.tap.p;
+    return this.layout.meant(x, z, Math.max(0.62 * pitch, 0.5), Math.min(0.45, BLUR / gap), this.hovered, (p) => this.input.pull(p));
   }
 
   /** How far apart lines are on the screen round a spot on the ground, in CSS pixels. */
@@ -575,14 +592,33 @@ export class Stage {
     return Math.min(seen(-half, 0).distanceTo(seen(half, 0)), seen(0, -half).distanceTo(seen(0, half)));
   }
 
-  /** Holds the magnifying glass over a finger that covers more than one point. */
+  /** How close lines are for a finger. One number for the whole board: nobody would understand why its far half asks for more care than the near one. */
+  private get tight() {
+    return this.close && this.finger ? this.gap(0, 0) : Infinity;
+  }
+
+  /** Holds the magnifying glass over a finger that covers more than one point, and over a stone that waits for another tap. Says whether there is such a finger. */
   private magnify() {
-    const { ground, finger, pressed, hovered } = this;
-    const gap = this.close && finger && pressed !== null && hovered >= 0 ? this.gap(ground!.x, ground!.z) : Infinity;
-    const needed = gap < NEEDED;
-    if (needed) this.apart = gap;
-    this.loupe.follow(needed ? this.spot : null, this.size.w);
-    if (needed || this.loupe.shown) this.awake = 3;
+    const { ground, pressed, hovered, aimed, loupe } = this;
+    const needed = pressed !== null && hovered >= 0 && this.tight < NEEDED;
+    if (needed) this.apart = this.gap(ground!.x, ground!.z);
+    if (needed && !this.through) loupe.follow(this.spot, this.size.w);
+    else loupe.follow(aimed === null ? null : this.where(aimed), this.size.w, false);
+    if (needed || loupe.shown) this.awake = 3;
+    return needed;
+  }
+
+  /** Where a point of the board is in the window. */
+  private where(p: number): Spot {
+    const v = this.layout.point(p).project(this.camera);
+    return { x: ((v.x + 1) / 2) * this.size.w, y: ((1 - v.y) / 2) * this.size.h };
+  }
+
+  /** A tap where lines are close together has only aimed at this point. The glass shows it until another one means it, or null lets go of it. */
+  aim(p: number | null) {
+    this.aimed = p;
+    if (p === null) this.tap = null;
+    this.magnify();
   }
 
   private listen() {
@@ -611,14 +647,16 @@ export class Stage {
       wasNear = this.near;
       this.input.hover((this.hovered = p));
     });
-    document.documentElement.addEventListener('pointerleave', () => {
-      if (this.pressed !== null) return;
+    document.documentElement.addEventListener('pointerleave', (e) => {
+      // A finger leaves whenever it is lifted. What it has aimed at stays.
+      if (this.pressed !== null || (this.aimed !== null && e.pointerType !== 'mouse')) return;
       this.ground = null;
       wasNear = false;
       this.input.hover((this.hovered = -1));
     });
     const lift = () => {
       this.pressed = null;
+      this.through = null;
       this.magnify();
       if (this.finger) {
         this.hovered = -1;
@@ -639,16 +677,22 @@ export class Stage {
       }
       this.pressed = e.pointerId;
       c.setPointerCapture(e.pointerId);
+      const { left, top } = c.getBoundingClientRect();
+      if (this.aimed !== null) this.through = this.loupe.through({ x: e.clientX - left, y: e.clientY - top });
+      if (this.tap && e.timeStamp < this.tap.until) this.tap.until = e.timeStamp + LOOKS;
       trail = [];
       this.input.press((this.hovered = seen(e)), e.pointerType !== 'mouse');
       this.magnify();
     });
     c.addEventListener('pointerup', (e) => {
       if (this.pressed !== e.pointerId) return;
-      const p = this.pick(e);
+      let p = this.pick(e);
       const before = trail.filter((s) => s.ms <= e.timeStamp - ROLLS.ms).pop();
-      const rolls = this.close && this.finger && before && Math.hypot(before.at.x - this.spot.x, before.at.y - this.spot.y) < ROLLS.px;
-      this.input.release(rolls ? before.p : p);
+      if (this.close && this.finger && before && away(before.at, this.spot) < ROLLS.px) p = before.p;
+      // Neither the point of a pen nor that of a mouse hides anything.
+      const sure = e.pointerType !== 'touch' || p < 0 || this.tight > AIMS || e.timeStamp - trail[0].ms > LOOKS;
+      const again = this.input.release(p, sure);
+      this.tap = again && !sure ? { p, at: this.spot, until: e.timeStamp + TWICE } : null;
       lift();
     });
     c.addEventListener('pointercancel', (e) => {
@@ -671,11 +715,13 @@ export class Stage {
     this.time.update(dt);
     const drawing = [this.marks, this.names].map((x) => x.update(dt)).some(Boolean);
     const dusty = this.dust.update(dt);
+    // The window may be turned while a stone hangs over the board.
+    if (this.aimed !== null && this.pressed === null) this.loupe.follow(this.where(this.aimed), this.size.w, false);
     if (this.loupe.update(dt, this.o.still)) moving = true;
     this.clock += dt;
 
     // The hand is steady where drawing it would be all this machine has to do.
-    const pointer = { ground: this.ground, finger: this.finger && !this.loupe.shown };
+    const pointer = { ground: this.ground, finger: this.finger && !this.loupe.shown && !this.tap };
     if (this.stones.follow(dt, pointer, this.tier === 'low' || this.o.still ? null : this.clock)) moving = true;
 
     if (this.travel.k < 1) this.travel.k = Math.min(1, this.travel.k + dt / this.travel.seconds);

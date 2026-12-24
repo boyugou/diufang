@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Engine, fromOf, kindOf, MOVE, Phase, PLACE, TAKE, toOf } from '../src/engine/engine';
 import { presetById } from '../src/engine/rules';
 import { Table } from '../src/game/table';
@@ -12,6 +12,7 @@ const wufang = presetById('wufang')!.engine;
 function sit() {
   let land = () => {};
   const nothing = () => {};
+  const done = Object.assign([] as string[], { back: 0 });
   const stage = {
     near: false,
     time: { finish: nothing, wait: async () => {} },
@@ -21,13 +22,16 @@ function sit() {
     mark: nothing,
     untie: nothing,
     carry: nothing,
-    putBack: nothing,
+    putBack: () => void (done.back = done.length),
     refuse: nothing,
     hop: nothing,
+    aim: (p: number | null) => void done.push(`aim ${p}`),
   } as unknown as Stage;
   const table = new Table(stage, new Engine(wasm));
   return {
     table,
+    /** what the stage was told to aim at, and after how much of that a stone was last put back */
+    done,
     async land() {
       land();
       for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -36,6 +40,11 @@ function sit() {
     tap(p: number, up = p) {
       table.press(p);
       table.release(up);
+    },
+    /** What a finger does where points are so close together that nobody can see which one it is on. */
+    dab(p: number) {
+      table.press(p, true);
+      return table.release(p, false);
     },
   };
 }
@@ -138,4 +147,131 @@ it('leaves out a press that was broken off, and keeps those before it', async ()
   await land();
   await land();
   expect(places(table)).toEqual([0, 6]);
+});
+
+describe('a quick tap where points are close together', () => {
+  const large = presetById('shiwufang')!.engine;
+  /** A game on the large board that has come so far. */
+  const game = (until: (v: ReturnType<Engine['view']>) => boolean) => {
+    const e = new Engine(wasm);
+    e.setRule(large);
+    const actions: number[] = [];
+    for (let k = 1; !until(e.view()); k = (k * 16807) % 2147483647) {
+      const legal = e.actions();
+      actions.push(legal[k % legal.length]);
+      e.apply(actions[actions.length - 1]);
+    }
+    return actions;
+  };
+  const placing = game((v) => v.placed > 40 && !v.pending && v.phase === Phase.Place);
+  const begin = (actions = placing, rule = large) => {
+    const at = sit();
+    at.table.open(rule, { actions });
+    at.table.hands.value = 'both';
+    at.table.onChoose = (a) => {
+      at.done.push(`play ${a}`);
+      void at.table.act(a);
+    };
+    at.done.length = 0;
+    return { ...at, start: at.table.actions.length };
+  };
+  const beside = (p: number) => [p % 15 ? p - 1 : -1, p % 15 < 14 ? p + 1 : -1, p - 15, p + 15].filter((q) => q >= 0 && q < 225);
+
+  it('only aims, and another one means it', () => {
+    const { table, dab, done } = begin();
+    const p = toOf(table.options[9]);
+    expect(dab(p)).toBe(true);
+    expect([table.aimed.value, table.actions.length, ...done]).toEqual([p, placing.length, `aim ${p}`]);
+    expect(dab(p)).toBe(false);
+    expect([table.aimed.value, ...done]).toEqual([null, `aim ${p}`, 'aim null', `play ${PLACE | p}`]);
+  });
+
+  it('is meant by one beside it, unless the stone could go there as well', () => {
+    const { table, dab, done } = begin();
+    const free = table.options.map(toOf);
+    const p = free.find((q) => beside(q).some((n) => free.includes(n)) && beside(q).some((n) => !free.includes(n)))!;
+    dab(p);
+    const other = beside(p).find((n) => free.includes(n))!;
+    dab(other);
+    expect(table.aimed.value).toBe(other);
+    dab(p);
+    dab(beside(p).find((n) => !free.includes(n))!);
+    expect(done[done.length - 1]).toBe(`play ${PLACE | p}`);
+  });
+
+  it('is let go of beside the board, by Escape, by a hint, and when the turn is over', () => {
+    const { table, dab, done } = begin();
+    const p = toOf(table.options[9]);
+    const ways: (() => void)[] = [
+      () => dab(-1),
+      () => table.key('cancel'),
+      () => table.cancel(),
+      () => {
+        table.extra.value = [{ kind: 'hint', p: 3 }];
+        table.refresh();
+      },
+      () => {
+        table.hands.value = 'none';
+        table.refresh();
+      },
+    ];
+    for (const way of ways) {
+      dab(p);
+      expect(table.aimed.value).toBe(p);
+      way();
+      expect(table.aimed.value).toBe(null);
+      expect([done[done.length - 1], done.back]).toEqual(['aim null', done.length]);
+    }
+    expect(table.actions).toEqual(placing);
+    // While the hint is still there one may aim as before.
+    table.hands.value = 'both';
+    dab(p);
+    table.refresh();
+    expect(table.aimed.value).toBe(p);
+    table.rewind(20);
+    expect(table.aimed.value).toBe(null);
+  });
+
+  it('is enough where only one point can be chosen, or for a stone that goes a step', () => {
+    const first = begin([], presetById('qifang')!.engine);
+    first.dab(24);
+    expect([...first.done]).toEqual([`play ${PLACE | 24}`]);
+    const moving = begin(game((v) => v.phase === Phase.Move && !v.pending));
+    const a = moving.table.options[0];
+    // The next tap may be right beside this one, and yet it is not the second on the same stone.
+    expect([moving.dab(fromOf(a)), moving.dab(toOf(a))]).toEqual([false, false]);
+    expect(moving.done[moving.done.length - 1]).toBe(`play ${a}`);
+  });
+
+  it('rings a stone that is to be taken, and the next one takes it', () => {
+    const { table, dab, done } = begin(game((v) => v.placed > 20 && v.pending > 0));
+    const p = toOf(table.options[2]);
+    dab(p);
+    expect([...done]).toEqual([`aim ${p}`]);
+    dab(p);
+    expect(done[done.length - 1]).toBe(`play ${table.actions[table.actions.length - 1]}`);
+    expect(kindOf(table.actions[table.actions.length - 1])).toBe(TAKE);
+  });
+
+  it('counts while the last stone is on its way, and twice is twice', async () => {
+    for (const twice of [false, true]) {
+      const { table, dab, land, start } = begin();
+      const [a, b] = table.options;
+      void table.act(a);
+      dab(toOf(b));
+      if (twice) dab(toOf(b));
+      await land();
+      expect([table.actions.length - start, table.aimed.value]).toEqual(twice ? [2, null] : [1, toOf(b)]);
+    }
+  });
+
+  it('can be meant by the words that ask for it', () => {
+    const { table, dab, done } = begin();
+    const p = toOf(table.options[9]);
+    table.mean();
+    dab(p);
+    table.mean();
+    table.mean();
+    expect(done.filter((s) => s.startsWith('play'))).toEqual([`play ${PLACE | p}`]);
+  });
 });

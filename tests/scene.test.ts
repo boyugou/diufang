@@ -79,7 +79,7 @@ describe('the layout of a board', () => {
 describe('a finger where lines are close together', () => {
   const l = layout({ cols: 15, rows: 15 });
   const { x, z } = l.point(112);
-  const meant = (dx: number, dz: number, useful: number[], was = -1) => l.meant(x + dx * l.pitch, z + dz * l.pitch, 0.5, 0.45, was, (p) => useful.includes(p));
+  const meant = (dx: number, dz: number, useful: number[], was = -1) => l.meant(x + dx * l.pitch, z + dz * l.pitch, 0.5, 0.45, was, (p) => +useful.includes(p));
 
   it('means the point where something can be done', () => {
     expect(meant(0.4, 0, [113])).toBe(113);
@@ -104,12 +104,12 @@ describe('a finger where lines are close together', () => {
     for (const p of [0, 14, 15, 29, 210, 224]) {
       const at = l.point(p);
       for (const dx of [-0.4, 0.4]) {
-        const to = l.meant(at.x + dx * l.pitch, at.z, 0.5, 0.45, -1, (q) => q !== p && all.includes(q));
+        const to = l.meant(at.x + dx * l.pitch, at.z, 0.5, 0.45, -1, (q) => +(q !== p && all.includes(q)));
         expect(Math.abs((to % 15) - (p % 15))).toBeLessThanOrEqual(1);
         expect(to).toBeGreaterThanOrEqual(0);
       }
     }
-    expect(l.meant(at0().x - 0.6, at0().z, 0.5, 0.45, -1, () => true)).toBe(-1);
+    expect(l.meant(at0().x - 0.6, at0().z, 0.5, 0.45, -1, () => 1)).toBe(-1);
   });
   const at0 = () => l.point(0);
 
