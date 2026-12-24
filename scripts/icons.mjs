@@ -1,6 +1,6 @@
 // Makes everything the game is recognised by before it is open: app icons, favicon, link preview,
-// the layers of the icons of the apps, the title and the shade of the loading screen, and the window a Mac app
-// comes in. Run it after changing the look of the ground, the pebbles or the title:
+// the layers of the icons of the apps, the title and the shade of the loading screen, what an iPhone shows before
+// that, and the window a Mac app comes in. Run it after changing the look of the ground, the pebbles or the title:
 //
 //   npm run icons
 //
@@ -42,16 +42,17 @@ save('public/icons/icon-192.png', i192);
 save('public/icons/icon-180.png', i180);
 save('public/icons/masked-512.webp', masked);
 save('public/preview.jpg', await page.evaluate(() => studio.preview(1200, 630)));
-save('src/assets/title.webp', await page.evaluate(() => studio.title(640, 340)));
+const title = await page.evaluate(() => studio.title(640, 340));
+save('src/assets/title.webp', title);
 save('src/assets/shade.webp', await page.evaluate(() => studio.shade(160, 100)));
 // Android shows the middle 72 of 108 parts, and whatever is in the middle 66 is safe from any mask.
 const [fore, back] = await page.evaluate(() => studio.layers(1024, 17.5));
 save('android/icon/fore.png', fore);
 save('android/icon/back.png', back);
 // Apple's icon shows all of its layers. Its systems round the corners.
-const [stones, ground] = await page.evaluate(() => studio.layers(1024, 11.7, true));
-save('apple/App/AppIcon.icon/Assets/stones.png', stones);
-save('apple/App/AppIcon.icon/Assets/ground.png', ground);
+const [upper, lower] = await page.evaluate(() => studio.layers(1024, 11.7, true));
+save('apple/App/AppIcon.icon/Assets/stones.png', upper);
+save('apple/App/AppIcon.icon/Assets/ground.png', lower);
 
 // ---- the same picture, flat: a black rubbing, white stones, magenta thread ----
 
@@ -93,6 +94,23 @@ save('public/icons/favicon-32.png', await draw(mark, 32));
 save('public/icons/new-96.png', await draw(fresh, 96));
 save('public/icons/puzzle-96.png', await draw(puzzle, 96));
 save('android/icon/mono.png', await draw(mono, 1024));
+
+// ---- before an iPhone app runs ----
+
+// The loading screen of the page as #cover in index.html draws it, with the title a little above the middle.
+// apple/App/Launch.storyboard lays it on the same ground.
+const launch = await page.evaluate(async (title) => {
+  const image = Object.assign(new Image(), { src: 'data:image/webp;base64,' + title });
+  await image.decode();
+  const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 367 });
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#cdae84';
+  c.fillRect(0, 0, 640, 367);
+  c.globalCompositeOperation = 'hard-light';
+  c.drawImage(image, 0, 0);
+  return canvas.toDataURL().split(',')[1];
+}, title);
+save('apple/App/Assets.xcassets/Launch.imageset/launch.png', launch);
 
 // ---- the window a Mac app comes in ----
 

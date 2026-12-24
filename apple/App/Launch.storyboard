@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The first thing an iPhone shows, before the app runs: the loading screen of the page, on the ground most people play on. Look.swift draws the same. -->
+<!-- The first thing an iPhone shows, before the app runs: the loading screen of the page, on the ground most people play on. scripts/icons.mjs makes the picture, and Phone.swift shows the same until the page is there. -->
 <document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="21701" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="NO" colorMatched="YES" initialViewController="d1u-vc-001">
     <device id="retina6_1" orientation="portrait" appearance="light"/>
     <dependencies>

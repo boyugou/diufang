@@ -37,7 +37,8 @@ function bare(w: number, h: number, mood?: object) {
   s.env.setBoard(null);
   return s;
 }
-const look = (from: Pose) => Object.assign(stage, { from, to: from, travel: { k: 1, seconds: 1 } });
+/** The camera moves with the next frame that is drawn, and where nothing stirs none would be. */
+const look = (from: Pose) => Object.assign(stage, { from, to: from, travel: { k: 1, seconds: 1 }, awake: 3 });
 
 /** A picture of `w` by `h`. The page has two pixels per point, so it is taken twice as large and scaled down. */
 async function snap(w: number, h: number) {
@@ -88,9 +89,10 @@ function cord(line: THREE.Vector3[], r: number, material: THREE.Material) {
 async function motif(size: number): Promise<THREE.Object3D[]> {
   const s = open(size, size, OPEN);
   s.setBoard({ cols: N, rows: N, palace: false, corners: true });
-  const make = s.set.make.bind(s.set);
+  const { set } = s.stones;
+  const make = set.make.bind(set);
   const seeds = [...SEEDS];
-  s.set.make = (side: 0 | 1) => {
+  set.make = (side: 0 | 1) => {
     const m = make(side, seeds.shift()!);
     // A little whiter than in the game, so that they stand out at the size of a fingertip.
     const before = m.material.onBeforeCompile;
@@ -107,7 +109,7 @@ async function motif(size: number): Promise<THREE.Object3D[]> {
 
   // Pulled tight, a thread runs along the common outline of the stones, at the height of their widest
   // place. The one in the game is as thin as a thread and would not be seen on an icon.
-  const skin: THREE.Vector3[] = s.bodies.flatMap(({ mesh }: Any) => {
+  const skin: THREE.Vector3[] = s.stones.bodies.flatMap(({ mesh }: Any) => {
     mesh.updateMatrixWorld();
     const p = mesh.geometry.attributes.position;
     return Array.from({ length: p.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld));
@@ -117,13 +119,13 @@ async function motif(size: number): Promise<THREE.Object3D[]> {
   const high = at.map((q) => skin.reduce((b, v) => (Math.hypot(v.x - q.x, v.z - q.y) < Math.hypot(b.x - q.x, b.z - q.y) ? v : b)).y);
   const even = (l: number[], i: number, w: number) => Array.from({ length: 2 * w + 1 }, (_, k) => l[(i + k - w + l.length) % l.length]).reduce((a, b) => a + b) / (2 * w + 1);
   const [xs, zs] = [at.map((q) => q.x), at.map((q) => q.y)];
-  const thin = s.threads[0].mesh;
+  const thin = s.stones.threads[0].mesh;
   thin.visible = false;
   const { onBeforeCompile, customProgramCacheKey } = thin.material;
   const material = Object.assign(new THREE.MeshStandardMaterial({ color: THREAD_RED, roughness: 0.82 }), { onBeforeCompile, customProgramCacheKey });
   const thread = cord(at.map((_, i) => new THREE.Vector3(even(xs, i, 2), even(high, i, 16) * 0.8, even(zs, i, 2))), r, material);
   s.scene.add(thread);
-  return [...s.bodies.map((b: Any) => b.mesh), thread];
+  return [...s.stones.bodies.map((b: Any) => b.mesh), thread];
 }
 /** From high above, a little to the left. The further away, the more is left for a mask to cut off. */
 const above = (distance: number) => look(pose(0, 0.02, distance, -6, 78, 12));
