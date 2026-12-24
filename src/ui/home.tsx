@@ -6,6 +6,7 @@ import { shown, stage, startIdle, startMatch } from '../game/world';
 import { L, lang, setLang } from '../i18n';
 import { offer } from '../pwa';
 import { useView } from './app';
+import { invite } from './invite';
 import { Cell, Plaque } from './kit';
 import { go, on, type Page } from './route';
 import { ruleName, seatName, seatNote } from './words';
@@ -17,6 +18,7 @@ export function HomePage() {
   useEffect(() => void (on('home') && startIdle()), []);
   // The browser may take its time to say that it can install something.
   useEffect(() => effect(offer), []);
+  useEffect(() => void (on('home') && invite()), []);
   // The title takes a while to work out, and the first picture does not wait for it.
   useEffect(() => {
     if (!shown.value) return;
