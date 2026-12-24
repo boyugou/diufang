@@ -1,49 +1,83 @@
 name: 你们那搭咋下？ / How did you play it?
 description: 说说你们那儿的下法，一句也行。 / Tell us how it was played where you come from. One sentence is enough.
+title: "你们那搭的下法 / How it was played"
 labels: [local rules]
+# The questions are those of the website, and site/pages/yours.tsx sends the answers to the fields by their id.
 body:
   - type: markdown
     attributes:
       value: |
-        想起几条写几条，空着也行。你说的会写进[规则考](https://github.com/boyugou/diufang/blob/main/docs/rules-research.md)，注明是谁讲的；不想留名，在最后说一声。
-        这里写的谁都看得见，别写电话和住址。
+        别人发来的话，整个贴到最后一格就行。自己说，想起几条写几条，空着也行；在[网站上](https://boyugou.github.io/diufang/yours/)点着答更快。
+        你说的会写进[规则考](https://github.com/boyugou/diufang/blob/main/docs/rules-research.md)，写明是哪里的、谁讲的；没留名就不写。这里写的谁都看得见，别写电话和住址。
 
-        Write down what you remember and leave the rest empty. What you say goes into the [notes on the rules](https://github.com/boyugou/diufang/blob/main/docs/rules-research.md) with your name, or without it if you say so at the end.
-        Everybody can read what is written here, so leave out telephone numbers and addresses.
+        If somebody sent you a text, paste all of it into the last field. If you answer yourself, write down what you remember and leave the rest empty; [on the website](https://boyugou.github.io/diufang/en/yours/) it is mostly tapping.
+        What you say goes into the [notes on the rules](https://github.com/boyugou/diufang/blob/main/docs/rules-research.md) with the place and the name you gave, or without a name if you gave none. Everybody can read what is written here, so leave out telephone numbers and addresses.
   - type: input
     id: where
     attributes:
-      label: 在哪搭，大概哪些年 / Where, and roughly when
+      label: 在哪搭，大概哪些年？ / Where was it, and roughly when?
       description: 哪个县，哪个村 / County and village
   - type: input
     id: name
     attributes:
-      label: 你们叫它啥 / What it was called
+      label: 你们叫它啥？ / What did you call it?
   - type: input
     id: board
     attributes:
-      label: 横竖各几道线，拿啥当子 / How many lines each way, and what you played with
-  - type: textarea
-    id: take
+      label: 地上划几道线？ / How many lines on the ground?
+      description: 有没有斜线 / Were there diagonals?
+  - type: input
+    id: stones
     attributes:
-      label: 成了方，掐几子 / What a square takes
-      description: 丢的时候成了方，当时就掐，还是等丢满？对家的子都在方里，还掐不掐？ / Do you take at once while still placing, or when the board is full? Can a stone be taken out of a square?
-  - type: textarea
+      label: 拿啥当子？ / What did you play with?
+  - type: input
+    id: placed
+    attributes:
+      label: 丢子的时候成了方？ / A square made while placing?
+      description: 不算，当时就掐，还是等丢满？ / Did it count for nothing, take at once, or take once the board was full?
+  - type: input
+    id: inside
+    attributes:
+      label: 方里头的子，能不能掐？ / Can a stone be taken out of a square?
+  - type: input
     id: line
     attributes:
-      label: 连满一溜算不算 / Whether a full line counts
-      description: 算的话掐几子？贴边的跟中间的一样不一样？斜着的呢？ / If it does, how many does it take? Is it the same at the edge and in the middle? And along a diagonal?
-  - type: textarea
+      label: 连满一溜，掐几子？ / What does a full line take?
+      description: 贴边的跟中间的一样不一样？ / Is it the same at the edge and in the middle?
+  - type: input
+    id: slant
+    attributes:
+      label: 斜着连起来，算不算？ / Does a slanting line count?
+      description: 子能不能顺着斜线走？ / Could stones move along the diagonals?
+  - type: input
     id: again
     attributes:
-      label: 同一个方，拆开又合上，还能不能掐 / Whether a square that is opened and closed again takes once more
-  - type: textarea
+      label: 一个方拆开又合上，还掐不掐？ / A square that opens and closes again: does it take once more?
+  - type: input
+    id: step
+    attributes:
+      label: 一步走多远？ / How far does a stone move?
+  - type: input
+    id: stuck
+    attributes:
+      label: 一步也走不动了？ / And if you cannot move at all?
+  - type: input
     id: end
     attributes:
-      label: 走不动了咋办，咋算输赢 / What happens when nobody can move, and who wins
-      description: 两家谁也成不了方了，是和，还是数子？ / And when neither side can make a square any more, is it a draw, or do you count?
+      label: 谁也成不了方了，咋算？ / And if nobody can make a square any more?
+      description: 算和，还是数子？ / Was it a draw, or did you count?
+  - type: input
+    id: surround
+    attributes:
+      label: 下过“围方”没有？ / Could you take stones by surrounding them?
+      description: 跟围棋一样，把对家围死了提走。 / As in Go
+  - type: input
+    id: by
+    attributes:
+      label: 谁讲的，跟谁学的？ / Who told you, and who taught them?
+      description: 不想留名就空着 / Leave it empty if you would rather not say
   - type: textarea
     id: more
     attributes:
-      label: 还有啥 / Anything else
-      description: 口诀、老话、跟谁学的、在哪搭下。照片和县志也可以贴在这儿。 / Sayings, from whom you learned it, where you used to play. Photographs and pages of a chronicle can go here, too.
+      label: 还有啥？ / Anything else?
+      description: 别人发来的话整个贴在这儿。照片、县志也可以。 / A text that somebody sent you goes here, all of it. So do photographs and pages of a chronicle.

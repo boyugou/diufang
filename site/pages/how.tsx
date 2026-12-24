@@ -3,7 +3,7 @@ import { tr } from '../../src/i18n';
 import { Drawing, around, pebble } from '../board';
 import { Onward, Opening, Seal, Shell } from '../parts';
 import { SMALL } from '../sheet';
-import { Photo, play, say, t, there, to, type ShotName } from '../site';
+import { Photo, play, say, t, to, type ShotName } from '../site';
 
 /** The photographs of each part of the rules, taken in the courtyard. */
 const SHOTS: Partial<Record<Section['id'], (keyof ReturnType<typeof t>['how']['shots'])[]>> = {
@@ -80,11 +80,9 @@ export function How() {
         </Seal>
         <div>
           <p>{how.other}</p>
-          {there('rules/') && (
-            <p class="more">
-              <Onward href={to('rules/')}>{pages.rules}</Onward>
-            </p>
-          )}
+          <p class="more">
+            <Onward href={to('rules/')}>{pages.rules}</Onward>
+          </p>
         </div>
       </section>
     </Shell>

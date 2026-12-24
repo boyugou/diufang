@@ -13,6 +13,7 @@ import { How } from './pages/how';
 import { Lost } from './pages/lost';
 import { Rules, Way } from './pages/rules';
 import { Story } from './pages/story';
+import { Yours } from './pages/yours';
 import { render, type Page } from './render';
 import { Sheet } from './sheet';
 import { enter, type Site } from './site';
@@ -25,6 +26,7 @@ const PAGES: [path: string, page: () => VNode][] = [
   ['rules/', () => <Rules />],
   ...PRESETS.map(({ id }): [string, () => VNode] => [`rules/${id}/`, () => <Way id={id as WayId} />]),
   ['story/', () => <Story />],
+  ['yours/', () => <Yours />],
 ];
 const TARGET = ['chrome86', 'firefox101', 'safari15'];
 

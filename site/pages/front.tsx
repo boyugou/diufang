@@ -1,5 +1,5 @@
 import { Onward, Quote, Seal, Shell } from '../parts';
-import { Photo, SHOTS, file, lead, megabytes, page, placeOf, placing, play, say, srcset, t, there, to } from '../site';
+import { Photo, SHOTS, file, megabytes, page, placeOf, placing, play, say, srcset, t, to } from '../site';
 
 /** Which photograph of the ground fits a window: how wide it may be for its height. */
 const HEROES = [
@@ -104,11 +104,9 @@ function How() {
       {step('exchange', '(min-width: 900px) 30vw, 100vw')}
       {step('move', '(min-width: 900px) 30vw, 100vw')}
       {step('end', '(min-width: 900px) 30vw, 100vw')}
-      {there('how/') && (
-        <p class="more">
-          <Onward href={to('how/')}>{how.more}</Onward>
-        </p>
-      )}
+      <p class="more">
+        <Onward href={to('how/')}>{how.more}</Onward>
+      </p>
     </section>
   );
 }
@@ -170,11 +168,9 @@ function Story() {
             <Quote {...q} />
           ))}
         </div>
-        {there('story/') && (
-          <p class="more">
-            <Onward href={to('story/')}>{story.more}</Onward>
-          </p>
-        )}
+        <p class="more">
+          <Onward href={to('story/')}>{story.more}</Onward>
+        </p>
       </div>
     </section>
   );
@@ -201,11 +197,9 @@ function Places() {
           </li>
         ))}
       </ul>
-      {there('rules/') && (
-        <p class="more">
-          <Onward href={to('rules/')}>{front.rules.more}</Onward>
-        </p>
-      )}
+      <p class="more">
+        <Onward href={to('rules/')}>{front.rules.more}</Onward>
+      </p>
     </section>
   );
 }
@@ -219,7 +213,7 @@ function Take() {
     site.apk ? { ...take.apk, text: take.apk.text.replace('{size}', megabytes(site.apk)), href: file('diufang.apk'), more: { download: '丢方.apk' } } : take.android,
     take.apple,
     take.mac,
-    ...(there('how/') ? [{ ...take.paper, href: to('how/#sheet'), more: {} }] : []),
+    { ...take.paper, href: to('how/#sheet'), more: {} },
   ] as { title: string; text: string; link?: string; href?: string; more?: Record<string, unknown> }[];
   return (
     <section class="take wrap" id="take">
@@ -253,7 +247,7 @@ function Yours() {
       <div class="plaque ask">
         <h2>{yours.title}</h2>
         <p>{yours.text}</p>
-        <Seal href={there('yours/') ? to('yours/') : lead('tell')}>{yours.link}</Seal>
+        <Seal href={to('yours/')}>{yours.link}</Seal>
       </div>
     </section>
   );

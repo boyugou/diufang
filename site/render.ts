@@ -12,7 +12,7 @@ const quoted = (s: string) => safe(s).replace(/"/g, '&quot;');
  * The last words of a longer paragraph stay together, or its last line would now and then hold a single character: in
  * Chinese the last clause if it is short and otherwise three characters, elsewhere two words.
  */
-function together(x: ComponentChildren, enough = 16): ComponentChildren {
+function together(x: ComponentChildren, enough = 12): ComponentChildren {
   if (Array.isArray(x)) return [...x.slice(0, -1), together(x[x.length - 1], x.length > 1 ? 5 : enough)];
   if (typeof x !== 'string' || x.length < enough) return x;
   if (!/[\u4e00-\u9fff][。？”）]*$/.test(x)) return x.replace(/ (\S{1,9})$/, '\u00a0$1');

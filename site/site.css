@@ -16,6 +16,8 @@
   --display: Display, 'Songti SC', 'Noto Serif SC', STSong, serif;
   --text: Sans, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
   --out: cubic-bezier(0.2, 0.75, 0.2, 1);
+  /* What people write themselves is set in a face that has every character. */
+  --own: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
   --gutter: clamp(20px, 5.4vw, 92px);
   --black: var(--ink) url(assets/field.webp) 0 0 / 384px;
   /* how much larger the steles are on a large screen */
@@ -27,7 +29,7 @@ html { background: var(--ink); -webkit-text-size-adjust: 100%; text-size-adjust:
   html { scroll-behavior: smooth; }
 }
 body { margin: 0; overflow-x: hidden; color: var(--ink); background: var(--paper) url(pictures/paper.webp) 0 0 / 384px; font: 400 17px/1.86 var(--text); font-synthesis: none; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-wrap: break-word; }
-[data-lang='en'] body { line-height: 1.62; }
+[data-lang='en'] body { --own: system-ui, sans-serif; line-height: 1.62; }
 /* Unasked, the font draws curly quotes as wide as a Chinese character. */
 [data-lang='en'] body :not([lang='zh-CN']) { font-variant-east-asian: proportional-width; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; font-weight: 400; }
@@ -475,6 +477,7 @@ main:focus { outline: 0; }
 
 /* ---- down through the years: the figures lose their ink as the evidence gets thin ---- */
 
+.begin > .keep { word-break: keep-all; }
 .begin > .loud { font-size: clamp(24px, 7.6vw, 32px) !important; }
 .dig { padding: 84px 0 80px; }
 .years { margin-top: 44px; border-top: 1.5px solid var(--ink); }
@@ -509,7 +512,49 @@ main:focus { outline: 0; }
 .evening .quotes { position: relative; margin: 126vw 21px 30px; padding: 18px 16px 20px; }
 [data-lang='zh'] .evening .quotes { display: block; width: -webkit-fit-content; width: -moz-fit-content; width: fit-content; margin-left: auto; }
 
-.missing { padding: 84px 0 0; }
+.points { padding: 84px 0 0; }
+
+/* ---- what somebody remembers: ink on lines, and in white on black once it has been said ---- */
+
+.only { display: none; }
+.js .only { display: block; }
+.asks { padding: 72px 0 90px; }
+.asks section + section { margin-top: 56px; }
+[data-lang='zh'] .asks section { display: flex; align-items: flex-start; gap: 22px; }
+.asks .slip { margin: 4px 0 22px 4px; }
+[data-lang='zh'] .asks .slip { flex: none; margin-bottom: 0; }
+[data-lang='zh'] .asks .slip + div { flex: 1 1 0; min-width: 0; }
+.asked { padding-bottom: 44px; }
+.asked h3 { font-size: 25px; line-height: 1.35; word-break: keep-all; }
+.asked small { display: block; padding-top: 4px; color: var(--pale); font-size: 15px; line-height: 1.6; }
+.picks { display: none; }
+.js .picks { display: flex; flex-wrap: wrap; gap: 9px; padding: 14px 0 4px; }
+/* A slip of blank paper. Pressed, it takes the ink. */
+.pick { position: relative; z-index: 0; min-height: 48px; padding: 9px 15px; font-size: 19px; line-height: 1.35; letter-spacing: 0.02em; word-break: keep-all; text-align: left; background: rgb(250 248 243); box-shadow: 0 0 0 1px rgb(38 20 4 / 0.13), 0 1px 3px rgb(38 20 4 / 0.32); transition: transform 0.12s var(--out), color 0.14s; }
+.pick::before { content: ''; position: absolute; z-index: -1; top: 4px; right: 4px; bottom: 4px; left: 4px; border: 5px solid transparent; background: url(assets/field.webp) border-box 0 0 / 384px; border-image: url(assets/ink.webp) 48 / 24px / 4px repeat; opacity: 0; transition: opacity 0.14s; }
+.pick:active { transform: translateY(1px); }
+.pick[aria-pressed='true'] { color: var(--white); }
+.pick[aria-pressed='true']::before { opacity: 1; }
+@media (hover: hover) {
+  .pick:hover { box-shadow: 0 0 0 1.5px rgb(38 20 4 / 0.6), 0 1px 3px rgb(38 20 4 / 0.32); }
+}
+.asks textarea { display: block; width: 100%; min-height: 48px; margin: 6px 0 0; padding: 10px 2px 8px; color: inherit; font: 400 18px/1.55 var(--own); background: none; border: 0 solid rgb(21 18 15 / 0.4); border-bottom-width: 1.5px; border-radius: 0; resize: none; overflow: hidden; -webkit-appearance: none; appearance: none; }
+.asks textarea::placeholder { color: var(--pale); opacity: 1; font-family: var(--text); }
+.asks textarea:focus { outline: 0; border-color: var(--red); box-shadow: 0 1px 0 var(--red); }
+
+.said { padding-top: 12px; }
+.said .plaque { position: relative; margin: 5px; padding: 12px 14px 18px; }
+.said h2 { font-size: 32px; line-height: 1.3; }
+.said .none { color: var(--soft); }
+.said dt { padding-top: 14px; color: var(--soft); font-size: 15px; line-height: 1.6; }
+.said dd { font: 400 18px/1.55 var(--own); }
+.said .seal { width: 100%; margin: 34px 0 14px; }
+.said .told { padding: 14px 0; border: 1.5px solid transparent; border-width: 1.5px 0; }
+.said .new { border-color: currentColor; }
+.said .whole { height: 9.5em; padding: 12px; border-width: 1.5px; font-size: 16px; overflow: auto; }
+.said .onward { margin-top: 14px; text-align: left; }
+.said small { display: block; padding-top: 18px; color: var(--pale); font-size: 15px; line-height: 1.7; }
+.wipe { margin-top: 14px; padding: 10px 0; color: var(--pale); font-size: 16px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; }
 
 /* ---- nothing here ---- */
 
@@ -554,7 +599,6 @@ main:focus { outline: 0; }
   .top { padding: 22px 26px 0; }
   .strip .wide { display: inline-flex; }
   .strip .narrow { display: none; }
-  .strip .narrow:first-child + .cell { border-left: 0; }
   .strip .cell { min-height: calc(46px * var(--k)); padding: 0 calc(14px * var(--k)); font-size: calc(18.5px * var(--k)); }
   .home { font-size: calc(30px * var(--k)); line-height: calc(46px * var(--k)); }
 
@@ -632,7 +676,7 @@ main:focus { outline: 0; }
 
   .begin > .loud { font-size: 54px !important; line-height: 1.2 !important; }
   .dig { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 44px; padding: 130px 0 130px; }
-  .dig .lead, .missing .lead { grid-column: 1 / 5; align-self: start; position: -webkit-sticky; position: sticky; top: 56px; }
+  .dig .lead, .points .lead { grid-column: 1 / 5; align-self: start; position: -webkit-sticky; position: sticky; top: 56px; }
   .dig .lead + div { grid-column: 5 / -1; }
   .years { margin-top: 12px; }
   .years li { display: grid; grid-template-columns: 3fr 5fr; column-gap: 32px; padding: 30px 0 34px; }
@@ -665,8 +709,16 @@ main:focus { outline: 0; }
   .evening .quotes { right: clamp(40px, 5.4vw, 140px); padding: 34px 36px; }
   [data-lang='en'] .evening .quotes { width: 440px; }
 
-  .missing { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; padding: 130px 0 0; }
-  .missing .ledger li { grid-template-columns: 3fr 7fr; align-items: baseline; }
+  .points { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; padding: 130px 0 0; }
+  .points .ledger li { grid-template-columns: 3fr 7fr; align-items: baseline; }
+
+  .asks { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 72px; padding: 104px 0 130px; }
+  .asks section + section { margin-top: 76px; }
+  [data-lang='zh'] .asks section { gap: 44px; }
+  .asks .slip { font-size: 32px; }
+  .asked h3 { font-size: 28px; }
+  .said { align-self: start; position: -webkit-sticky; position: sticky; top: 32px; padding: 0; }
+  .said .plaque { max-height: calc(100vh - 510px); min-height: 200px; padding: 20px 26px 28px; overflow: auto; }
 
   .chapters { padding: 40px 0 130px; }
   .chapter { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 44px; padding-top: 104px; }

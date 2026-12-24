@@ -48,8 +48,6 @@ export function file(name: string) {
   if (!built) throw new Error(`There is no file ${name}`);
   return up() + built;
 }
-/** Whether the site has this page already. */
-export const there = (path: string) => now.site.pages.includes(path);
 /** The address of what a text calls so: a place outside, a record of the research (@name), the game, or a page. */
 export function lead(where: string) {
   if (!where.startsWith('@')) return OUTSIDE[where] ?? (/^https?:/.test(where) ? where : where.startsWith('play/') ? play(where.slice(5)) : to(where));

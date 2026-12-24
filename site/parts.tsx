@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { LANGUAGES, Photo, file, page, play, say, t, there, to, up, type ShotName } from './site';
+import { LANGUAGES, Photo, file, page, play, say, t, to, up, type ShotName } from './site';
 
 /** The pages that the menu names, in its order. */
 const MENU = [
@@ -75,7 +75,7 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
             </a>
           ) : null}
           <nav class="plaque strip" aria-label={t().menu}>
-            {MENU.filter(([where]) => there(where)).map(([where, name]) => (
+            {MENU.map(([where, name]) => (
               <a class="cell wide" href={to(where)} aria-current={path === where ? 'page' : path.startsWith(where) ? 'true' : undefined}>
                 <span>{t().pages[name]}</span>
               </a>
@@ -116,7 +116,7 @@ function Foot() {
           <a class="d" href={to('')}>
             {t().name}
           </a>
-          {MENU.filter(([where]) => there(where)).map(([where, name]) => (
+          {MENU.map(([where, name]) => (
             <a class="d" href={to(where)}>
               {pages[name]}
             </a>
@@ -192,12 +192,16 @@ export const Seal = ({ href, children, ...rest }: { href: string; children: Comp
   </a>
 );
 
+export const Arrow = () => (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+    <path d="M4 10.7L19.6 11.3L13.2 5.9L14.6 4.4L22 12L13.4 20.1L12.1 18.7L18.4 12.9L4.6 13.2Z" />
+  </svg>
+);
+
 /** A link that leads on, with an arrow. */
 export const Onward = ({ href, children, ...rest }: { href: string; children: ComponentChildren; [name: string]: unknown }) => (
   <a class="onward d" href={href} {...rest}>
     <span>{children}</span>
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path d="M4 10.7L19.6 11.3L13.2 5.9L14.6 4.4L22 12L13.4 20.1L12.1 18.7L18.4 12.9L4.6 13.2Z" />
-    </svg>
+    <Arrow />
   </a>
 );

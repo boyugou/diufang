@@ -74,3 +74,151 @@ if (board) {
   says.hidden = false;
   step(0);
 }
+
+// ---- what somebody remembers of the game, and how it gets back to us ----
+
+const asks = document.querySelector<HTMLFormElement>('.asks');
+if (asks) {
+  const lines = all<HTMLTextAreaElement>('textarea[name]', asks);
+  const title = asks.querySelector<HTMLInputElement>('[data-title]')!;
+  const said = asks.querySelector<HTMLElement>('.said')!;
+  const stone = said.querySelector<HTMLElement>('.plaque')!;
+  const written = said.querySelector('dl')!;
+  const whole = said.querySelector<HTMLTextAreaElement>('.whole')!;
+  const told = said.querySelector<HTMLElement>('.told')!;
+  const wipe = said.querySelector<HTMLElement>('.wipe')!;
+  const how = Array.from(told.childNodes);
+  const key = `yours.${document.documentElement.dataset.lang}`;
+  const nowhere = title.value;
+  /** A web address carries about this much, and more when somebody has to sign in on the way. */
+  const ROOM = 4500;
+
+  const ask = (l: HTMLElement) => asks.querySelector(`label[for="${l.id}"]`)!.textContent!;
+  const answered = () => lines.filter((l) => l.value.trim());
+  /** One of the answers offered, where it stands by itself between commas. */
+  const stands = (answer: string) => new RegExp(`(^|[，、；,;]\\s*)${answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[，、；。,;.])`);
+  /** What is copied: it has to make sense to somebody who sees it in a chat, and says where it belongs. */
+  const text = () => [said.dataset.head, '', ...answered().map((l) => ask(l) + (english ? ' ' : '') + l.value.trim()), '', said.dataset.foot, `${asks.action}?template=local.yml`].join('\n');
+
+  /** Says what has just happened, in the place of what can be done. */
+  const tell = (words?: string) => {
+    told.textContent = '';
+    told.append(...(words ? [words] : how));
+    told.classList.toggle('new', !!words);
+  };
+  const write = (latest?: EventTarget | null) => {
+    written.textContent = '';
+    for (const l of lines) {
+      if (l.name !== 'more') l.value = l.value.replace(/\n+/g, ' ');
+      l.style.height = 'auto';
+      l.style.height = `${l.scrollHeight + 2}px`;
+      for (const b of all('.pick', l.parentElement!)) b.setAttribute('aria-pressed', String(stands(b.textContent!).test(l.value)));
+    }
+    for (const l of answered()) {
+      const [dt, dd] = ['dt', 'dd'].map((name) => written.appendChild(document.createElement(name)));
+      dt.textContent = ask(l);
+      dd.textContent = l.value.trim();
+      // Where the stone is lower than what stands on it, it shows the latest.
+      if (l === latest) stone.scrollTop = dd.offsetTop + dd.offsetHeight / 2 - stone.clientHeight / 2;
+    }
+    const some = answered().length > 0;
+    said.querySelector<HTMLElement>('.none')!.hidden = some;
+    wipe.hidden = !some;
+    const where = lines[0].value.trim().slice(0, 60);
+    title.value = where ? title.dataset.title!.replace('{where}', () => where) : nowhere;
+    delete asks.dataset.long;
+    whole.hidden = true;
+    tell();
+  };
+  const keep = (latest?: EventTarget | null) => {
+    write(latest);
+    try {
+      if (answered().length) localStorage.setItem(`diufang.${key}`, JSON.stringify(Object.fromEntries(answered().map((l) => [l.name, l.value]))));
+      else localStorage.removeItem(`diufang.${key}`);
+    } catch {
+      // it is not allowed to remember anything
+    }
+  };
+  asks.addEventListener('input', (e) => keep(e.target));
+
+  asks.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('.pick');
+    if (!b) return;
+    const group = b.parentElement!;
+    const line = group.nextElementSibling as HTMLTextAreaElement;
+    const answer = b.textContent!;
+    const either = Array.from(group.children, (c) => c.textContent!).slice(0, Number(group.dataset.one));
+    const before = line.value.trim();
+    const other = either.includes(answer) && either.find((a) => stands(a).test(before));
+    if (stands(answer).test(before)) line.value = before.replace(stands(answer), '').replace(/^[，、；,;]\s*/, '');
+    else if (other) line.value = before.replace(stands(other), (_, comma: string) => comma + answer);
+    else line.value = (either.includes(answer) ? [answer, before] : [before, answer]).filter(Boolean).join(group.dataset.and);
+    keep(line);
+  });
+  // One line to an answer: Enter goes on to the next one. While Chinese is being typed it belongs to the keyboard.
+  asks.addEventListener('keydown', (e) => {
+    const at = lines.indexOf(e.target as HTMLTextAreaElement);
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || at < 0 || at === lines.length - 1) return;
+    e.preventDefault();
+    lines[at + 1].focus();
+  });
+
+  const copy = async () => {
+    whole.value = text();
+    whole.hidden = false;
+    whole.focus({ preventScroll: true });
+    whole.select();
+    whole.setSelectionRange(0, whole.value.length);
+    // In WeChat the new way may do nothing and say that all is well.
+    const wechat = /MicroMessenger/i.test(navigator.userAgent);
+    const done = (!wechat && navigator.clipboard && (await navigator.clipboard.writeText(whole.value).then(() => true, () => false))) || document.execCommand('copy');
+    whole.hidden = done;
+    return done;
+  };
+  const button = said.querySelector<HTMLElement>('.copy')!;
+  button.addEventListener('click', async () => {
+    if (!answered().length) return lines[0].focus();
+    const done = await copy();
+    if (done) button.focus({ preventScroll: true });
+    tell(done ? said.dataset.copied : said.dataset.hand);
+  });
+
+  asks.addEventListener('submit', async (e) => {
+    const query = lines.map((l) => encodeURIComponent(l.value)).join('');
+    if (query.length > ROOM && !('long' in asks.dataset)) {
+      e.preventDefault();
+      const done = await copy();
+      tell(done ? said.dataset.long : said.dataset.hand);
+      asks.dataset.long = '';
+      return;
+    }
+    // What is empty does not have to travel, and what is too long has been copied.
+    for (const l of lines) l.disabled = !l.value.trim() || 'long' in asks.dataset;
+    setTimeout(() => lines.forEach((l) => (l.disabled = false)), 100);
+  });
+
+  let sure = 0;
+  wipe.addEventListener('click', () => {
+    const word = wipe.textContent!;
+    if (!sure) {
+      wipe.textContent = wipe.dataset.sure!;
+      sure = window.setTimeout(() => ((sure = 0), (wipe.textContent = word)), 4000);
+      wipe.dataset.word = word;
+      return;
+    }
+    clearTimeout(sure);
+    sure = 0;
+    wipe.textContent = wipe.dataset.word!;
+    for (const l of lines) l.value = '';
+    keep();
+    lines[0].focus();
+  });
+
+  try {
+    const before = JSON.parse(kept(key) ?? '{}') as Record<string, string>;
+    for (const l of lines) l.value = before[l.name] ?? '';
+  } catch {
+    // somebody else wrote there
+  }
+  write();
+}

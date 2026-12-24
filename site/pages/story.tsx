@@ -1,5 +1,5 @@
 import { Onward, Opening, Quote, Seal, Shell } from '../parts';
-import { Photo, lead, say, t, there, to } from '../site';
+import { Photo, say, t, to } from '../site';
 
 /** The figures of a year stand out, whatever a language writes around them. */
 const large = (when: string) => when.split(/(\d+)/).map((part, i) => (i % 2 ? <b>{part}</b> : part));
@@ -78,7 +78,7 @@ export function Story() {
           <Quote {...evening} />
         </div>
       </section>
-      <section class="missing wrap">
+      <section class="points wrap">
         <div class="lead">
           <h2 class="big">{missing.title}</h2>
           <p>{missing.lead}</p>
@@ -98,7 +98,7 @@ export function Story() {
           <h2>{now.title}</h2>
           <p>{now.text}</p>
         </div>
-        <Seal href={there('yours/') ? to('yours/') : lead('tell')}>{now.link}</Seal>
+        <Seal href={to('yours/')}>{now.link}</Seal>
         <div>
           <p class="more">
             <Onward href={to('rules/')}>{now.rules}</Onward>

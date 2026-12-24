@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LORE } from '../src/content/rules';
 import { PRESETS } from '../src/engine/rules';
 import { LANGUAGES } from '../site/languages';
+import { ASKED } from '../site/pages/yours';
 import { assets, boards, covered, HOME, lists, mark, pages, sheets } from '../site/make';
 
 const { files, names } = await assets();
@@ -112,6 +113,17 @@ describe('the website', () => {
         for (const { url } of LORE[id]!.sources) expect(html, url).toContain(`href="${url.replace(/&/g, '&amp;')}"`);
       }
     }
+  });
+
+  it('asks on GitHub what it asks itself, and in the same words', () => {
+    const form = readFileSync('.github/ISSUE_TEMPLATE/local.yml', 'utf8');
+    const fields = [...form.matchAll(/- type: (?:input|textarea)\n    id: (\w+)\n    attributes:\n      label: (.+)/g)].map(([, id, label]) => [id, label]);
+    const groups = Object.values(ASKED) as Record<string, number>[];
+    const questions = LANGUAGES.map((l) => l.texts.yours.questions as Record<string, { ask: string; answers: string[] }>);
+    expect(fields).toEqual(groups.flatMap((g) => Object.keys(g)).map((id) => [id, ['zh', 'en'].map((code) => questions[LANGUAGES.findIndex((l) => l.code === code)][id].ask).join(' / ')]));
+    // The answers that rule each other out are among those that are offered.
+    for (const q of questions) for (const g of groups) for (const [id, either] of Object.entries(g)) expect(q[id].answers.length, id).toBeGreaterThanOrEqual(either);
+    for (const l of LANGUAGES) for (const [id] of fields) expect(text(`${l.path}yours/index.html`)).toMatch(new RegExp(`<textarea id="${id}" name="${id}"`));
   });
 
   it('gives nobody’s address', () => {

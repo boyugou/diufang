@@ -3,7 +3,7 @@ import { describeRule, LORE } from '../../src/content/rules';
 import type { RuleSet } from '../../src/engine/rules';
 import { tr } from '../../src/i18n';
 import { Onward, Opening, Seal, Shell } from '../parts';
-import { Photo, lead, page, play, say, t, there, to, type ShotName } from '../site';
+import { Photo, page, play, say, t, to, type ShotName } from '../site';
 import { QUESTIONS, WAYS, questions, sorted, told, type WayId } from '../ways';
 import { Shapes } from './how';
 
@@ -75,7 +75,7 @@ export function Rules() {
               <h3>{key.none}</h3>
               <p>{tell.text}</p>
               <p class="more">
-                <Onward href={yours()}>{tell.link}</Onward>
+                <Onward href={to('yours/')}>{tell.link}</Onward>
               </p>
             </section>
           </div>
@@ -84,8 +84,6 @@ export function Rules() {
     </Shell>
   );
 }
-
-const yours = () => (there('yours/') ? to('yours/') : lead('tell'));
 
 /** One way of playing: its board, what sets it apart, its story, every rule, and what is on record of it. */
 export function Way({ id }: { id: WayId }) {
@@ -198,7 +196,7 @@ export function Way({ id }: { id: WayId }) {
           <h2>{tell.title}</h2>
           <p>{tell.text}</p>
           <p class="more">
-            <Onward href={yours()}>{tell.link}</Onward>
+            <Onward href={to('yours/')}>{tell.link}</Onward>
           </p>
         </div>
         {seal}
