@@ -1,8 +1,10 @@
 // Everything a person needs to play, in one folder: npm run release writes release/.
 //
 // The Android app goes in if `npm run apk` has made one; without it the folder is still
-// complete for computers. With --github the names are in plain letters, because GitHub lets
-// files have no others, and the notes of the release are what CHANGELOG.md says about it, then the instructions.
+// complete for computers. The Mac app goes in if `npm run mac` has made one that is signed and that Apple has
+// checked. With --github the names are in plain letters, because GitHub lets files have no others, and the notes
+// of the release are what CHANGELOG.md says about it, then the instructions.
+import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +13,18 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { version, homepage: site } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const apk = join(root, `android/build/diufang-${version}.apk`);
 const phone = existsSync(apk);
+const dmg = join(root, `apple/build/diufang-${version}.dmg`);
+const mac = existsSync(dmg);
+/** Whether any Mac opens it once it was downloaded: it is signed, Apple has checked it, and the proof of that is in the file. */
+const opens = (file) =>
+  [
+    ['spctl', '--assess', '--type', 'open', '--context', 'context:primary-signature', file],
+    ['xcrun', 'stapler', 'validate', file],
+  ].every(([tool, ...args]) => spawnSync(tool, args).status === 0);
+if (mac && !opens(dmg)) {
+  console.error(`apple/build/diufang-${version}.dmg is not signed, or not checked by Apple, so other Macs refuse it.\nMake it again as docs/apple.md says, or delete it to publish without an app for the Mac.`);
+  process.exit(1);
+}
 const github = process.argv.includes('--github');
 const name = github ? 'diufang' : '丢方';
 
@@ -21,7 +35,12 @@ const zh = `丢方
 双击“${name}.html”，在浏览器里打开就能下，不用装啥，也不用联网。
 打不开，或者说浏览器太旧：在文件上点右键，选“打开方式”，再选 Edge、Chrome、Safari 或者 Firefox。
 
-【安卓手机、平板】
+${mac ? `【苹果电脑】
+还能装个应用，有自己的窗口：双击“${name}.dmg”，把“丢方”拖到右边的文件夹里，就装好了。往后到“应用程序”里打开它。
+头一回打开，电脑会问是不是真要打开网上下来的东西，点“打开”就行，苹果已经查过它了。
+先头在浏览器里下过的棋，还在浏览器里。要 macOS 12 以上；再老的，还是用上头那个“${name}.html”。
+
+` : ''}【安卓手机、平板】
 ${phone ? `把“${name}.apk”传到手机上，点开它，照着提示装上。
 手机会问让不让装这个来源的应用，答应就行。除了跟人联机，它不连网，也不看你手机里的东西。
 微信传过来的，名字后头可能多了“.1”，改掉再点。
@@ -43,7 +62,12 @@ COMPUTER
 Double-click “${name}.html”. It opens in your browser and is ready to play: nothing to install, no connection needed.
 If it does not open, or says the browser is too old: right-click the file, choose “Open with”, then Edge, Chrome, Safari or Firefox.
 
-ANDROID PHONE OR TABLET
+${mac ? `MAC
+There is also an app with a window of its own: double-click “${name}.dmg” and drag Diufang to the folder on the right. From then on it is in your Applications folder.
+The first time, your Mac asks whether you really want to open something from the internet. Say “Open”: Apple has checked it.
+Games you have played in the browser stay in the browser. The app needs macOS 12 or later; on an older Mac use “${name}.html”, as above.
+
+` : ''}ANDROID PHONE OR TABLET
 ${phone ? `Send “${name}.apk” to your phone, tap it and follow the steps.
 The phone will ask whether apps from this source may be installed; say yes. The game goes online only when you play somebody on another device, and it does not look at anything on your phone.
 If it came through WeChat, its name may end in “.1”. Remove that first.
@@ -62,6 +86,7 @@ rmSync(to, { recursive: true, force: true });
 mkdirSync(to);
 copyFileSync(join(root, 'dist/diufang.html'), join(to, `${name}.html`));
 if (phone) copyFileSync(apk, join(to, `${name}.apk`));
+if (mac) copyFileSync(dmg, join(to, `${name}.dmg`));
 const text = `${zh}\n\n${en}`;
 if (github) {
   const news = readFileSync(join(root, 'CHANGELOG.md'), 'utf8').split(/^## /m).find((s) => s.startsWith(version + '\n'));
@@ -79,3 +104,5 @@ for (const f of readdirSync(to)) console.log(`  ${f}  ${(statSync(join(to, f)).s
 const edited = Math.max(...readdirSync(join(root, 'src'), { recursive: true }).map((f) => statSync(join(root, 'src', f)).mtimeMs));
 if (!phone) console.log('No Android app for this version yet: npm run apk makes it.');
 else if (statSync(apk).mtimeMs < edited) console.log('The Android app is older than the source: npm run apk makes a new one.');
+if (!mac) console.log('No Mac app: it takes a developer account, see docs/apple.md.');
+else if (statSync(dmg).mtimeMs < edited) console.log('The Mac app is older than the source: npm run mac makes a new one.');
