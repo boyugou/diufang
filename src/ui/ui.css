@@ -513,7 +513,7 @@ b { font-weight: 400; }
 /* Half the screen of a phone, with another app in the other half: both players and the menu in one row. */
 @media (max-height: 520px) and (max-aspect-ratio: 21/20) {
   :root { --half: calc(50vw - var(--gap) - 36px); }
-  .panel { max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); }
+  .panel { max-height: calc(100vh - 60px); max-height: min(100dvh - 60px, 100dvh - 16px - var(--safe-t) - var(--safe-b)); }
   .hud-top { gap: 8px; }
   .corner .icon-cell, .title-tag .icon-cell { height: 42px; min-height: 0; }
   .title-tag { height: 50px; padding-right: 8px; }
