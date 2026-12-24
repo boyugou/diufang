@@ -184,7 +184,7 @@ function shutIn(m: Match) {
   const { side, owed } = m.table.view.value;
   const { seats } = m.setup;
   const blocked = (owed[1 - side] ? side : 1 - side) as Side;
-  const who = !m.alone ? { ...called(seats, blocked), en: seatName(seats, blocked) } : blocked === m.me ? YOU : T('对家', 'the other side');
+  const who = !m.alone ? called(seats, blocked) : blocked === m.me ? YOU : T('对家', 'the other side');
   return L('{who}走不动了，两家再各掐一子', '{Who} cannot move, so each side takes one more', { who });
 }
 
@@ -248,7 +248,7 @@ function turnFor(m: Match): Prompt {
   if (seat.kind !== 'human') {
     if (scored)
       return {
-        big: L('{who}{made}', '{Made} for {who}', { who: seat.kind === 'ai' && !alike(seats) ? who : { ...who, en: seatName(seats, v.side) }, made: scored }),
+        big: L('{who}{made}', '{Made} for {who}', { who, made: scored }),
         small:
           seats[1 - v.side].kind === 'human'
             ? L('要掐你{n}子', 'Taking {n, plural, one {# stone} other {# stones}}', { n })
@@ -264,7 +264,7 @@ function turnFor(m: Match): Prompt {
   if (own) return { big: L('对家没路走了', 'The other side cannot move'), small: L('你得让出自己一子，给人家腾条路', 'Lift one of your own stones to let them out') };
   if (v.phase === Phase.Press) {
     return {
-      big: duo ? L('{who}：掐对家{n}子', 'Take {n, plural, one {# stone} other {# stones}}', { who, n }) : L('掐对家{n}子', 'Take {n, plural, one {# stone} other {# stones}}', { n }),
+      big: duo ? L('{who}：掐对家{n}子', '{Who}: take {n, plural, one {# stone} other {# stones}}', { who, n }) : L('掐对家{n}子', 'Take {n, plural, one {# stone} other {# stones}}', { n }),
       small: v.again
         ? shutIn(m)
         : t.steps.value.some((s) => s.phase === Phase.Place && s.effect.gain) && rule.placeMode === 3

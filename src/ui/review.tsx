@@ -336,7 +336,7 @@ function say(w: Walk, bare: boolean): Prompt {
     const chance = aside.before >= SURE ? L('这么下就赢定了', 'That was a win') : L('这么下，{who}有{chance}赢面', '{chance} for {who}', { chance: share(aside.before), who: called(setup.seats, side) });
     return { big: L('该这么下', 'Like this instead'), small: [played.join(joint('，', ', ')), w.rests.value && chance].filter(Boolean).join(joint('。', '. ')) };
   }
-  if (!k) return { big: game.start ? L('摆好的局面', 'Set up like this') : L('空盘', 'An empty board'), small: L('往后 {n} 手', '{n} turns to come', { n: last }) };
+  if (!k) return { big: game.start ? L('摆好的局面', 'Set up like this') : L('空盘', 'An empty board'), small: L('往后 {n} 手', '{n, plural, one {# turn} other {# turns}} to come', { n: last }) };
   if (w.knot) return { big: blame(r, w.knot), small: deed(w, k) + joint('。', '. ') + instead(r, w.knot) };
 
   const first = r.chances.value[turns[k - 1].to];

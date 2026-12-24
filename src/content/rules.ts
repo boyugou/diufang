@@ -709,7 +709,7 @@ export const LORE: Partial<Record<string, Lore>> = {
         'Huaxian is now the Huazhou district of Weinan. Its village of Gucheng is known for this game: a display by the county heritage office says there is not a man of forty or so there who cannot play. The county put it on its heritage list in 2011.',
       ),
       t(
-        '它的棋盘跟别处不同，正中画着“九宫”，跟象棋的一样，子在里头还能走斜线。走子一步一格，急不得。',
+        '它的棋盘正中画着“九宫”，跟象棋的一样，子在里头还能走斜线。走子一步一格，急不得。',
         'Its board has a palace drawn at the centre, as in Chinese chess, where stones may also move along the diagonals. Everything goes one step at a time.',
       ),
     ],

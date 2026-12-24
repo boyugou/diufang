@@ -64,7 +64,7 @@ export function SetupPage() {
               go('game', undefined, true);
             }}
           >
-            {!far ? (c.opponent === 'watch' ? L('看吧', 'Watch') : L('下吧', 'Start')) : here ? L('跟{who}下', 'Play {Who}', { who: here.who }) : L('请人', 'Invite')}
+            {!far ? (c.opponent === 'watch' ? L('看吧', 'Watch') : L('下吧', 'Start')) : here ? L('跟{who}下', 'Play {who}', { who: here.who }) : L('请人', 'Invite')}
           </Seal>
           {far && !here && <Cell onClick={() => go('online', 'take')}>{L('有人请我', 'I was invited')}</Cell>}
         </>

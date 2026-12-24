@@ -42,7 +42,7 @@
   {
     "id": "yanan",
     "zh": { "name": "延安成方", "tag": "六横六竖", "brief": "边溜吃一，中溜吃二。把对方堵死不算赢，得自己让出一子。" },
-    "en": { "name": "Yan'an Square", "tag": "6 × 6", "brief": "Edge lines take one, inner lines two. Blocking the enemy does not win: you must lift a stone of your own." },
+    "en": { "name": "Yan’an Square", "tag": "6 × 6", "brief": "Edge lines take one, inner lines two. Blocking the enemy does not win: you must lift a stone of your own." },
     "engine": { "cols": 6, "rows": 6, "hand": [18, 18], "centerFirst": 0, "noCorners": 0, "placeMode": 3, "press": 1, "pressBonus": 0, "pressFirst": 0, "moveFirst": 1, "slide": 0, "palace": 0, "square": 1, "lineEdge": 1, "lineInner": 2, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 1, "loseBelow": 4, "stuck": 1, "quiet": 20, "quietResult": 0, "repeat": 0, "surround": 0 },
     "sources": ["https://web.archive.org/web/20160304110620/http://www.yadqw.cn/mfms/mfxs/201205/t20120503_377827.htm", "https://zh.wikipedia.org/wiki/方棋"],
     "gap": { "zh": "谁先掐，原文没有写；堵死了由哪一家舍子，也没有说清，这里取维基百科的读法。和棋为补定。", "en": "Who pinches first is not recorded, nor who gives up a stone after a block; Wikipedia’s reading is used. Draws are our addition." }

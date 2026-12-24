@@ -51,7 +51,7 @@ const HOW: Record<Ending, Text> = {
 };
 const facts = (g: Game) => {
   const n = look(g).turns;
-  return [ruleName(g.setup.ruleId), L('{n} 手', '{n} turns', { n }), tr(HOW[g.result.how])].join(joint(' · ', ', '));
+  return [ruleName(g.setup.ruleId), L('{n} 手', '{n, plural, one {# turn} other {# turns}}', { n }), tr(HOW[g.result.how])].join(joint(' · ', ', '));
 };
 
 /** Who beat whom, in one sentence. */

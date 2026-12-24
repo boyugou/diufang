@@ -147,6 +147,8 @@ describe('a game typed by hand', () => {
     ];
     for (const text of untidy) expect(read(engine, text)).toMatchObject({ actions, result: { winner: 2, how: 'open' } });
     for (const text of untidy.slice(3)) expect(read(engine, text).setup.ruleId).toBe('wufang');
+    // Before the typographic one, the game itself wrote a straight apostrophe.
+    for (const name of ["Yan'an Square", 'yan’an']) expect(read(engine, `Rules: ${name}\nb3 b2`).setup.ruleId).toBe('yanan');
   });
 
   it('knows who won if the rules did not decide it', () => {

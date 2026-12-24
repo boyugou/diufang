@@ -200,7 +200,7 @@ function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null;
 /** The way to the answer: a cord that is dyed as far as the solver has come, with a knot for every right move. */
 function Cord({ found, goal, done }: { found: number; goal: number; done: boolean }) {
   return (
-    <div class="cord" data-done={done || undefined} role="img" aria-label={L('走对了 {n} 步，共 {all} 步', '{n} of {all} moves found', { n: found, all: goal })} style={{ '--k': found / goal }}>
+    <div class="cord" data-done={done || undefined} role="img" aria-label={L('走对了 {n} 步，共 {all} 步', '{n} of {all, plural, one {# move} other {# moves}} found', { n: found, all: goal })} style={{ '--k': found / goal }}>
       {Array.from({ length: goal }, (_, i) => (
         <i key={i} data-tied={i < found || undefined} style={{ left: `${((i + 1) / goal) * 100}%` }} />
       ))}

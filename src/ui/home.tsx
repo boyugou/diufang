@@ -62,7 +62,7 @@ export function HomePage() {
           {f && (
             <Cell class="first resume" data-sound="stamp" onClick={() => f.show()}>
               <b>{L('接着下', 'Resume')}</b>
-              <small>{L('跟{who}', 'with {Who}', { who: f.who })}</small>
+              <small>{L('跟{who}', 'with {who}', { who: f.who })}</small>
             </Cell>
           )}
           <Cell class={s || f ? '' : 'first'} data-sound="stamp" onClick={() => go('setup')}>

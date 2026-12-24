@@ -360,13 +360,16 @@ function attempt(e: Engine, entries: Entry[], setup: Rules, start?: number[]) {
 
 const presets = (): Rules[] => PRESETS.map((p) => ({ ruleId: p.id, rule: p.engine }));
 
+/** Capitals and the two kinds of apostrophe make no difference to a name. */
+const alike = (s: string) => s.toLowerCase().replace(/’/g, "'");
+
 function readRule(s: string, line: number): Rules {
   const size = /(?:^|\D)(\d{1,2})\s{0,9}[x×*]\s{0,9}(\d{1,2})/i.exec(s);
   if (size && /=/.test(s)) return { ruleId: null, rule: unspell(s, size, line) };
-  const given = s.toLowerCase();
+  const given = alike(s);
   const names = (id: string | null) => {
     const p = presetById(id!)!;
-    return [p.id, p.zh.name, p.en.name].map((n) => n.toLowerCase());
+    return [p.id, p.zh.name, p.en.name].map(alike);
   };
   const all = presets();
   const set = all.find((p) => names(p.ruleId).some((n) => given.includes(n))) ?? all.find((p) => given.length > 1 && names(p.ruleId).some((n) => n.includes(given)));

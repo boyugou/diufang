@@ -87,7 +87,7 @@ function subject(g: GameRecord): Subject {
     seed: Math.floor(g.date / 1000) % 1e6,
     writing: [
       said,
-      L('盘上剩{a}比{b}，走了{n}手', '{a} stones to {b} after {n} turns', { a: many(left[0]), b: many(left[1]), n: many(turns) }),
+      L('盘上剩{a}比{b}，走了{n}手', '{a, plural, one {# stone} other {# stones}} to {b} after {n, plural, one {# turn} other {# turns}}', { a: many(left[0]), b: many(left[1]), n: many(turns) }),
       // The heading is in Chinese, so that this is where others learn what the game is called.
       [lang.value !== 'zh' && 'Diufang', ruleName(g.setup.ruleId), dated(new Date(g.date))].filter(Boolean).join(' · '),
     ],

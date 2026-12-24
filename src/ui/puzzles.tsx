@@ -6,7 +6,7 @@ import { PRESETS } from '../engine/rules';
 import { dayOf, nextFor, puzzleFor, runOn, skill } from '../game/solve';
 import { choice, daily, solved, tried } from '../game/store';
 import { lay, stage, still, table } from '../game/world';
-import { L, tr } from '../i18n';
+import { joint, L, tr } from '../i18n';
 import { useView } from './app';
 import { MiniBoard } from './board';
 import { copy } from './copy';
@@ -70,7 +70,7 @@ function Shelf({ label, puzzles, at, onPick }: { label: string; puzzles: Puzzle[
           role="radio"
           class="cell"
           aria-checked={p === at}
-          aria-label={`${ruleName(p.rule)}，${question(p)}，${standing(p)}`}
+          aria-label={[ruleName(p.rule), question(p), standing(p)].join(joint('，', ', '))}
           tabIndex={i === here ? 0 : -1}
           onClick={() => onPick(p)}
           onDblClick={() => solve(p)}
