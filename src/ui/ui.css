@@ -359,6 +359,8 @@ b { font-weight: 400; }
 .room { visibility: hidden; }
 /* Chinese sentences break after a comma, not in the middle of a phrase. */
 [data-lang='zh'] .prompt span { word-break: keep-all; overflow-wrap: anywhere; }
+/* Safari does not, and would cut them where the line is full, even before the last character. */
+@supports (font: -apple-system-body) { [data-lang='zh'] .prompt span { word-break: normal; } }
 /* Every part has its dot on its left; that of the first in a line lies outside the frame. */
 .prompt .parts { overflow: hidden; }
 .prompt .parts span { display: flex; flex-wrap: wrap; margin-left: -1.1em; }
