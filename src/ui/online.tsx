@@ -1,7 +1,8 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { handheld } from '../device';
-import { agree, distant, friend, invite, myName, open, refused, takeBack, type Friend } from '../game/friend';
+import { agree, distant, friend, invite, open, refused, takeBack, type Friend } from '../game/friend';
+import { myName } from '../game/store';
 import { L, tr } from '../i18n';
 import { findCode, kindOf } from '../net/code';
 import { qr } from '../net/qr';

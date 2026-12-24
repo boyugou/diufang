@@ -198,7 +198,7 @@ export function RubbingPage({ id = '' }: { id?: string }) {
 
   const name = `${fileName(g)}.jpg`;
   const file = async () => new File([await blobOf(print.current!, 'image/jpeg')], name, { type: 'image/jpeg' });
-  const keep = () => download(url!, name);
+  const keep = () => void download(url!, name);
   const send = async () => navigator.share({ files: [await file()] }).catch(() => {});
   const copy = async () => {
     // Safari wants the promise, not the finished picture.

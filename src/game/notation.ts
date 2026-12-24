@@ -508,12 +508,12 @@ function decode<T>(n: bigint, walk: (t: Tape) => T): { value: T; rest: number } 
   return { value, rest: Number(n) };
 }
 
-function digits(n: bigint): string {
+export function digits(n: bigint): string {
   let out = '';
   for (; n > 0n; n /= 62n) out = DIGITS[Number(n % 62n)] + out;
   return out;
 }
-const undigits = (s: string) => [...s].reduce((n, c) => n * 62n + BigInt(DIGITS.indexOf(c)), 0n);
+export const undigits = (s: string) => [...s].reduce((n, c) => n * 62n + BigInt(DIGITS.indexOf(c)), 0n);
 
 /** A saved position: 26 bytes, most of them 0 or 255, and the points. */
 function position(t: Tape, { cols, rows }: RuleSpec, b?: number[]): number[] {

@@ -1,11 +1,11 @@
 import { signal } from '@preact/signals';
 
-export type Page = 'home' | 'setup' | 'game' | 'rules' | 'learn' | 'puzzles' | 'records' | 'review' | 'rubbing' | 'settings' | 'online';
-const PAGES: Page[] = ['home', 'setup', 'game', 'rules', 'learn', 'puzzles', 'records', 'review', 'rubbing', 'settings', 'online'];
+export type Page = 'home' | 'setup' | 'game' | 'rules' | 'learn' | 'puzzles' | 'records' | 'review' | 'rubbing' | 'settings' | 'online' | 'moving';
+const PAGES: Page[] = ['home', 'setup', 'game', 'rules', 'learn', 'puzzles', 'records', 'review', 'rubbing', 'settings', 'online', 'moving'];
 
 export interface Route {
   page: Page;
-  /** which rule set, lesson, puzzle or record */
+  /** which rule set, lesson, puzzle or record, or what it brings along */
   id?: string;
 }
 

@@ -244,7 +244,7 @@ b { font-weight: 400; }
 .group h2 { font: 500 13px/1.4 var(--text); color: var(--soft); letter-spacing: 0.08em; margin-bottom: 8px; }
 [data-lang='en'] .group h2 { letter-spacing: 0.01em; }
 .about { padding-top: 9px; color: var(--soft); font-size: 14px; min-height: 31px; }
-.about + .wide { margin-top: 14px; }
+.about + .wide, .about + .item, .item + .wide { margin-top: 14px; }
 .about em { font-style: normal; color: var(--faint); }
 .about a { color: inherit; overflow-wrap: anywhere; }
 .notices { padding-top: 12px; color: var(--faint); font: 400 12.5px/1.6 var(--text); white-space: pre-wrap; -webkit-user-select: text; user-select: text; }

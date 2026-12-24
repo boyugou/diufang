@@ -26,7 +26,7 @@
 
 ### 下过的棋在哪
 
-只在微信里头。**苹果手机上，微信一退出账号，棋谱、战绩、设置就全没了**，[微信自己这么写着](https://developers.weixin.qq.com/doc/service/guide/h5/adapt_ios.html)。安卓上没寻见写，照没了算。想长久下，用手机自己的浏览器打开，或者装[安卓版](android.md)。
+只在微信里头。**苹果手机上，微信一退出账号，棋谱、战绩、设置就全没了**，[微信自己这么写着](https://developers.weixin.qq.com/doc/service/guide/h5/adapt_ios.html)。安卓上没寻见写，照没了算。想长久下，用手机自己的浏览器打开，或者装[安卓版](android.md)。先头在微信里下过的，到“设置”里点“搬家”，拷成文字，再到那边粘上。
 
 ## 网页打不开，就传文件
 
@@ -132,7 +132,7 @@ Open a link a friend has sent you, or scan the code on their screen with WeChat�
 
 #### Where your games are
 
-Inside WeChat only. **On an iPhone, games, results and settings are gone once you log out of WeChat**; [WeChat says so itself](https://developers.weixin.qq.com/doc/service/guide/h5/adapt_ios.html). For Android we found nothing, so expect the same. To keep them, play in the phone’s own browser or install the [Android app](android.md).
+Inside WeChat only. **On an iPhone, games, results and settings are gone once you log out of WeChat**; [WeChat says so itself](https://developers.weixin.qq.com/doc/service/guide/h5/adapt_ios.html). For Android we found nothing, so expect the same. To keep them, play in the phone’s own browser or install the [Android app](android.md). To take along what you have played in WeChat, go to Settings, Move to another device, copy it as text, and paste it on the other side.
 
 ### If the page does not open, send the file
 

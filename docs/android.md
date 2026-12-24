@@ -32,8 +32,8 @@
 ### 换新版，删应用
 
 - 有了新版，照样下载、点开、安装，盖在旧的上头就行，下过的棋和设置都在。不要先删旧的。
-- 棋谱只存在这部手机上。**删了应用，棋谱也就没了。** 舍不得的，先在“棋谱”里翻到那一盘，点“给人”，发给自己。
-- 换了新手机，别指望棋谱自己跟来：它不进云备份，谷歌的搬家工具也不搬商店外头的应用。厂家自带的兴许能搬，我们没试过。舍不得的，也先发给自己。
+- 棋谱只存在这部手机上。**删了应用，棋谱也就没了。** 舍不得的，先到“设置”里点“搬家”，再点“带走”，存下，或者发给自己。
+- 换了新手机，棋谱不会自己跟来：它不进云备份，谷歌的搬家工具也不搬商店外头的应用。在旧手机上到“设置”里点“搬家”，再点“带走”，把那份存档弄到新手机上，在那边点“搬来”。先头在网页版、电脑版里下过的，也是这么个搬法。
 
 ### 打开以后，说“先更新一样东西”
 
@@ -146,8 +146,8 @@ WeChat adds the “.1”, and then the phone no longer knows that this is an app
 #### New versions, and removing the app
 
 - For a new version do the same again: download, tap, install. It goes on top of the old one, and your games and settings stay. Do not remove the old one first.
-- Your games are kept on this phone only. **If you remove the app, they are gone.** To keep one, open it in the “Game book”, tap “Pass on”, and send it to yourself.
-- Do not count on your games to follow you to a new phone. They are in no cloud backup, and Google’s tool for moving to a new phone leaves out apps from outside its store. The tool of the phone maker may bring them along, but we have not tried it. Send yourself the ones you want to keep.
+- Your games are kept on this phone only. **If you remove the app, they are gone.** To keep them, go to Settings, tap “Move to another device”, then “Take along”, and save them or send them to yourself.
+- Your games do not follow you to a new phone by themselves. They are in no cloud backup, and Google’s tool for moving to a new phone leaves out apps from outside its store. On the old phone go to Settings, tap “Move to another device”, then “Take along”. Get what it packs to the new phone and tap “Bring in” there. The same goes for games you have played on the web or on a computer.
 
 #### It says “One thing to update first”
 

@@ -8,6 +8,7 @@ import { boot, shown, stage } from './game/world';
 import { L } from './i18n';
 import { keep } from './pwa';
 import { App } from './ui/app';
+import { arrive } from './ui/arrive';
 import { toast } from './ui/toast';
 import './ui/ui.css';
 
@@ -35,6 +36,7 @@ async function start() {
   const face = new FontFace('Earth', `url(${earth})`);
   document.fonts.add(await face.load());
   const host = document.getElementById('stage')!;
+  const greet = arrive();
   await boot(host);
   render(<App />, document.getElementById('app')!);
   // While the graphics card gets ready, the page lays out its stones.
@@ -50,6 +52,7 @@ async function start() {
     };
     toast(L('都清掉了，跟头一回来一样', 'Everything is erased'), { label: L('拿回来', 'Bring it back'), run: again }, 15_000);
   }
+  greet?.();
   if (!remembers()) {
     toast(L('这里存不住东西，关了页面，下过的棋就没了。', 'Nothing can be stored here, so your games are gone once you close the page.'), { label: L('知道了', 'Fine'), run: () => {} });
   }

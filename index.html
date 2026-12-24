@@ -20,7 +20,10 @@
     <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="丢方" />
+    <link id="manifest" href="/manifest.webmanifest" />
     <style>
       html { --ground: #cdae84; --shade: 0.85; }
       html[data-scene="snow"] { --ground: #dcdfe6; --shade: 0.6; }
@@ -54,6 +57,12 @@
         var html = document.documentElement;
         html.setAttribute('data-runs', '');
         try { html.setAttribute('data-scene', JSON.parse(localStorage.getItem('diufang.1.settings')).scene); } catch (e) {}
+
+        // On an iPhone or iPad an icon on the home screen opens the page it was made on, with everything that
+        // src/ui/moving.tsx has put into its address, but only if there is no manifest to say where to begin.
+        var manifest = document.getElementById('manifest');
+        var hand = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+        if (manifest && !hand) manifest.rel = 'manifest';
 
         var file = location.protocol === 'file:';
         var edge = file && /Windows NT 1/.test(navigator.userAgent);

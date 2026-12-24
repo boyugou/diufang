@@ -11,6 +11,7 @@ import { grown } from './grown';
 import { HomePage } from './home';
 import { byKey } from './keys';
 import { LearnPage } from './learn';
+import { MovingPage } from './moving';
 import { OnlinePage } from './online';
 import { PuzzlesPage } from './puzzles';
 import { RecordsPage } from './records';
@@ -34,10 +35,11 @@ const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
   rubbing: RubbingPage,
   settings: SettingsPage,
   online: OnlinePage,
+  moving: MovingPage,
 };
 
 /** Pages that lie beside the board as a sheet of paper, and sound like one when they come and go. */
-const SHEETS: Page[] = ['setup', 'rules', 'learn', 'puzzles', 'records', 'settings', 'online'];
+const SHEETS: Page[] = ['setup', 'rules', 'learn', 'puzzles', 'records', 'settings', 'online', 'moving'];
 
 /** Keeps the page that is leaving on screen while it fades. */
 export function App() {
@@ -66,6 +68,8 @@ export function App() {
   }, [pages]);
   useEffect(() => {
     document.documentElement.lang = lang.value === 'zh' ? 'zh-CN' : 'en';
+    // What an iPhone writes below the icon on its home screen.
+    document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content', L('丢方', 'Diufang'));
   }, [lang.value]);
   useEffect(() => void (document.title = title.value), [title.value]);
   useEffect(sounds, []);

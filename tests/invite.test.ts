@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 /** The title page on some day, with what the player has done before. */
-async function open(at: Date, o: { games?: number; scene?: string; season?: boolean } = {}) {
+async function open(at: Date, o: { games?: number; scene?: string; season?: boolean; speaking?: boolean } = {}) {
   vi.setSystemTime(at);
   const told: { text: string; run: () => void }[] = [];
   const records = signal(Array.from({ length: o.games ?? 1 }, () => ({ foreign: false, result: { winner: 0, how: 'few' } }) as GameRecord));
@@ -18,7 +18,7 @@ async function open(at: Date, o: { games?: number; scene?: string; season?: bool
   vi.resetModules();
   vi.doMock('../src/game/store', () => ({ records, settings, change: (s: object) => (settings.value = { ...settings.value, ...s }), kept: (_: string, v: unknown) => signal(v) }));
   vi.doMock('../src/game/world', () => ({ follow() {} }));
-  vi.doMock('../src/ui/toast', () => ({ toast: (text: string, a: { run: () => void }) => void told.push({ text, run: a.run }) }));
+  vi.doMock('../src/ui/toast', () => ({ speaking: () => !!o.speaking, toast: (text: string, a: { run: () => void }) => void told.push({ text, run: a.run }) }));
   return { ...(await import('../src/ui/invite')), told, settings };
 }
 const noon = (month: number) => new Date(2026, month - 1, 20, 12);
@@ -46,8 +46,8 @@ it('knows every season, and the evening', async () => {
   expect(await words(noon(7))).toBe('');
 });
 
-it('leaves everybody alone who has not played yet, or has chosen for themselves', async () => {
-  for (const o of [{ games: 0 }, { scene: 'brick' }, { season: true }]) {
+it('leaves everybody alone who has not played yet, has chosen for themselves, or is reading something else', async () => {
+  for (const o of [{ games: 0 }, { scene: 'brick' }, { season: true }, { speaking: true }]) {
     const { invite, told } = await open(noon(12), o);
     invite();
     expect(told).toEqual([]);

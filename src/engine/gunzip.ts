@@ -90,6 +90,7 @@ export function gunzip(z: Uint8Array): Uint8Array {
     }
     const [literal, distance] = kind === 1 ? FIXED : described();
     for (let s = symbol(literal); s !== 256; s = symbol(literal)) {
+      if (at > size) throw new Error('more in it than it says');
       if (s < 256) {
         out[at++] = s;
         continue;

@@ -70,12 +70,12 @@ Generated files are committed together with what they come from.
 | `engine/tests/reference.rs` | a second, plain rules engine, only there to be compared with |
 | `models/`, `src/nets/` | the full weights from training (not in the repository) and the packed ones that ship |
 | `src/engine/` | the engine from TypeScript, the encoding of rules in `rules.ts`, the search on several threads in `ai.ts`, `pool.ts` and `split.ts`, the six levels in `levels.ts` |
-| `src/game/` | everything that does not care about the interface: one game on the board `table.ts`, a match `match.ts`, a match with a friend `friend.ts`, lessons `lesson.ts`, puzzles `solve.ts`, reviews `review.ts`, written games `notation.ts`, all that is stored in the browser `store.ts` |
+| `src/game/` | everything that does not care about the interface: one game on the board `table.ts`, a match `match.ts`, a match with a friend `friend.ts`, lessons `lesson.ts`, puzzles `solve.ts`, reviews `review.ts`, written games `notation.ts`, all that is stored in the browser `store.ts`, and the same packed for another device `archive.ts` |
 | `src/content/` | what people read: rules, lessons, puzzles, glossary. `puzzles.json` is written by `lab puzzles`, never by hand |
 | `src/scene/` | the picture in 3D: `stage.ts` runs it, `ground/`, `props/`, `pieces/`, `env/` for light and sky, `marks.ts` for the marks in the ground, `pace.ts` for how much a machine can draw |
 | `src/audio/` | sound, all of it calculated, nothing recorded |
 | `src/net/` | two devices, directly connected: codes, QR codes, coming back after a break, the messages. `session.ts` guards one principle: each side decides only what is its own to decide. A move, a resignation or a clock in the other one's name is not accepted |
-| `src/ui/` | pages and controls. All controls are in `kit.tsx`, the ground of all styles in `ui.css` |
+| `src/ui/` | pages and controls. All controls are in `kit.tsx`, the ground of all styles in `ui.css`. `moving.tsx` takes everything to another device; `arrive.ts` unpacks it on the home screen of an iPhone |
 | `src/i18n.ts` | `L('中文', 'English')` and `tr()` |
 | `src/readers.ts` | checks what comes from outside: messages of the other device, invitations, what lies in the browser's store |
 | `src/wechat.ts` | what WeChat's own browser cannot do, see [wechat.md](wechat.md) |
@@ -104,6 +104,7 @@ The rules exist only in Rust. The interface asks the engine what is allowed. **N
 - A panel says with `data-inset` which side it covers, and the camera makes room (`useView` in `src/ui/app.tsx`).
 - On large screens the whole interface grows (`src/ui/grown.ts`). Then `getBoundingClientRect` and `clientX` count pixels of the window, `offsetWidth`, `scrollTop` and styles count pixels of the interface. Whoever mixes them has to multiply or divide by `grown`.
 - What is stored in the browser is called `diufang.1.<name>` and goes through `kept` in `src/game/store.ts`. Its third argument says which values count (`src/readers.ts`). Whatever another version has stored, or what is damaged: what is understood is used, what is not is left alone but never thrown away, and is put back when the entry is written the next time (`onto`). What was only read is never written back.
+- Whatever a player would miss on another device has to go into `src/game/archive.ts` as well: it reads by the same rules, adds and never takes away, and writes every entry once. Left out is what belongs to one device or one moment, such as `diufang.pace` or a lesson half done.
 
 ## Slow machines
 
@@ -164,10 +165,11 @@ The web page follows `main` by itself: every push runs the checks and then publi
    `gh release create v<version> release/diufang.html release/diufang.apk --title "丢方 Diufang <version>" --notes-file release/notes.md`, with `release/diufang.dmg` behind the other two if it is there.
 4. Run the workflow “Website” once more by hand, so that the site offers the new Android app.
 
-Three things hold from the first release on:
+Four things hold from the first release on:
 
 - **A rule set that has been released never changes under its `id`**, and neither does the order in which the engine lists the legal moves. A stored game is a list of numbers in that order, and with other rules it would be read wrongly. A changed set gets a new `id`.
 - If the meaning of a message between two devices or the format of `Engine.save` changes, raise `PROTOCOL` in `src/net/protocol.ts`, so that two versions notice that they cannot play together. Old saves have to stay readable: games that began from a set-up position are stored like that.
+- What somebody has packed to move to another device (`src/game/archive.ts`) has to stay readable, however long the file has been lying around. It begins with `diufang1x`; another format gets another number.
 - The id of the Android app, `com.boyugou.diufang`, and its signing key can never change, or phones take the next version for another app. The key is in `~/.config/diufang` and needs a backup. The rest is in [android.md](android.md). The Apple apps go by the same id, see [apple.md](apple.md#what-can-never-change).
 
 ## What has been verified
@@ -178,6 +180,7 @@ Three things hold from the first release on:
 - **Browsers**: Chrome, Firefox and WebKit, all pages, in the sizes of phones, tablets, laptops and large screens, in both languages. The main pages in the iPhone simulator (iOS 26.5).
 - **The single file**: opened from the disk in Chrome, Edge, Firefox and WebKit. It plays, a game is still there after closing, and it makes no network request. On Android 16 it starts from the Files app and from another app when a browser is chosen. The previews of an iPhone and of Android's HTML Viewer run no scripts; there the file says how to get to the game.
 - **Offline and updates of the web version**: it plays on without a network or a server. A new version is not mentioned during a game, only on the home page, and changes when one agrees. If the browser throws the stored files away, they are fetched again.
+- **Moving to another device**: from Safari to the home screen with 81 games and 150 puzzles, in the iPhone simulator (iOS 26.5), and there out into the Files app and in again; as a file and as text in Chrome, the single file included; a text damaged or cut at any place; onto a device with games of its own.
 - **Two devices**: the three engines in all nine pairs, codes of about 130 characters, twenty kinds of interruption. All on one machine.
 - **QR codes**: our own reader finds 95% of 17 kinds of difficult pictures, that of macOS 64%.
 - **Picture**: the lowest step shows its first image after 2 seconds on a processor slowed down six times. By pixels and operations an Intel HD 520 and an Adreno 610 should reach 60 frames per second with it.
@@ -193,6 +196,7 @@ Three things hold from the first release on:
 - Two devices were never in two different networks. Some public Wi-Fi keeps devices from seeing each other. Two networks can only be connected with the help of a public STUN server, and with some mobile networks not even then. The interface says so.
 - No QR code was read with a real camera.
 - That Safari erases games after a long absence, and not those of the home screen and the Dock, was read and not waited for.
+- Whether games come along to the home screen of a real iPhone or iPad, or on any system but 26.5. If they do not, copying them as text remains.
 - WeChat's browser was imitated, never opened. What to look at first on a phone is at the end of [wechat.md](wechat.md).
 
 ## Where the rules come from
@@ -216,7 +220,9 @@ Three things hold from the first release on:
 - `ui.css` comes after the styles of the pages, so it wins where both weigh the same.
 - `PLAQUES` in `stage.ts` repeats the sizes of a few panels from `ui.css`, so that the camera stands right in the first frame. Change both.
 - On screens with a fractional pixel ratio the pieces of a border image end between two pixels and leave a line as thin as a hair. So every border lies on the same colour.
-- **Safari erases everything a page has stored when the player stays away**: up to Safari 17 after 7 days, from 18 on after 30, and only days on which Safari is used count. [WebKit's commit](https://github.com/WebKit/WebKit/commit/4506123001) says so; [Apple's page](https://webkit.org/tracking-prevention/) still says 7 for all. Apps on the home screen are exempt, but have a store of their own, so games do not move there, and the first start from there needs a connection even if Safari has the whole game already (tried in the simulator, iOS 26.5). For the Dock of a Mac we conclude the same from [Apple's help](https://support.apple.com/en-us/104996). In `src/pwa.ts`, `forgetful` tells where this holds and `byHand` which menu leads out of it. The steps to the home screen are those of iOS 26.5, looked up in the simulator; older systems have no “…” and no “View More”. Against a full disk, `navigator.storage.persist()` helps in Chrome and on the home screen; [Firefox would ask the player](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria).
+- **Safari erases everything a page has stored when the player stays away**: up to Safari 17 after 7 days, from 18 on after 30, and only days on which Safari is used count. [WebKit's commit](https://github.com/WebKit/WebKit/commit/4506123001) says so; [Apple's page](https://webkit.org/tracking-prevention/) still says 7 for all. Apps on the home screen are exempt, but have a store of their own, so the first start from there needs a connection even if Safari has the whole game already (tried in the simulator, iOS 26.5). For the Dock of a Mac we conclude the same from [Apple's help](https://support.apple.com/en-us/104996). In `src/pwa.ts`, `forgetful` tells where this holds and `byHand` which menu leads out of it. The steps to the home screen are those of iOS 26.5, looked up in the simulator; older systems have no “…” and no “View More”. Against a full disk, `navigator.storage.persist()` helps in Chrome and on the home screen; [Firefox would ask the player](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria).
+- **Games reach the home screen of an iPhone in the address of the icon.** Without a manifest, Safari gives the icon the address of the page, with everything behind the #. So `index.html` keeps the manifest from iPhones and iPads, the page `#/moving/home` has the whole archive in its address, and `src/ui/arrive.ts` unpacks it at the first start. Only that page does this, because Safari's share menu passes on the address as well. Without a manifest `display-mode` says nothing there; `navigator.standalone` does.
+- On the home screen of an iPhone, a link with `download` only shows the file. There, and in our apps on a phone, files go through the share sheet (`bySheet` in `src/ui/review.tsx`).
 - **Since iOS 26, the strip behind the clock ignores `theme-color`.** It takes the colour of what is fixed to the upper edge of the page, if that has a background and is at least 6px high, and looks again only when something comes there or goes. The same holds for the lower edge, behind Safari's own bar. `src/pwa.ts` therefore shows a line in the colour of the ground there, for a fifth of a second.
 - While nothing sounds, browsers do not carry on a change of loudness made with `setTargetAtTime`. `fade` in `src/audio/desk.ts` therefore sets its end down as well.
 

@@ -14,8 +14,10 @@ import type { Rate, Sharp } from '../scene/pace';
 import type { Quality } from '../scene/types';
 import { wechat } from '../wechat';
 import { useView } from './app';
-import { Cell, Group, Panel, Pick, Slider, Sure, Switch, type Option } from './kit';
-import { back } from './route';
+import { Icon } from './icons';
+import { Cell, Group, Item, Panel, Pick, Slider, Sure, Switch, type Option } from './kit';
+import { toHome } from './moving';
+import { back, go } from './route';
 
 const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -193,22 +195,28 @@ export function SettingsPage() {
             <p class="about">{L('以后从自己的图标打开，没有网也能下。', 'From then on it opens from its own icon, also without a connection.')}</p>
           </>
         )}
-        {byHand && (
+        {toHome ? (
+          <>
+            <Cell class="wide" onClick={() => go('moving', 'home')}>
+              {L('放到主屏幕上', 'To the home screen')}
+            </Cell>
+            <p class="about">{L('在 Safari 里下，隔得久了没来，它会把你的棋和设置都清掉。放到主屏幕上就不清，先头下过的棋也跟着过去。头一回从那搭打开要连着网，往后没有网也能下。', 'Safari erases your games and settings when you have been away for a while. On the home screen they stay, and those you have played come along. The first time you open it from there takes a connection; after that it plays without one.')}</p>
+          </>
+        ) : byHand ? (
           <p class="about">
-            {!forgetful
-              ? L('想把丢方放到主屏幕上：在 Safari 里打开，挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。“共享”也许只是个图：方框里一个朝上的箭头。没有网也能下。', 'To put Diufang on your home screen, open it in Safari and tap …, Share, View More and Add to Home Screen in turn; skip what is not there. Share may be just a box with an arrow pointing up. It plays without a connection, too.')
-              : byHand === 'home'
+            {forgetful
               ? L(
-                  '在 Safari 里下，隔得久了没来，它会把你的棋和设置都清掉。放到主屏幕上就不清：挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。“共享”也许只是个图：方框里一个朝上的箭头。没有网也能下。先头在这搭下过的棋，不会自己跟过去。',
-                  'Safari erases your games and settings when you have been away for a while. On the home screen they stay: tap …, Share, View More and Add to Home Screen in turn, and skip what is not there. Share may be just a box with an arrow pointing up. It plays without a connection, too. Games you have played here do not move there by themselves.',
+                  '在 Safari 里下，隔得久了没来，它会把你的棋和设置都清掉。放到程序坞上就不清：在菜单“文件”里点“添加到程序坞”，没有的话，换个浏览器下。头一回从那搭打开要连着网，往后没有网也能下。在这搭下过的棋，拿“搬家”带过去。',
+                  'Safari erases your games and settings when you have been away for a while. In the Dock they stay: choose Add to Dock in the File menu, or if it is not there, play in another browser. The first time you open it from there takes a connection; after that it plays without one. To take along the games you have played here, use Move to another device.',
                 )
               : L(
-                  '在 Safari 里下，隔得久了没来，它会把你的棋和设置都清掉。放到程序坞上就不清：在菜单“文件”里点“添加到程序坞”，没有的话，换个浏览器下。没有网也能下。先头在这搭下过的棋，不会自己跟过去。',
-                  'Safari erases your games and settings when you have been away for a while. In the Dock they stay: choose Add to Dock in the File menu, or if it is not there, play in another browser. It plays without a connection, too. Games you have played here do not move there by themselves.',
+                  '想把丢方放到主屏幕上：在 Safari 里打开，挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。“共享”也许只是个图：方框里一个朝上的箭头。头一回从那搭打开要连着网，往后没有网也能下。在这搭下过的棋，拿“搬家”带过去。',
+                  'To put Diufang on your home screen, open it in Safari and tap …, Share, View More and Add to Home Screen in turn; skip what is not there. Share may be just a box with an arrow pointing up. The first time you open it from there takes a connection; after that it plays without one. To take along the games you have played here, use Move to another device.',
                 )}
           </p>
-        )}
-        {wechat && <p class="about">{L('微信退出账号，这里下过的棋和设置就没了。想留住，点右上角的“···”，在浏览器里打开，往后在那边下。', 'Your games and settings here are gone once you log out of WeChat. To keep them, tap ··· at the top right, open Diufang in your browser, and play there.')}</p>}
+        ) : null}
+        {wechat && <p class="about">{L('微信退出账号，这里下过的棋和设置就没了。想留住，点右上角的“···”，在浏览器里打开，往后在那边下；先头下过的，拿“搬家”带过去。', 'Your games and settings here are gone once you log out of WeChat. To keep them, tap ··· at the top right, open Diufang in your browser, and play there. To take along the games you have played here, use Move to another device.')}</p>}
+        <Item title={L('搬家', 'Move to another device')} sub={L('把棋谱、战绩和设置带到别的设备上', 'With your games, results and settings')} end={<Icon name="forward" size={20} />} onClick={() => go('moving')} />
         <Sure
           class="wide"
           ask={L('战绩、棋谱、设置全清掉？再按一下', 'Erase results, records and settings? Press again')}

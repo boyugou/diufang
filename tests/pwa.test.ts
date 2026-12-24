@@ -14,12 +14,14 @@ const AGENTS = {
   'firefox on a mac': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0',
   'edge on windows': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Edg/138.0.0.0',
 };
-const MODULES = ['../src/game/store', '../src/game/world', '../src/ui/toast', '../src/wechat'];
+const MODULES = ['../src/game/store', '../src/game/world', '../src/ui/route', '../src/ui/toast', '../src/wechat'];
 afterEach(() => MODULES.forEach((m) => vi.doUnmock(m)));
 
-/** Opens the page in a browser, and tells what it knows about it, what it told the player and how often it asked the browser to keep the games. */
+/** Opens the page in a browser, and tells what it knows about it, what it told the player and offered to do, and how often it asked the browser to keep the games. */
 async function open(agent: keyof typeof AGENTS, o: { protocol?: string; fingers?: number; standalone?: boolean; apple?: boolean; wechat?: boolean; phone?: boolean } = {}) {
   const told: string[] = [];
+  const offered: (() => void)[] = [];
+  const went: string[][] = [];
   const persist = vi.fn(async () => true);
   const records = signal<GameRecord[]>([]);
   const settings = signal({ scene: 'loess', hints: true });
@@ -38,9 +40,10 @@ async function open(agent: keyof typeof AGENTS, o: { protocol?: string; fingers?
   vi.resetModules();
   vi.doMock('../src/game/store', () => ({ records, kept: (_: string, v: unknown) => signal(v), settings }));
   vi.doMock('../src/game/world', () => ({ match: signal(null), shown }));
-  vi.doMock('../src/ui/toast', () => ({ toast: (t: string) => void told.push(t) }));
+  vi.doMock('../src/ui/route', () => ({ go: (...to: string[]) => void went.push(to) }));
+  vi.doMock('../src/ui/toast', () => ({ toast: (t: string, a?: { run(): void }) => (told.push(t), a && offered.push(a.run)) }));
   vi.doMock('../src/wechat', () => ({ wechat: !!o.wechat }));
-  return { ...(await import('../src/pwa')), records, settings, shown, told, persist, edges };
+  return { ...(await import('../src/pwa')), records, settings, shown, told, offered, went, persist, edges };
 }
 const game = (over = true, foreign = false) => ({ foreign, result: { winner: 0, how: over ? 'few' : 'open' } }) as GameRecord;
 
@@ -51,14 +54,14 @@ it('knows where Safari forgets, and which menu leads out of it', async () => {
   expect(await knows('mac')).toEqual(['dock', true]);
   for (const agent of ['chrome on an iphone', 'duckduckgo on an iphone'] as const) expect(await knows(agent, { fingers: 5 }), agent).toEqual(['home', false]);
   for (const agent of ['iphone', 'mac'] as const)
-    for (const there of [{ standalone: true }, { wechat: true }, { protocol: 'file:' }]) expect(await knows(agent, there), `${agent} ${JSON.stringify(there)}`).toEqual([null, false]);
+    for (const there of [{ standalone: true }, { apple: true }, { wechat: true }, { protocol: 'file:' }]) expect(await knows(agent, there), `${agent} ${JSON.stringify(there)}`).toEqual([null, false]);
   for (const agent of ['chrome on a mac', 'firefox on a mac', 'edge on windows'] as const) expect(await knows(agent), agent).toEqual([null, false]);
 });
 
 it('tells the way out once, after three games that were played to their end', async () => {
-  const ways = [['iphone', 5, /Safari 会把棋清掉.*添加到主屏幕/], ['mac', 0, /Safari 会把棋清掉.*添加到程序坞/], ['chrome on an iphone', 5, /^想常下.*添加到主屏幕/]] as const;
-  for (const [agent, fingers, way] of ways) {
-    const { offer, records, told } = await open(agent, { fingers });
+  const ways = [['iphone', 5, /Safari 会把棋清掉.*主屏幕.*跟着过去/, 'moving/home'], ['mac', 0, /Safari 会把棋清掉.*添加到程序坞/, ''], ['chrome on an iphone', 5, /^想常下.*添加到主屏幕/, '']] as const;
+  for (const [agent, fingers, way, page] of ways) {
+    const { offer, records, told, offered, went } = await open(agent, { fingers });
     records.value = [game(), game(), game(false), game(true, true)];
     offer();
     expect(told).toEqual([]);
@@ -67,6 +70,8 @@ it('tells the way out once, after three games that were played to their end', as
     offer();
     expect(told, agent).toHaveLength(1);
     expect(told[0]).toMatch(way);
+    offered.forEach((run) => run());
+    expect(went.map((to) => to.join('/')).join(), agent).toBe(page);
   }
 });
 

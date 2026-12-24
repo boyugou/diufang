@@ -49,6 +49,14 @@ export const ruleName = (id: string | null) => {
 };
 export const size = (r: RuleSpec) => `${r.cols} × ${r.rows}`;
 
+const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+/** What somebody takes along to another device. */
+export function luggage({ games, puzzles }: { games: number; puzzles: number }) {
+  if (games && puzzles) return L(`${games} 盘棋，${puzzles} 道残局`, `${many(games, 'game')}, ${many(puzzles, 'puzzle')}`);
+  if (games) return L(`${games} 盘棋`, many(games, 'game'));
+  return puzzles ? L(`${puzzles} 道残局`, many(puzzles, 'puzzle')) : L('课、规矩和设置', 'Lessons, rules, settings');
+}
+
 type Seats = readonly [Seat, Seat];
 const twoHere = (seats: Seats) => seats.every((s) => s.kind === 'human');
 /** Two people at one screen, or the same level against itself, go by their pieces. */

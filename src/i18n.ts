@@ -2,15 +2,17 @@ import { signal } from '@preact/signals';
 
 export type Lang = 'zh' | 'en';
 
-/** Chinese until the visitor chooses otherwise, whatever the browser speaks. */
-const chosen = (): Lang => {
+/** What the visitor has chosen, if anything. */
+export const chosenLang = (): Lang | null => {
   try {
-    return localStorage.getItem('diufang.lang') === 'en' ? 'en' : 'zh';
+    const l = localStorage.getItem('diufang.lang');
+    return l === 'zh' || l === 'en' ? l : null;
   } catch {
-    return 'zh';
+    return null;
   }
 };
-export const lang = signal<Lang>(chosen());
+/** Chinese until the visitor chooses otherwise, whatever the browser speaks. */
+export const lang = signal<Lang>(chosenLang() ?? 'zh');
 
 export function setLang(l: Lang) {
   lang.value = l;

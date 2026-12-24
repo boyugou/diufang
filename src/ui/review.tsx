@@ -1,6 +1,7 @@
 import { effect, signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { list, madeText } from '../content/say';
+import { handheld } from '../device';
 import type { Level } from '../engine/ai';
 import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
 import { suggestion } from '../game/match';
@@ -72,24 +73,33 @@ const textOf = (g: Game) => write(desk, g, lang.value);
 
 export const copyText = (g: Game) => copy(textOf(g));
 
-/** The browser puts a file away without a word. The Android app has its own. */
-export function download(href: string, name: string) {
+/** Whether files are saved from a share sheet, which can send them as well. The app for the Mac asks where to put them. */
+export const bySheet = !!navigator.standalone || (!!window.phone && handheld());
+/** The browser puts a file away without a word. Our apps have ways of their own, see android.ts. */
+export async function download(href: string, name: string) {
+  if (navigator.standalone) {
+    // From the home screen of an iPhone a download only opens for a look, while the share sheet does save it.
+    const b = await (await fetch(href)).blob();
+    return navigator.share({ files: [new File([b], name, { type: b.type })] }).catch(() => {});
+  }
   Object.assign(document.createElement('a'), { href, download: name }).click();
   if (!window.phone) toast(L('存好了，在下载里', 'Saved with your downloads'));
 }
 
-/** 丢方-2026-12-24-1830, so that two games of one day keep apart. */
-export function fileName({ date }: Pick<Game, 'date'>) {
+/** 丢方-2026-12-24-1830, so that two files of one day keep apart. */
+export function fileName({ date }: Pick<Game, 'date'>, what = L('丢方', 'diufang')) {
   const d = new Date(date || Date.now());
   const [year, month, day, hour, minute] = [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, '0'));
-  return `${L('丢方', 'diufang')}-${year}-${month}-${day}-${hour}${minute}`;
+  return `${what}-${year}-${month}-${day}-${hour}${minute}`;
 }
 
-export function save(g: Game) {
-  const href = URL.createObjectURL(new Blob([textOf(g)], { type: 'text/plain' }));
-  download(href, `${fileName(g)}.txt`);
+export const textFile = (text: string, name: string) => new File([text], `${name}.txt`, { type: 'text/plain' });
+export function saveFile(f: File) {
+  const href = URL.createObjectURL(f);
+  void download(href, f.name);
   setTimeout(() => URL.revokeObjectURL(href), 60_000);
 }
+export const save = (g: Game) => saveFile(textFile(textOf(g), fileName(g)));
 
 /** The share sheet of the device. The link if others can open it, or else the text. */
 export async function send(g: Game) {

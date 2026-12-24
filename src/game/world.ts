@@ -66,6 +66,20 @@ export async function boot(host: HTMLElement) {
   window.addEventListener('storage', goAlong);
 }
 
+/** Settings and games that came from another device hold at once: for the ground, the ear, and the game on the table. */
+export function adopt() {
+  const { pieces, help, aim } = settings.value;
+  setVolume({});
+  follow();
+  void stage.setScene(settings.value.scene);
+  void stage.setPieces(pieces);
+  void stage.setPicture({ still: still() });
+  table.help.value = help;
+  table.aim.value = aim;
+  table.refresh();
+  goAlong();
+}
+
 let drawn = '';
 /** Draws the board for a rule set, unless it is already on the ground. */
 export function lay(r: RuleSpec, seconds = 0) {

@@ -20,12 +20,10 @@ import { go, route } from '../ui/route';
 import { toast } from '../ui/toast';
 import { closes } from '../wechat';
 import type { Far, Match } from './match';
-import { choice, kept, type Seat, type Setup } from './store';
+import { choice, kept, myName, type Seat, type Setup } from './store';
 import { rulesModule } from './wasm';
 import { lay, leaveMatch, match, setupFrom, startMatch, table, takeBoard } from './world';
 
-/** What this player is called on the other device. */
-export const myName = kept('name', '', string);
 /** The friend is on another network, so public servers have to be asked for the way out of this one. */
 export const distant = kept('distant', false, yes);
 /** The invitations that two people have met by, the latest first. Nobody waits for an answer to them any more. */

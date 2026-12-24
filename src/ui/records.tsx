@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { Level } from '../engine/ai';
 import type { Side } from '../engine/engine';
 import { PRESETS } from '../engine/rules';
+import { isArchive } from '../game/archive';
 import { findCode, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
 import { records, streak, tally, type Ending, type GameRecord } from '../game/store';
 import { desk, lay, stage, still, table, takeUp, waits } from '../game/world';
@@ -14,6 +15,7 @@ import { MiniBoard } from './board';
 import { copy } from './copy';
 import { Icon, Tallied, type IconName } from './icons';
 import { Cell, Group, Item, Panel, Pick, Seal, Switch } from './kit';
+import { bring } from './moving';
 import './records.css';
 import { copyText, gameLink, inside, meIn, pairing, save, send, setupOf, take } from './review';
 import { back, go, on } from './route';
@@ -100,6 +102,7 @@ const mine = signal(false);
 
 const begin = (text: string) => {
   if (!text.trim()) return;
+  if (isArchive(text)) return bring(text);
   leaf.value = 'copy';
   // Of a whole library, enough to see that it is not a game.
   draft.value = text.slice(0, LONGEST + 1);
@@ -305,7 +308,8 @@ const Tool = ({ icon, name, ...rest }: { icon: IconName; name: string; title?: s
   </Cell>
 );
 
-function Words({ big, children }: { big: string; children: ComponentChildren }) {
+/** What there is to say on a page that is not a list, in large letters and in small ones. */
+export function Words({ big, children }: { big: string; children: ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => void turnUp(box.current!), []);
   return (
@@ -324,6 +328,9 @@ function Empty({ game }: { game: Game }) {
       </Words>
       <Group title={L('先看一盘别人的', 'Meanwhile, somebody else’s')}>
         <Item image={<Picture g={game} />} title={story(game)} sub={facts(game)} end={L('复盘', 'Review')} onClick={() => go('review', pack(desk, game))} />
+      </Group>
+      <Group title={L('在别处下过', 'Played elsewhere')}>
+        <Item title={L('搬过来', 'Bring your games in')} sub={L('从别的设备，或者别的浏览器', 'From another device or browser')} end={<Icon name="forward" size={20} />} onClick={() => go('moving')} />
       </Group>
     </>
   );
@@ -382,7 +389,7 @@ function Copying({ got }: { got: Game | NotationError | null }) {
     <div class="copying" ref={box}>
       <label class="field">
         <span>{matchMedia('(hover: hover)').matches ? L('把棋谱或者链接粘到这搭，拖个文件进来也行', 'Paste a game or a link here, or drop a file') : L('把棋谱或者链接粘到这搭', 'Paste a game or a link here')}</span>
-        <textarea ref={area} value={text} spellcheck={false} placeholder={L('规矩：五方\n1. c3   2. b2\n3. c4   4. d4xc3', 'Rules: Little Five\n1. c3   2. b2\n3. c4   4. d4xc3')} onInput={(e) => (draft.value = e.currentTarget.value)} />
+        <textarea ref={area} value={text} spellcheck={false} placeholder={L('规矩：五方\n1. c3   2. b2\n3. c4   4. d4xc3', 'Rules: Little Five\n1. c3   2. b2\n3. c4   4. d4xc3')} onInput={(e) => (isArchive(e.currentTarget.value) ? bring(e.currentTarget.value) : (draft.value = e.currentTarget.value))} />
       </label>
       <div class="verdict" role="status">
         {!got && canFile && (

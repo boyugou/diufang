@@ -22,6 +22,9 @@ export function toast(text: string, action?: Message['action'], ms = action ? 60
   return gone;
 }
 
+/** Whether something is being said, so that what can wait does. */
+export const speaking = () => !!shown.value;
+
 /** For a browser that lets no page copy anything: the text lies there selected until the player is done with it. */
 export function byHand(copy: string) {
   clearTimeout(timer);

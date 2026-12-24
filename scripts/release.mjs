@@ -38,7 +38,7 @@ const zh = `丢方
 ${mac ? `【苹果电脑】
 还能装个应用，有自己的窗口：双击“${name}.dmg”，把“丢方”拖到右边的文件夹里，就装好了。往后到“应用程序”里打开它。
 头一回打开，电脑会问是不是真要打开网上下来的东西，点“打开”就行，苹果已经查过它了。
-先头在浏览器里下过的棋，还在浏览器里。要 macOS 12 以上；再老的，还是用上头那个“${name}.html”。
+先头在浏览器里下过的棋，拿“设置”里的“搬家”带过来。要 macOS 12 以上；再老的，还是用上头那个“${name}.html”。
 
 ` : ''}【安卓手机、平板】
 ${phone ? `把“${name}.apk”传到手机上，点开它，照着提示装上。
@@ -47,10 +47,10 @@ ${phone ? `把“${name}.apk”传到手机上，点开它，照着提示装上�
 不想装的，` : ''}把“${name}.html”传到手机上${phone ? '也行' : ''}：点开它，选浏览器打开，别选“HTML 查看程序”。下回还点这一个，下过的棋才在。
 
 【苹果手机、平板】
-${site ? `用 Safari 打开 ${site}\n先别急着下，先把它放到主屏幕上：挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。“共享”也许只是个图：方框里一个朝上的箭头。往后都从主屏幕上打开。头一回打开要连着网，再往后没有网也能下。\n光在 Safari 里下，隔得久了没来，棋就叫它清掉了；在那搭下过的，也不会自己跟到主屏幕上去。` : '这个文件在苹果手机上打不开，拿电脑下吧。'}
+${site ? `用 Safari 打开 ${site}\n先别急着下，先把它放到主屏幕上：挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。“共享”也许只是个图：方框里一个朝上的箭头。往后都从主屏幕上打开。头一回打开要连着网，再往后没有网也能下。\n光在 Safari 里下，隔得久了没来，棋就叫它清掉了。已经在那搭下过的，到“设置”里点“放到主屏幕上”，照着做，棋都跟着过去。` : '这个文件在苹果手机上打不开，拿电脑下吧。'}
 
 头一回下，先点“学棋”，几分钟就会。
-下过的棋都记在这台机器上。换个浏览器，或者换台机器，就看不见以前的棋了。
+下过的棋都记在这台机器上。换个浏览器，或者换台机器，到“设置”里点“搬家”，就能都带过去。
 ${site ? '那个网址在微信里点开也能下，可微信一退出账号，下过的棋就没了。想长久下，用浏览器打开。\n' : ''}这是大家的东西，随便传，不收钱。
 `;
 
@@ -65,7 +65,7 @@ If it does not open, or says the browser is too old: right-click the file, choos
 ${mac ? `MAC
 There is also an app with a window of its own: double-click “${name}.dmg” and drag Diufang to the folder on the right. From then on it is in your Applications folder.
 The first time, your Mac asks whether you really want to open something from the internet. Say “Open”: Apple has checked it.
-Games you have played in the browser stay in the browser. The app needs macOS 12 or later; on an older Mac use “${name}.html”, as above.
+To bring in the games you have played in the browser, choose “Move to another device” in its settings. The app needs macOS 12 or later; on an older Mac use “${name}.html”, as above.
 
 ` : ''}ANDROID PHONE OR TABLET
 ${phone ? `Send “${name}.apk” to your phone, tap it and follow the steps.
@@ -74,10 +74,10 @@ If it came through WeChat, its name may end in “.1”. Remove that first.
 If you would rather not install anything, send` : 'Send'} “${name}.html” to your phone${phone ? ' instead' : ''}. Tap it and open it with a browser, not with “HTML Viewer”. Open it from the same place next time, and your games will still be there.
 
 IPHONE OR IPAD
-${site ? `Open ${site} in Safari.\nBefore you play, put it on your home screen: tap “…”, “Share”, “View More” and “Add to Home Screen” in turn, and skip what is not there. Share may be just a box with an arrow pointing up. From then on, open it there. The first time takes a connection; after that it plays without one.\nSafari itself erases your games when you have been away for a while, and those played in it do not move to the home screen by themselves.` : 'This file does not open on an iPhone. Use a computer.'}
+${site ? `Open ${site} in Safari.\nBefore you play, put it on your home screen: tap “…”, “Share”, “View More” and “Add to Home Screen” in turn, and skip what is not there. Share may be just a box with an arrow pointing up. From then on, open it there. The first time takes a connection; after that it plays without one.\nSafari itself erases your games when you have been away for a while. If you have played there already, go to Settings, choose “To the home screen” and follow the steps: your games come along.` : 'This file does not open on an iPhone. Use a computer.'}
 
 New to the game? Start with “Learn”; it takes a few minutes.
-Your games are kept on this device. In another browser or on another device you start afresh.
+Your games are kept on this device. To take them to another browser or device, go to Settings and choose “Move to another device”.
 ${site ? 'That address also opens in WeChat, but your games there are gone once you log out of WeChat. To keep them, open it in a browser.\n' : ''}Free for everybody. Pass it on.
 `;
 

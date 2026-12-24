@@ -4,7 +4,7 @@ import { follow } from '../game/world';
 import { L, tr, type Text } from '../i18n';
 import { yes } from '../readers';
 import type { SceneId } from '../scene/types';
-import { toast } from './toast';
+import { speaking, toast } from './toast';
 
 const WHY: Record<Exclude<SceneId, 'loess'>, Text> = {
   snow: { zh: '正是落雪的时节，咱也能在雪地里下。', en: 'It is the time of snow. We can play in it, too.' },
@@ -22,7 +22,7 @@ export function invite() {
   const { season, scene } = settings.value;
   const place = placeFor(new Date());
   const played = records.value.filter((r) => !r.foreign && r.result.how !== 'open').length;
-  if (invited.value || !played || season || scene !== 'loess' || place === 'loess') return;
+  if (invited.value || speaking() || !played || season || scene !== 'loess' || place === 'loess') return;
   invited.value = true;
   return toast(
     tr(WHY[place]),

@@ -19,24 +19,38 @@ function stored(name: string): unknown {
   }
 }
 
+/** What it takes to pass on what is kept, and to take in what comes from elsewhere: see archive.ts. */
+export type Kept<T> = Signal<T> & {
+  usual: T;
+  read: Read<T>;
+  /** the value as it is stored, with what only another version understands */
+  whole(): unknown;
+  /** false if the last change did not get into the store, because it is full or closed */
+  isSafe(): boolean;
+};
+
 /**
  * A signal that remembers its value between visits, and takes over what another window of the game writes.
  * `read` keeps out what this version does not understand. Another one may have stored it, so it stays
  * where it is: nothing is written before the player changes something, and then it is put back.
  */
-export function kept<T>(key: string, fallback: T, read: Read<T>): Signal<T> {
+export function kept<T>(key: string, usual: T, read: Read<T>): Kept<T> {
   const name = PREFIX + key;
-  const load = () => read(stored(name)) ?? fallback;
+  const load = () => read(stored(name)) ?? usual;
   const s = signal(load());
+  const whole = () => (read.onto ? read.onto(s.value, stored(name)) : s.value);
   let loading = true;
+  let safe = true;
   effect(() => {
     const value = s.value;
     if (loading) return;
     try {
       if (value === null) localStorage.removeItem(name);
-      else localStorage.setItem(name, JSON.stringify(read.onto ? read.onto(value, stored(name)) : value));
+      else localStorage.setItem(name, JSON.stringify(whole()));
+      safe = true;
     } catch {
-      // storage full or forbidden: the game still works, it just forgets
+      // The game still works, it just forgets.
+      safe = false;
     }
   });
   loading = false;
@@ -46,7 +60,7 @@ export function kept<T>(key: string, fallback: T, read: Read<T>): Signal<T> {
     s.value = load();
     loading = false;
   });
-  return s;
+  return Object.assign(s, { usual, read, whole, isSafe: () => safe });
 }
 
 export interface Settings {
@@ -201,10 +215,10 @@ export const records = kept<GameRecord[]>(
   [],
   sifted(record<GameRecord>({ ...SAVED, id: string, date: number(-LATEST, LATEST), result }, { turn: time, kept: yes, foreign: yes, start })),
 );
-/** How many games the book holds besides those the player wants to keep. */
+/** How many games the book holds besides those the player wants to keep, or more, if two books were put together. */
 const KEEP = 80;
 export const remember = (r: GameRecord) => {
-  let room = KEEP;
+  let room = Math.max(KEEP, records.value.filter((x) => !x.kept).length);
   const known = records.value.find((x) => x.id === r.id);
   records.value = [{ ...known, ...r }, ...records.value.filter((x) => x !== known)].filter((x) => x.kept || room-- > 0);
 };
@@ -278,10 +292,10 @@ export const countUp = (ruleId: string, level: Level, outcome: 0 | 1 | 2) => {
 /** Where what was forgotten waits until the page is there again, in case it was a mistake. */
 const GONE = 'diufang-gone';
 
-/** Forgets everything this browser knows about the player. */
+/** Forgets everything this browser knows about the player. What came with an icon does not come again after that. */
 export function forget() {
   try {
-    const all = Object.entries(localStorage).filter(([key]) => key.startsWith('diufang.'));
+    const all = Object.entries(localStorage).filter(([key]) => key.startsWith('diufang.') && key !== `${PREFIX}arrived`);
     sessionStorage.setItem(GONE, JSON.stringify(all));
     for (const [key] of all) localStorage.removeItem(key);
   } catch {
@@ -298,6 +312,14 @@ export function forgotten(): (() => void) | null {
     return null;
   }
 }
+
+/** What this player is called on another device. */
+export const myName = kept('name', '', string);
+/**
+ * What came in with the address of an icon on a home screen, by its checksum. The icon keeps that address, and
+ * would bring it all again.
+ */
+export const arrived = kept('arrived', '', string);
 
 /** Lessons finished and puzzles solved, by id. */
 export const learned = kept<Record<string, boolean>>('learned', {}, byName(yes));

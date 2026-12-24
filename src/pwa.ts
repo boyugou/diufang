@@ -4,6 +4,7 @@ import { match, shown } from './game/world';
 import { L } from './i18n';
 import { launch } from './launch';
 import { yes } from './readers';
+import { go } from './ui/route';
 import { toast } from './ui/toast';
 import { wechat } from './wechat';
 
@@ -24,7 +25,9 @@ declare global {
   }
 }
 const { userAgent, maxTouchPoints } = navigator;
-const inTab = location.protocol === 'https:' && !wechat && !matchMedia('(display-mode: standalone)').matches;
+// Without a manifest, which index.html keeps from iPhones and iPads, those say that they show a tab like any other.
+const alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const inTab = location.protocol === 'https:' && !wechat && !alone;
 // Others name themselves behind it.
 const safari = /Mac.* Version\/\S+ (Mobile\/\S+ )?Safari\/\S+$/.test(userAgent);
 /**
@@ -52,9 +55,9 @@ export function offer() {
   offered.value = true;
   if (wechat) toast(L('想常下：点右上角的“···”，在浏览器里打开。微信退出账号，这里下过的棋就没了。', 'To keep Diufang at hand, tap ··· at the top right and open it in your browser. Games played here are gone once you log out of WeChat.'), undefined, 12_000);
   else if (install.value) toast(L('丢方能装到这台机器上，没有网也能下。', 'Diufang can be installed. Then it plays without a connection, too.'), { label: L('装上', 'Install'), run: install.value }, 15_000);
-  else if (!forgetful) toast(L('想常下：在 Safari 里打开，挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。没有网也能下。', 'To keep Diufang at hand, open it in Safari and tap …, Share, View More and Add to Home Screen in turn; skip what is not there. It plays without a connection, too.'), undefined, 15_000);
-  else if (byHand === 'home') toast(L('隔得久了没来，Safari 会把棋清掉；放到主屏幕上，往后的就留得住。挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。', 'After a while away, Safari erases your games. Those you play from the home screen stay: tap …, Share, View More and Add to Home Screen in turn, and skip what is not there.'), undefined, 15_000);
-  else toast(L('隔得久了没来，Safari 会把棋清掉；放到程序坞上，往后的就留得住。在菜单“文件”里点“添加到程序坞”，没有的话，换个浏览器下。', 'After a while away, Safari erases your games. Those you play from the Dock stay: choose Add to Dock in the File menu. If it is not there, play in another browser.'), undefined, 15_000);
+  else if (!forgetful) toast(L('想常下：在 Safari 里打开，挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。头一回从那搭打开要连着网，往后没有网也能下。', 'To keep Diufang at hand, open it in Safari and tap …, Share, View More and Add to Home Screen in turn; skip what is not there. The first time you open it from there takes a connection; after that it plays without one.'), undefined, 15_000);
+  else if (byHand === 'home') toast(L('隔得久了没来，Safari 会把棋清掉。放到主屏幕上就留得住，先头下过的也跟着过去。', 'After a while away, Safari erases your games. On the home screen they stay, and those you have played come along.'), { label: L('咋放', 'Show me'), run: () => go('moving', 'home') }, 15_000);
+  else toast(L('隔得久了没来，Safari 会把棋清掉；放到程序坞上，往后的就留得住。在菜单“文件”里点“添加到程序坞”，没有的话，换个浏览器下。头一回从程序坞打开，要连着网。', 'After a while away, Safari erases your games. Those you play from the Dock stay: choose Add to Dock in the File menu, or if it is not there, play in another browser. The first time you open it from the Dock takes a connection.'), undefined, 15_000);
 }
 
 // The frame that a phone or a window puts around the page has the colour of the ground, which
