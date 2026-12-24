@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { familiar } from '../content/own';
+import { familiar, isOwn } from '../content/own';
 import { describeRule, LORE, type Section } from '../content/rules';
-import { presetById, type RuleSpec } from '../engine/rules';
+import { presetById, readRule, type RuleSpec } from '../engine/rules';
 import { choice, saved, type Setup } from '../game/store';
 import { match, stage, takeBoard } from '../game/world';
 import { L, tr } from '../i18n';
@@ -11,7 +11,7 @@ import { Chapter, Chapters, useReading } from './book';
 import { useEscape } from './keys';
 import { Cell, IconCell, Item, Scroll, Seal } from './kit';
 import { adopt, edit, Editor, equal, RuleList } from './own';
-import { back, go, later, up } from './route';
+import { about, back, go, later, up } from './route';
 import './rules.css';
 import { hush, show, showing } from './show';
 import { ruleName, size } from './words';
@@ -21,21 +21,14 @@ type Part = Section['id'] | 'story';
 /** The page that was here before stays for a moment, and may still want the board. */
 const ARRIVE = 330;
 
-/** House rules that belong to a game, which need not be those of the player. */
-let brought: RuleSpec | null = null;
-/** Opens the rules that a game goes by. */
+/** Opens the rules that a game goes by. House rules come along: they need not be those of the player. */
 export function consult({ ruleId, rule }: Pick<Setup, 'ruleId' | 'rule'>) {
-  brought = ruleId ? null : rule;
-  go('rules', ruleId ?? 'own');
+  go('rules', ruleId ?? 'own', false, ruleId ? undefined : rule);
 }
 
 export function RulesPage({ id }: { id?: string }) {
   const [before] = useState(match.value);
-  const [theirs] = useState(() => {
-    const rule = brought;
-    brought = null;
-    return rule;
-  });
+  const [theirs] = useState(() => readRule(about()) ?? null);
   const [board, setBoard] = useState<'wait' | 'ours' | 'theirs'>('wait');
   const claim = () => {
     if (board !== 'wait') return board === 'ours';
@@ -55,7 +48,10 @@ export function RulesPage({ id }: { id?: string }) {
   }, []);
 
   const [ownThen] = useState(choice.value.own);
-  const which = id ?? choice.value.ruleId;
+  // An address may name a set that this copy does not know, or the player's own when there is none.
+  const none = !!id && id !== 'edit' && !presetById(id) && (id !== 'own' || (!theirs && !isOwn(choice.value.own)));
+  useEffect(() => void (none && go('rules', undefined, true)), [none]);
+  const which = (none ? null : id) ?? choice.value.ruleId;
   const preset = presetById(which);
   if (id === 'edit') return <Editor ours={board === 'ours'} />;
   // The house rules of a game, unless the player has set down others since.

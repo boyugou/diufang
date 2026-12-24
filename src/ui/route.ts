@@ -24,6 +24,8 @@ interface Trail {
   from?: string;
   /** the address of this page, while the one that is shown is for others */
   own?: string;
+  /** what the page is about, where the address does not say it */
+  about?: unknown;
 }
 const trail = () => (history.state ?? {}) as Trail;
 const address = (page: Page, id?: string) => (page === 'home' ? '#/' : `#/${page}${id ? '/' + encodeURIComponent(id) : ''}`);
@@ -39,14 +41,16 @@ export const route = signal<Route>(read());
 /** Pages that fill the screen to its edges, with no room for larger text: the menu, and everything that happens on the board. */
 export const fills = ({ page, id }: Route) => page === 'home' || page === 'game' || (!!id && (page === 'learn' || page === 'puzzles' || page === 'review' || page === 'rubbing'));
 
-export function go(page: Page, id?: string, replace = false) {
+export function go(page: Page, id?: string, replace = false, about?: unknown) {
   const hash = address(page, id);
   if (hash !== here()) {
-    if (replace) history.replaceState({ from: trail().from } satisfies Trail, '', hash);
-    else history.pushState({ from: here() } satisfies Trail, '', hash);
+    if (replace) history.replaceState({ from: trail().from, about } satisfies Trail, '', hash);
+    else history.pushState({ from: here(), about } satisfies Trail, '', hash);
   }
   route.value = { page, id };
 }
+/** What was given along on the way to this page. It is still there after a reload. */
+export const about = () => trail().about;
 /**
  * Shows an address that opens this page on any device, for browsers that pass on whatever address is there.
  * On this one the page stays what it is, also after a reload.

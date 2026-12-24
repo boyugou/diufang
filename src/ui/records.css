@@ -16,6 +16,7 @@
 .panel > footer .tools .seal { flex: 1; width: auto; min-width: 0; margin-right: 8px; padding: 0 4px; }
 .tools .tool { flex-direction: column; gap: 3px; width: 62px; height: 58px; padding: 0; }
 .tools .tool span { font: 400 12px/1.2 var(--text); letter-spacing: 0; opacity: 0.8; }
+.tools[data-many] .tool { width: 53px; }
 /* Three, four or five ways, in one row or in two that are both full. */
 .passing { display: grid; grid-template-columns: repeat(6, 1fr); margin: -2px 0 12px; padding: 0 1px 1px 0; animation: appear 0.2s var(--out) backwards; }
 .passing .cell { grid-column: span 2; min-width: 0; margin: 0 -1px -1px 0; padding: 8px 4px; border: 1px solid var(--rule); font-size: 18px; letter-spacing: 0; white-space: nowrap; }
@@ -70,6 +71,10 @@
   .wrong p { flex-basis: 120px; font-size: 14px; }
   .passing .cell { padding: 8px 0; font-size: 15.5px; }
   [data-lang='en'] .passing .cell { font-size: 13.5px; }
+}
+@media (max-width: 480px) {
+  .tools[data-many] { flex-wrap: wrap; justify-content: space-between; row-gap: 6px; }
+  .panel > footer .tools[data-many] .seal { flex: 1 0 100%; margin-right: 0; }
 }
 @media (max-width: 352px) {
   .tools .tool { width: 52px; }

@@ -10,3 +10,8 @@
 .under .seal { min-width: 150px; }
 .under button { white-space: nowrap; }
 .under p { padding: 0 14px 0 6px; font: 400 18px/1.4 var(--display); text-wrap: balance; }
+@media (max-width: 374px) {
+  .under { gap: 3px; padding-right: 5px; }
+  .under .seal { min-width: 0; padding-inline: 11px; }
+  .under .seal ~ .cell { padding-inline: 6px; }
+}

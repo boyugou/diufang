@@ -3,7 +3,7 @@ import { useEffect } from 'preact/hooks';
 import { L } from '../i18n';
 import { reachable } from '../net/share';
 import { fixed, wechat } from '../wechat';
-import { passable, route, type Page } from './route';
+import { on, passable, route, type Page } from './route';
 
 // Every browser can pass on the page it is showing, with its title and its address. In a chat of WeChat the
 // two make a card, and that is how most things go from hand to hand there.
@@ -25,10 +25,10 @@ export const title = computed(() => {
  * What this page is to somebody else, if it is anything: a name and, where its own address means nothing
  * on another device, one that does.
  */
-export function useCard(page: Page, name: string | null, address?: string | null) {
+export function useCard(page: Page, id: string | undefined, name: string | null, address?: string | null) {
   const here = at.value;
   // A page that is leaving stays on screen a little longer. By then name and address are the next one's.
-  const shown = route.value.page === page;
+  const shown = on(page, id);
   useEffect(() => {
     if (shown) card.value = name === null ? null : { at: here, name };
   }, [shown, here, name]);

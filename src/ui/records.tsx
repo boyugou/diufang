@@ -12,7 +12,7 @@ import { canFile, canPaste, canShare } from '../wechat';
 import { useNames, useView } from './app';
 import { MiniBoard } from './board';
 import { copy } from './copy';
-import { Icon, type IconName } from './icons';
+import { Icon, Tallied, type IconName } from './icons';
 import { Cell, Group, Item, Panel, Pick, Seal, Switch } from './kit';
 import './records.css';
 import { copyText, gameLink, inside, meIn, pairing, save, send, setupOf, take } from './review';
@@ -81,6 +81,10 @@ const AGES: [days: number, name: Text][] = [
   [6, { zh: '前几天', en: 'This past week' }],
   [Infinity, { zh: '早些时候', en: 'Earlier' }],
 ];
+
+/** The games as the book shows them. One that was copied in stands where its day belongs, whenever that was done. */
+const byAge = (all: GameRecord[]) => AGES.map(([days, name], i) => ({ name, games: all.filter((r) => ago(r.date) <= days && ago(r.date) > (AGES[i - 1]?.[0] ?? -Infinity)) }));
+const inOrder = (all: GameRecord[]) => byAge(all).flatMap(({ games }) => games);
 
 /** A leaf that has just been turned up is read from the top. */
 const turnUp = (el: Element) => (el.closest('.scroll')!.scrollTop = 0);
@@ -201,15 +205,15 @@ function Games({ all, open }: { all: GameRecord[]; open: GameRecord }) {
     if (!by) return;
     e.preventDefault();
     e.stopPropagation();
-    const next = all[all.indexOf(open) + by];
+    const listed = inOrder(all);
+    const next = listed[listed.indexOf(open) + by];
     if (!next) return;
     chosen.value = next.id;
     requestAnimationFrame(() => now()?.focus());
   };
-  const groups = AGES.map(([days, name], i) => ({ name, games: all.filter((r) => ago(r.date) <= days && ago(r.date) > (AGES[i - 1]?.[0] ?? -Infinity)) }));
   return (
     <div ref={box} role="listbox" aria-label={L('下过的棋', 'Games played')} onKeyDown={step}>
-      {groups.map(
+      {byAge(all).map(
         ({ name, games }) =>
           games.length > 0 && (
             <Group key={name.en} title={tr(name)}>
@@ -247,9 +251,10 @@ function Tools({ r }: { r: GameRecord }) {
   };
   const remove = () => {
     const before = records.value;
-    const i = before.indexOf(r);
+    const listed = inOrder(before);
+    const i = listed.indexOf(r);
     records.value = before.filter((x) => x !== r);
-    chosen.value = (before[i + 1] ?? before[i - 1])?.id ?? null;
+    chosen.value = (listed[i + 1] ?? listed[i - 1])?.id ?? null;
     toast(L('撕掉了这一页', 'Page torn out'), {
       label: L('粘回去', 'Put it back'),
       run: () => {
@@ -269,7 +274,7 @@ function Tools({ r }: { r: GameRecord }) {
           {canShare() && <Cell onClick={() => void send(r)}>{L('发给朋友', 'Send')}</Cell>}
         </div>
       )}
-      <div class="tools">
+      <div class="tools" data-many={waits(r) || undefined}>
         {waits(r) ? (
           <>
             <Seal
@@ -283,11 +288,9 @@ function Tools({ r }: { r: GameRecord }) {
             <Tool icon="answer" name={L('复盘', 'Review')} onClick={() => go('review', r.id)} />
           </>
         ) : (
-          <>
-            <Seal onClick={() => go('review', r.id)}>{L('复盘', 'Review')}</Seal>
-            <Tool icon="keep" name={L('留着', 'Keep')} title={L('折个角，本子满了也不丢', 'Turn down the corner: it stays, however full the book gets')} aria-pressed={!!r.kept} onClick={keep} />
-          </>
+          <Seal onClick={() => go('review', r.id)}>{L('复盘', 'Review')}</Seal>
         )}
+        <Tool icon="keep" name={L('留着', 'Keep')} title={L('折个角，本子满了也不丢', 'Turn down the corner: it stays, however full the book gets')} aria-pressed={!!r.kept} onClick={keep} />
         <Tool icon="share" name={L('给人', 'Pass on')} aria-expanded={passing} onClick={() => setPassing(!passing)} />
         <Tool icon="bin" name={L('撕掉', 'Tear out')} onClick={remove} />
       </div>
@@ -418,7 +421,7 @@ function Copying({ got }: { got: Game | NotationError | null }) {
 const Strokes = ({ n }: { n: number }) => (
   <span class="strokes" aria-hidden="true">
     {Array.from({ length: Math.ceil(Math.min(n, 50) / 5) }, (_, i) => (
-      <Icon key={i} name={`tally${Math.min(5, n - i * 5)}` as IconName} size={21} />
+      <Tallied key={i} n={Math.min(5, n - i * 5)} size={21} />
     ))}
   </span>
 );

@@ -8,14 +8,14 @@ import { audio } from '../audio';
 import { Engine, type Side } from '../engine/engine';
 import { netFor } from '../engine/rules';
 import { L, lang, type Text } from '../i18n';
-import { findCode, fromCode, kindOf, noteIn, toCode } from '../net/code';
+import { findCode, fits, fromCode, kindOf, markOf, noteIn, toCode } from '../net/code';
 import { Link, type Ticket } from '../net/link';
 import { cleanName, codec, PHRASES, readPlayer, readState, type Ask, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
 import type { Name } from '../net/sdp';
 import { Session } from '../net/session';
 import { awaitReply, handOver } from '../net/share';
 import { LinkError, type Trouble } from '../net/trouble';
-import { number, orNull, record, string, yes } from '../readers';
+import { number, orNull, record, sifted, string, whole, yes } from '../readers';
 import { go, route } from '../ui/route';
 import { toast } from '../ui/toast';
 import { closes } from '../wechat';
@@ -28,6 +28,8 @@ import { lay, leaveMatch, match, setupFrom, startMatch, table, takeBoard } from 
 export const myName = kept('name', '', string);
 /** The friend is on another network, so public servers have to be asked for the way out of this one. */
 export const distant = kept('distant', false, yes);
+/** The invitations that two people have met by, the latest first. Nobody waits for an answer to them any more. */
+const used = kept<number[]>('used', [], sifted(whole(0, 2 ** 32 - 1)));
 
 export const friend = signal<Friend | null>(null);
 /** Why nothing came of the last code, or `done` if another page of this browser goes on with it. */
@@ -53,6 +55,8 @@ export class Friend implements Far {
   readonly said = signal<{ text: Text; mine: boolean; id: number } | null>(null);
   /** The code has been handed over, so that the other side has to do something now. */
   readonly sent = signal(false);
+  /** the last invitation between the two, whoever wrote it */
+  readonly by = signal(0);
   readonly name = computed(() => this.session.opponent.value?.name || this.note.value?.name || '');
   readonly here = computed(() => this.link.state.value === 'open');
   /** The two have found each other, at least once. */
@@ -76,6 +80,7 @@ export class Friend implements Far {
     state: this.session.state.value,
     them: this.session.opponent.value,
     sent: this.sent.value,
+    by: this.by.value,
   }));
 
   /** which game is on the table */
@@ -101,11 +106,17 @@ export class Friend implements Far {
     session.onCut = (n) => this.follow((m) => m.rewind(n), L(`${this.called}答应了`, `${this.called} said yes`));
     session.onEnd = (over) => this.follow((m) => this.finish(m, over), ended());
     session.onNo = () => toast(L(`${this.called}不答应`, `${this.called} said no`));
+    session.onLapse = () => toast(L('他正好走了一步，刚才问的不算数了', 'They had just played, so your request no longer counts'), undefined, 4000);
     session.onSay = (i) => this.hear(i, false);
     this.stops = [
       claim(link.id, () => this.vanish()),
+      link.ticket.subscribe((t) => {
+        if (t?.code) this.by.value = markOf(t.hosting ? t.code : t.theirs);
+      }),
       this.keepsake.subscribe((k) => link.state.value !== 'closed' && write(k)),
       this.here.subscribe((here) => {
+        const by = this.by.value;
+        if (here && by && !used.value.includes(by)) used.value = [by, ...used.value.slice(0, 29)];
         const m = match.value;
         if (m?.far === this) m.paused.value = !here;
         if (here && this.begun && route.value.page === 'online') this.show();
@@ -328,6 +339,7 @@ async function connect(o: Partial<Kept>): Promise<Friend | null> {
   const { hosting, theirs, code } = o.ticket ?? {};
   if (!hosting && theirs && code) f.note.value = noteIn(theirs);
   f.sent.value = !!o.sent;
+  f.by.value ||= o.by ?? 0;
   return (friend.value = f);
 }
 
@@ -405,13 +417,30 @@ export async function open(text?: string) {
   if (!f?.code.value && !refused.value) await invite();
 }
 
+/** To where the two are: at the board, or with one of them waiting for the other. */
+function resume(f: Friend) {
+  if (f.met.value) f.show();
+  else if (f.link.ticket.value?.hosting) go('online', undefined, true);
+  else spread(f);
+}
+
 async function accept(invitation: string) {
-  const { pass, routes } = fromCode(invitation, 'invite');
+  const { routes } = fromCode(invitation, 'invite');
+  const mark = markOf(invitation);
   const now = friend.value;
-  const out = now?.link.ticket.value;
-  // The same one again, after a reload for example, or one's own.
-  if (now && out?.code && out.theirs === invitation) return spread(now);
-  if (out?.code && out.hosting && fromCode(out.code, 'invite').pass === pass) return go('online', undefined, true);
+  // The same one again, from the chat or after a reload, or one's own.
+  if (now?.by.value === mark && (now.met.value || now.link.ticket.value?.code)) return resume(now);
+  const k = now ? null : read(() => localStorage);
+  if (k?.by === mark) {
+    // Another tab has it open. It stays there unless the player wants it here: a way out to another network belongs to that tab.
+    if (!(await isFree(k.id))) throw new LinkError('there');
+    const f = await connect(k);
+    if (!f) return;
+    if (f.playing || (!f.met.value && f.link.ticket.value?.code)) return resume(f);
+    f.leave();
+  }
+  if (now?.playing && now.here.value) throw new LinkError('busy');
+  if (used.value.includes(mark)) throw new LinkError('used');
   // The two may have lost each other in the middle of a game. That goes on, whoever invites.
   const f = now?.met.value && !now.here.value ? now : await connect({});
   if (!f) return;
@@ -435,12 +464,16 @@ export const agree = (f: Friend) =>
 /** A reply that was opened as a link. The invitation waits in another tab, or in one that is gone. */
 async function receive(reply: string) {
   fromCode(reply, 'reply');
-  if (friend.value && (await friend.value.complete(reply)) === null) return;
+  const now = friend.value;
+  if (now && (await now.complete(reply)) === null) return void (now.here.value && now.show());
   const k = read(() => localStorage);
   const ours = !!k?.ticket?.hosting && !!k.ticket.code && answers(reply, k.ticket.code);
   // This page can take over, which spares the player the search for the other one. But
   // between two networks, only the way that was opened from there leads out.
   if ((!ours || k.ticket!.stun) && (await handOver(reply))) return void (refused.value = 'done');
+  // The same reply again, or somebody else's to the same invitation, when it has done its work.
+  if (!ours && k?.them && k.by && fits(reply, k.by)) throw new LinkError('there');
+  if (!ours && used.value.length && fits(reply, used.value[0])) throw new LinkError('used');
   if (!ours) throw new LinkError('elsewhere');
   const f = await connect(k);
   if (!f) return;
@@ -489,17 +522,21 @@ interface Kept {
   state: State | null;
   them: Player | null;
   sent: boolean;
+  by?: number;
 }
-const readKept = record<Kept>({
-  id: string,
-  at: number(0, Infinity),
-  ticket: orNull(
-    record<Ticket>({ id: string, stun: yes, hosting: yes, name: record<Name>({ user: string, pass: string }), theirs: string, code: orNull(string) }),
-  ),
-  state: readState,
-  them: orNull(readPlayer),
-  sent: yes,
-});
+const readKept = record<Kept>(
+  {
+    id: string,
+    at: number(0, Infinity),
+    ticket: orNull(
+      record<Ticket>({ id: string, stun: yes, hosting: yes, name: record<Name>({ user: string, pass: string }), theirs: string, code: orNull(string) }),
+    ),
+    state: readState,
+    them: orNull(readPlayer),
+    sent: yes,
+  },
+  { by: number(0, Infinity) },
+);
 
 const KEY = 'diufang.friend';
 /** After this long nobody is waiting any more. */

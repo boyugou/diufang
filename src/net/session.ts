@@ -37,6 +37,8 @@ export class Session {
   onEnd: (over: Over) => void = () => {};
   /** The other side turned the request down. */
   onNo = () => {};
+  /** The other side played before it had heard the request, which counts for nothing now. */
+  onLapse = () => {};
   onSay: (phrase: number) => void = () => {};
 
   private met = false;
@@ -221,9 +223,12 @@ export class Session {
     // Known here already, or played before news of a new game, a takeback or the end had arrived there.
     if (game < log.game || (game === log.game && (cuts < log.cuts || (cuts === log.cuts && (log.over || log.actions[n] === a))))) return;
     if (this.isHere(at) && this.engine.view().side !== side && this.engine.apply(a) && fingerprint(this.engine.save()) === hash) {
+      const asked = this.asked.value?.mine;
       this.append(a, other(side), left);
       this.heardOn(true);
-      return this.onAct(a);
+      this.onAct(a);
+      if (asked) this.onLapse();
+      return;
     }
     // Something is missing or the boards differ. The other side answers this with its own log.
     this.replay(log);

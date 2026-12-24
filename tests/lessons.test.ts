@@ -215,6 +215,28 @@ describe('every lesson', () => {
     }
   });
 
+  it.each(plans.map((p) => [p.id, p] as const))('%s goes on where it was left, on another day', async (_id, p) => {
+    const look = (l: Lesson) => JSON.stringify([l.at.value, l.said.value, [...l.table.view.value.cells], l.table.view.value.pending]);
+    const first = new Lesson(sit(), p, desk);
+    void first.go();
+    for (;;) {
+      await waiting(first);
+      if (first.done.value) break;
+      if (first.at.value) {
+        const second = new Lesson(sit(), p, desk);
+        void second.resume(JSON.parse(JSON.stringify(first.place)));
+        await waiting(second);
+        expect(look(second)).toBe(look(first));
+        second.back();
+        await waiting(second);
+        expect(second.at.value).toBe(first.at.value - 1);
+        second.stop();
+      }
+      hand(first.table, wants(first)[0]);
+      await settle(() => !first.asking.value);
+    }
+  });
+
   it('takes your next stone while the last of his is still on its way', async () => {
     const table = sit();
     const falling: (() => void)[] = [];

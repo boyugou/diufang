@@ -64,7 +64,7 @@ const announced = (g: Game) => {
 /** The page of a game on any device, also where it is not in the book. */
 const pageOf = (g: Game) => `review/${pack(desk, g)}`;
 /** For the pages that show it, which a browser may pass on by itself. */
-export const useGameCard = (page: 'review' | 'rubbing', g: Game | undefined) => useCard(page, g ? announced(g) : null, useMemo(() => g && pageOf(g), [g]));
+export const useGameCard = (page: 'review' | 'rubbing', id: string, g: Game | undefined) => useCard(page, id, g ? announced(g) : null, useMemo(() => g && pageOf(g), [g]));
 
 /** Opens on any device. Null in a file and in the Android app, whose addresses mean nothing elsewhere. */
 export const gameLink = (g: Game) => linkTo(pageOf(g));
@@ -78,11 +78,16 @@ export function download(href: string, name: string) {
   if (!window.phone) toast(L('存好了，在下载里', 'Saved with your downloads'));
 }
 
+/** 丢方-2026-12-24-1830, so that two games of one day keep apart. */
+export function fileName({ date }: Pick<Game, 'date'>) {
+  const d = new Date(date || Date.now());
+  const [year, month, day, hour, minute] = [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, '0'));
+  return `${L('丢方', 'diufang')}-${year}-${month}-${day}-${hour}${minute}`;
+}
+
 export function save(g: Game) {
-  const d = new Date(g.date || Date.now());
-  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
   const href = URL.createObjectURL(new Blob([textOf(g)], { type: 'text/plain' }));
-  download(href, `${L('丢方', 'diufang')}-${day}.txt`);
+  download(href, `${fileName(g)}.txt`);
   setTimeout(() => URL.revokeObjectURL(href), 60_000);
 }
 
@@ -576,7 +581,7 @@ function Talk({ w, id, flat }: { w: Walk; id: string; flat: boolean }) {
   useView('game');
   const { review: r } = w;
   const { game } = r;
-  useGameCard('review', game);
+  useGameCard('review', id, game);
   const near: Side = meIn(game) ?? 0;
   const { knot } = w;
   const rests = w.rests.value;
@@ -740,6 +745,7 @@ function PlayOn({ w }: { w: Walk }) {
     <Pop class="play-on" onAway={() => (asking.value = false)}>
       <p>
         <b>{L(`从第 ${k + 1} 手下起`, `From turn ${k + 1}`)}</b>
+        {game.setup.clock && <small>{L('这回不计时', 'Without a clock this time')}</small>}
       </p>
       <Pick
         label={L('你下哪家', 'Your side')}

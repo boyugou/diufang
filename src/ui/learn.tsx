@@ -5,12 +5,13 @@ import { audio } from '../audio';
 import { isPlan, LESSONS, REMARKS } from '../content/lessons';
 import { Phase } from '../engine/engine';
 import { presetById } from '../engine/rules';
-import { type Card, Coach, Lesson, type Line, type Plan, readBoard, readMoves, readPoints } from '../game/lesson';
+import { version } from '../../package.json';
+import { type Card, Coach, Lesson, type Line, type Place, type Plan, readBoard, readMoves, readPoints } from '../game/lesson';
 import { Match } from '../game/match';
 import { choice, kept, learned, settings, type Setup } from '../game/store';
 import { ai, desk, lay, stage, table } from '../game/world';
 import { L, tr } from '../i18n';
-import { list, string, whole } from '../readers';
+import { list, orNull, record, string, whole } from '../readers';
 import { useView } from './app';
 import { MiniBoard } from './board';
 import { Announcer, BoardGrid } from './grid';
@@ -26,7 +27,21 @@ import { endingText, promptFor, refusal, ruleName, type Prompt } from './words';
 
 /** The lesson opened last, and the moves of a first game that was left half-way. */
 const begun = kept('lesson', '', string);
-const played = kept<number[]>('first-game', [], list(whole(0, 0xffff), 0, Infinity));
+const moves = list(whole(0, 0xffff), 0, Infinity);
+const played = kept<number[]>('first-game', [], moves);
+/** How far one had come in a lesson that was left half-way. In another version it may ask for other things. */
+const halfway = kept<(Place & { id: string; app: string }) | null>(
+  'halfway',
+  null,
+  orNull(
+    record<Place & { id: string; app: string }>({
+      id: string,
+      app: string,
+      at: whole(1, 99),
+      before: list(record<Place['before'][number]>({ start: orNull(list(whole(0, 255), 0, 999)), actions: moves, lost: orNull(list<number, [number, number]>(whole(0, 99), 2)) }), 0, 99),
+    }),
+  ),
+);
 
 const ruleOf = (c: Card) => presetById(c.rule)!.engine;
 const passed = (id: string) => (learned.value = { ...learned.value, [id]: true });
@@ -249,9 +264,19 @@ function Play({ plan }: { plan: Plan }) {
   const ours = useTable(plan.id, () => {
     const l = new Lesson(table, plan, desk);
     lay(l.rule, 1.1);
-    void l.go();
+    const at = halfway.peek();
+    if (at?.id === plan.id && at.app === version && at.at < plan.tasks.length) void l.resume(at);
+    else void l.go();
+    const keep = effect(() => {
+      const there = l.at.value > 0 && !l.done.value;
+      if (there) halfway.value = { id: plan.id, app: version, ...l.place };
+      else if (halfway.peek()?.id === plan.id) halfway.value = null;
+    });
     set(l);
-    return () => l.stop();
+    return () => {
+      keep();
+      l.stop();
+    };
   });
   return ours === false ? <Elsewhere /> : lesson && <Sitting lesson={lesson} />;
 }

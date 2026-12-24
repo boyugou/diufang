@@ -23,7 +23,7 @@
 
 各家手机的字眼不一样，这里说的是大意。后四条是从厂家的说明和别人的经验里看来的，我们没有那些手机，没亲手试过。
 
-丢方自己只在你点“扫上来”的时候问一句能不能用相机，好扫朋友屏上的码。不答应也能下，把朋友发来的文字粘进去就行。
+丢方自己只在你点“扫请帖”“扫回帖”的时候问一句能不能用相机，好扫朋友屏上的码。不答应也能下，把朋友发来的文字粘进去就行。
 
 ### 名字成了“diufang.apk.1”
 
@@ -137,7 +137,7 @@ The game is not in an app store, so your phone has nowhere to look up who made i
 
 Every phone words this differently. The last four come from the makers’ own pages and from what others report; we do not have those phones and have not tried it.
 
-The game itself asks for one thing, and only when you tap “Scan”: the camera, to read the code on your friend’s screen. You can say no and paste the text your friend sends instead.
+The game itself asks for one thing, and only when you tap “Scan the invitation” or “Scan the reply”: the camera, to read the code on your friend’s screen. You can say no and paste the text your friend sends instead.
 
 #### The name ends in “.apk.1”
 

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio';
 import { comeBack } from '../game/friend';
-import { naming, stage } from '../game/world';
-import { lang } from '../i18n';
+import { settings } from '../game/store';
+import { naming, setVolume, stage } from '../game/world';
+import { L, lang } from '../i18n';
 import type { View } from '../scene/stage';
 import { title } from './card';
 import { GamePage } from './game';
@@ -19,7 +20,7 @@ import { RubbingPage } from './rubbing';
 import { RulesPage } from './rules';
 import { SettingsPage } from './settings';
 import { SetupPage } from './setup';
-import { Toasts } from './toast';
+import { toast, Toasts } from './toast';
 
 const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
   home: HomePage,
@@ -101,10 +102,18 @@ function sounds() {
     if (t && t !== over) audio.play('hover');
     over = t;
   };
+  const mute = (e: KeyboardEvent) => {
+    if (e.key.toLowerCase() !== 'm' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || (e.target as Element).closest?.('input, textarea')) return;
+    const quiet = !settings.value.mute;
+    setVolume({ mute: quiet });
+    toast(quiet ? L('静音了', 'Muted') : L('开声了', 'Sound on'));
+  };
+  document.addEventListener('keydown', mute);
   document.addEventListener('pointerdown', down);
   document.addEventListener('click', up);
   document.addEventListener('pointerover', move);
   return () => {
+    document.removeEventListener('keydown', mute);
     document.removeEventListener('pointerdown', down);
     document.removeEventListener('click', up);
     document.removeEventListener('pointerover', move);

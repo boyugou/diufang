@@ -12,7 +12,7 @@ import { useCard } from './card';
 import { copy } from './copy';
 import { Announcer, BoardGrid } from './grid';
 import { Big, Hud, PromptBar, TitleTag } from './hud';
-import { Icon, type IconName } from './icons';
+import { Tallied } from './icons';
 import { Act, Cell, IconCell, Plaque, Pop, Seal } from './kit';
 import { portrait } from './portrait';
 import { after, dateOf, EFFORT, inARow, praise, promptOf, question, report } from './puzzle-words';
@@ -41,12 +41,11 @@ export function Tally({ n, open }: { n: number; open?: boolean }) {
   return (
     <span class="tally" role="img" aria-label={inARow(n, open)} title={inARow(n, open)}>
       {Array.from({ length: Math.ceil(n / 5) }, (_, i) => (
-        <Stroke key={i} n={Math.min(5, n - i * 5)} />
+        <Tallied key={i} n={Math.min(5, n - i * 5)} />
       ))}
     </span>
   );
 }
-const Stroke = ({ n }: { n: number }) => <Icon name={`tally${n}` as IconName} size={22} />;
 
 /** The same just after today's was solved: its stroke is still red. A long run is told in figures. */
 function Fresh({ n }: { n: number }) {
@@ -54,7 +53,7 @@ function Fresh({ n }: { n: number }) {
   return (
     <span class="tally" role="img" aria-label={inARow(n)} title={inARow(n)}>
       <small>{L(`第 ${n} 天`, `Day ${n}`)}</small>
-      <Stroke n={((n - 1) % 5) + 1} />
+      <Tallied n={((n - 1) % 5) + 1} />
     </span>
   );
 }
@@ -117,13 +116,13 @@ export function Sitting({ id }: { id: string }) {
         </Plaque>
       </Hud>
     );
-  return s && <Board s={s} day={puzzle === today ? day : null} />;
+  return s && <Board id={id} s={s} day={puzzle === today ? day : null} />;
 }
 
-function Board({ s, day }: { s: Solve; day: number | null }) {
+function Board({ id, s, day }: { id: string; s: Solve; day: number | null }) {
   useView('game');
   const { puzzle: p } = s;
-  useCard('puzzles', L(`丢方残局：${question(p)}`, `A Diufang puzzle: ${question(p)}`), `puzzles/${p.id}`);
+  useCard('puzzles', id, L(`丢方残局：${question(p)}`, `A Diufang puzzle: ${question(p)}`), `puzzles/${p.id}`);
   const state = s.state.value;
   const over = state === 'solved' || state === 'shown';
   const next = over ? nextFor(PUZZLES, p.rule, p) : null;

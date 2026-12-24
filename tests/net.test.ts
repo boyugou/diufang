@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { Engine, Phase, type Side } from '../src/engine/engine';
 import { PRESETS, RULE_RANGES, type RuleSpec } from '../src/engine/rules';
-import { findCode, fromCode, noteIn, toCode } from '../src/net/code';
+import { findCode, fits, fromCode, markOf, noteIn, toCode } from '../src/net/code';
 import { fingerprint } from '../src/net/fingerprint';
 import { codec, merge, PROTOCOL, type Ask, type Log, type Message, type Note, type State, type Terms } from '../src/net/protocol';
 import { qr } from '../src/net/qr';
@@ -95,6 +95,15 @@ describe('codes', () => {
     const [plain, signed] = [toCode(chrome), toCode(chrome, undefined, { name: '老王', terms })];
     expect(plain).not.toBe(signed);
     expect(fromCode(toCode(firefox, plain), 'reply', signed)).toEqual(firefox);
+  });
+
+  test('know an invitation again, and the reply to it', () => {
+    const terms = { rule: PRESETS[0].engine, clock: null, side: 0 as Side };
+    const [mine, theirs] = [toCode(chrome), toCode(firefox)];
+    expect(markOf(toCode(chrome, undefined, { name: '老王', terms }))).toBe(markOf(mine));
+    expect(markOf(theirs)).not.toBe(markOf(mine));
+    const reply = toCode(webkit, mine);
+    expect([fits(reply, markOf(mine)), fits(reply, markOf(theirs))]).toEqual([true, false]);
   });
 
   test('take only the routes that another device can use', () => {
@@ -432,6 +441,22 @@ describe('a match between two devices', () => {
     guest.session.answer(true);
     settle();
     expect(host.log.actions).toHaveLength(8);
+    expectTogether(host, guest);
+  });
+
+  test('says when the other side had already played', () => {
+    const { host, guest, settle } = table(9);
+    let lapsed = 0;
+    host.session.onLapse = () => lapsed++;
+    host.session.ask({ what: 'undo', to: host.session.undoTo });
+    // The two cross on their way.
+    guest.play(guest.engine.actions()[0]);
+    settle();
+    expect([lapsed, host.session.asked.value, guest.session.asked.value]).toEqual([1, null, null]);
+    host.play(host.engine.actions()[0]);
+    guest.play(guest.engine.actions()[0]);
+    settle();
+    expect(lapsed).toBe(1);
     expectTogether(host, guest);
   });
 

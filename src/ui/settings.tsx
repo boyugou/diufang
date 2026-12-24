@@ -96,7 +96,7 @@ export function SettingsPage() {
         />
         <Switch
           label={L('局势', 'Who is ahead')}
-          hint={L('下棋时也牵一根红线，线上的结偏向谁，谁就占上风', 'Shows the red thread while you play. The knot moves towards whoever is winning')}
+          hint={L('下棋时也牵一根红线，线上的结偏向谁，谁就占上风。跟远处的人下时没有', 'Shows the red thread while you play. The knot moves towards whoever is winning. Not against a friend far away')}
           value={s.balance}
           onChange={(balance) => change({ balance })}
         />

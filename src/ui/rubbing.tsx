@@ -12,7 +12,7 @@ import { useView } from './app';
 import { flat, HIGH, rub, WIDE, type Rubbing, type Subject } from './ink';
 import { useEscape } from './keys';
 import { Cell, IconCell, Plaque, Seal } from './kit';
-import { download, inside, meIn, setupOf, useGameCard } from './review';
+import { download, fileName, inside, meIn, setupOf, useGameCard } from './review';
 import { back, up } from './route';
 import './rubbing.css';
 import { toast } from './toast';
@@ -177,7 +177,7 @@ export function RubbingPage({ id = '' }: { id?: string }) {
   const [url, setUrl] = useState('');
   const says = useRef('');
   useView('game');
-  useGameCard('rubbing', g);
+  useGameCard('rubbing', id, g);
   useEscape(back);
   useEffect(() => {
     if (!g) return up('records');
@@ -196,8 +196,7 @@ export function RubbingPage({ id = '' }: { id?: string }) {
   }, [id, lang.value]);
   if (!g) return null;
 
-  const d = new Date(g.date);
-  const name = `${L('丢方', 'diufang')}-${[d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')}.jpg`;
+  const name = `${fileName(g)}.jpg`;
   const file = async () => new File([await blobOf(print.current!, 'image/jpeg')], name, { type: 'image/jpeg' });
   const keep = () => download(url!, name);
   const send = async () => navigator.share({ files: [await file()] }).catch(() => {});

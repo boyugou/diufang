@@ -114,8 +114,11 @@ function digits(n: number | bigint): string {
 const hash = (text: string) => fingerprint(new TextEncoder().encode(text));
 const checksum = (text: string) => digits(hash(text) % 62 ** CHECK).padStart(CHECK, '0');
 
-/** An invitation keeps its tag when its note is changed, so that replies to either wording fit. */
-const tagOf = (invite: string) => hash(unpack(invite, 'invite').peer.pass) % DIGITS.length;
+/** What an invitation is known by. It stays the same when its note is changed, so that replies to either wording fit. */
+export const markOf = (invite: string) => hash(unpack(invite, 'invite').peer.pass);
+const tagOf = (invite: string) => markOf(invite) % DIGITS.length;
+/** Whether a reply may answer the invitation with this mark. One in 62 of all others passes as well. */
+export const fits = (reply: string, mark: number) => unpack(reply, 'reply').tag === mark % DIGITS.length;
 
 /** Packs a description: as the reply to `invite`, or else as an invitation, with a note if there is one. */
 export function toCode(peer: Peer, invite?: string, note: Note | null = null): string {

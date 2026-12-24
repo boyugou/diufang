@@ -19,8 +19,9 @@ export function useReading<P extends string>(first: P) {
   const parts = () => [...ref.current!.querySelectorAll<HTMLElement>('[data-part]')];
 
   const onScroll = () => {
-    if (asked.current) return;
-    const box = ref.current!;
+    const box = ref.current;
+    // A text that is still rolling when its page goes away reports once more.
+    if (asked.current || !box) return;
     const line = box.getBoundingClientRect().top + LINE * grown;
     const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
     const reached = box.scrollTop < 8 ? [] : parts().filter((p) => end || p.getBoundingClientRect().top <= line);

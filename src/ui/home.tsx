@@ -18,7 +18,7 @@ export function HomePage() {
   useEffect(() => void (on('home') && startIdle()), []);
   // The browser may take its time to say that it can install something.
   useEffect(() => effect(offer), []);
-  useEffect(() => void (on('home') && invite()), []);
+  useEffect(() => (on('home') ? invite() : undefined), []);
   // The title takes a while to work out, and the first picture does not wait for it.
   useEffect(() => {
     if (!shown.value) return;

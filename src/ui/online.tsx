@@ -47,7 +47,7 @@ export function OnlinePage({ id }: { id?: string }) {
   const host = !why && !invited && !!f && !f.note.value;
   // Whatever way this page is passed on, the friend gets the invitation, unless it cannot be sent from here.
   const sends = host && !(closes && distant.value);
-  useCard('online', id || sends ? L('来跟我下一盘丢方', 'Come and play Diufang with me') : null, sends ? f.code.value && `online/${f.code.value}` : host ? 'online' : null);
+  useCard('online', id, id || sends ? L('来跟我下一盘丢方', 'Come and play Diufang with me') : null, sends ? f.code.value && `online/${f.code.value}` : host ? 'online' : null);
   // Once the line is there the game begins, unless the two apps cannot make anything of each other.
   const joined = !!f && /connecting|open/.test(f.link.state.value);
   const [body, foot] = invited ? taking(null) : why ? refusal(why, id) : !f ? [] : joined ? connecting(f) : f.note.value ? guest(f) : f.sent.value ? taking(f) : hosting(f);
@@ -331,15 +331,29 @@ const refusal = (why: Trouble | 'done', id?: string): View => {
       </>,
     ];
   const reply = why === 'elsewhere' ? id : undefined;
+  const title =
+    why === 'moved'
+      ? L('棋挪走了', 'The game has moved')
+      : why === 'there'
+        ? L('在另一页上开着', 'Open on another page')
+        : why === 'busy'
+          ? L('这盘还没下完', 'Your game is not over')
+          : why === 'used'
+            ? L('用过了', 'Already used')
+            : reply
+              ? L('走错门了', 'One more step')
+              : L('没接上', 'That did not work');
   return [
     <>
-      <h2>{why === 'moved' ? L('棋挪走了', 'The game has moved') : reply ? L('走错门了', 'One more step') : L('没接上', 'That did not work')}</h2>
+      <h2>{title}</h2>
       <p role="status">{tr(TROUBLES[why])}</p>
     </>,
     reply ? (
       <Seal onClick={() => void copy(reply, L('拷好了，到写请帖的那一页上粘', 'Copied. Paste it on the page with your invitation'))}>{L('拷回帖', 'Copy the reply')}</Seal>
-    ) : why === 'moved' ? (
+    ) : why === 'moved' || why === 'there' ? (
       <Seal onClick={() => void takeBack()}>{L('在这搭接着下', 'Go on here')}</Seal>
+    ) : why === 'busy' ? (
+      <Seal onClick={() => (friend.value ? friend.value.show() : startOver(id))}>{L('接着下', 'Back to the game')}</Seal>
     ) : why === 'offline' ? (
       <Seal onClick={() => void (id ? open(id) : invite())}>{L('再试', 'Try again')}</Seal>
     ) : (

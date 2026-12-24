@@ -101,6 +101,21 @@ it('gives up the address with the page it belonged to', async () => {
   expect([hash(), at]).toEqual(['#/puzzles', 1]);
 });
 
+it('keeps what a page is about with its address', async () => {
+  let r = await start();
+  r.go('game');
+  r.go('rules', 'own', false, { rows: 5 });
+  r = await start();
+  expect([r.route.value.id, r.about()]).toEqual(['own', { rows: 5 }]);
+  r.go('rules', 'wufang', true);
+  expect(r.about()).toBeUndefined();
+  r.go('rules', 'own', true, { rows: 6 });
+  r.go('setup');
+  expect(r.about()).toBeUndefined();
+  r.back();
+  expect(r.about()).toEqual({ rows: 6 });
+});
+
 it('knows which addresses others can open', async () => {
   const { linkTo, reachable } = await import('../src/net/share');
   expect([reachable(), linkTo('setup')]).toEqual([true, 'https://example.org/play/#/setup']);

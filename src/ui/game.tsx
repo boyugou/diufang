@@ -72,7 +72,6 @@ function Board({ m }: { m: Match }) {
       const k = e.key.toLowerCase();
       if (k === 'u' || k === 'z') f ? f.askBack() : (m.canUndo || m.canReturn) && m.undo();
       else if (k === 'h') void m.hint();
-      else if (k === 'm') toggleSound();
       else return;
       e.preventDefault();
     };

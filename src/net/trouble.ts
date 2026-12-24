@@ -42,6 +42,18 @@ export const TROUBLES = {
     zh: '这盘棋挪到另一页去了。',
     en: 'This game has moved to another page.',
   },
+  there: {
+    zh: '这张帖子已经在另一页上开了。回那边去，要不就挪到这搭来。',
+    en: 'This code is already in use on another page. Go back to it, or go on here.',
+  },
+  busy: {
+    zh: '你正跟人下着一盘。下完了，再打开这张请帖。',
+    en: 'You are in the middle of a game with somebody. Finish it, and then open this invitation again.',
+  },
+  used: {
+    zh: '这张帖子用过了，那盘棋也散了。想再下，另写一张请帖。',
+    en: 'This code has been used, and its game is gone. To play again, write a new invitation.',
+  },
   unreachable: {
     zh: '还没找到对方。两边要连同一个 Wi-Fi，打开这一页，别锁屏。还不行，试试一个手机开热点，另一个连上。',
     en: 'Still looking for the other device. Both need the same Wi-Fi, this page open, and the screen on. If that does not help, try the hotspot of one of the phones.',

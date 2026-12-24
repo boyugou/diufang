@@ -75,11 +75,6 @@ const ICONS = {
   keep: [cut([[6, 3.6], [15, 3.6], [19, 7.8], [19, 20.4], [6, 20.4], [6, 3]], 1.9, 1.8), fill([14.2, 3.2], [19.6, 8.8], [14, 9])],
   say: [cut([[7.4, 16.6], [3.6, 13.4], [3.8, 7], [8, 4], [16.4, 4], [20.6, 7.2], [20.4, 13.2], [16, 16.4], [11.6, 16.4], [6.2, 21], [7.6, 15.8]], 2, 1.7), dot(8.4, 10.2, 1.4), dot(12.2, 10.2, 1.4), dot(16, 10.2, 1.4)],
   answer: [cut([[12, 6.8], [8.6, 4.8], [3.4, 4.6], [3.4, 17.4], [8.6, 17.6], [12, 19.8]], 1.9, 1.7), cut([[12, 6.8], [15.4, 4.8], [20.6, 4.6], [20.6, 17.4], [15.4, 17.6], [12, 19.8]], 1.9, 1.7), cut([[12, 7], [12, 19]], 2, 1.3)],
-  tally1: TALLY.slice(0, 1),
-  tally2: TALLY.slice(0, 2),
-  tally3: TALLY.slice(0, 3),
-  tally4: TALLY.slice(0, 4),
-  tally5: TALLY,
 } satisfies Record<string, string[]>;
 
 export type IconName = keyof typeof ICONS;
@@ -91,3 +86,11 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
     </svg>
   );
 }
+
+/** Up to five strokes of a 正, which is how things are counted on a wall. Those still to come are faint, or the first one would pass for a dash. */
+export const Tallied = ({ n, size = 22 }: { n: number; size?: number }) => (
+  <svg class="icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+    <path d={TALLY.slice(0, n).join('')} />
+    <path d={TALLY.slice(n).join('')} opacity="0.2" />
+  </svg>
+);

@@ -12,11 +12,14 @@ interface Message {
 const shown = signal<(Message & { id: number }) | null>(null);
 let timer = 0;
 
-/** Says something in passing: what was copied, or what was deleted and can be brought back. */
+/** Says something in passing: what was copied, or what was deleted and can be brought back. Returns how to take it back. */
 export function toast(text: string, action?: Message['action'], ms = action ? 6000 : 2600) {
   clearTimeout(timer);
-  shown.value = { text, action, id: Date.now() };
-  timer = window.setTimeout(() => (shown.value = null), ms);
+  const mine = { text, action, id: Date.now() };
+  const gone = () => void (shown.value === mine && (shown.value = null));
+  shown.value = mine;
+  timer = window.setTimeout(gone, ms);
+  return gone;
 }
 
 /** For a browser that lets no page copy anything: the text lies there selected until the player is done with it. */

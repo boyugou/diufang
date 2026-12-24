@@ -147,6 +147,15 @@ export class Probe {
 
 // ---- a lesson ----
 
+/** Where a lesson stands, as JSON: the task in hand, and what lay on the table before each one so far. */
+export interface Place {
+  at: number;
+  before: { start: number[] | null; actions: number[]; lost: [number, number] | null }[];
+}
+
+/** ms that a move made too early is still meant when it is asked for */
+const EAGER = 2500;
+
 /** One lesson at the table: he makes his moves, asks for yours, and has a word for whatever else you try. */
 export class Lesson {
   /** the task in hand, or the number of tasks when all are done */
@@ -165,7 +174,7 @@ export class Lesson {
   private run = 0;
   private wants: number[] = [];
   private answer: (a: number) => void = () => {};
-  /** what a quick pupil did before being asked, and after how many actions */
+  /** what a quick pupil did before being asked, and when */
   private eager: { a: number; at: number } | null = null;
   /** what lay on the table before each task, and the stones that had been taken long before */
   private before: (Position & { lost?: [number, number] })[] = [];
@@ -188,6 +197,15 @@ export class Lesson {
     return this.probe.at(this.rule, this.table.position);
   }
 
+  get place(): Place {
+    return { at: this.at.value, before: this.before.map(({ start, actions, lost }) => ({ start: start && [...start], actions, lost: lost ?? null })) };
+  }
+  /** Goes on where the lesson stood another time. */
+  resume({ at, before }: Place) {
+    this.before = before.map(({ start, actions, lost }) => ({ start: start && Uint8Array.from(start), actions, lost: lost ?? undefined }));
+    return this.go(at);
+  }
+
   /** Plays on from one of the tasks. */
   async go(from = 0) {
     const run = ++this.run;
@@ -197,16 +215,19 @@ export class Lesson {
     this.done.value = this.asking.value = false;
     this.onward.value = this.eager = null;
     table.onChoose = (a) => this.choose(a);
-    if (plan.tasks[from].lay === undefined) {
+    const { lay, aside } = plan.tasks[from];
+    const was = this.before[from];
+    // It goes on from the last board, or has a word to say about it.
+    if (was && (lay === undefined || (aside && lay.includes('/')))) {
       table.hands.value = 'none';
-      this.lost = this.before[from].lost;
-      table.open(this.rule, { ...this.before[from], seconds: 0.4 });
+      this.lost = was.lost;
+      table.open(this.rule, { ...was, seconds: 0.4 });
     }
 
     for (let i = from; i < plan.tasks.length; i++) {
       const task = plan.tasks[i];
-      this.at.value = i;
       this.before[i] = { ...table.position, lost: this.lost };
+      this.at.value = i;
       await this.lay(task, left);
       if (left()) return;
       if (task.first !== undefined) {
@@ -233,7 +254,7 @@ export class Lesson {
         this.answer = done;
         const { eager } = this;
         this.eager = null;
-        if (eager?.at === table.at.value) this.choose(eager.a);
+        if (eager && performance.now() - eager.at < EAGER && table.options.includes(eager.a)) this.choose(eager.a);
       });
       if (task.tie) table.stage.untie();
       await table.act(a);
@@ -300,7 +321,7 @@ export class Lesson {
   private choose(a: number) {
     const { table, task } = this;
     if (!this.asking.value) {
-      if (task) this.eager ??= { a, at: table.at.value };
+      if (task) this.eager = { a, at: performance.now() };
       else table.stage.putBack();
       return;
     }

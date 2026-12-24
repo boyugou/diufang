@@ -16,7 +16,7 @@ const WHY: Record<Exclude<SceneId, 'loess'>, Text> = {
 const invited = kept('invited', false, yes);
 /**
  * Once, after somebody's first games: there are other places than the field, and one of them would be right just now.
- * Whoever goes along finds the snow in winter and the lamp after dark from then on.
+ * Whoever goes along finds the snow in winter and the lamp after dark from then on. Returns how to take it back.
  */
 export function invite() {
   const { season, scene } = settings.value;
@@ -24,7 +24,7 @@ export function invite() {
   const played = records.value.filter((r) => !r.foreign && r.result.how !== 'open').length;
   if (invited.value || !played || season || scene !== 'loess' || place === 'loess') return;
   invited.value = true;
-  toast(
+  return toast(
     tr(WHY[place]),
     {
       label: L('换过去', 'Go there'),
