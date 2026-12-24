@@ -81,8 +81,8 @@ export function around(cells: number[], cols: number, off = 0.44) {
   const at = cells.map((p): Point => [p % cols, Math.floor(p / cols)]);
   const [xs, ys] = [at.map((p) => p[0]), at.map((p) => p[1])];
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const straight = x0 === x1 || y0 === y1 || at.length === (x1 - x0 + 1) * (y1 - y0 + 1);
-  if (straight) {
+  const slant = [xs, ys].every((all) => new Set(all).size === at.length);
+  if (!slant) {
     const c = 0.3;
     const [l, t, w, h] = [x0 - off, y0 - off, x1 - x0 + 2 * off, y1 - y0 + 2 * off];
     return `M${l + c} ${t}h${w - 2 * c}q${c} 0 ${c} ${c}v${h - 2 * c}q0 ${c} ${-c} ${c}h${-(w - 2 * c)}q${-c} 0 ${-c} ${-c}v${-(h - 2 * c)}q0 ${-c} ${c} ${-c}z`;

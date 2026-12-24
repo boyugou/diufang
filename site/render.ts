@@ -21,7 +21,7 @@ function together(x: ComponentChildren): ComponentChildren {
 }
 
 /** Chinese words in another language: with their reading, which goes into one line with them and is no matter for the display face, or alone. */
-const WORD = /(\([\u4e00-\u9fff]+ [a-z\u00e0-\u01dc ]+\)|[\u4e00-\u9fff]+(?: \([a-z\u00e0-\u01dc ]+\))?)/;
+const WORD = /(\([\u4e00-\u9fff]+[ \u00a0][a-z\u00e0-\u01dc \u00a0]+\)|[\u4e00-\u9fff]+(?:[ \u00a0]\([a-z\u00e0-\u01dc \u00a0]+\))?)/;
 const chinese = (words: string) => words.split(/([\u4e00-\u9fff]+)/).map((part, i) => (i % 2 ? h('span', { lang: 'zh-CN' }, part) : part));
 const foreign = (text: string) => text.split(WORD).map((part, i) => (i % 2 ? (/[a-z]/.test(part) ? h('span', { class: 's gloss' }, chinese(part)) : chinese(part)) : part));
 

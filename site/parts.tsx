@@ -76,7 +76,7 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
           ) : null}
           <nav class="plaque strip" aria-label={t().menu}>
             {MENU.filter(([where]) => there(where)).map(([where, name]) => (
-              <a class="cell wide" href={to(where)} aria-current={path === where ? 'page' : undefined}>
+              <a class="cell wide" href={to(where)} aria-current={path === where ? 'page' : path.startsWith(where) ? 'true' : undefined}>
                 <span>{t().pages[name]}</span>
               </a>
             ))}
@@ -157,7 +157,7 @@ export function Opening({ name, alt, title, children }: { name: 'brick' | 'slate
     <section class="opening">
       <Photo name={`${name}-wide` as ShotName} tall={`${name}-tall` as ShotName} alt={alt} sizes="100vw" soon />
       <div class="under wrap">
-        <div class="plaque">
+        <div class={title.length > 3 ? 'plaque long' : 'plaque'}>
           <h1>{title}</h1>
         </div>
         <div class="begin">{children}</div>

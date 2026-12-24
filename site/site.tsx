@@ -62,7 +62,8 @@ export function lead(where: string) {
 export const say = (text: string): ComponentChildren =>
   text.split(/(\[[^\]]+\]\([^)]+\))/).map((part) => {
     const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
-    return link ? <a href={lead(link[2])}>{link[1]}</a> : part;
+    // A link of a few characters is not broken.
+    return link ? <a class={link[1].length < 8 ? 'tail' : undefined} href={lead(link[2])}>{link[1]}</a> : part;
   });
 export const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1).replace(/\.0$/, '');
 

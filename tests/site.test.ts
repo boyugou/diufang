@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LORE } from '../src/content/rules';
 import { PRESETS } from '../src/engine/rules';
 import { LANGUAGES } from '../site/languages';
 import { assets, boards, covered, HOME, lists, mark, pages, sheets } from '../site/make';
@@ -27,7 +28,7 @@ describe('the website', () => {
   it('leads nowhere where there is nothing', () => {
     for (const [name, { html }] of withApp) {
       for (const href of every(html, /<a [^>]*href="([^"]+)"/g)) {
-        if (/^https:\/\//.test(href) && !href.startsWith(HOME)) continue;
+        if (/^https?:\/\//.test(href) && !href.startsWith(HOME)) continue;
         const { file, hash } = follow(name, href);
         if (file === 'play/index.html') {
           const [page, id] = hash.replace(/^\//, '').split('/');
@@ -99,6 +100,18 @@ describe('the website', () => {
     }
     const made = JSON.parse(readFileSync('site/boards/boards.json', 'utf8'));
     for (const [name, { html }] of sheets(names)) expect(made[name], `${name}: run node site/boards.mjs`).toBe(mark(html));
+  });
+
+  it('has a page for every set of rules, which opens that set in the game and says where it comes from', () => {
+    for (const l of LANGUAGES) {
+      const all = text(`${l.path}rules/index.html`);
+      for (const { id } of PRESETS) {
+        expect(all).toContain(`href="../${l.path && '../'}${l.path}rules/${id}/"`);
+        const html = text(`${l.path}rules/${id}/index.html`);
+        expect(html).toMatch(new RegExp(`href="[./]+play/#/game/${id}"`));
+        for (const { url } of LORE[id]!.sources) expect(html, url).toContain(`href="${url.replace(/&/g, '&amp;')}"`);
+      }
+    }
   });
 
   it('gives nobody’s address', () => {

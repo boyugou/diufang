@@ -47,6 +47,27 @@ const LESSON = {
   stuck: { cells: 'bba.. bba.. aa..a ..a.. .....' },
 };
 
+/** Each way of playing on a ground of its own, showing what sets it apart: a line, a claw, a stone in the palace. */
+const NEAR = {
+  5: { from: [-0.3, 0.05, 11, -7, 56, 28], heaps: SEAT.heaps },
+  6: { from: [-0.4, 0.08, 13.2, -7, 56, 28], heaps: [[4.4, 1.4, 0.9, 1.1], [-4.4, -1.2, 0.9, 1.1]] },
+  7: { from: [-0.5, 0.1, 15.6, -7, 56, 28], heaps: [[5.1, 1.6, 1, 1.3], [-5.1, -1.4, 1, 1.3]] },
+  8: { from: [-0.3, 0.12, 17, -7, 56, 28], heaps: [[5.2, 1.8, 1, 1.4], [-5.2, -1.6, 1, 1.4]] },
+};
+const reds = (...points) => points.map((p) => ['red', p]);
+const SETS = {
+  qifang: { cells: '..b.... .a..b.. ...b..a aaaaaaa b....b. ..a.b.. .b...a.', hand: [0, 9], ties: [[21, 22, 23, 24, 25, 26, 27]], marks: reds(11, 17, 33), shade: [9, 0] },
+  wufang: { scene: 'brick', pieces: 'pit', cells: '.b... .aab. .aa.. b..b. ..a..', hand: [0, 8], ties: [[6, 7, 12, 11]], marks: reds(8) },
+  qiafang: { pieces: 'date', palace: true, cells: 'b...b.. ..a..b. b.a..a. .b..ab. ..baa.. a....b. ..b...a', hand: [0, 7], marks: [['ring', 16], ['dent', 24], ['dent', 15], ['dent', 17], ['dent', 23]], shade: [9, 0] },
+  ningxia: { scene: 'slate', pieces: 'yunzi', cells: 'ab.b.a. .aab.b. .aa.b.a b...bb. .ab.bba a...ab. .b.a... b..a..b', hand: [0, 8], ties: [[8, 9, 16, 15], [25, 26, 33, 32]] },
+  xinjiang: { pieces: 'date', cells: 'aaaaaaa b..b... ..b..a. .a...b. b..a..b ..b..a. a...b..', hand: [0, 8], ties: [[0, 1, 2, 3, 4, 5, 6]], marks: reds(10, 16), shade: [9, 0] },
+  yanan: { scene: 'lamp', cells: 'b...b. .a..a. bbbbbb a...a. ..a..b .b.a..', hand: [0, 5], ties: [[12, 13, 14, 15, 16, 17]], marks: reds(7, 10) },
+  liuzhou: { scene: 'brick', cells: '..ab.. b.a..b .aab.. ..a.b. b.a..a .ba...', hand: [0, 5], ties: [[2, 8, 14, 20, 26, 32]], marks: reds(3, 22) },
+  wuhu: { cells: 'a..b. .a..b b.a.. ..ba. .b..a', hand: [0, 6], ties: [[0, 6, 12, 18, 24]], marks: reds(3, 9, 10, 17, 21), shade: [8, 0] },
+  dabian: { scene: 'snow', pieces: 'date', cells: 'b..b. .a.a. b.a.b .a.a. ..b..', hand: [0, 6], ties: [[6, 8, 12, 16, 18]], marks: reds(3, 10, 22) },
+  weifang: { scene: 'slate', pieces: 'yunzi', cells: '....... .b..a.. ...aa.b ..abba. .b.aba. ....a.. .a...b.', hand: [0, 9], marks: reds(24, 25, 32) },
+};
+
 const HERO = {
   tall: { w: 860, h: 1860, tall: true, from: [0.02, 2.2, 19, -10, 42, 34], words: [-0.42, 4.6, 2.45, -10], shade: [7.4, 1.2] },
   middle: { w: 1240, h: 1660, tall: true, from: [0.05, 2.1, 15.6, -12, 40, 34], words: [-0.3, 4.75, 2.5, -12], shade: [7.4, 1.2] },
@@ -76,6 +97,7 @@ const PLAIN = {
   move: { frame: { ...SEAT, cells: 'a.b.. .aa.b b.a.b ..b.. ba..b', marks: [['ring', 21], ['dent', 16], ['dent', 11], ['dent', 22], ['dent', 23]] }, widths: [1200, 800] },
   end: { frame: { ...SEAT, cells: '..a.. a..b. .aa.. .aab. b....', lost: [5, 9] }, widths: [1200, 800] },
   ...Object.fromEntries(Object.entries(LESSON).map(([name, frame]) => [`yard-${name}`, { frame: { ...YARD, ...frame }, widths: [1200, 800] }])),
+  ...Object.fromEntries(Object.entries(SETS).map(([id, frame]) => [`set-${id}`, { frame: { w: 1200, h: 900, ...NEAR[frame.cells.split(' ').length], ...frame }, widths: [1200, 800] }])),
   'lamp-wide': { frame: { ...WIDE, scene: 'lamp', from: [1.6, 0.6, 13.3, -18, 40, 34] }, widths: [2400, 1400] },
   'lamp-tall': { frame: { ...TALL, h: 1860, scene: 'lamp', from: [0.05, 0.9, 21, -10, 44, 34] }, widths: [860] },
   'snow-wide': { frame: { ...WIDE, scene: 'snow', pieces: 'date', from: [1.6, 0.6, 13.3, -18, 36, 34] }, widths: [2400, 1400] },

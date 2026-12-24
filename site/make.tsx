@@ -5,19 +5,24 @@ import { fileURLToPath } from 'node:url';
 import type { VNode } from 'preact';
 import { transformWithEsbuild } from 'vite';
 import { homepage, version } from '../package.json';
+import { PRESETS } from '../src/engine/rules';
 import { lang } from '../src/i18n';
 import { LANGUAGES } from './languages';
 import { Front } from './pages/front';
 import { How } from './pages/how';
 import { Lost } from './pages/lost';
+import { Rules, Way } from './pages/rules';
 import { render, type Page } from './render';
 import { Sheet } from './sheet';
 import { enter, type Site } from './site';
+import type { WayId } from './ways';
 
 /** Every page of the site, by the folder it stands in. Each language has all of them. */
 const PAGES: [path: string, page: () => VNode][] = [
   ['', () => <Front />],
   ['how/', () => <How />],
+  ['rules/', () => <Rules />],
+  ...PRESETS.map(({ id }): [string, () => VNode] => [`rules/${id}/`, () => <Way id={id as WayId} />]),
 ];
 const TARGET = ['chrome86', 'firefox101', 'safari15'];
 
