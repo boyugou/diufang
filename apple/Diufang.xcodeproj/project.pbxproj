@@ -1,0 +1,224 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		D1F0000000000000000000B1 /* web in Resources */ = {isa = PBXBuildFile; fileRef = D1F0000000000000000000F1 /* web */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		D1F0000000000000000000F1 /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = build/web; sourceTree = "<group>"; };
+		D1F0000000000000000000F2 /* Diufang.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Diufang.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1F0000000000000000000F3 /* Diufang.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Diufang.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		D1F0000000000000000000A1 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		D1F0000000000000000000A2 /* About */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = About;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D1F0000000000000000000C1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D1F000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				D1F0000000000000000000A1 /* App */,
+				D1F0000000000000000000A2 /* About */,
+				D1F0000000000000000000F3 /* Diufang.xcconfig */,
+				D1F0000000000000000000F1 /* web */,
+				D1F000000000000000000002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D1F000000000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D1F0000000000000000000F2 /* Diufang.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D1F000000000000000000003 /* Diufang */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D1F0000000000000000000E1 /* Build configuration list for PBXNativeTarget "Diufang" */;
+			buildPhases = (
+				D1F0000000000000000000C0 /* The game has to be there */,
+				D1F0000000000000000000C2 /* Sources */,
+				D1F0000000000000000000C1 /* Frameworks */,
+				D1F0000000000000000000C3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D1F0000000000000000000A1 /* App */,
+			);
+			name = Diufang;
+			packageProductDependencies = (
+			);
+			productName = Diufang;
+			productReference = D1F0000000000000000000F2 /* Diufang.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D1F000000000000000000004 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2660;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					D1F000000000000000000003 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+				};
+			};
+			buildConfigurationList = D1F0000000000000000000E2 /* Build configuration list for PBXProject "Diufang" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = D1F000000000000000000001;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D1F000000000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D1F000000000000000000003 /* Diufang */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D1F0000000000000000000C3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1F0000000000000000000B1 /* web in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		D1F0000000000000000000C0 /* The game has to be there */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "The game has to be there";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ ! -f \"$SRCROOT/build/web/index.html\" ]; then\n  echo \"error: The game itself is missing. Open Terminal in the folder of the project and run: npm run ios\"\n  exit 1\nfi\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D1F0000000000000000000C2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D1F0000000000000000000D1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D1F0000000000000000000F3 /* Diufang.xcconfig */;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		D1F0000000000000000000D2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D1F0000000000000000000F3 /* Diufang.xcconfig */;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ONLY_ACTIVE_ARCH = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D1F0000000000000000000D3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		D1F0000000000000000000D4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		D1F0000000000000000000E1 /* Build configuration list for PBXNativeTarget "Diufang" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1F0000000000000000000D3 /* Debug */,
+				D1F0000000000000000000D4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D1F0000000000000000000E2 /* Build configuration list for PBXProject "Diufang" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1F0000000000000000000D1 /* Debug */,
+				D1F0000000000000000000D2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D1F000000000000000000004 /* Project object */;
+}

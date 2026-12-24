@@ -141,8 +141,11 @@ export const studio = {
     return out;
   },
 
-  /** The icon in two layers that can move against each other: what lies on the ground with its shadow, and the ground. */
-  async layers(size: number, distance: number) {
+  /**
+   * The icon in two layers that can move against each other: what lies on the ground with its shadow, and the ground.
+   * `calm` takes the grain out of the ground, for a file half as large.
+   */
+  async layers(size: number, distance: number, calm = false) {
     const stones = await motif(size);
     above(distance);
     const pixels = async () => (await snap(size, size)).getImageData(0, 0, size, size).data;
@@ -150,6 +153,13 @@ export const studio = {
     stones.forEach((o) => (o.visible = false));
     const ground = await snap(size, size);
     const bare = ground.getImageData(0, 0, size, size);
+    if (calm) {
+      const soft = new OffscreenCanvas(size, size).getContext('2d')!;
+      soft.filter = 'blur(2px)';
+      // The edges as well: beyond them, a blur finds nothing.
+      soft.drawImage(ground.canvas, -6, -6, size + 12, size + 12);
+      bare.data.set(soft.getImageData(0, 0, size, size).data);
+    }
     stones.forEach((o) => (o.visible = true));
     for (const o of [stage.env.ground.group, stage.env.props.group, stage.marks.mesh, stage.dust.points]) o.visible = false;
     // Whatever looks the same before black and white covers what is behind it.
@@ -165,7 +175,7 @@ export const studio = {
       // Fewer shades than there are, which nobody can see in stone and earth, make the file a third smaller.
       for (let k = 0; k < 3; k++) {
         things.data[i + k] = cover ? Math.round(black[i + k] / cover) & 252 : 0;
-        bare.data[i + k] &= 252;
+        bare.data[i + k] &= calm ? 248 : 252;
       }
       things.data[i + 3] = 255 * cover;
     }
@@ -244,6 +254,37 @@ export const studio = {
     for (let i = 0; i < shaded.data.length; i++) shaded.data[i] = i % 4 === 3 ? 255 : Math.min(255, (shaded.data[i] / Math.max(1, sunny.data[i])) * 255);
     shots[0].putImageData(shaded, 0, 0);
     return file(shots[0], 'image/webp', 0.9);
+  },
+
+  /**
+   * The window in which a Mac shows what is in the downloaded file (scripts/dmg.mjs): the app will lie on the left,
+   * the folder for apps on the right, and an arrow in the ground leads from one to the other. Leaves it on the page.
+   */
+  async disk(w: number, h: number) {
+    await import('../src/ui/ui.css');
+    const s = bare(w, h, OPEN);
+    await Promise.all(['24px Display', '14px Sans'].map((f) => document.fonts.load(f, '丢')));
+    const { fillText } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.fillText = function () {
+      const n = this.canvas.width;
+      Object.assign(this, { lineWidth: n * 0.085, lineCap: 'round', lineJoin: 'round' });
+      this.stroke(new Path2D(`M${n * 0.1} ${n * 0.53}Q${n * 0.4} ${n * 0.47} ${n * 0.88} ${n * 0.5}M${n * 0.64} ${n * 0.29}L${n * 0.89} ${n * 0.5}L${n * 0.66} ${n * 0.74}`));
+    };
+    s.env.setWords({ tex: wordTexture('→', 'serif').tex, box: [0, 0, 1.1, 1.1], turn: 0 });
+    CanvasRenderingContext2D.prototype.fillText = fillText;
+    await s.ready();
+    s.env.props.group.visible = false;
+    // The arrow is in the middle between the icons, which lie above the middle of the window.
+    look(pose(0, 0.42, 21.1, 0, 89, 12));
+    const ground = await snap(w * 2, h * 2);
+    // Softer than it is, or it would be a third of the whole download.
+    document.body.innerHTML = `<div style="position:fixed;top:0;left:0;width:${w}px;height:${h}px;overflow:hidden">
+      <img src="${URL.createObjectURL(await ground.canvas.convertToBlob())}" style="display:block;width:100%;filter:blur(0.6px);transform:scale(1.01)" />
+      <div class="plaque" style="position:absolute;top:296px;left:50%;transform:translateX(-50%);padding:9px 24px 11px;text-align:center;white-space:nowrap">
+        <p style="font:400 23px/1.4 var(--display);letter-spacing:0.05em">把丢方拖到右边的文件夹里，就装好了</p>
+        <p style="font:400 14px/1.5 var(--text);color:var(--soft)">Drag Diufang to the folder on the right. That is all.</p>
+      </div></div>`;
+    await new Promise((r) => setTimeout(r, 300));
   },
 };
 Object.assign(window, { studio });

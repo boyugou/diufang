@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Open source, Apache License 2.0";
+NSCameraUsageDescription = "To scan the code on your friend’s screen. You can also paste the text they send instead.";
+NSLocalNetworkUsageDescription = "To play with a friend on the same Wi-Fi. The two devices talk directly to each other.";
+NSPhotoLibraryAddUsageDescription = "To save the rubbing of your game to your photos.";

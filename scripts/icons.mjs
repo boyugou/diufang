@@ -1,6 +1,6 @@
 // Makes everything the game is recognised by before it is open: app icons, favicon, link preview,
-// the layers of the Android icon, and the title and the shade of the loading screen. Run it after changing
-// the look of the ground, the pebbles or the title:
+// the layers of the icons of the apps, the title and the shade of the loading screen, and the window a Mac app
+// comes in. Run it after changing the look of the ground, the pebbles or the title:
 //
 //   npm run icons
 //
@@ -48,6 +48,10 @@ save('src/assets/shade.webp', await page.evaluate(() => studio.shade(160, 100)))
 const [fore, back] = await page.evaluate(() => studio.layers(1024, 17.5));
 save('android/icon/fore.png', fore);
 save('android/icon/back.png', back);
+// Apple's icon shows all of its layers. Its systems round the corners.
+const [stones, ground] = await page.evaluate(() => studio.layers(1024, 11.7, true));
+save('apple/App/AppIcon.icon/Assets/stones.png', stones);
+save('apple/App/AppIcon.icon/Assets/ground.png', ground);
 
 // ---- the same picture, flat: a black rubbing, white stones, magenta thread ----
 
@@ -89,6 +93,11 @@ save('public/icons/favicon-32.png', await draw(mark, 32));
 save('public/icons/new-96.png', await draw(fresh, 96));
 save('public/icons/puzzle-96.png', await draw(puzzle, 96));
 save('android/icon/mono.png', await draw(mono, 1024));
+
+// ---- the window a Mac app comes in ----
+
+await page.evaluate(() => studio.disk(640, 440));
+save('apple/disk.jpg', await page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 440 }, type: 'jpeg', quality: 88 }));
 
 await browser.close();
 await server.close();

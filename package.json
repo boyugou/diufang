@@ -17,6 +17,8 @@
     "site": "npm run build && npm run build:single && node site/build.mjs",
     "site:fonts": "node site/fonts.mjs",
     "apk": "npm run build && node scripts/apk.mjs",
+    "mac": "npm run build && node scripts/apple.mjs mac",
+    "ios": "npm run build && node scripts/apple.mjs ios",
     "release": "tsc --noEmit && npm run build:single && node scripts/release.mjs",
     "preview": "vite preview",
     "test": "vitest run",

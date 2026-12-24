@@ -1,0 +1,38 @@
+// Everything about the app that is not code. Mac, iPhone and iPad are one target.
+
+// What Apple's systems know the app by. It can never change once a version is out: they would take it
+// for another app, and the games would stay behind in the old one.
+PRODUCT_BUNDLE_IDENTIFIER = com.boyugou.diufang
+PRODUCT_NAME = Diufang
+
+// scripts/apple.mjs writes the version into this file, which comes from package.json, and the team, if one
+// is given. The team does not belong into the project, where Xcode would put it: that one is public.
+MARKETING_VERSION = 0
+CURRENT_PROJECT_VERSION = 0
+#include? "build/settings.xcconfig"
+
+// The page needs Safari 15, which came with these.
+IPHONEOS_DEPLOYMENT_TARGET = 15.0
+MACOSX_DEPLOYMENT_TARGET = 12.0
+
+SDKROOT = auto
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator macosx
+TARGETED_DEVICE_FAMILY = 1,2
+SUPPORTS_MACCATALYST = NO
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO
+
+INFOPLIST_FILE[sdk=iphone*] = About/Phone.plist
+INFOPLIST_FILE[sdk=macosx*] = About/Mac.plist
+GENERATE_INFOPLIST_FILE = NO
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_ENTITLEMENTS[sdk=macosx*] = About/Mac.entitlements
+ENABLE_HARDENED_RUNTIME[sdk=macosx*] = YES
+COMBINE_HIDPI_IMAGES[sdk=macosx*] = YES
+
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+SWIFT_VERSION = 5.0
+CLANG_ENABLE_MODULES = YES
+DEAD_CODE_STRIPPING = YES
+// A Mac has nothing to show before the app runs.
+EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*] = Launch.storyboard

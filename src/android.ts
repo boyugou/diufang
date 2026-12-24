@@ -9,11 +9,11 @@ import { back, fills, route } from './ui/route';
 import { toast } from './ui/toast';
 
 /**
- * What the Android app offers to the page inside it; android/java/Main.java is the other half.
+ * What an app offers to the page inside it. The other half is android/java/Main.java, and apple/App/bridge.js.
  * In a browser there is no such thing, and of all this only the vibration remains.
  */
 interface Phone {
-  /** How far the system bars and the camera reach in: top, right, bottom, left, in pixels. */
+  /** How far the system bars and the camera reach in: top, right, bottom, left, in pixels. Empty where the page knows by itself. */
   insets(): string;
   /** After the app was closed in the background: the addresses that led to this one, which comes last. */
   way(): string;
@@ -27,9 +27,9 @@ interface Phone {
   vibrate(kind: keyof typeof TOUCH): void;
   share(title: string, text: string, name: string, type: string, base64: string): void;
   /** Puts a picture into the gallery. False where the app may not do that. */
-  keep(name: string, type: string, base64: string): boolean;
+  keep(name: string, type: string, base64: string): boolean | Promise<boolean>;
   copy(text: string): void;
-  paste(): string;
+  paste(): string | Promise<string>;
 }
 declare global {
   interface Window {
@@ -69,7 +69,8 @@ function settle(app: Phone) {
   const html = document.documentElement;
   html.style.setProperty('-webkit-user-select', 'none');
   window.onInsets = (px) => px.split(' ').forEach((n, i) => html.style.setProperty(`--safe-${'trbl'[i]}`, `${n}px`));
-  window.onInsets(app.insets());
+  const px = app.insets();
+  if (px) window.onInsets(px);
 
   // Android closes what it has no memory left for. Opened again, the app begins on the same page, and
   // here it gets back what lay behind that page, in the form ui/route.ts keeps it.
@@ -137,7 +138,7 @@ function settle(app: Phone) {
   // cannot, to the share sheet, from where it can be saved as well.
   const hand = async (a: HTMLAnchorElement) => {
     const blob = await (await fetch(a.href)).blob();
-    if (blob.type.startsWith('image/') && app.keep(a.download, blob.type, await base64(blob))) toast(L('存到相册了', 'Saved to your pictures'));
+    if (blob.type.startsWith('image/') && (await app.keep(a.download, blob.type, await base64(blob)))) toast(L('存到相册了', 'Saved to your pictures'));
     else await share({ files: [new File([blob], a.download, { type: blob.type })] });
   };
   const click = HTMLAnchorElement.prototype.click;

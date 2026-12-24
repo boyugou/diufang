@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The first thing an iPhone shows, before the app runs: the loading screen of the page, on the ground most people play on. Look.swift draws the same. -->
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="21701" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="NO" colorMatched="YES" initialViewController="d1u-vc-001">
+    <device id="retina6_1" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="21678"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <scene sceneID="d1u-sc-001">
+            <objects>
+                <viewController id="d1u-vc-001" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="d1u-vw-001">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleToFill" image="Launch" translatesAutoresizingMaskIntoConstraints="NO" id="d1u-im-001">
+                                <rect key="frame" x="31" y="331" width="330" height="189"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" relation="lessThanOrEqual" constant="460" id="d1u-c1-001"/>
+                                    <constraint firstAttribute="width" secondItem="d1u-im-001" secondAttribute="height" multiplier="640:367" id="d1u-c2-001"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" red="0.80392156862745101" green="0.68235294117647061" blue="0.51764705882352946" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="d1u-im-001" firstAttribute="centerX" secondItem="d1u-vw-001" secondAttribute="centerX" id="d1u-c3-001"/>
+                            <constraint firstItem="d1u-im-001" firstAttribute="centerY" secondItem="d1u-vw-001" secondAttribute="centerY" id="d1u-c4-001"/>
+                            <constraint firstItem="d1u-im-001" firstAttribute="width" secondItem="d1u-vw-001" secondAttribute="width" multiplier="0.84" priority="900" id="d1u-c5-001"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="d1u-fr-001" userLabel="First Responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="0" y="0"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="Launch" width="640" height="367"/>
+    </resources>
+</document>
