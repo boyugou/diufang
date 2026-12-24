@@ -18,9 +18,9 @@ Many older people in Guanzhong know this game, and very little of it was ever wr
 |---|---|
 | A computer | Download [diufang.html](https://github.com/boyugou/diufang/releases/latest/download/diufang.html) and double-click it. It opens in your browser, ready to play |
 | An Android phone or tablet | Download [diufang.apk](https://github.com/boyugou/diufang/releases/latest/download/diufang.apk), tap it and follow the steps. [Step by step](docs/android.md) |
-| An iPhone or iPad | Open the [web version](https://boyugou.github.io/diufang/play/) in Safari, then tap …, Share, View More and “Add to Home Screen” in turn, skipping what is not there |
+| An iPhone or iPad | Open the [web version](https://boyugou.github.io/diufang/play/) in Safari, then tap …, Share, View More and “Add to Home Screen” in turn, skipping what is not there. The first time you open it from there, be online |
 
-After that it works without a connection. The interface starts in Chinese; “English” is at the top right. If you are new to the game, begin with “Learn”; it takes a few minutes.
+Once it has been open, it works without a connection. The interface starts in Chinese; “English” is at the top right. If you are new to the game, begin with “Learn”; it takes a few minutes.
 
 The web version can also be played inside WeChat, with a few limits: see [Diufang in WeChat](docs/wechat.md#in-english).
 

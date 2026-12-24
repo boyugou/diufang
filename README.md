@@ -18,9 +18,9 @@
 |---|---|
 | 电脑 | 下载 [diufang.html](https://github.com/boyugou/diufang/releases/latest/download/diufang.html)，双击，浏览器一打开就能下 |
 | 安卓手机、平板 | 下载 [diufang.apk](https://github.com/boyugou/diufang/releases/latest/download/diufang.apk)，点开，照着提示装上。[一步一步的说明](docs/android.md) |
-| 苹果手机、平板 | 用 Safari 打开[网页版](https://boyugou.github.io/diufang/play/)，挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去 |
+| 苹果手机、平板 | 用 Safari 打开[网页版](https://boyugou.github.io/diufang/play/)，挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。头一回从主屏幕上打开，要连着网 |
 
-装好以后，没有网也能下。头一回下，先点“学棋”，几分钟就会。
+打开过一回，往后没有网也能下。头一回下，先点“学棋”，几分钟就会。
 
 网页版的链接在微信里点开也能下，有几样事微信不让做，见[微信里的丢方](docs/wechat.md)。
 
