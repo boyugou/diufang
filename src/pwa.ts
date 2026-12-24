@@ -1,6 +1,6 @@
-import { effect, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import { kept, records, settings } from './game/store';
-import { match } from './game/world';
+import { match, shown } from './game/world';
 import { L } from './i18n';
 import { launch } from './launch';
 import { yes } from './readers';
@@ -17,6 +17,12 @@ window.addEventListener('beforeinstallprompt', (e) => {
   };
 });
 
+declare global {
+  interface Navigator {
+    /** Only on iPhones and iPads: whether the page was opened from the home screen. */
+    readonly standalone?: boolean;
+  }
+}
 const { userAgent, maxTouchPoints } = navigator;
 const inTab = location.protocol === 'https:' && !wechat && !matchMedia('(display-mode: standalone)').matches;
 // Others name themselves behind it.
@@ -53,10 +59,24 @@ export function offer() {
 
 // The frame that a phone or a window puts around the page has the colour of the ground, which
 // index.html knows for every place.
+const place = computed(() => settings.value.scene);
 effect(() => {
   const html = document.documentElement;
-  html.dataset.scene = settings.value.scene;
+  html.dataset.scene = place.value;
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(html).getPropertyValue('--ground').trim());
+});
+// Since iOS 26, iPhones and iPads look elsewhere: at what is fixed to the upper and the lower edge of the page, and only
+// when something comes there or goes. So a line in the colour of the ground appears there for a moment. At the beginning
+// that has to wait until the cover is gone, which lies over everything.
+effect(() => {
+  if (navigator.standalone === undefined || window.phone || !shown.value || !place.value) return;
+  const line = (side: 'top' | 'bottom') => {
+    const edge = document.body.appendChild(document.createElement('i'));
+    edge.className = 'edge';
+    edge.style[side] = '0';
+    requestAnimationFrame(() => setTimeout(() => edge.remove(), 200));
+  };
+  setTimeout(() => (line('top'), line('bottom')), document.getElementById('cover') ? 1100 : 0);
 });
 
 /** Keeps the game for times without a connection, and says so when there is a new version of it. */

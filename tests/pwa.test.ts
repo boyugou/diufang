@@ -18,23 +18,29 @@ const MODULES = ['../src/game/store', '../src/game/world', '../src/ui/toast', '.
 afterEach(() => MODULES.forEach((m) => vi.doUnmock(m)));
 
 /** Opens the page in a browser, and tells what it knows about it, what it told the player and how often it asked the browser to keep the games. */
-async function open(agent: keyof typeof AGENTS, o: { protocol?: string; fingers?: number; standalone?: boolean; wechat?: boolean; phone?: boolean } = {}) {
+async function open(agent: keyof typeof AGENTS, o: { protocol?: string; fingers?: number; standalone?: boolean; apple?: boolean; wechat?: boolean; phone?: boolean } = {}) {
   const told: string[] = [];
   const persist = vi.fn(async () => true);
   const records = signal<GameRecord[]>([]);
+  const settings = signal({ scene: 'loess', hints: true });
+  const shown = signal(false);
   const element = { dataset: {}, setAttribute() {} };
-  vi.stubGlobal('navigator', { userAgent: AGENTS[agent], maxTouchPoints: o.fingers ?? 0, storage: { persist } });
+  const edges: { top?: string; bottom?: string }[] = [];
+  const createElement = () => ({ style: {}, remove: () => edges.pop() });
+  const body = { appendChild: (e: ReturnType<typeof createElement>) => (edges.push(e.style), e) };
+  vi.stubGlobal('navigator', { userAgent: AGENTS[agent], maxTouchPoints: o.fingers ?? 0, storage: { persist }, standalone: o.apple });
   vi.stubGlobal('location', { protocol: o.protocol ?? 'https:' });
   vi.stubGlobal('window', { addEventListener() {}, phone: o.phone ? {} : undefined });
   vi.stubGlobal('matchMedia', () => ({ matches: !!o.standalone }));
-  vi.stubGlobal('document', { documentElement: element, querySelector: () => element });
+  vi.stubGlobal('document', { documentElement: element, querySelector: () => element, getElementById: () => null, createElement, body });
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => f());
   vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' }));
   vi.resetModules();
-  vi.doMock('../src/game/store', () => ({ records, kept: (_: string, v: unknown) => signal(v), settings: signal({ scene: 'loess' }) }));
-  vi.doMock('../src/game/world', () => ({ match: signal(null) }));
+  vi.doMock('../src/game/store', () => ({ records, kept: (_: string, v: unknown) => signal(v), settings }));
+  vi.doMock('../src/game/world', () => ({ match: signal(null), shown }));
   vi.doMock('../src/ui/toast', () => ({ toast: (t: string) => void told.push(t) }));
   vi.doMock('../src/wechat', () => ({ wechat: !!o.wechat }));
-  return { ...(await import('../src/pwa')), records, told, persist };
+  return { ...(await import('../src/pwa')), records, settings, shown, told, persist, edges };
 }
 const game = (over = true, foreign = false) => ({ foreign, result: { winner: 0, how: over ? 'few' : 'open' } }) as GameRecord;
 
@@ -79,4 +85,24 @@ it('asks the browser to hold on to the first game, but not where that would ask 
   expect(await asks('firefox on a mac')).toBe(0);
   expect(await asks('iphone', { wechat: true })).toBe(0);
   expect(await asks('chrome on a mac', { phone: true })).toBe(0);
+});
+
+it('shows iPhones the colour of a new place for a moment, and nobody else', async () => {
+  for (const [agent, how, lines] of [['iphone', { apple: false }, ['top', 'bottom']], ['iphone', { apple: true }, ['top', 'bottom']], ['iphone', { apple: false, phone: true }, []], ['chrome on a mac', {}, []]] as const) {
+    const { settings, shown, edges } = await open(agent, how);
+    vi.useFakeTimers();
+    const after = (change: () => void) => {
+      change();
+      vi.advanceTimersByTime(100);
+      const there = edges.flatMap((e) => Object.keys(e));
+      vi.advanceTimersByTime(1000);
+      expect(edges, agent).toEqual([]);
+      return there;
+    };
+    expect(after(() => void (settings.value = { ...settings.value, scene: 'lamp' })), agent).toEqual([]);
+    expect(after(() => void (shown.value = true)), agent).toEqual(lines);
+    expect(after(() => void (settings.value = { ...settings.value, hints: false })), agent).toEqual([]);
+    expect(after(() => void (settings.value = { ...settings.value, scene: 'snow' })), agent).toEqual(lines);
+    vi.useRealTimers();
+  }
 });
