@@ -1,13 +1,13 @@
 // What the puzzle pages say. In the display face 一 is nothing but a dash, so the big lines
 // do without it, and numbers that matter are told in the small ones.
 import type { Puzzle, Theme } from '../content/puzzles';
-import { capital, enNumber, madeText, zhNumber } from '../content/say';
+import { madeText, spelled, zhNumber } from '../content/say';
 import { decodeView, END_FEW, END_STUCK, kindOf, Phase, PLACE, TAKE, type Side } from '../engine/engine';
 import type { RuleSpec } from '../engine/rules';
 import type { Solve, Turn, Why } from '../game/solve';
-import { settings, type Solved } from '../game/store';
-import { L, lang, tr, type Text } from '../i18n';
-import { PIECES, refusal, type Prompt } from './words';
+import type { Solved } from '../game/store';
+import { joint, L, lang, locale, percent, tr, type Text } from '../i18n';
+import { refusal, sideOf, type Prompt } from './words';
 
 /** How hard a puzzle is, in the measures of somebody with an afternoon to spare. */
 export const EFFORT: Record<Puzzle['level'], Text> = {
@@ -31,19 +31,11 @@ const IDEA: Record<Theme, Text> = {
   quiet: { zh: '看着平常，要紧得很', en: 'Quiet, but everything hangs on it' },
 };
 
-const num = (n: number) => L(zhNumber(n), enNumber(n));
-const stones = (n: number) => (n === 1 ? 'a stone' : `${num(n)} stones`);
-const side = (s: Side) => tr(PIECES[settings.value.pieces][s]);
 /** In the middle of an English sentence: the pebbles, but plain black. */
-const the = (s: Side) => (settings.value.pieces === 'yunzi' ? '' : 'the ') + side(s);
-
-/** What the solver is after. */
-function goal(p: Puzzle): string {
-  if (p.theme === 'starve' && p.wins) return L(`把${side((1 - p.side) as Side)}困死`, `block ${the((1 - p.side) as Side)} in`);
-  if (p.wins) return L('赢下这盘', 'win');
-  if (p.net < 1) return L('守住这盘', 'hold the game');
-  return L(p.net === 1 ? '占个便宜' : `净赚${num(p.net)}子`, `gain ${stones(p.net)}`);
-}
+const the = (s: Side): Text => {
+  const side = sideOf(s);
+  return side.is === 'pieces' ? { ...side, en: `the ${side.en}` } : side;
+};
 
 /** Whether there is as much to be had whichever stone is taken, and all that matters is to lose none for it. */
 function givesBack({ start, wins, net, line }: Puzzle) {
@@ -54,35 +46,61 @@ function givesBack({ start, wins, net, line }: Puzzle) {
 /** Whose turn it is and what is asked, in one sentence. */
 export function question(p: Puzzle): string {
   const { phase, pending } = decodeView(p.start);
-  if (givesBack(p)) return L(`掐哪${pending === 1 ? '个' : `${num(pending)}子`}，才不吃亏？`, `Take the right ${num(pending)} and give nothing back`);
-  if (pending) return L(`掐哪${pending === 1 ? '个' : `${num(pending)}子`}，才能${goal(p)}？`, `Take the right ${num(pending)} and ${goal(p)}`);
+  const values = {
+    who: sideOf(p.side),
+    foe: the((1 - p.side) as Side),
+    take: spelled(pending),
+    goal: p.wins ? (p.theme === 'starve' ? 'block' : 'win') : p.net < 1 ? 'hold' : 'gain',
+    n: spelled(p.net),
+  };
+  if (givesBack(p)) return L('掐哪{take, plural, =1 {个} other {#子}}，才不吃亏？', 'Take the right {take} and give nothing back', values);
+  if (pending)
+    return L(
+      '掐哪{take, plural, =1 {个} other {#子}}，才能{goal, select, block {把{foe}困死} win {赢下这盘} hold {守住这盘} other {{n, plural, =1 {占个便宜} other {净赚#子}}}}？',
+      'Take the right {take} and {goal, select, block {block {foe} in} win {win} hold {hold the game} other {gain {n, plural, =1 {a stone} other {# stones}}}}',
+      values,
+    );
   return phase === Phase.Place
-    ? L(`${side(p.side)}先丢，${goal(p)}`, `${capital(side(p.side))} to place and ${goal(p)}`)
-    : L(`${side(p.side)}先走，${goal(p)}`, `${capital(side(p.side))} to move and ${goal(p)}`);
+    ? L(
+        '{who}先丢，{goal, select, block {把{foe}困死} win {赢下这盘} hold {守住这盘} other {{n, plural, =1 {占个便宜} other {净赚#子}}}}',
+        '{Who} to place and {goal, select, block {block {foe} in} win {win} hold {hold the game} other {gain {n, plural, =1 {a stone} other {# stones}}}}',
+        values,
+      )
+    : L(
+        '{who}先走，{goal, select, block {把{foe}困死} win {赢下这盘} hold {守住这盘} other {{n, plural, =1 {占个便宜} other {净赚#子}}}}',
+        '{Who} to move and {goal, select, block {block {foe} in} win {win} hold {hold the game} other {gain {n, plural, =1 {a stone} other {# stones}}}}',
+        values,
+      );
 }
 
 /** What a turn brought about, in a few words, or nothing if it was just a move. */
 function tell(t: Turn, rule: RuleSpec): string {
-  const other = (1 - t.side) as Side;
-  const who = side(t.side);
-  const foe = side(other);
-  const Who = capital(who);
-  if (t.end === END_STUCK) return L(`${foe}没路走了`, `${capital(foe)} had nowhere left to go`);
-  if (t.end === END_FEW) return L(`${foe}剩得不够数了`, `Not enough ${foe} left to go on`);
+  const [who, other] = [t.side, (1 - t.side) as Side];
+  const values = { who: sideOf(who), foe: sideOf(other) };
+  if (t.end === END_STUCK) return L('{foe}没路走了', '{Foe} had nowhere left to go', values);
+  if (t.end === END_FEW) return L('{foe}剩得不够数了', 'Not enough {foe} left to go on', values);
   const made = madeText(t, rule);
   const picked = t.took - t.surrounded.length;
-  if (made) return L(`${who}${made.zh}${picked ? `，掐${num(picked)}子` : ''}`, `${made.en} for ${the(t.side)}${picked ? `, and ${num(picked)} taken` : ''}`);
-  if (t.took) return L(`${who}掐了${num(t.took)}子`, `${Who} took ${num(t.took)}`);
-  if (t.gave) return L(`${who}让出一子，给${foe}腾条路`, `${Who} gave up a stone to let ${the(other)} out`);
-  if (t.shut) return L(`${who}把口子堵上了`, `${Who} closed the door`);
-  if (t.opens > 1) return L(`${who}两头都能掐了`, `${Who} threatened in two places`);
-  if (t.opens) return L(`${who}下一步就要掐`, `${Who} got ready to take`);
+  if (made)
+    return picked
+      ? L('{who}{made}，掐{n}子', '{Made} for {who}, and {n} taken', { who: the(who), made, n: spelled(picked) })
+      : L('{who}{made}', '{Made} for {who}', { who: the(who), made });
+  if (t.took) return L('{who}掐了{n}子', '{Who} took {n}', { ...values, n: spelled(t.took) });
+  if (t.gave) return L('{who}让出一子，给{foe}腾条路', '{Who} gave up a stone to let {foe} out', { ...values, foe: the(other) });
+  if (t.shut) return L('{who}把口子堵上了', '{Who} closed the door', values);
+  if (t.opens > 1) return L('{who}两头都能掐了', '{Who} threatened in two places', values);
+  if (t.opens) return L('{who}下一步就要掐', '{Who} got ready to take', values);
   return '';
 }
 
 /** A turn of which there is nothing more to say. */
-const plain = (t: Turn, p: Puzzle) =>
-  kindOf(p.line[t.from]) === PLACE ? L(`${side(t.side)}丢了一子`, `${capital(side(t.side))} placed one`) : L(`${side(t.side)}走了一步`, `${capital(side(t.side))} moved`);
+function plain(t: Turn, p: Puzzle) {
+  const who = sideOf(t.side);
+  return kindOf(p.line[t.from]) === PLACE ? L('{who}丢了一子', '{Who} placed one', { who }) : L('{who}走了一步', '{Who} moved', { who });
+}
+
+/** So many tenths of a chance. */
+const tenth = (n: number): Text => ({ ...percent(n / 10), zh: `${zhNumber(n)}成` });
 
 /** What went wrong, as far as it can be seen on the board or known from the engine. */
 function because({ mine, theirs, fall, gain }: Why, p: Puzzle): string {
@@ -90,21 +108,20 @@ function because({ mine, theirs, fall, gain }: Why, p: Puzzle): string {
   const [from, to] = fall;
   if (mine.end || theirs?.end) return to > 0 ? L('这么走就和了', 'That only draws') : L('这么走，这盘就输了', 'That loses the game');
   const lost = theirs?.took ?? 0;
-  if (lost && mine.took) return L(`你掐${num(mine.took)}子，他掐回${num(lost)}子`, `You take ${num(mine.took)}, they take ${num(lost)} back`);
-  if (lost && theirs?.surrounded.length === lost) return L(`他回手就围死${num(lost)}子`, `They surround ${stones(lost)} at once`);
-  if (lost) return L(`他回手就掐了${num(lost)}子`, `They take ${num(lost)} straight away`);
+  if (lost && mine.took) return L('你掐{n}子，他掐回{lost}子', 'You take {n}, they take {lost} back', { n: spelled(mine.took), lost: spelled(lost) });
+  if (lost && theirs?.surrounded.length === lost) return L('他回手就围死{n}子', 'They surround {n, plural, =1 {a stone} other {# stones}} at once', { n: spelled(lost) });
+  if (lost) return L('他回手就掐了{n}子', 'They take {n} straight away', { n: spelled(lost) });
   if (theirs?.shut) return L('他回手就把口子堵上了', 'They close the door at once');
   if (theirs && theirs.opens > 1) return L('他接着就有两头能掐', 'Now they threaten in two places');
   if (theirs?.opens) return L('他接着就要掐子', 'Now they are about to take');
   if (p.theme === 'starve') return L('他还有路走', 'They can still move');
   if (from - to < 0.1 && p.net > 0 && !p.wins) return L('这么走不亏，可也没赚着', 'Nothing lost, but nothing gained either');
-  if (gain < 0) return L(`再走几步，你要亏${num(-gain)}子`, `A few turns on, you are down ${stones(-gain)}`);
-  const tenths = [from, to].map((x) => Math.round(x * 10));
-  if (tenths[0] === tenths[1]) return L('还差那么一点', 'It falls just short');
-  return L(
-    `你的赢面从${num(tenths[0])}成落到${tenths[1] ? `${num(tenths[1])}成` : '一成都没有'}`,
-    `Your chances fall from ${tenths[0] * 10}% to ${tenths[1] ? `${tenths[1] * 10}%` : 'almost nothing'}`,
-  );
+  if (gain < 0) return L('再走几步，你要亏{n}子', 'A few turns on, you are down {n, plural, =1 {a stone} other {# stones}}', { n: spelled(-gain) });
+  const [had, has] = [from, to].map((x) => Math.round(x * 10));
+  if (had === has) return L('还差那么一点', 'It falls just short');
+  return has
+    ? L('你的赢面从{from}落到{to}', 'Your chances fall from {from} to {to}', { from: tenth(had), to: tenth(has) })
+    : L('你的赢面从{from}落到一成都没有', 'Your chances fall from {from} to almost nothing', { from: tenth(had) });
 }
 
 /** The line at the bottom while a puzzle is being worked on. */
@@ -128,17 +145,23 @@ export function promptOf(s: Solve): Prompt {
   }
   if (state === 'ask' && table.at.value && v.pending && v.side === p.side)
     return {
-      big: v.pending === 1 ? L('掐哪个？', 'Which one to take?') : L(`掐哪${num(v.pending)}子？`, `Which ${num(v.pending)} to take?`),
+      big: v.pending === 1 ? L('掐哪个？', 'Which one to take?') : L('掐哪{n}子？', 'Which {n} to take?', { n: spelled(v.pending) }),
       small: s.stray.value ? L('先掐了，再看成不成', 'Take first, and then we shall see') : L('不是哪个都行', 'Not every one will do'),
     };
   if (s.found.value && s.goal > 1) {
     // The last stone may still be on its way when nothing is left to find.
     const left = Math.max(1, s.goal - s.found.value);
     const last = s.last;
-    return { big: left === 1 ? L('对着哩，该收尾了', 'Right so far. Now finish it') : L(`对着哩，还有${num(left)}步`, `Right so far, ${num(left)} to go`), small: last && last.side !== p.side ? tell(last, table.rule) : '' };
+    return { big: left === 1 ? L('对着哩，该收尾了', 'Right so far. Now finish it') : L('对着哩，还有{n}步', 'Right so far, {n} to go', { n: spelled(left) }), small: last && last.side !== p.side ? tell(last, table.rule) : '' };
   }
-  const steps = s.goal === 1 ? L('只要一步', 'One move does it') : L(`走对${num(s.goal)}步就成`, `${capital(num(s.goal))} right moves do it`);
-  return { big: question(p), small: p.net === 1 && !p.wins && !givesBack(p) ? L(`${steps}，净赚一子`, steps) : steps };
+  const n = spelled(s.goal);
+  // Of a single stone the question in Chinese says only that there is something to be had.
+  const one = p.net === 1 && !p.wins && !givesBack(p);
+  const small =
+    s.goal === 1
+      ? one ? L('只要一步，净赚一子', 'One move does it') : L('只要一步', 'One move does it')
+      : one ? L('走对{n}步就成，净赚一子', '{N} right moves do it', { n }) : L('走对{n}步就成', '{N} right moves do it', { n });
+  return { big: question(p), small };
 }
 
 /** Picks one of several ways to say something, always the same one for the same puzzle. */
@@ -178,54 +201,35 @@ export function after(s: Solve): string {
 // ---- days ----
 
 const DAYS = '零一二三四五六七八九';
-const WEEKDAYS: Text[] = [
-  { zh: '礼拜一', en: 'Monday' },
-  { zh: '礼拜二', en: 'Tuesday' },
-  { zh: '礼拜三', en: 'Wednesday' },
-  { zh: '礼拜四', en: 'Thursday' },
-  { zh: '礼拜五', en: 'Friday' },
-  { zh: '礼拜六', en: 'Saturday' },
-  { zh: '礼拜天', en: 'Sunday' },
-];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** 1 to 31 the way dates are read out. */
 const spoken = (n: number) => (n > 9 ? `${n > 19 ? DAYS[Math.floor(n / 10)] : ''}十` : '') + (n % 10 ? DAYS[n % 10] : '');
+const dateFrom = (day: number) => new Date(day * 86_400_000);
+const written = (day: number, how: Intl.DateTimeFormatOptions) => dateFrom(day).toLocaleDateString(locale(), { ...how, timeZone: 'UTC' });
 
 /** The date of a day counted from 1970. */
-export function dateOf(day: number) {
-  const d = new Date(day * 86_400_000);
-  return L(`${spoken(d.getUTCMonth() + 1)}月${spoken(d.getUTCDate())}`, `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`);
-}
-export const weekdayOf = (day: number) => tr(WEEKDAYS[(day + 3) % 7]);
-/** What stands at the head of a calendar. */
-export const WEEK: Text[] = [
-  { zh: '一', en: 'Mo' },
-  { zh: '二', en: 'Tu' },
-  { zh: '三', en: 'We' },
-  { zh: '四', en: 'Th' },
-  { zh: '五', en: 'Fr' },
-  { zh: '六', en: 'Sa' },
-  { zh: '日', en: 'Su' },
-];
+export const dateOf = (day: number) =>
+  lang.value === 'zh' ? `${spoken(dateFrom(day).getUTCMonth() + 1)}月${spoken(dateFrom(day).getUTCDate())}` : written(day, { day: 'numeric', month: 'long' });
+export const weekdayOf = (day: number) => (lang.value === 'zh' ? `礼拜${'天一二三四五六'[dateFrom(day).getUTCDay()]}` : written(day, { weekday: 'long' }));
+/** What stands at the head of a calendar, from Monday on. */
+export const weekdays = () =>
+  // The fifth day of 1970 was a Monday.
+  Array.from({ length: 7 }, (_, i) => (lang.value === 'zh' ? '一二三四五六日'[i] : lang.value === 'en' ? weekdayOf(i + 4).slice(0, 2) : written(i + 4, { weekday: 'short' })));
 /** The month a day is in. */
-export function monthOf(day: number) {
-  const m = new Date(day * 86_400_000).getUTCMonth();
-  return L(`${spoken(m + 1)}月`, MONTHS[m]);
-}
+export const monthOf = (day: number) => (lang.value === 'zh' ? `${spoken(dateFrom(day).getUTCMonth() + 1)}月` : written(day, { month: 'long' }));
 
 /** How many days in a row, for people who see no strokes. `open`: today's is still to be solved. */
 export const inARow = (n: number, open = false) =>
-  n > 1 ? L(`连着做了 ${n} 天`, `${n} days in a row`) : open ? L('昨天开的头，今天接上', 'You began yesterday. Go on today') : L('今天开的头', 'The first day of a new run');
+  n > 1 ? L('连着做了 {n} 天', '{n} days in a row', { n }) : open ? L('昨天开的头，今天接上', 'You began yesterday. Go on today') : L('今天开的头', 'The first day of a new run');
 
 /** How it went, without giving anything away. */
 export function howItWent({ tries, help = 0 }: Solved): string {
   if (help === 3) return L('看了解法才会的', 'After a look at the solution');
-  const tried = tries === 1 ? L('头一下就对了', 'Right the first time') : L(`试了 ${tries} 回`, `It took ${tries} tries`);
-  return help ? L(`${tried}，有人指点`, `${tried}, with a hint`) : tried;
+  if (tries === 1) return help ? L('头一下就对了，有人指点', 'Right the first time, with a hint') : L('头一下就对了', 'Right the first time');
+  return help ? L('试了 {n} 回，有人指点', 'It took {n} tries, with a hint', { n: tries }) : L('试了 {n} 回', 'It took {n} tries', { n: tries });
 }
 
 /** What to send to a friend about today's puzzle. */
 export function report(day: number, how: Solved, run: number, link: string | null): string {
-  const lines = [L(`丢方残局，${dateOf(day)}`, `Diufang puzzle, ${dateOf(day)}`), howItWent(how) + (run > 1 ? (lang.value === 'zh' ? `，${inARow(run)}` : `. ${inARow(run)}`) : '')];
-  return [...lines, ...(link ? [link] : [])].join('\n');
+  const went = howItWent(how) + (run > 1 ? joint('，', '. ') + inARow(run) : '');
+  return [L('丢方残局，{date}', 'Diufang puzzle, {date}', { date: dateOf(day) }), went, ...(link ? [link] : [])].join('\n');
 }

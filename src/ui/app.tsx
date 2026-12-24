@@ -4,6 +4,7 @@ import { comeBack } from '../game/friend';
 import { settings } from '../game/store';
 import { naming, setVolume, stage } from '../game/world';
 import { L, lang } from '../i18n';
+import { languageOf } from '../languages';
 import type { View } from '../scene/stage';
 import { title } from './card';
 import { GamePage } from './game';
@@ -67,7 +68,7 @@ export function App() {
     return () => clearTimeout(t);
   }, [pages]);
   useEffect(() => {
-    document.documentElement.lang = lang.value === 'zh' ? 'zh-CN' : 'en';
+    document.documentElement.lang = languageOf(lang.value).tag;
     // What an iPhone writes below the icon on its home screen.
     document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content', L('丢方', 'Diufang'));
   }, [lang.value]);

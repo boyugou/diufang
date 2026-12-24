@@ -7,25 +7,31 @@ import { meIn } from '../game/book';
 import { layout, replay, turnsOf } from '../game/notation';
 import { records, settings, type GameRecord } from '../game/store';
 import { desk, still } from '../game/world';
-import { L, lang } from '../i18n';
+import { joint, L, lang, locale, type Text } from '../i18n';
 import { wechat } from '../wechat';
 import { useView } from './app';
 import { flat, HIGH, rub, WIDE, type Rubbing, type Subject } from './ink';
 import { useEscape } from './keys';
 import { Cell, IconCell, Plaque, Seal } from './kit';
-import { download, fileName, inside, setupOf, useGameCard } from './review';
+import { download, fileName, setupOf, useGameCard } from './review';
 import { back, up } from './route';
 import './rubbing.css';
 import { toast } from './toast';
-import { called, ruleName, seatName } from './words';
+import { called, ruleName } from './words';
 
 // ---- what goes on the paper ----
 
-const many = (n: number) => (n < 100 ? zhNumber(n) : `${zhNumber(Math.floor(n / 100))}百${n % 100 ? (n % 100 < 10 ? '零' : n % 100 < 20 ? '一' : '') + zhNumber(n % 100) : ''}`);
+/** In words on a Chinese stone, in figures everywhere else. */
+const many = (n: number): Text => ({
+  zh: n < 100 ? zhNumber(n) : `${zhNumber(Math.floor(n / 100))}百${n % 100 ? (n % 100 < 10 ? '零' : n % 100 < 20 ? '一' : '') + zhNumber(n % 100) : ''}`,
+  en: String(n),
+  n,
+  other: () => String(n),
+});
 
-/** 丙午年十一月十五, the way an inscription is dated. Browsers know the old calendar; without it the usual one has to do. */
+/** 丙午年十一月十五, the way an inscription is dated in China. Browsers know the old calendar; without it the usual one has to do. */
 function dated(d: Date): string {
-  if (lang.value === 'en') return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (lang.value !== 'zh') return d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
   const parts = new Intl.DateTimeFormat('zh-u-ca-chinese', { year: 'numeric', month: 'long', day: 'numeric' }).formatToParts(d);
   const part = (type: string) => parts.find((p) => (p.type as string) === type)?.value ?? '';
   const day = Number(part('day'));
@@ -55,19 +61,24 @@ function subject(g: GameRecord): Subject {
   const me = meIn(g);
   const [a, b] = me === null ? (winner === 1 ? [1, 0] : [0, 1]) : [me, 1 - me];
   // On a picture that stands alone, "this one" would point at nobody.
-  const nobody = [0, 1].map((s) => !!g.foreign && g.setup.seats[s].kind === 'human' && seats[s].kind === 'remote');
-  const foe = L(nobody[b] ? '人' : seatName(seats, b as Side), inside(seats, b as Side));
-  const who = me === null ? L(nobody[a] ? '有人' : called(seats, a as Side), called(seats, a as Side)) : '';
+  const named = (s: number, nobody: string) => ({ ...called(seats, s as Side), ...(seats[s].kind === 'somebody' && { zh: nobody }) });
+  const values = { who: named(a, '有人'), foe: named(b, '人') };
   const said =
     how === 'open'
-      ? L(`${who}与${foe}对局，未终局`, who ? `${who} and ${foe}, unfinished` : `Against ${foe}, unfinished`)
+      ? me === null
+        ? L('{who}与{foe}对局，未终局', '{Who} and {foe}, unfinished', values)
+        : L('与{foe}对局，未终局', 'Against {foe}, unfinished', values)
       : winner === 2
-        ? L(`${who}与${foe}和一局`, who ? `${who} and ${foe}: a draw` : `A draw with ${foe}`)
+        ? me === null
+          ? L('{who}与{foe}和一局', '{Who} and {foe}: a draw', values)
+          : L('与{foe}和一局', 'A draw with {foe}', values)
         : winner !== a
-          ? L(`负${foe}一局`, `Lost to ${foe}`)
-          : nobody[b]
-            ? L(`${who}胜一局`, `${who} won`)
-            : L(`${who}胜${foe}一局`, who ? `${who} beat ${foe}` : `Won against ${foe}`);
+          ? L('负{foe}一局', 'Lost to {foe}', values)
+          : seats[b].kind === 'somebody'
+            ? L('{who}胜一局', '{Who} won', values)
+            : me === null
+              ? L('{who}胜{foe}一局', '{Who} beat {foe}', values)
+              : L('胜{foe}一局', 'Won against {foe}', values);
   const left = [v.stones[a], v.stones[b]];
   return {
     rule,
@@ -76,9 +87,9 @@ function subject(g: GameRecord): Subject {
     seed: Math.floor(g.date / 1000) % 1e6,
     writing: [
       said,
-      L(`盘上剩${many(left[0])}比${many(left[1])}，走了${many(turns)}手`, `${left[0]} stones to ${left[1]} after ${turns} turns`),
+      L('盘上剩{a}比{b}，走了{n}手', '{a} stones to {b} after {n} turns', { a: many(left[0]), b: many(left[1]), n: many(turns) }),
       // The heading is in Chinese, so that this is where others learn what the game is called.
-      `${L('', 'Diufang · ')}${ruleName(g.setup.ruleId)} · ${dated(new Date(g.date))}`,
+      [lang.value !== 'zh' && 'Diufang', ruleName(g.setup.ruleId), dated(new Date(g.date))].filter(Boolean).join(' · '),
     ],
   };
 }
@@ -186,7 +197,7 @@ export function RubbingPage({ id = '' }: { id?: string }) {
     setUrl('');
     void (async () => {
       const s = subject(g);
-      says.current = s.writing.join(L('。', '. '));
+      says.current = s.writing.join(joint('。', '. '));
       const r = await rub(s);
       print.current = flat(r);
       const picture = print.current.toDataURL('image/jpeg', 0.92);
@@ -210,7 +221,7 @@ export function RubbingPage({ id = '' }: { id?: string }) {
   return (
     <>
       <div class="print">
-        {url ? <img src={url} alt={L('这盘棋的拓片：', 'A rubbing of this game: ') + says.current} /> : <canvas ref={canvas} width={Math.round(WIDE * SMALL)} height={Math.round(HIGH * SMALL)} />}
+        {url ? <img src={url} alt={L('这盘棋的拓片：{says}', 'A rubbing of this game: {says}', { says: says.current })} /> : <canvas ref={canvas} width={Math.round(WIDE * SMALL)} height={Math.round(HIGH * SMALL)} />}
       </div>
       <Plaque class="under" data-inset="bottom">
         <IconCell icon="back" label={L('返回', 'Back')} onClick={back} />

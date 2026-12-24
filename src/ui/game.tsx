@@ -7,7 +7,7 @@ import { comeBack, Friend, friend } from '../game/friend';
 import type { Match } from '../game/match';
 import { choice, records, saved, settings, type GameRecord, type Setup, type Speed } from '../game/store';
 import { match, setSpeed, setupFrom, setVolume, showEnd, startMatch, table } from '../game/world';
-import { L, tr } from '../i18n';
+import { L, percent, tr } from '../i18n';
 import { useView } from './app';
 import { Called, FarBar, FarEnding, Said } from './far';
 import { Announcer, BoardGrid } from './grid';
@@ -130,7 +130,7 @@ function Tag({ m, side }: { m: Match; side: Side }) {
       <span class="two">
         {f ? <Called f={f} /> : <b>{seatName(seats, side)}</b>}
         <small>
-          {owed > 0 ? L(`记下 ${owed} 子`, `${owed} to take later`) : taken > 0 ? L(`掐了 ${taken} 子`, `took ${taken}`) : seatNote(seats, side)}
+          {owed > 0 ? L('记下 {n} 子', '{n} to take later', { n: owed }) : taken > 0 ? L('掐了 {n} 子', 'took {n}', { n: taken }) : seatNote(seats, side)}
           {m.thinking.value === side && <i class="dots" />}
         </small>
       </span>
@@ -171,21 +171,20 @@ function Pace() {
   const all = Object.keys(SPEEDS) as Speed[];
   const { speed } = choice.value;
   const name = tr(SPEEDS[speed]);
-  return <Act icon={speed} name={name} says={L(`快慢：${name}`, `Pace: ${name}`)} onClick={() => setSpeed(all[(all.indexOf(speed) + 1) % all.length])} />;
+  return <Act icon={speed} name={name} says={L('快慢：{pace}', 'Pace: {pace}', { pace: name })} onClick={() => setSpeed(all[(all.indexOf(speed) + 1) % all.length])} />;
 }
 
 function Balance({ m }: { m: Match }) {
   const first = m.balance.value;
   const near = m.me;
   const mine = first === null ? null : near === 0 ? first : 1 - first;
-  const percent = mine !== null && Math.round(mine * 100);
-  const { seats } = m.setup;
+  const values = { who: called(m.setup.seats, near), chance: percent(mine ?? 0) };
   const label =
     mine === null
       ? L('还看不出高低', 'Too early to say')
       : m.alone
-        ? L(`你的赢面 ${percent}%`, `Your chance of winning: ${percent}%`)
-        : L(`${seatName(seats, near)}的赢面 ${percent}%`, `${called(seats, near)}: ${percent}% to win`);
+        ? L('你的赢面 {chance}', 'Your chance of winning: {chance}', values)
+        : L('{who}的赢面 {chance}', '{Who}: {chance} to win', values);
   return <Thread share={mine} label={label} ends={[(1 - near) as Side, near].map((s) => portrait(settings.value.pieces, s as Side))} />;
 }
 
@@ -215,7 +214,7 @@ function Ending({ m }: { m: Match }) {
               startMatch({ ...m.setup, seats: seats.map((s) => (s.kind === 'ai' ? { ...s, level: up } : s)) as Setup['seats'] });
             }}
           >
-            {L(`会会${tr(LEVELS[up].name)}`, `Meet the ${tr(LEVELS[up].name)}`)}
+            {L('会会{who}', 'Meet {who}', { who: LEVELS[up].who })}
           </Cell>
         )}
         {m.canReturn && <Cell onClick={() => m.undo()}>{L('悔棋', 'Undo')}</Cell>}
@@ -230,10 +229,10 @@ function Ending({ m }: { m: Match }) {
 /** Asks the machine for a draw, and passes on what it says. */
 async function offerDraw(m: Match) {
   menu.value = false;
-  const name = seatName(m.setup.seats, (1 - m.me) as Side);
+  const who = called(m.setup.seats, (1 - m.me) as Side);
   const answer = await m.offer();
-  if (answer === 'early') toast(L(`${name}说，子还没丢完哩`, `The ${name} says it is too early: there are stones left to place`));
-  if (answer === 'no') toast(L(`${name}不干，还想赢哩`, `The ${name} says no, and still hopes to win`));
+  if (answer === 'early') toast(L('{who}说，子还没丢完哩', '{Who} says it is too early: there are stones left to place', { who }));
+  if (answer === 'no') toast(L('{who}不干，还想赢哩', '{Who} says no, and still hopes to win', { who }));
 }
 
 const toggleSound = () => setVolume({ mute: !settings.value.mute });

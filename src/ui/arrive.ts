@@ -27,5 +27,5 @@ export function arrive(): (() => void) | null {
         { label: L('搬来', 'Bring in'), run: () => go('moving') },
         20_000,
       );
-  return came.games || came.puzzles ? () => toast(L(`先头的都跟过来了：${luggage(came)}`, `All of it came along: ${luggage(came)}`), undefined, 6000) : null;
+  return came.games || came.puzzles ? () => toast(L('先头的都跟过来了：{things}', 'All of it came along: {things}', { things: luggage(came) }), undefined, 6000) : null;
 }

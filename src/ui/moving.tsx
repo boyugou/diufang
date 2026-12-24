@@ -4,7 +4,7 @@ import { handheld } from '../device';
 import { amount, here, LONGEST, merge, open, pack, type Archive, type Came, type Trouble } from '../game/archive';
 import { records } from '../game/store';
 import { adopt } from '../game/world';
-import { L, tr, type Text } from '../i18n';
+import { L, locale, tr, type Text } from '../i18n';
 import { byHand, forgetful } from '../pwa';
 import { canFile, canPaste, canShare } from '../wechat';
 import { useView } from './app';
@@ -136,7 +136,7 @@ function Moving({ given }: { given?: string }) {
   );
 }
 
-const day = (ms: number) => new Date(ms).toLocaleDateString(L('zh-CN', 'en-GB'), { year: 'numeric', month: 'long', day: 'numeric' });
+const day = (ms: number) => new Date(ms).toLocaleDateString(locale(), { year: 'numeric', month: 'long', day: 'numeric' });
 const Way = ({ icon, ...rest }: { icon: IconName; title: string; sub: string; disabled?: boolean; onClick: () => void }) => <Item class="load" image={<Icon name={icon} />} {...rest} />;
 
 function Out() {
@@ -147,8 +147,9 @@ function Out() {
 
   const text = () =>
     `${L(
-      `丢方存档，${day(Date.now())}。在另一台设备上打开丢方，到“设置”里点“搬家”，再点“搬来”，然后打开这个文件，或者把这里的字全粘上。`,
-      `A Diufang archive of ${day(Date.now())}. On the other device open Diufang, go to Settings, Move to another device, Bring in, and open this file or paste all of this text.`,
+      '丢方存档，{date}。在另一台设备上打开丢方，到“设置”里点“搬家”，再点“搬来”，然后打开这个文件，或者把这里的字全粘上。',
+      'A Diufang archive of {date}. On the other device open Diufang, go to Settings, Move to another device, Bring in, and open this file or paste all of this text.',
+      { date: day(Date.now()) },
     )}\n\n${code}\n`;
   const file = () => textFile(text(), fileName({ date: Date.now() }, L('丢方存档', 'diufang-archive')));
   const canSend = canShare() && handheld() && !bySheet && !!navigator.canShare?.({ files: [textFile('', 'x')] });
@@ -210,7 +211,7 @@ function In({ trouble, onText }: { trouble: Trouble | null; onText: (text: strin
 
 /** What an archive holds that came with a link. */
 const Inside = ({ archive: { book, at } }: { archive: Archive }) => (
-  <Words big={luggage(amount(book))}>{L(`这是一份丢方的存档，${day(at)}装的。搬进来，这边有的一样也不会少。`, `A Diufang archive, packed on ${day(at)}. If you bring it in, nothing goes away that is here.`)}</Words>
+  <Words big={luggage(amount(book))}>{L('这是一份丢方的存档，{date}装的。搬进来，这边有的一样也不会少。', 'A Diufang archive, packed on {date}. If you bring it in, nothing goes away that is here.', { date: day(at) })}</Words>
 );
 
 function Arrived({ came, strange, onUndo }: { came: Came; strange: number; onUndo: () => void }) {
@@ -228,7 +229,15 @@ function Arrived({ came, strange, onUndo }: { came: Came; strange: number; onUnd
           <Words big={L('没有新的', 'Nothing new')}>{L('那里头的，这边本来都有。', 'Everything in it is here already.')}</Words>
         )}
       </div>
-      {strange > 0 && <p class="about">{L(`还有 ${strange} 盘，这一版看不懂。等丢方换了新的，再搬一回。`, strange === 1 ? 'There is one more game in it that this version does not understand. Bring it in again after an update.' : `There are ${strange} more games in it that this version does not understand. Bring them in again after an update.`)}</p>}
+      {strange > 0 && (
+        <p class="about">
+          {L(
+            '还有 {n} 盘，这一版看不懂。等丢方换了新的，再搬一回。',
+            '{n, plural, one {There is one more game in it that this version does not understand. Bring it in again after an update.} other {There are # more games in it that this version does not understand. Bring them in again after an update.}}',
+            { n: strange },
+          )}
+        </p>
+      )}
       {came.any && (
         <Cell class="wide" onClick={undo}>
           {L('不要了，退回去', 'Undo')}

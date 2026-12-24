@@ -10,7 +10,7 @@ import { type Card, Coach, Lesson, type Line, type Place, type Plan, readBoard, 
 import { Match } from '../game/match';
 import { choice, kept, learned, settings, type Setup } from '../game/store';
 import { ai, desk, lay, stage, table } from '../game/world';
-import { L, tr } from '../i18n';
+import { joint, L, tr } from '../i18n';
 import { list, orNull, record, string, whole } from '../readers';
 import { useView } from './app';
 import { MiniBoard } from './board';
@@ -308,7 +308,7 @@ function Sitting({ lesson: l }: { lesson: Lesson }) {
   return (
     <Frame card={plan}>
       {/* The same cord as in the puzzles; its look is in puzzles.css. */}
-      <div class="cord" role="img" aria-label={L(`走到第 ${Math.min(at + 1, length)} 步，共 ${length} 步`, `Step ${Math.min(at + 1, length)} of ${length}`)} style={{ '--k': at / length }}>
+      <div class="cord" role="img" aria-label={L('走到第 {n} 步，共 {all} 步', 'Step {n} of {all}', { n: Math.min(at + 1, length), all: length })} style={{ '--k': at / length }}>
         {plan.tasks.map((_, i) => (
           <i key={i} data-tied={i < at || undefined} style={{ left: `${((i + 1) / length) * 100}%` }} />
         ))}
@@ -378,7 +378,7 @@ function Beside({ card, coach: c, again }: { card: Card; coach: Coach; again: ()
     const last = spoken(REMARKS[(['won', 'lost', 'drawn'] as const)[r.winner]]);
     return (
       <Frame card={card}>
-        <End line={{ ...last, small: `${endingText(r, KID)}${L('。', '. ')}${last.small}` }}>
+        <End line={{ ...last, small: endingText(r, KID) + joint('。', '. ') + last.small }}>
           {r.winner === 1 && !awaited() ? (
             <>
               <Seal onClick={again}>{L('再来', 'Again')}</Seal>

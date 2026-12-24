@@ -1,20 +1,20 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { madeText } from '../content/say';
+import { capital, madeText } from '../content/say';
 import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
 import type { Table } from '../game/table';
 import { settings } from '../game/store';
-import { L, tr } from '../i18n';
-import { num, PIECES, pointName } from './words';
+import { joint, L, tr } from '../i18n';
+import { num, PIECES, pointName, sideOf } from './words';
 
 const stoneName = (side: Side) => tr(PIECES[settings.value.pieces][side]);
 
 /** What a point holds, in words. */
 function describe(t: Table, p: number) {
   const c = t.board.cells[p];
-  const what = !c ? L('空', 'empty') : c > 2 ? L(`死${stoneName((c - 3) as Side)}`, `dead ${stoneName((c - 3) as Side)}`) : stoneName((c - 1) as Side);
+  const what = !c ? L('空', 'empty') : c > 2 ? L('死{pieces}', 'dead {pieces}', { pieces: stoneName((c - 3) as Side) }) : stoneName((c - 1) as Side);
   const from = t.picked.value;
   const can = t.options.some((a) => (kindOf(a) !== MOVE ? toOf(a) === p : from === null ? fromOf(a) === p : fromOf(a) === from && toOf(a) === p));
-  return `${pointName(p, t.rule)} ${what}${can && t.hands.value !== 'none' ? L('，可选', ', available') : ''}`;
+  return `${pointName(p, t.rule)} ${what}${can && t.hands.value !== 'none' ? joint('，', ', ') + L('可选', 'available') : ''}`;
 }
 
 /**
@@ -104,17 +104,17 @@ export function Announcer({ table: t, tip }: { table: Table; tip?: number }) {
   const s = t.last.value;
   let text = '';
   if (tip !== undefined) {
-    const at = `${kindOf(tip) === MOVE ? `${pointName(fromOf(tip), t.rule)} ${L('走到', 'to')} ` : ''}${pointName(toOf(tip), t.rule)}`;
-    text = L(`支招：${at}`, `Hint: ${at}`);
+    const point = pointName(toOf(tip), t.rule);
+    text = kindOf(tip) === MOVE ? L('支招：{from} 走到 {point}', 'Hint: {from} to {point}', { from: pointName(fromOf(tip), t.rule), point }) : L('支招：{point}', 'Hint: {point}', { point });
   } else if (s) {
-    const p = pointName(toOf(s.action), t.rule);
-    const who = stoneName(s.side);
-    if (kindOf(s.action) === TAKE) text = L(`${p} 被掐`, `${p} taken`);
-    else if (kindOf(s.action) === MOVE) text = L(`${who} ${pointName(fromOf(s.action), t.rule)} 走到 ${p}`, `${who} ${pointName(fromOf(s.action), t.rule)} to ${p}`);
-    else text = `${who} ${p}`;
+    const point = pointName(toOf(s.action), t.rule);
+    const who = sideOf(s.side);
+    if (kindOf(s.action) === TAKE) text = L('{point} 被掐', '{point} taken', { point });
+    else if (kindOf(s.action) === MOVE) text = L('{who} {from} 走到 {point}', '{who} {from} to {point}', { who, from: pointName(fromOf(s.action), t.rule), point });
+    else text = `${tr(who)} ${point}`;
     const made = madeText(s.effect, t.rule);
-    if (made) text += L(`，${made.zh}`, `. ${made.en}`);
-    if (s.view.pending && s.effect.gain) text += L(`，掐${num(s.view.pending)}子`, `, takes ${num(s.view.pending)}`);
+    if (made) text += joint('，', '. ') + capital(tr(made));
+    if (s.view.pending && s.effect.gain) text += joint('，', ', ') + L('掐{n}子', 'takes {n}', { n: num(s.view.pending) });
   }
   return (
     <div class="sr" aria-live="polite">

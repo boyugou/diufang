@@ -8,7 +8,8 @@ import type { Effort } from '../engine/ai';
 import { friend } from '../game/friend';
 import { change, forget, settings } from '../game/store';
 import { ai, setVolume, stage, still, table } from '../game/world';
-import { L, lang, setLang, tr, type Text } from '../i18n';
+import { joint, L, lang, setLang, tr, type Text } from '../i18n';
+import { LANGUAGES } from '../languages';
 import { byHand, forgetful, install } from '../pwa';
 import type { Rate, Sharp } from '../scene/pace';
 import type { Quality } from '../scene/types';
@@ -41,7 +42,7 @@ function Setting<T extends string | number>({ label, value, options, about, onPi
 
 function aboutQuality() {
   const { tier, load } = stage.picture.value;
-  if (settings.value.quality === null) return L(`看机器的力气自己定，这会儿是“${tr(TIERS[tier])}”。`, `Fits itself to this machine. Right now: ${tr(TIERS[tier]).toLowerCase()}.`);
+  if (settings.value.quality === null) return L('看机器的力气自己定，这会儿是“{tier}”。', 'Fits itself to this machine. Right now: {tier}.', { tier: { ...TIERS[tier], en: TIERS[tier].en.toLowerCase(), other: TIERS[tier] } });
   if (load > 1) return L('这台机器画这一档有些吃力，低一档会顺些。', 'This is a lot for this machine. One step lower will run more smoothly.');
   return {
     low: L('影子和纹理从简，老机器也跑得动。', 'Plainer shadows and textures, for older machines.'),
@@ -65,10 +66,7 @@ export function SettingsPage() {
           label={L('语言', 'Language')}
           value={lang.value}
           onPick={setLang}
-          options={[
-            { value: 'zh', label: '中文' },
-            { value: 'en', label: 'English' },
-          ]}
+          options={LANGUAGES.map((l) => ({ value: l.id, label: l.name }))}
         />
       </Group>
       <Group title={L('声音', 'Sound')}>
@@ -175,7 +173,9 @@ export function SettingsPage() {
               light: L('方王一步想一秒多，只用一小点力气。', 'The King takes a second or so for a move and uses little of the machine.'),
               normal: L('方王一步想三秒，用一半的力气。', 'The King takes three seconds for a move and uses half of the machine.'),
               full: L('方王一步想四秒，只给画面留一点力气。', 'The King takes four seconds for a move and leaves only a little of the machine for the picture.'),
-            }[s.effort] + L('支招和复盘也照这个来，别的对手不受影响。', ' Hints and reviews follow suit; the other opponents do not change.')
+            }[s.effort] +
+            joint('', ' ') +
+            L('支招和复盘也照这个来，别的对手不受影响。', 'Hints and reviews follow suit; the other opponents do not change.')
           }
         />
         <Switch
@@ -239,7 +239,8 @@ export function SettingsPage() {
             : L('丢方不要钱，没有广告，也不收集任何东西。下过的棋只存在这台机器上。', 'Diufang is free, has no advertising and collects nothing. Your games stay on this device.')}
         </p>
         <p class="about">
-          {L(`这是 ${version} 版。做它的代码是公开的，谁都能拿去看、拿去改：`, `This is version ${version}. Its source is open to everybody, to read and to change: `)}
+          {L('这是 {version} 版。做它的代码是公开的，谁都能拿去看、拿去改：', 'This is version {version}. Its source is open to everybody, to read and to change:', { version })}
+          {joint('', ' ')}
           <a href={SOURCE} target="_blank" rel="noopener">
             {SOURCE.slice(8)}
           </a>

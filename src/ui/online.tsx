@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { handheld } from '../device';
 import { agree, distant, friend, invite, open, refused, takeBack, type Friend } from '../game/friend';
 import { myName } from '../game/store';
-import { L, tr } from '../i18n';
+import { joint, L, named, tr } from '../i18n';
 import { findCode, kindOf } from '../net/code';
 import { qr } from '../net/qr';
 import { BLIND, canScan, readPhoto, scan, whyBlind, type Blind } from '../net/scan';
@@ -20,6 +20,7 @@ import { Newcomer } from './newcomer';
 import './online.css';
 import { back, go } from './route';
 import { toast } from './toast';
+import { FRIEND } from './words';
 
 /** Whether codes can travel as links. Where they cannot, they are pasted or scanned inside the game. */
 const linked = linkFor('') !== null;
@@ -124,14 +125,15 @@ const hosting = (f: Friend): View =>
           <Name />
           <p class="about fine">
             {direct(distant.value)}
-            {L('两个人都得开着这一页。公司、酒店的网，还有手机流量，有时候不让这么连。', ' Both of you have to keep the page open. Some networks, in offices, hotels or on mobile data, do not allow it.')}
+            {joint('', ' ')}
+            {L('两个人都得开着这一页。公司、酒店的网，还有手机流量，有时候不让这么连。', 'Both of you have to keep the page open. Some networks, in offices, hotels or on mobile data, do not allow it.')}
           </p>
         </>,
         closes ? (
           <Seal onClick={() => (f.sent.value = true)}>{L('收回帖', 'Get the reply')}</Seal>
         ) : (
           <>
-            <Send f={f} what={L('请帖', 'invitation')} />
+            <Send f={f} />
             <Cell onClick={() => (f.sent.value = true)}>{L('收回帖', 'Get the reply')}</Cell>
           </>
         ),
@@ -258,6 +260,7 @@ function Photo({ onCode }: { onCode: (code: string) => void }) {
 
 const guest = (f: Friend): View => {
   const { name, terms } = f.note.value!;
+  const who = name ? named(name) : { ...FRIEND, zh: '有人' };
   const offered = f.offer.value !== null;
   // The reply would go out, and the page that has to wait for them would be gone.
   const outside = offered && closes;
@@ -281,7 +284,7 @@ const guest = (f: Friend): View => {
         <MiniBoard rule={terms.rule} size={78} />
         <div>
           {/* Short, or the code below does not fit on a phone. */}
-          <h2>{f.met.value ? L(`${name || '有人'}请你接着下`, `${name || 'Your friend'} wants to go on`) : name ? L(`${name}请你下棋`, `${name} invites you`) : L('有人请你下棋', 'You are invited')}</h2>
+          <h2>{f.met.value ? L('{who}请你接着下', '{Who} wants to go on', { who }) : name ? L('{who}请你下棋', '{Who} invites you', { who }) : L('有人请你下棋', 'You are invited')}</h2>
           {termsText(terms).map((t) => (
             <p key={t}>{t}</p>
           ))}
@@ -296,7 +299,7 @@ const guest = (f: Friend): View => {
       {!outside && <Name />}
       <p class="about fine">{direct(f.link.stun)}</p>
     </>,
-    outside ? <Elsewhere page={`online/${f.offer.value}`} /> : offered ? <Seal onClick={() => void agree(f)}>{L('应下来', 'Accept')}</Seal> : closes ? null : <Send f={f} what={L('回帖', 'reply')} />,
+    outside ? <Elsewhere page={`online/${f.offer.value}`} /> : offered ? <Seal onClick={() => void agree(f)}>{L('应下来', 'Accept')}</Seal> : closes ? null : <Send f={f} />,
   ];
 };
 
@@ -368,18 +371,21 @@ const refusal = (why: Trouble | 'done', id?: string): View => {
 
 const Name = () => <Field label={L('他看见的名字', 'The name they will see')} placeholder={L('不写也行', 'Optional')} maxLength={16} value={myName.value} onChange={(v) => (myName.value = v)} />;
 
-function Send({ f, what }: { f: Friend; what: string }) {
+/** Passes on the invitation, or the reply to one. */
+function Send({ f }: { f: Friend }) {
   const code = f.code.value;
+  const reply = !!f.note.value;
   // Phones have a share sheet with everyone in it. Elsewhere the clipboard is the shorter way.
   const byPhone = canShare() && handheld();
   const send = async () => {
     const link = linkFor(code!);
-    const text = f.note.value
+    const text = reply
       ? link
         ? L('我的回帖。点开，或者粘到你那一页上，就开局：', 'My reply. Open it, or paste it on your page, and we can play:')
         : L('我的回帖，粘上就开局：', 'My reply. Paste it and we can play:')
       : (f.met.value ? L('咱那盘丢方，接着下。', 'Let us go on with our game of Diufang.') : L('来跟我下一盘丢方。', 'Come and play Diufang with me.')) +
-        (link ? L('点开这个：', ' Open this:') : L('打开丢方，点“开局”“远处的人”“有人请我”，把这个粘进去：', ' In the game, choose “Play”, “A friend far away” and “I was invited”, and paste this:'));
+        joint('', ' ') +
+        (link ? L('点开这个：', 'Open this:') : L('打开丢方，点“开局”“远处的人”“有人请我”，把这个粘进去：', 'In the game, choose “Play”, “A friend far away” and “I was invited”, and paste this:'));
     if (!byPhone) await copy(`${text}\n${link ?? code}`);
     else
       try {
@@ -392,7 +398,7 @@ function Send({ f, what }: { f: Friend; what: string }) {
   };
   return (
     <Seal disabled={!code} onClick={() => void send()}>
-      {byPhone ? L(`发${what}`, `Send ${what}`) : L(`拷${what}`, `Copy ${what}`)}
+      {byPhone ? (reply ? L('发回帖', 'Send reply') : L('发请帖', 'Send invitation')) : reply ? L('拷回帖', 'Copy reply') : L('拷请帖', 'Copy invitation')}
     </Seal>
   );
 }

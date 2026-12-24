@@ -2,11 +2,12 @@
 // whether they are there, what they say, and everything that takes two to decide.
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { capital } from '../content/say';
 import { wish, type Friend } from '../game/friend';
 import type { Match } from '../game/match';
 import { records } from '../game/store';
 import { netFor } from '../engine/rules';
-import { L, tr } from '../i18n';
+import { joint, L, tr } from '../i18n';
 import { PHRASES, type Ask, type Clock, type Terms } from '../net/protocol';
 import { TROUBLES } from '../net/trouble';
 import { Big, PromptBar } from './hud';
@@ -14,7 +15,7 @@ import { useEscape, useFocus, walk } from './keys';
 import { Act, Cell, IconCell, Plaque, Seal } from './kit';
 import './online.css';
 import { go } from './route';
-import { endingText, outcome, promptFor, ruleName, size, type Prompt } from './words';
+import { endingText, FRIEND, outcome, promptFor, ruleName, size, type Prompt } from './words';
 
 const talking = signal(false);
 /** ms that a phrase stays */
@@ -24,7 +25,7 @@ const clockText = (c: Clock | null) => {
   if (!c) return L('不计时', 'no clock');
   const min = Math.round(c.game / 60_000);
   const turn = Math.round(c.turn / 1000);
-  return L(`每人 ${min} 分钟${turn ? `，一步 ${turn} 秒` : ''}`, `${min} min${turn ? ` + ${turn} s a move` : ' each'}`);
+  return turn ? L('每人 {min} 分钟，一步 {turn} 秒', '{min} min + {turn} s a move', { min, turn }) : L('每人 {min} 分钟', '{min} min each', { min });
 };
 /** The terms of a game as the other side of whoever proposes them sees it: which rules, and how. */
 export const termsText = ({ rule, clock, side }: Terms): [string, string] => {
@@ -43,7 +44,7 @@ function situation(m: Match, f: Friend): Prompt {
     // Some browsers forget who they were when the page is loaded again.
     const lost = f.link.state.value === 'idle';
     return {
-      big: L(`${f.called}掉线了`, `${f.called} is away`),
+      big: L('{who}掉线了', '{Who} is away', { who: f.who }),
       small: lost
         ? L('要接着下，就按“重新接”，再换一回帖子', 'To go on, press “Rejoin” and exchange new codes')
         : long
@@ -129,7 +130,7 @@ export function Called({ f }: { f: Friend }) {
   const here = f.here.value;
   const state = here ? L('连着', 'connected') : L('掉线了', 'away');
   return (
-    <b class="called" title={f.called}>
+    <b class="called" title={f.name.value || capital(tr(FRIEND))}>
       <span>{f.name.value || L('朋友', 'Friend')}</span>
       <i class="presence" data-away={!here || undefined} role="img" aria-label={state} title={state} />
     </b>
@@ -144,8 +145,8 @@ export function FarEnding({ m, f }: { m: Match; f: Friend }) {
   const here = f.here.value;
   const theirs = here && asked && !asked.mine;
   const why = r.how !== 'open' && endingText(r, m.setup);
-  const news = left ? L(`${f.called}走了`, `${f.called} has left`) : !here && L(`${f.called}掉线了，正在找`, `${f.called} is away. Looking for them`);
-  const small = theirs ? `${wish(f, asked.ask)} · ${asking(asked.ask)}` : asked ? L('问过他了，等回话', 'You asked. Waiting for an answer') : [why, news].filter(Boolean).join(L('。', '. '));
+  const news = left ? L('{who}走了', '{Who} has left', { who: f.who }) : !here && L('{who}掉线了，正在找', '{Who} is away. Looking for them', { who: f.who });
+  const small = theirs ? `${wish(f, asked.ask)} · ${asking(asked.ask)}` : asked ? L('问过他了，等回话', 'You asked. Waiting for an answer') : [why, news].filter(Boolean).join(joint('。', '. '));
   return (
     <Plaque class={`bar ending over far ${theirs ? 'asked' : ''}`}>
       <div class="prompt" role="status">

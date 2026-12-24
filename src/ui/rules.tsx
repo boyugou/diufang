@@ -14,7 +14,7 @@ import { adopt, edit, Editor, equal, RuleList } from './own';
 import { about, back, go, later, up } from './route';
 import './rules.css';
 import { hush, show, showing } from './show';
-import { ruleName, size } from './words';
+import { presetText, ruleName, size } from './words';
 
 type Part = Section['id'] | 'story';
 
@@ -109,7 +109,7 @@ function Reader({ id, rule, playing, ours, claim }: { id: string; rule: RuleSpec
         <h1>
           <Item
             title={ruleName(id)}
-            sub={preset ? tr({ zh: preset.zh.tag, en: preset.en.tag }) : size(rule)}
+            sub={preset ? presetText(preset, 'tag') : size(rule)}
             end={listing ? L('收起', 'Close') : L('换一套', 'Change')}
             aria-expanded={listing}
             onClick={() => setListing(!listing)}
@@ -127,7 +127,7 @@ function Reader({ id, rule, playing, ours, claim }: { id: string; rule: RuleSpec
           <Scroll class="book" key="text" {...page} tabIndex={0} role="region" aria-label={ruleName(id)}>
             <div class="lead" data-part="goal">
               <p>{tr(sections[0].lines[0])}</p>
-              <small>{preset ? tr({ zh: preset.zh.brief, en: preset.en.brief }) : mine ? L('这一套是你自己定的。', 'You made this set yourself.') : L('那一盘照这套规矩下。', 'That game goes by these rules.')}</small>
+              <small>{preset ? presetText(preset, 'brief') : mine ? L('这一套是你自己定的。', 'You made this set yourself.') : L('那一盘照这套规矩下。', 'That game goes by these rules.')}</small>
             </div>
             {sections.slice(1).map((s) => (
               <Chapter
@@ -191,7 +191,7 @@ function Shapes({ rule, section, onPlay }: { rule: RuleSpec; section: Section; o
           >
             <MiniBoard rule={rule} size={58} cells={Array.from({ length: rule.cols * rule.rows }, (_, p) => +s.cells.includes(p))} />
             <b>{tr(s.name)}</b>
-            <small>{L(`掐${s.gain}子`, `takes ${s.gain}`)}</small>
+            <small>{L('掐{n}子', 'takes {n}', { n: s.gain })}</small>
           </Cell>
         ))}
       </div>

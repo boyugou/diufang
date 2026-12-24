@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TERMS } from '../src/content/glossary';
 import { LORE, describeRule } from '../src/content/rules';
-import { count, madeText, safeText, shapeName, zhNumber } from '../src/content/say';
+import { capital, enNumber, madeText, safeText, shapeName, zhNumber } from '../src/content/say';
 import {
   DRAW,
   END_QUIET,
@@ -64,7 +64,7 @@ function expectTrue(rule: RuleSpec) {
   expect(new Set(shapes.filter((s) => s.name.en !== TERMS.double.en).map(sort))).toEqual(new Set(scored.map(sort)));
   for (const s of scored) {
     const { zh, en } = shapeName(s, rule);
-    expect({ zh, en }).toEqual(shapes.find((x) => sort(x) === sort(s))!.name);
+    expect(shapes.find((x) => sort(x) === sort(s))!.name).toMatchObject({ zh, en });
   }
   const kinds = new Set(scored.map((s) => s.kind.replace(/Big|Small/, '')));
   const words = { square: '方', line: '溜', diag: '斜线', tiger: '老虎爪' };
@@ -160,7 +160,7 @@ function barsAsTold(rule: RuleSpec) {
 function endsAsTold(rule: RuleSpec) {
   const quiet = lastLine(rule, 'end');
   const endless = says(quiet, '步数不限', 'no limit on moves');
-  expect(says(quiet, `各走${zhNumber(rule.quiet)}步`, `${count(rule.quiet, 'move')} in a row`)).toBe(!endless);
+  expect(says(quiet, `各走${zhNumber(rule.quiet)}步`, `${enNumber(rule.quiet)} ${rule.quiet === 1 ? 'move' : 'moves'} in a row`)).toBe(!endless);
   const byShape = says(quiet, '没凑成', 'completing');
   const byPinch = says(quiet, '没掐到子', 'taking a stone');
   const bySurrounding = says(quiet, '没围死过子', 'surrounding');
@@ -285,7 +285,8 @@ it.each([
   const board = [...points].map((c) => (c === 'a' ? 1 : c === 'b' ? 2 : 0));
   engine.setRule({ ...rule, placeMode: 1 });
   engine.load(makePosition(board, { phase: Phase.Place, hand: [1, 1], placed: 9 }));
-  expect(madeText(engine.apply(PLACE | points.indexOf('*'))!, rule)).toEqual(zh && { zh, en });
+  const made = madeText(engine.apply(PLACE | points.indexOf('*'))!, rule);
+  expect(made && { zh: made.zh, en: capital(made.en) }).toEqual(zh && { zh, en });
 });
 
 it('calls a diagonal full only if it runs from corner to corner', () => {

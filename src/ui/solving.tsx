@@ -5,7 +5,7 @@ import { presetById } from '../engine/rules';
 import { dayOf, nextFor, puzzleFor, runOn, Solve } from '../game/solve';
 import { settings, solved } from '../game/store';
 import { ai, desk, lay, match, stage, still, table, takeBoard } from '../game/world';
-import { L, tr } from '../i18n';
+import { joint, L, tr } from '../i18n';
 import { linkTo } from '../net/share';
 import { useView } from './app';
 import { useCard } from './card';
@@ -53,7 +53,7 @@ function Fresh({ n }: { n: number }) {
   if (n <= 15) return <Tally n={n} />;
   return (
     <span class="tally" role="img" aria-label={inARow(n)} title={inARow(n)}>
-      <small>{L(`第 ${n} 天`, `Day ${n}`)}</small>
+      <small>{L('第 {n} 天', 'Day {n}', { n })}</small>
       <Tallied n={((n - 1) % 5) + 1} />
     </span>
   );
@@ -126,7 +126,7 @@ export function Sitting({ id }: { id: string }) {
 function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null; late: boolean }) {
   useView('game');
   const { puzzle: p } = s;
-  useCard('puzzles', id, L(`丢方残局：${question(p)}`, `A Diufang puzzle: ${question(p)}`), `puzzles/${p.id}`);
+  useCard('puzzles', id, L('丢方残局：{question}', 'A Diufang puzzle: {question}', { question: question(p) }), `puzzles/${p.id}`);
   const state = s.state.value;
   const over = state === 'solved' || state === 'shown';
   const next = over ? nextFor(PUZZLES, p.rule, p) : null;
@@ -174,7 +174,7 @@ function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null;
         top={
           <>
             <TitleTag
-              title={day === null ? ruleName(p.rule) : late ? L(`${dateOf(day)}的残局`, `Puzzle of ${dateOf(day)}`) : L('今天的残局', 'Today’s puzzle')}
+              title={day === null ? ruleName(p.rule) : late ? L('{date}的残局', 'Puzzle of {date}', { date: dateOf(day) }) : L('今天的残局', 'Today’s puzzle')}
               sub={day === null ? tr(EFFORT[p.level]) : late ? ruleName(p.rule) : [dateOf(day), <span> · {ruleName(p.rule)}</span>]}
               onBack={back}
             />
@@ -191,7 +191,7 @@ function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null;
       <BoardGrid table={table} />
       <Announcer table={table} />
       <div class="sr" aria-live="polite">
-        {s.hinting && table.extra.value.map((m) => pointName(m.p, table.rule)).join(L('、', ', '))}
+        {s.hinting && table.extra.value.map((m) => pointName(m.p, table.rule)).join(joint('、', ', '))}
       </div>
     </>
   );
@@ -200,7 +200,7 @@ function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null;
 /** The way to the answer: a cord that is dyed as far as the solver has come, with a knot for every right move. */
 function Cord({ found, goal, done }: { found: number; goal: number; done: boolean }) {
   return (
-    <div class="cord" data-done={done || undefined} role="img" aria-label={L(`走对了 ${found} 步，共 ${goal} 步`, `${found} of ${goal} moves found`)} style={{ '--k': found / goal }}>
+    <div class="cord" data-done={done || undefined} role="img" aria-label={L('走对了 {n} 步，共 {all} 步', '{n} of {all} moves found', { n: found, all: goal })} style={{ '--k': found / goal }}>
       {Array.from({ length: goal }, (_, i) => (
         <i key={i} data-tied={i < found || undefined} style={{ left: `${((i + 1) / goal) * 100}%` }} />
       ))}

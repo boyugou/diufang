@@ -14,7 +14,7 @@ import { Newcomer } from './newcomer';
 import { RuleList } from './own';
 import { back, go } from './route';
 import { Scenery } from './scenery';
-import { LEVELS, levelOptions, ruleName, size, SPEEDS } from './words';
+import { LEVELS, levelOptions, presetText, ruleName, size, SPEEDS } from './words';
 
 const set = (c: Partial<Choice>) => (choice.value = { ...choice.value, ...c });
 const listing = signal(false);
@@ -48,7 +48,7 @@ export function SetupPage() {
   }, [listing.value]);
   const won = tally.value[`${c.ruleId}.${c.level}`];
   const far = c.opponent === 'friend';
-  const here = far && friend.value?.here.value && friend.value.called;
+  const here = far && friend.value?.here.value && friend.value;
   return (
     <Panel
       title={L('开局', 'New game')}
@@ -64,7 +64,7 @@ export function SetupPage() {
               go('game', undefined, true);
             }}
           >
-            {!far ? (c.opponent === 'watch' ? L('看吧', 'Watch') : L('下吧', 'Start')) : here ? L(`跟${here}下`, `Play ${here}`) : L('请人', 'Invite')}
+            {!far ? (c.opponent === 'watch' ? L('看吧', 'Watch') : L('下吧', 'Start')) : here ? L('跟{who}下', 'Play {Who}', { who: here.who }) : L('请人', 'Invite')}
           </Seal>
           {far && !here && <Cell onClick={() => go('online', 'take')}>{L('有人请我', 'I was invited')}</Cell>}
         </>
@@ -90,7 +90,7 @@ export function SetupPage() {
           <Levels label={L('本事', 'Strength')} value={c.level} onPick={(level) => set({ level })} />
           <p class="about">
             {tr(LEVELS[c.level].about)}
-            {won && <em> {L(`你赢过 ${won[0]} 盘，输过 ${won[1]} 盘。`, `You have won ${won[0]} and lost ${won[1]}.`)}</em>}
+              {won && <em> {L('你赢过 {won} 盘，输过 {lost} 盘。', 'You have won {won} and lost {lost}.', { won: won[0], lost: won[1] })}</em>}
           </p>
         </Group>
       )}
@@ -111,7 +111,7 @@ export function SetupPage() {
         <Item
           image={<MiniBoard rule={rule} />}
           title={ruleName(c.ruleId)}
-          sub={presetById(c.ruleId) ? tr({ zh: presetById(c.ruleId)!.zh.tag, en: presetById(c.ruleId)!.en.tag }) : size(rule)}
+          sub={presetById(c.ruleId) ? presetText(presetById(c.ruleId)!, 'tag') : size(rule)}
           end={listing.value ? L('收起', 'Close') : L('换一套', 'Change')}
           aria-expanded={listing.value}
           onClick={() => (listing.value = !listing.value)}

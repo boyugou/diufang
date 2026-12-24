@@ -9,7 +9,7 @@ import { meIn } from '../game/book';
 import { findCode, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
 import { KEEP, records, streak, tally, type Ending, type GameRecord } from '../game/store';
 import { desk, lay, stage, still, table, takeUp, waits } from '../game/world';
-import { L, lang, tr, type Text } from '../i18n';
+import { joint, L, locale, tr, type Text } from '../i18n';
 import { canFile, canPaste, canShare } from '../wechat';
 import { useNames, useView } from './app';
 import { MiniBoard } from './board';
@@ -19,11 +19,11 @@ import { Icon, Tallied, type IconName } from './icons';
 import { Cell, Group, Item, Panel, Pick, Seal, Switch } from './kit';
 import { bring } from './moving';
 import './records.css';
-import { copyText, gameLink, inside, pairing, save, send, setupOf, take } from './review';
+import { copyText, gameLink, pairing, save, send, setupOf, take } from './review';
 import { back, go, on } from './route';
 import { useBoard } from './solving';
 import { toast } from './toast';
-import { called, goOn, LEVELS, ruleName, seatName } from './words';
+import { called, goOn, LEVELS, ruleName } from './words';
 
 // ---- what a game looks like in a list ----
 
@@ -51,7 +51,7 @@ const HOW: Record<Ending, Text> = {
 };
 const facts = (g: Game) => {
   const n = look(g).turns;
-  return [ruleName(g.setup.ruleId), L(`${n} 手`, `${n} turns`), tr(HOW[g.result.how])].join(L(' · ', ', '));
+  return [ruleName(g.setup.ruleId), L('{n} 手', '{n} turns', { n }), tr(HOW[g.result.how])].join(joint(' · ', ', '));
 };
 
 /** Who beat whom, in one sentence. */
@@ -62,11 +62,10 @@ function story(g: Game): string {
   const me = meIn(g);
   if (winner === 2) {
     const [a, b]: Side[] = me === 1 ? [1, 0] : [0, 1];
-    return L(`${seatName(seats, a)}跟${seatName(seats, b)}下和了`, `${called(seats, a)} drew with ${inside(seats, b)}`);
+    return L('{who}跟{foe}下和了', '{Who} drew with {foe}', { who: called(seats, a), foe: called(seats, b) });
   }
-  const loser = (1 - winner) as Side;
-  if (me === loser) return L(`你输给了${seatName(seats, winner)}`, `You lost to ${inside(seats, winner)}`);
-  return L(`${seatName(seats, winner)}赢了${seatName(seats, loser)}`, `${called(seats, winner)} beat ${inside(seats, loser)}`);
+  const values = { winner: called(seats, winner), loser: called(seats, (1 - winner) as Side) };
+  return me === 1 - winner ? L('你输给了{winner}', 'You lost to {winner}', values) : L('{winner}赢了{loser}', '{Winner} beat {loser}', values);
 }
 
 const DAY = 86_400_000;
@@ -74,11 +73,10 @@ const DAY = 86_400_000;
 const ago = (ms: number) => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ms).setHours(0, 0, 0, 0)) / DAY);
 function when(ms: number) {
   const d = new Date(ms);
-  const tongue = lang.value === 'zh' ? 'zh-CN' : 'en-GB';
   // A game that came as a link has a day but no hour, and is put down as noon sharp.
-  if (ago(ms) < 2) return d.getHours() === 12 && ms % 3_600_000 === 0 ? undefined : d.toLocaleTimeString(tongue, { hour: '2-digit', minute: '2-digit' });
+  if (ago(ms) < 2) return d.getHours() === 12 && ms % 3_600_000 === 0 ? undefined : d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
   // Without the year, a day is clear for almost as long. After that the day no longer matters.
-  return d.toLocaleDateString(tongue, ago(ms) < 330 ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short' });
+  return d.toLocaleDateString(locale(), ago(ms) < 330 ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short' });
 }
 const AGES: [days: number, name: Text][] = [
   [0, { zh: '今天', en: 'Today' }],
@@ -257,7 +255,7 @@ function Games({ all, open }: { all: GameRecord[]; open: GameRecord }) {
       <i ref={end} />
       {whole && records.value.length > KEEP / 2 && (
         <p class="about" role="note">
-          {L(`本子记最近的 ${KEEP} 盘，再早的就翻过去了。折了角的不算在里头，多少盘都留着。`, `The book holds your latest ${KEEP} games; older ones drop out. Those with a corner turned down are not counted, and stay.`)}
+          {L('本子记最近的 {n} 盘，再早的就翻过去了。折了角的不算在里头，多少盘都留着。', 'The book holds your latest {n} games; older ones drop out. Those with a corner turned down are not counted, and stay.', { n: KEEP })}
         </p>
       )}
     </div>
@@ -476,17 +474,23 @@ function Story() {
   const top = rows.filter((r) => r.won).sort((a, b) => b.level - a.level || b.won - a.won)[0];
   const alone = records.value.filter((r) => meIn(r) !== null && r.result.winner === meIn(r) && !r.hints && !r.undos && r.setup.seats.some((s) => s.kind === 'ai')).length;
   const lines = [
-    top && L(`你赢过的人里，${tr(LEVELS[top.level].name)}最硬，下的是${setName(top.set)}。`, `The strongest you have beaten is the ${tr(LEVELS[top.level].name)}, at ${setName(top.set)}.`),
-    now >= 3 && L(`眼下连赢 ${now} 盘。在新疆，连赢三盘叫一梭，才算真赢。`, `${now} wins in a row right now. In Xinjiang it takes three to win at all.`),
+    top && L('你赢过的人里，{who}最硬，下的是{rules}。', 'The strongest you have beaten is {who}, at {rules}.', { who: LEVELS[top.level].who, rules: setName(top.set) }),
+    now >= 3 && L('眼下连赢 {n} 盘。在新疆，连赢三盘叫一梭，才算真赢。', '{n} wins in a row right now. In Xinjiang it takes three to win at all.', { n: now }),
     now === 2 && L('眼下连赢两盘。', 'Two wins in a row right now.'),
-    now <= -3 && L(`连输 ${-now} 盘了。新疆人打趣这样的人，叫半步子。`, `${-now} losses in a row. In Xinjiang they would call you a half-stepper, kindly enough.`),
-    best >= 3 && best > now && L(`最长连赢过 ${best} 盘。`, `Your longest run was ${best} wins.`),
-    alone > 0 && L(`本子里有 ${alone} 盘，是没悔棋、也没叫人支招赢下来的。`, alone === 1 ? 'One win in this book came without a hint or a move taken back.' : `${alone} wins in this book came without a hint or a move taken back.`),
+    now <= -3 && L('连输 {n} 盘了。新疆人打趣这样的人，叫半步子。', '{n} losses in a row. In Xinjiang they would call you a half-stepper, kindly enough.', { n: -now }),
+    best >= 3 && best > now && L('最长连赢过 {n} 盘。', 'Your longest run was {n} wins.', { n: best }),
+    alone > 0 && L('本子里有 {n} 盘，是没悔棋、也没叫人支招赢下来的。', '{n, plural, one {One win} other {# wins}} in this book came without a hint or a move taken back.', { n: alone }),
   ].filter(Boolean);
-  const big = !won ? L(`下了 ${all} 盘，还没赢过`, `No wins in ${all} ${all === 1 ? 'game' : 'games'} yet`) : won === all ? L(all === 1 ? '头一盘就赢了' : `${all} 盘全赢了`, all === 1 ? 'One game, one win' : `Won all ${all}`) : L(`${all} 盘里赢了 ${won} 盘`, `${won} won out of ${all}`);
+  const big = !won
+    ? L('下了 {n} 盘，还没赢过', 'No wins in {n, plural, one {# game} other {# games}} yet', { n: all })
+    : won < all
+      ? L('{all} 盘里赢了 {won} 盘', '{won} won out of {all}', { won, all })
+      : all === 1
+        ? L('头一盘就赢了', 'One game, one win')
+        : L('{n} 盘全赢了', 'Won all {n}', { n: all });
   return (
     <>
-      <Words big={big}>{lines.join(L('', ' '))}</Words>
+      <Words big={big}>{lines.join(joint('', ' '))}</Words>
       {[...PRESETS.map((p) => p.id), OWN].map((id) => {
         const mine = rows.filter((r) => r.set === id).sort((a, b) => b.level - a.level);
         return (
@@ -496,7 +500,7 @@ function Story() {
                 <div key={r.level} class="row">
                   <b>{tr(LEVELS[r.level].name)}</b>
                   <Strokes n={r.won} />
-                  <small>{[r.won && L(`赢 ${r.won}`, `${r.won} won`), r.lost && L(`输 ${r.lost}`, `${r.lost} lost`), r.drawn && L(`和 ${r.drawn}`, `${r.drawn} drawn`)].filter(Boolean).map((s) => <span key={s}>{s}</span>)}</small>
+                  <small>{[r.won && L('赢 {n}', '{n} won', { n: r.won }), r.lost && L('输 {n}', '{n} lost', { n: r.lost }), r.drawn && L('和 {n}', '{n} drawn', { n: r.drawn })].filter(Boolean).map((s) => <span key={s}>{s}</span>)}</small>
                 </div>
               ))}
             </Group>

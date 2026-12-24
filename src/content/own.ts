@@ -1,5 +1,5 @@
 import { fillHands, netFor, presetById, type RuleSpec } from '../engine/rules';
-import type { Text } from '../i18n';
+import { same, T as t, type Text } from '../i18n';
 import { describeRule, type Section, type ShapeExample } from './rules';
 
 /** The chapters of the editor. All but the first are chapters of the written rules too. */
@@ -23,8 +23,6 @@ export interface Field {
   /** the wishes with this one changed */
   set(v: number): RuleSpec;
 }
-
-const t = (zh: string, en: string): Text => ({ zh, en });
 
 /** lines each way */
 export const LEAST = 4;
@@ -125,7 +123,7 @@ export function fieldsOf(wish: RuleSpec): Field[] {
     values: range(LEAST, MOST).flatMap((rows) => range(LEAST, MOST).map((cols) => sized(cols, rows))),
     text: (v) => {
       const [cols, rows] = sided(v);
-      return t(`横${rows}道，竖${cols}道`, `${cols} by ${rows} lines`);
+      return t('横{rows}道，竖{cols}道', '{cols} by {rows} lines', { cols, rows });
     },
     set: (v) => {
       const [cols, rows] = sided(v);
@@ -146,12 +144,12 @@ export function fieldsOf(wish: RuleSpec): Field[] {
     part: 'place',
     kind: 'count',
     label: t('一家几子', 'Stones each'),
-    hint: spare ? t(`空出${spare}个点`, `Leaves ${spare} ${spare === 1 ? 'point' : 'points'} open`) : t('正好丢满', 'Enough to fill the board'),
+    hint: spare ? t('空出{n}个点', 'Leaves {n, plural, one {# point} other {# points}} open', { n: spare }) : t('正好丢满', 'Enough to fill the board'),
     value: r.hand[0] * HAND + r.hand[1],
     values: hands,
     text: (v) => {
       const [a, b] = [Math.floor(v / HAND), v % HAND];
-      return a === b ? t(String(a), String(a)) : t(`${a}和${b}`, `${a} and ${b}`);
+      return a === b ? same(a) : t('{a}和{b}', '{a} and {b}', { a, b });
     },
     set: (v) => put({ hand: [Math.floor(v / HAND), v % HAND] }),
   });
@@ -185,7 +183,7 @@ export function fieldsOf(wish: RuleSpec): Field[] {
       shape,
       value,
       values: range(least, most),
-      text: (v) => (v ? t(`掐${v}子`, `takes ${v}`) : t('不算', 'off')),
+      text: (v) => (v ? t('掐{n}子', 'takes {n}', { n: v }) : t('不算', 'off')),
       set,
     });
   gain('square', square, r.square, (v) => put({ square: v }), 1, 4);
@@ -271,7 +269,7 @@ export function fieldsOf(wish: RuleSpec): Field[] {
     hint: r.loseBelow === 1 ? t('拿光了才输', 'Only when none is left') : undefined,
     value: r.loseBelow,
     values: range(1, Math.min(MOST, Math.min(...r.hand) - 1)),
-    text: (v) => t(`${v}子`, String(v)),
+    text: (v) => t('{n}子', '{n}', { n: v }),
     set: (v) => put({ loseBelow: v }),
   });
   choose('end', 'stuck', t('轮到谁，一步也走不动', 'A side with no move left'), [
@@ -289,7 +287,7 @@ export function fieldsOf(wish: RuleSpec): Field[] {
     hint: r.quiet ? t('两家各走这么多步', 'By each side, before the game is stopped') : t('下到分出输赢为止', 'Play on until somebody wins'),
     value: r.quiet,
     values: [...quiet, NEVER],
-    text: (v) => (v ? t(`${v}步`, String(v)) : t('不限', 'no limit')),
+    text: (v) => (v ? t('{n}步', '{n}', { n: v }) : t('不限', 'no limit')),
     set: (v) => put({ quiet: v }),
   });
   if (r.quiet)
@@ -306,9 +304,10 @@ export function familiar(r: RuleSpec): Text {
   const net = netFor(r);
   if (!net) return t('机器没在这样的棋盘上练过，全凭本能下。', 'The computer has never trained on such a board.');
   const { zh, en } = presetById(net.id)!;
+  const rules = { zh: zh.name, en: en.name };
   return net.exact
-    ? t(`这就是${zh.name}，机器练得熟。`, `${en.name}, which the computer knows well.`)
-    : t(`机器练过${zh.name}，拿那套本事来下这一套。`, `The computer plays these like ${en.name}.`);
+    ? t('这就是{rules}，机器练得熟。', '{Rules}, which the computer knows well.', { rules })
+    : t('机器练过{rules}，拿那套本事来下这一套。', 'The computer plays these like {rules}.', { rules });
 }
 
 /** Whether these are somebody's own rules, or just one of the sets that come with the game. */

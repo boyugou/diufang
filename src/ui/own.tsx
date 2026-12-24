@@ -17,7 +17,7 @@ import { Choices, IconCell, Item, Pick, Scroll, Seal, Switch } from './kit';
 import { back, go, later } from './route';
 import { hush, show } from './show';
 import { toast } from './toast';
-import { ruleName, size } from './words';
+import { presetText, ruleName, size } from './words';
 
 const PARTS: Part[] = ['board', 'place', 'form', 'take', 'press', 'move', 'end'];
 
@@ -57,7 +57,7 @@ export function RuleList({ now, onPick }: { now: string; onPick: (id: string) =>
           aria-selected={p.id === now}
           image={<MiniBoard rule={p.engine} />}
           title={ruleName(p.id)}
-          sub={tr({ zh: p.zh.brief, en: p.en.brief })}
+          sub={presetText(p, 'brief')}
           onClick={() => onPick(p.id)}
         />
       ))}
@@ -309,9 +309,9 @@ function Lattice({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
       </div>
       <p>
         <b>{`${cols} × ${rows}`}</b>
-        <span>{L(`横${rows}道`, `${rows} across`)}</span>
-        <span>{L(`竖${cols}道`, `${cols} down`)}</span>
-        <span>{L(`${cols * rows}个点`, `${cols * rows} points`)}</span>
+        <span>{L('横{n}道', '{n} across', { n: rows })}</span>
+        <span>{L('竖{n}道', '{n} down', { n: cols })}</span>
+        <span>{L('{n}个点', '{n} points', { n: cols * rows })}</span>
       </p>
     </div>
   );

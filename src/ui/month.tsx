@@ -3,9 +3,9 @@ import { useMemo, useRef } from 'preact/hooks';
 import { PUZZLES } from '../content/puzzles';
 import { puzzleFor } from '../game/solve';
 import { daily, solved } from '../game/store';
-import { L, tr } from '../i18n';
+import { joint, L } from '../i18n';
 import { IconCell } from './kit';
-import { dateOf, howItWent, monthOf, WEEK } from './puzzle-words';
+import { dateOf, howItWent, monthOf, weekdays } from './puzzle-words';
 
 const DAY = 86_400_000;
 /** The first day of the month a day is in, or of one so many months later. Days are counted from 1970. */
@@ -61,16 +61,17 @@ export function Month({ today, day, onPick, onOpen }: { today: number; day: numb
         <p aria-live="polite">
           <b>{monthOf(first)}</b>
           <small>
-            {past && L(`${year} 年，`, `${year}, `)}
-            {L(`做了 ${done} 天`, done === 1 ? '1 day solved' : `${done} days solved`)}
+            {past
+              ? L('{year} 年，做了 {n} 天', '{year}, {n, plural, one {# day} other {# days}} solved', { year, n: done })
+              : L('做了 {n} 天', '{n, plural, one {# day} other {# days}} solved', { n: done })}
           </small>
         </p>
         <IconCell icon="next" size={20} label={L('下个月', 'The month after')} disabled={after > today} onClick={() => (shown.value = after)} />
       </div>
       <div class="days" ref={box} role="radiogroup" aria-label={monthOf(first)} onKeyDown={step}>
-        {WEEK.map((d) => (
-          <i key={d.en} aria-hidden="true">
-            {tr(d)}
+        {weekdays().map((d) => (
+          <i key={d} aria-hidden="true">
+            {d}
           </i>
         ))}
         {days.map(({ day: d, how }) => (
@@ -81,7 +82,7 @@ export function Month({ today, day, onPick, onOpen }: { today: number; day: numb
             class="cell"
             style={d === first ? { gridColumnStart: ((d + 3) % 7) + 1 } : undefined}
             aria-checked={d === day}
-            aria-label={`${dateOf(d)}${L('，', ', ')}${how ? howItWent(how) : L('还没做', 'Not solved yet')}`}
+            aria-label={`${dateOf(d)}${joint('，', ', ')}${how ? howItWent(how) : L('还没做', 'Not solved yet')}`}
             data-today={d === today || undefined}
             tabIndex={d === here ? 0 : -1}
             disabled={d > today}

@@ -43,7 +43,7 @@ export const Scenery = () => (
         }}
         options={(Object.keys(PIECES) as PieceId[]).map((p) => ({
           value: p,
-          name: PIECES[p].map(tr).join(L('对', ' and ')),
+          name: L('{a}对{b}', '{a} and {b}', { a: PIECES[p][0], b: PIECES[p][1] }),
           label: (
             <span class="pair">
               <img src={portrait(p, 0)} alt="" />

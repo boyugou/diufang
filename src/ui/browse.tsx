@@ -53,7 +53,7 @@ function Chooser({ groups, lot, all }: { groups: Lot[][]; lot?: Lot; all: number
     listing.value = false;
     box.current!.closest('.scroll')!.scrollTop = 0;
   };
-  const count = (n: number) => L(`${n} 盘`, String(n));
+  const count = (n: number) => L('{n} 盘', '{n}', { n });
   return (
     <div class="chooser" ref={box}>
       <Item

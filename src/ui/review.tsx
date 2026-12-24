@@ -1,6 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { list, madeText } from '../content/say';
+import { madeText } from '../content/say';
 import { handheld } from '../device';
 import type { Level } from '../engine/ai';
 import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
@@ -10,7 +10,7 @@ import { NotationError, pack, replay, turnsOf, unpack, write, type Game, type Tu
 import { Review, type Knot } from '../game/review';
 import { choice, newId, records, remember, settings, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
-import { L, lang, tr, type Text } from '../i18n';
+import { dense, joint, L, lang, percent, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
 import { canFile, canShare } from '../wechat';
 import { useNames, useView } from './app';
@@ -27,26 +27,19 @@ import { back, go, on, up } from './route';
 import { consult } from './rules';
 import { useBoard } from './solving';
 import { toast } from './toast';
-import { called, endingText, goOn, has, LEVELS, levelOptions, notate, num, outcome, pointName, ruleName, seatName, size, type Prompt } from './words';
+import { called, endingText, goOn, LEVELS, levelOptions, notate, num, outcome, pointName, ruleName, seatName, size, type Prompt, type Shown, type Told } from './words';
 
 // ---- how a game is called ----
 
 /** In somebody else's game nobody is "you". Two people without a name go by their pieces, as two at one screen do. */
-export const setupOf = ({ setup, foreign }: Pick<Game, 'setup' | 'foreign'>): Setup =>
+export const setupOf = ({ setup, foreign }: Pick<Game, 'setup' | 'foreign'>): Told =>
   foreign && setup.seats.some((s) => s.kind !== 'human')
-    ? { ...setup, seats: setup.seats.map((s) => (s.kind === 'human' ? { kind: 'remote', name: L('朋友', 'A friend') } : s)) as Setup['seats'] }
+    ? { ...setup, seats: setup.seats.map((s): Shown => (s.kind === 'human' ? { kind: 'somebody' } : s)) as [Shown, Shown] }
     : setup;
-
-/** What a seat is called in the middle of a sentence. */
-export const inside = (seats: Setup['seats'], side: Side) => {
-  const name = called(seats, side);
-  // A name that somebody has given themselves stays as it is.
-  return seats[side].kind !== 'remote' || /^(A friend|Your friend)$/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
-};
 
 export const pairing = (g: Pick<Game, 'setup' | 'foreign'>) => {
   const { seats } = setupOf(g);
-  return L(`${seatName(seats, 0)}对${seatName(seats, 1)}`, `${seatName(seats, 0)} v. ${seatName(seats, 1)}`);
+  return L('{a}对{b}', '{a} v. {b}', { a: seatName(seats, 0), b: seatName(seats, 1) });
 };
 
 // ---- passing a game on ----
@@ -55,7 +48,7 @@ export const pairing = (g: Pick<Game, 'setup' | 'foreign'>) => {
 const announced = (g: Game) => {
   const { seats } = setupOf(g);
   const [a, b] = ([0, 1] as const).map((s) => (meIn(g) === s ? L('我', 'Me') : seatName(seats, s)));
-  return `${ruleName(g.setup.ruleId)} · ${L(`${a}对${b}`, `${a} v. ${b}`)}`;
+  return `${ruleName(g.setup.ruleId)} · ${L('{a}对{b}', '{a} v. {b}', { a, b })}`;
 };
 /** The page of a game on any device, also where it is not in the book. */
 const pageOf = (g: Game) => `review/${pack(desk, g)}`;
@@ -64,7 +57,8 @@ export const useGameCard = (page: 'review' | 'rubbing', id: string, g: Game | un
 
 /** Opens on any device. Null in a file and in the Android app, whose addresses mean nothing elsewhere. */
 export const gameLink = (g: Game) => linkTo(pageOf(g));
-const textOf = (g: Game) => write(desk, g, lang.value);
+/** The notation has words of its own, in Chinese and English, by which any copy of the game can read it. */
+const textOf = (g: Game) => write(desk, g, lang.value === 'zh' ? 'zh' : 'en');
 
 export const copyText = (g: Game) => copy(textOf(g));
 
@@ -246,60 +240,46 @@ class Walk {
 // ---- what to say ----
 
 /** A chance as people put it: in tenths, or in percent. */
-const share = (p: number) => {
-  if (lang.value === 'en') return `${Math.round(p * 100)}%`;
+const share = (p: number): Text => {
   const n = Math.max(1, Math.min(9, Math.round(p * 10)));
-  return `${n === 2 ? '二' : num(n)}成`;
+  return { ...percent(p), zh: `${n === 2 ? '二' : num(n).zh}成` };
 };
 const [SURE, GONE] = [0.96, 0.04];
 
 /** Who stands better, given the chance of the first player. */
-function standing(seats: Setup['seats'], first: number): string {
+function standing(seats: Told['seats'], first: number): string {
   const side = first < 0.5 ? 1 : 0;
   const p = side ? 1 - first : first;
-  const name = called(seats, side);
-  const have = has(seats, side);
-  const are = have === 'has' ? 'is' : 'are';
+  const who = called(seats, side);
   if (p < 0.6) return L('两家差不多', 'Nothing in it');
-  if (p < 0.78) return L(`${name}稍好些`, `${name} ${are} a little ahead`);
-  if (p < SURE) return L(`${name}占了上风`, `${name} ${are} well ahead`);
-  return L(`${name}赢定了`, `${name} ${have} this won`);
+  if (p < 0.78) return L('{who}稍好些', '{Who} {who, select, you {are} pieces {are} other {is}} a little ahead', { who });
+  if (p < SURE) return L('{who}占了上风', '{Who} {who, select, you {are} pieces {are} other {is}} well ahead', { who });
+  return L('{who}赢定了', '{Who} {who, select, you {have} pieces {have} other {has}} this won', { who });
 }
 
 /** Who did what in a turn: 你丢在 a5，成了一方，掐 c4. */
 function deed({ review: { steps, turns, game } }: Walk, k: number): string {
   const { rule } = game.setup;
-  const { seats } = setupOf(game);
   const { from, to, side } = turns[k - 1];
   const [first, ...rest] = steps.slice(from, to);
-  const at = (p: number) => pointName(p, rule);
-  const zh = [seatName(seats, side)];
-  const en = [`${inside(seats, side)}:`];
-  let taken = rest;
-  if (kindOf(first.action) !== TAKE) {
-    const [a, b] = [at(fromOf(first.action)), at(toOf(first.action))];
-    const moved = kindOf(first.action) === MOVE;
-    zh[0] += moved ? ` ${a} 走到 ${b}` : `丢在 ${b}`;
-    en[0] += moved ? ` ${a} to ${b}` : ` ${b}`;
-    const made = madeText(first.effect, rule);
-    if (made) {
-      zh.push(made.zh);
-      en.push(made.en[0].toLowerCase() + made.en.slice(1));
-    }
-  } else if (first.yielding) {
-    zh[0] += `让出 ${at(toOf(first.action))}`;
-    en[0] += ` ${at(toOf(first.action))} given up`;
-  } else taken = [first, ...rest];
-  if (taken.length) {
-    const names = taken.map((s) => at(toOf(s.action)));
-    const all = `掐 ${names.join('、')}`;
-    if (taken === rest) zh.push(all);
-    else zh[0] += all;
-    const off = `${list(names, 'and')} ${names.length > 1 ? 'come' : 'comes'} off`;
-    if (taken === rest) en.push(off);
-    else en[0] += ` ${off}`;
-  }
-  return L(`第 ${k} 手，${zh.join('，')}`, `Turn ${k}, ${en.join(', ')}`);
+  const at = (a: number) => pointName(toOf(a), rule);
+  const taking = kindOf(first.action) === TAKE && !first.yielding;
+  const taken = (taking ? [first, ...rest] : rest).map((s) => same(at(s.action)));
+  const values = { k, who: called(setupOf(game).seats, side), point: at(first.action), from: pointName(fromOf(first.action), rule), points: taken };
+  const made = !taking && kindOf(first.action) !== TAKE && madeText(first.effect, rule);
+  return [
+    taking
+      ? L('第 {k} 手，{who}掐 {points}', 'Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off', { ...values, n: taken.length })
+      : kindOf(first.action) === TAKE
+        ? L('第 {k} 手，{who}让出 {point}', 'Turn {k}, {who}: {point} given up', values)
+        : kindOf(first.action) === MOVE
+          ? L('第 {k} 手，{who} {from} 走到 {point}', 'Turn {k}, {who}: {from} to {point}', values)
+          : L('第 {k} 手，{who}丢在 {point}', 'Turn {k}, {who}: {point}', values),
+    made && tr(made),
+    !taking && taken.length > 0 && L('掐 {points}', '{points, and} {n, plural, one {comes} other {come}} off', { points: taken, n: taken.length }),
+  ]
+    .filter(Boolean)
+    .join(joint('，', ', '));
 }
 
 /** Two big words for what went wrong. In the display face 一 is nothing but a dash, so they do without it. */
@@ -309,7 +289,7 @@ function blame(r: Review, k: Knot): string {
     case 'missed':
       return f.square ? L('能成方，没看见', 'There was a square') : L('能掐子，没看见', 'There was more to take');
     case 'gave':
-      return L(`${r.name(f.p)} 没堵上`, `${r.name(f.p)} was left open`);
+      return L('{point} 没堵上', '{point} was left open', { point: r.name(f.p) });
     case 'take':
       return L('掐错了子', 'The wrong one to take');
     case 'yield':
@@ -323,25 +303,24 @@ function blame(r: Review, k: Knot): string {
   }
 }
 
-/** Keeps a point in brackets on the same line as what it explains. */
-const JOIN = '\u2060';
-
 /** What would have been better, by the marks on the ground, and what it was worth. */
 function instead(r: Review, k: Knot): string {
   const [a] = r.better(k);
-  const [from, to] = [r.name(fromOf(a)), r.name(toOf(a))];
-  const [zh, en] =
-    kindOf(a) === TAKE
-      ? [`掐红圈里那个${JOIN}（${to}）`, `With the one in the red ring (${to}) gone`]
-      : kindOf(a) === MOVE
-        ? [`照红圈走${JOIN}（${from} 到 ${to}）`, `Along the red rings (${from} to ${to})`]
-        : [`丢到红圈那搭${JOIN}（${to}）`, `In the red ring (${to})`];
   const { before, after } = k;
-  const had = `${en} ${inside(setupOf(r.game).seats, r.sideOf(k.at))} had`;
-  return [
-    before >= SURE ? L(`要是${zh}，就赢定了`, `${had} it won`) : L(`要是${zh}，还有${share(before)}赢面`, `${had} ${share(before)}`),
-    after <= GONE ? L('这下没了', 'Now it is next to nothing') : L(`这下剩${share(after)}`, `Now it is ${share(after)}`),
-  ].join(L('，', '. '));
+  const values = {
+    who: called(setupOf(r.game).seats, r.sideOf(k.at)),
+    from: r.name(fromOf(a)),
+    to: r.name(toOf(a)),
+    chance: before >= SURE ? { ...share(before), is: 'sure' } : share(before),
+  };
+  // A point in brackets stays on the same line as what it explains.
+  const better =
+    kindOf(a) === TAKE
+      ? L('要是掐红圈里那个\u2060（{to}），{chance, select, sure {就赢定了} other {还有{chance}赢面}}', 'With the one in the red ring ({to}) gone {who} had {chance, select, sure {it won} other {{chance}}}', values)
+      : kindOf(a) === MOVE
+        ? L('要是照红圈走\u2060（{from} 到 {to}），{chance, select, sure {就赢定了} other {还有{chance}赢面}}', 'Along the red rings ({from} to {to}) {who} had {chance, select, sure {it won} other {{chance}}}', values)
+        : L('要是丢到红圈那搭\u2060（{to}），{chance, select, sure {就赢定了} other {还有{chance}赢面}}', 'In the red ring ({to}) {who} had {chance, select, sure {it won} other {{chance}}}', values);
+  return better + joint('，', '. ') + (after <= GONE ? L('这下没了', 'Now it is next to nothing') : L('这下剩{chance}', 'Now it is {chance}', { chance: share(after) }));
 }
 
 function say(w: Walk, bare: boolean): Prompt {
@@ -354,27 +333,27 @@ function say(w: Walk, bare: boolean): Prompt {
     const done = table.actions.slice(aside.at);
     const played = turnsOf(table.steps.value.slice(aside.at)).map((t) => notate(done.slice(t.from, t.to), game.setup.rule));
     const side = r.sideOf(aside.at);
-    const chance = aside.before >= SURE ? L('这么下就赢定了', 'That was a win') : L(`这么下，${seatName(setup.seats, side)}有${share(aside.before)}赢面`, `${share(aside.before)} for ${inside(setup.seats, side)}`);
-    return { big: L('该这么下', 'Like this instead'), small: [played.join(L('，', ', ')), w.rests.value && chance].filter(Boolean).join(L('。', '. ')) };
+    const chance = aside.before >= SURE ? L('这么下就赢定了', 'That was a win') : L('这么下，{who}有{chance}赢面', '{chance} for {who}', { chance: share(aside.before), who: called(setup.seats, side) });
+    return { big: L('该这么下', 'Like this instead'), small: [played.join(joint('，', ', ')), w.rests.value && chance].filter(Boolean).join(joint('。', '. ')) };
   }
-  if (!k) return { big: game.start ? L('摆好的局面', 'Set up like this') : L('空盘', 'An empty board'), small: L(`往后 ${last} 手`, `${last} turns to come`) };
-  if (w.knot) return { big: blame(r, w.knot), small: `${deed(w, k)}${L('。', '. ')}${instead(r, w.knot)}` };
+  if (!k) return { big: game.start ? L('摆好的局面', 'Set up like this') : L('空盘', 'An empty board'), small: L('往后 {n} 手', '{n} turns to come', { n: last }) };
+  if (w.knot) return { big: blame(r, w.knot), small: deed(w, k) + joint('。', '. ') + instead(r, w.knot) };
 
   const first = r.chances.value[turns[k - 1].to];
-  if (k < last) return { big: first === null ? L(`第 ${k} 手`, `Turn ${k}`) : standing(setup.seats, first), small: deed(w, k) };
+  if (k < last) return { big: first === null ? L('第 {k} 手', 'Turn {k}', { k }) : standing(setup.seats, first), small: deed(w, k) };
 
   const n = r.knots.value.length;
   const left = first !== null && game.result.how === 'resign' ? (game.result.winner === 0 ? 1 - first : first) : 0;
   const more = !r.done.value
     ? L('正从头往后看', 'Looking it through from the start')
     : left >= 0.3
-      ? L(`那会儿还有${share(left)}赢面`, `There was still a ${share(left)} chance`)
+      ? L('那会儿还有{chance}赢面', 'There was still a {chance} chance', { chance: share(left) })
       : n && bare
-        ? L(`要紧的有 ${n} 手`, n === 1 ? 'One turn mattered' : `${n} turns mattered`)
+        ? L('要紧的有 {n} 手', '{n, plural, one {One turn} other {# turns}} mattered', { n })
         : n
-          ? L(`红线上打了结的，是要紧的 ${n} 手`, n === 1 ? 'The knot in the thread is the turn that mattered' : `The ${n} knots in the thread are the turns that mattered`)
+          ? L('红线上打了结的，是要紧的 {n} 手', '{n, plural, one {The knot in the thread is the turn that mattered} other {The # knots in the thread are the turns that mattered}}', { n })
           : L('两家都没走出大错', 'Neither side went badly wrong');
-  return { big: outcome({ result: game.result, setup }), small: [game.result.how !== 'open' && endingText(game.result, setup), more].filter(Boolean).join(L('。', '. ')) };
+  return { big: outcome({ result: game.result, setup }), small: [game.result.how !== 'open' && endingText(game.result, setup), more].filter(Boolean).join(joint('。', '. ')) };
 }
 
 // ---- the thread ----
@@ -441,6 +420,8 @@ function Strand({ w, near }: { w: Walk; near: Side }) {
   };
 
   const phases = turns.map((t, i) => ({ ...t, i })).filter((t) => t.phase !== turns[t.i - 1]?.phase);
+  /** what the longest name of a phase needs */
+  const least = 8 + Math.max(...PHASES.map((p) => tr(p).length)) * (dense() ? 13 : 7.25);
   const aside = w.aside.value;
   const knot = aside ?? w.knot;
   const first = chances[k ? turns[k - 1].to : 0];
@@ -453,7 +434,7 @@ function Strand({ w, near }: { w: Walk; near: Side }) {
       aria-valuemin={0}
       aria-valuemax={last}
       aria-valuenow={k}
-      aria-valuetext={[k, first !== null && standing(setup.seats, first)].filter(Boolean).join(L('，', ', '))}
+      aria-valuetext={[k, first !== null && standing(setup.seats, first)].filter(Boolean).join(joint('，', ', '))}
       onPointerDown={(e) => {
         drag.current = e.clientX;
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -473,7 +454,7 @@ function Strand({ w, near }: { w: Walk; near: Side }) {
           const wide = x((phases[i + 1]?.i ?? last) - t.i);
           return (
             <span key={t.i} style={{ left: `${x(t.i)}px`, width: `${wide}px` }}>
-              {wide > (lang.value === 'zh' ? 34 : 66) && tr(PHASES[t.phase])}
+              {wide > least && tr(PHASES[t.phase])}
             </span>
           );
         })}
@@ -749,7 +730,7 @@ function PlayOn({ w }: { w: Walk }) {
   return (
     <Pop class="play-on" onAway={() => (asking.value = false)}>
       <p>
-        <b>{L(`从第 ${k + 1} 手下起`, `From turn ${k + 1}`)}</b>
+        <b>{L('从第 {k} 手下起', 'From turn {k}', { k: k + 1 })}</b>
         {game.setup.clock && <small>{L('这回不计时', 'Without a clock this time')}</small>}
       </p>
       <Pick

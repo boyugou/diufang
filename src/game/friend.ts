@@ -7,7 +7,7 @@ import { version } from '../../package.json';
 import { audio } from '../audio';
 import { Engine, type Side } from '../engine/engine';
 import { netFor } from '../engine/rules';
-import { L, lang, type Text } from '../i18n';
+import { L, lang, named, type Text } from '../i18n';
 import { findCode, fits, fromCode, kindOf, markOf, noteIn, toCode } from '../net/code';
 import { Link, type Ticket } from '../net/link';
 import { cleanName, codec, PHRASES, readPlayer, readState, type Ask, type Log, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
@@ -18,6 +18,7 @@ import { LinkError, type Trouble } from '../net/trouble';
 import { number, orNull, record, sifted, string, whole, yes } from '../readers';
 import { go, route } from '../ui/route';
 import { toast } from '../ui/toast';
+import { FRIEND } from '../ui/words';
 import { closes } from '../wechat';
 import { late, type Far, type Match } from './match';
 import { ruling } from './notation';
@@ -98,14 +99,14 @@ export class Friend implements Far {
       if (this.watched) return this.show();
       // It lies behind the page the player is on.
       if (match.value?.far === this) this.layOut();
-      this.call(L(`${this.called}来了，棋摆好了`, `${this.called} is here, and the board is ready`));
+      this.call(L('{who}来了，棋摆好了', '{Who} is here, and the board is ready', { who: this.who }));
     };
     const ended = () => L('这盘下完了', 'The game is over');
     session.onAct = (a) =>
-      this.follow((m) => m.play(a), session.isOver ? ended() : session.isMyTurn ? L(`${this.called}走了一步，等你呢`, `${this.called} has played and waits for you`) : '');
-    session.onCut = (n) => this.follow((m) => m.rewind(n), L(`${this.called}答应了`, `${this.called} said yes`));
+      this.follow((m) => m.play(a), session.isOver ? ended() : session.isMyTurn ? L('{who}走了一步，等你呢', '{Who} has played and waits for you', { who: this.who }) : '');
+    session.onCut = (n) => this.follow((m) => m.rewind(n), L('{who}答应了', '{Who} said yes', { who: this.who }));
     session.onEnd = (over) => this.follow((m) => this.finish(m, over), ended());
-    session.onNo = () => toast(L(`${this.called}不答应`, `${this.called} said no`));
+    session.onNo = () => toast(L('{who}不答应', '{Who} said no', { who: this.who }));
     session.onLapse = () => toast(L('他正好走了一步，刚才问的不算数了', 'They had just played, so your request no longer counts'), undefined, 4000);
     session.onSay = (i) => this.hear(i, false);
     this.stops = [
@@ -136,8 +137,9 @@ export class Friend implements Far {
     ];
   }
 
-  get called() {
-    return this.name.value || L('朋友', 'Your friend');
+  /** What they are called, for a sentence. */
+  get who(): Text {
+    return this.name.value ? named(this.name.value) : FRIEND;
   }
   /** They have left for good. */
   get gone() {
@@ -291,7 +293,7 @@ export class Friend implements Far {
     this.said.value = { text, mine, id: Date.now() };
     if (mine) return;
     audio.play('open');
-    if (!this.watched) this.call(L(`${this.called}：${text.zh}`, `${this.called}: ${text.en}`));
+    if (!this.watched) this.call(L('{who}：{says}', '{Who}: {says}', { who: this.who, says: text }));
   }
 
   /** For a player who is on another page meanwhile. */
@@ -301,7 +303,7 @@ export class Friend implements Far {
 
   private part() {
     forget(this.link.id);
-    const gone = L(`${this.called}走了`, `${this.called} has left`);
+    const gone = L('{who}走了', '{Who} has left', { who: this.who });
     const m = match.value;
     if (m?.far === this) return this.follow(() => m.result.value || m.breakOff(), gone);
     this.stop();
@@ -341,14 +343,14 @@ function endOf({ rule, actions, clock, over }: Log): Result | null {
 
 /** What a request asks for, in words. */
 export function wish(f: Friend, ask: Ask): string {
-  const who = f.called;
+  const { who } = f;
   switch (ask.what) {
     case 'undo':
-      return L(`${who}想悔棋`, `${who} wants to take back a move`);
+      return L('{who}想悔棋', '{Who} wants to take back a move', { who });
     case 'draw':
-      return L(`${who}说，和了吧`, `${who} offers a draw`);
+      return L('{who}说，和了吧', '{Who} offers a draw', { who });
     case 'again':
-      return L(`${who}想再来一盘`, `${who} wants another game`);
+      return L('{who}想再来一盘', '{Who} wants another game', { who });
   }
 }
 

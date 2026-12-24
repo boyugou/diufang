@@ -1,12 +1,43 @@
+// Everything that people read comes through here.
+//
+// Chinese and English stand side by side in the source, at the place where they are used. Every other
+// language is a file in src/texts that gives its own words for each such pair.
+//
+// A text with values in it is written as a message, in all languages alike. The format is a small part of
+// ICU MessageFormat, which people and programs that translate know already:
+//
+//   {who} resigned                                          the value as it is
+//   {Who} resigned                                          with a capital letter, at the beginning of a sentence
+//   {n, plural, one {# stone} other {# stones}}             by the plural rules of the language, or =0 {…} for one number alone
+//   {who, select, you {You resign} other {{Who} resigns}}   by what the value is, see `is` below
+//   {shapes, and}   {shapes, or}   {shapes, " or "}         a list and how it is joined; the words for each may follow as in a select
 import { signal } from '@preact/signals';
+import { isLang, languageOf, type Lang } from './languages';
 
-export type Lang = 'zh' | 'en';
+export type { Lang };
+
+/** Something to say, kept in data. `zh` and `en` are complete as they stand. */
+export interface Text {
+  zh: string;
+  en: string;
+  /** the number, if this is one in words: other languages write digits, and choose their forms by it */
+  n?: number;
+  /** which one of a few this is, so that a message can say something else for each */
+  is?: string;
+  /** what languages beside these two have instead: another pair, or something that is put together */
+  other?: Text | (() => string);
+}
+
+/** What may stand in the place of a {name}. */
+type One = string | number | Text;
+export type Value = One | One[];
+export type Values = Record<string, Value>;
 
 /** What the visitor has chosen, if anything. */
 export const chosenLang = (): Lang | null => {
   try {
     const l = localStorage.getItem('diufang.lang');
-    return l === 'zh' || l === 'en' ? l : null;
+    return isLang(l) ? l : null;
   } catch {
     return null;
   }
@@ -24,14 +55,178 @@ export function setLang(l: Lang) {
 }
 
 /**
- * Every visible string goes through here, with both languages side by side, so a
- * missing translation is a type error. Reads a signal: call it while rendering, never
- * at module level. For text kept in data, store a `Text` and call `tr`.
+ * Every visible string goes through here, with both languages side by side, so a missing translation is a
+ * type error. Reads a signal: call it while rendering, never at module level. Both texts are written out
+ * as they are, never put together, because the pair is what other languages find their own words by.
+ * Whatever changes in them is a value: `L('还有{n}步', '{n} to go', { n: num(left) })`.
  */
-export const L = (zh: string, en: string) => (lang.value === 'zh' ? zh : en);
+export const L = (zh: string, en: string, values?: Values): string => {
+  const l = lang.value;
+  if (l === 'zh') return values ? fill(zh, values, l) : zh;
+  if (l === 'en') return values ? fill(en, values, l) : en;
+  return translated(zh, en, values);
+};
 
-export interface Text {
-  zh: string;
-  en: string;
+/** The same for text that is kept in data, at module level too. `tr` says it. */
+export const T = (zh: string, en: string, values?: Values): Text =>
+  values ? { zh: fill(zh, values, 'zh'), en: fill(en, values, 'en'), other: () => translated(zh, en, values) } : { zh, en };
+
+export const tr = (t: Text): string => {
+  const l = lang.value;
+  if (l === 'zh') return t.zh;
+  if (l === 'en') return t.en;
+  const { other } = t;
+  return !other ? translated(t.zh, t.en) : typeof other === 'function' ? other() : tr(other);
+};
+
+/** What the language that is on makes of a pair: `words` is filled by whoever loads one. */
+export const words = new Map<string, string>();
+/** What a pair is called in the files. */
+export const pair = (zh: string, en: string) => `${zh}\n${en}`;
+
+function translated(zh: string, en: string, values?: Values): string {
+  const own = words.get(pair(zh, en));
+  if (own === undefined) return values ? fill(en, values, 'en') : en;
+  return values ? fill(own, values, lang.value) : own;
 }
-export const tr = (t: Text) => t[lang.value];
+
+// ---- values ----
+
+/** The same in every language, such as a number in figures. */
+export const same = (x: string | number): Text => ({ zh: String(x), en: String(x), other: () => String(x) });
+/** What somebody calls themselves: `{Name}` does not change it. */
+export const named = (name: string): Text => ({ ...same(name), is: 'name' });
+
+/** A chance between 0 and 1. */
+export const percent = (p: number): Text => {
+  const plain = `${Math.round(p * 100)}%`;
+  return { zh: plain, en: plain, other: () => new Intl.NumberFormat(locale(), { style: 'percent' }).format(p) };
+};
+
+/** Several things one after the other, as a text of its own. */
+export const listed = (things: Text[], how: 'and' | 'or'): Text => {
+  const say = (l: Lang) => chain(things.map((t) => word(t, l)), how, l);
+  return { zh: say('zh'), en: say('en'), other: () => say(lang.value) };
+};
+
+/** Whole sentences, one after the other. */
+export const passage = (...of: (Text | false)[]): Text => {
+  const all = of.filter((t) => t !== false);
+  if (all.length === 1) return all[0];
+  return { zh: all.map((t) => t.zh).join(''), en: all.map((t) => t.en).join(' '), other: () => all.map(tr).join(joint('', ' ')) };
+};
+
+/**
+ * What stands between two parts that are whole in themselves: the first in Chinese, the second in languages with
+ * spaces between their words. That follows from how a language is written, so nobody has to translate it.
+ */
+export const joint = (zh: '，' | '、' | '。' | ' · ' | '', spaced: ', ' | '. ' | ' '): string => {
+  if (lang.value === 'zh') return zh;
+  return dense() ? { ', ': '、', '. ': '。', ' ': '' }[spaced] : spaced;
+};
+
+/** Whether the words of the language that is on stand without spaces between them, as Chinese ones do. */
+export const dense = (): boolean => !!languageOf(lang.value).dense;
+
+/** The language that is on, as `Intl` wants to hear it. */
+export const locale = (l: Lang = lang.value): string => languageOf(l).locale ?? languageOf(l).tag;
+
+// ---- messages ----
+
+interface Slot {
+  name: string;
+  /** written as {Name} */
+  capital: boolean;
+  how?: string;
+  cases?: Record<string, Part[]>;
+}
+export type Part = string | Slot;
+
+/** Takes a message apart, or throws a `SyntaxError` that says what is wrong with it. */
+export function parse(text: string): Part[] {
+  let at = 0;
+  const next = (what: RegExp) => {
+    what.lastIndex = at;
+    const m = what.exec(text);
+    if (m) at = what.lastIndex;
+    return m;
+  };
+  const wrong = (why: string) => new SyntaxError(`${why}: “${text.slice(Math.max(0, at - 12), at + 12)}”`);
+  /** Up to the end, or to the bracket that closes a case. `number` is what # stands for. */
+  const parts = (number?: string): Part[] => {
+    const out: Part[] = [];
+    for (;;) {
+      const plain = next(number ? /[^{}#]+/y : /[^{}]+/y);
+      if (plain) out.push(plain[0]);
+      else if (text[at] === '{') out.push(slot(number));
+      else if (number && next(/#/y)) out.push({ name: number, capital: false });
+      else return out;
+    }
+  };
+  const slot = (number?: string): Slot => {
+    const m = next(/\{\s*([a-zA-Z]\w*)\s*(?:,\s*(\w+|"[^"]*")\s*,?\s*)?/y);
+    if (!m) throw wrong('there is no name after {');
+    const [, name, how] = m;
+    const out: Slot = { name: name[0].toLowerCase() + name.slice(1), capital: /[A-Z]/.test(name[0]), how };
+    for (let c; how && (c = next(/(=\d+|\w+)\s*\{/y)); ) {
+      (out.cases ??= {})[c[1]] = parts(how === 'plural' ? out.name : number);
+      if (!next(/\}\s*/y)) throw wrong('a } is missing');
+    }
+    if (!next(/\}/y)) throw wrong('a } is missing');
+    return out;
+  };
+  const out = parts();
+  if (at < text.length) throw wrong('there is a } too many');
+  return out;
+}
+
+const parsed = new Map<string, Part[]>();
+/** A message with its values, in one language. */
+export function fill(text: string, values: Values, l: Lang): string {
+  let parts = parsed.get(text);
+  if (!parts) parsed.set(text, (parts = parse(text)));
+  return say(parts, values, l);
+}
+
+function say(parts: Part[], values: Values, l: Lang): string {
+  let out = '';
+  for (const p of parts) {
+    if (typeof p === 'string') {
+      out += p;
+      continue;
+    }
+    const v = values[p.name];
+    const form = (x: One): string => {
+      if (typeof x === 'object' && typeof x.other === 'object' && l !== 'zh' && l !== 'en') return form(x.other);
+      if (!p.cases) return word(x, l);
+      const known = typeof x === 'object';
+      const n = known ? x.n! : (x as number);
+      const own = p.how === 'plural' ? (p.cases[`=${n}`] ?? p.cases[plural(n, l)]) : p.cases[known ? x.is! : x];
+      return say(own ?? p.cases.other ?? [], values, l);
+    };
+    const s = Array.isArray(v) ? chain(v.map(form), p.how, l) : form(v);
+    out += p.capital && (v as Text).is !== 'name' ? (l === 'en' ? s.charAt(0).toUpperCase() : s.charAt(0).toLocaleUpperCase(locale(l))) + s.slice(1) : s;
+  }
+  return out;
+}
+
+const word = (x: One, l: Lang) => (typeof x !== 'object' ? String(x) : l === 'zh' ? x.zh : l === 'en' ? x.en : tr(x));
+
+function chain(names: string[], how: string | undefined, l: Lang): string {
+  if (how?.[0] === '"') return names.join(how.slice(1, -1));
+  const comma = l === 'zh' || languageOf(l).dense ? '、' : ', ';
+  if (names.length < 2 || (how !== 'and' && how !== 'or')) return names.join(comma);
+  if (l !== 'zh' && l !== 'en') return new Intl.ListFormat(locale(l), { type: how === 'and' ? 'conjunction' : 'disjunction' }).format(names);
+  const last = l === 'zh' ? { and: '和', or: '或' }[how] : ` ${how} `;
+  return names.slice(0, -1).join(comma) + last + names[names.length - 1];
+}
+
+const plurals = new Map<Lang, Intl.PluralRules>();
+/** Which form goes with a number. `Intl` takes its time, and for these two it is not needed. */
+function plural(n: number, l: Lang): string {
+  if (l === 'zh') return 'other';
+  if (l === 'en') return n === 1 ? 'one' : 'other';
+  let rules = plurals.get(l);
+  if (!rules) plurals.set(l, (rules = new Intl.PluralRules(locale(l))));
+  return rules.select(n);
+}

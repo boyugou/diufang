@@ -11,6 +11,7 @@ import { batch } from '@preact/signals';
 import { gunzip } from '../engine/gunzip';
 import { encodeRule, presetById, PRESETS, type RuleSpec } from '../engine/rules';
 import { chosenLang, lang, setLang, type Lang } from '../i18n';
+import { isLang } from '../languages';
 import { fingerprint } from '../net/fingerprint';
 import { cleanName, MAX_ACTIONS } from '../net/protocol';
 import { digits, undigits } from './notation';
@@ -137,7 +138,7 @@ function read(x: Record<string, unknown>): Archive {
     name: cleanName(part(myName, x.name)),
   };
   const at = typeof x.at === 'number' ? Math.min(x.at, Date.now()) : Date.now();
-  return { at, lang: x.lang === 'zh' || x.lang === 'en' ? x.lang : null, book, strange: (Array.isArray(x.records) ? x.records.length : 0) - games.length };
+  return { at, lang: isLang(x.lang) ? x.lang : null, book, strange: (Array.isArray(x.records) ? x.records.length : 0) - games.length };
 }
 
 /** How much there is to it, for whoever looks at it. */

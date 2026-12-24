@@ -1,12 +1,14 @@
 // What the old player across the board says and shows. He is "I" and plays the second side;
 // in the last lesson of the small board he calls a child over and sits down beside you.
 import type { Card, Line, Plan, Probe, Task } from '../game/lesson';
-import type { Text } from '../i18n';
+import { T as t } from '../i18n';
 
 type Words = [big: string, small?: string];
-const t = (zh: string, en: string): Text => ({ zh, en });
 // A small line of one sentence goes without its full stop. An English one does not break after a lonely "I".
-const say = (zh: Words, en: Words): Line => ({ big: t(zh[0], en[0]), small: t(zh[1] ?? '', (en[1] ?? '').replace(/\bI /g, 'I\u00a0')) });
+const say = (zh: Words, en: Words): Line => {
+  const small = t(zh[1] ?? '', en[1] ?? '');
+  return { big: t(zh[0], en[0]), small: { zh: small.zh, en: small.en.replace(/\bI /g, 'I\u00a0'), other: small } };
+};
 
 /** Said while he makes a move that speaks for itself, and while an opening is laid out. */
 export const MY_TURN = say(['该我了'], ['My turn']);

@@ -3,7 +3,7 @@
 import type { Level } from '../engine/ai';
 import { END_FEW, END_STUCK, fromOf, kindOf, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Effect, type Engine, type Refusal, type Side } from '../engine/engine';
 import { encodeRule, fillHands, PRESETS, presetById, type RuleSpec } from '../engine/rules';
-import type { Lang, Text } from '../i18n';
+import { T, type Text } from '../i18n';
 import { fingerprint } from '../net/fingerprint';
 import { cleanName, MAX_ACTIONS } from '../net/protocol';
 import { LEVELS, notate, pointName } from '../ui/words';
@@ -142,7 +142,7 @@ function spell(r: RuleSpec): string {
 
 function unspell(text: string, size: RegExpExecArray, line: number): RuleSpec {
   const [cols, rows] = [+size[1], +size[2]];
-  if (Math.min(cols, rows) < LEAST || Math.max(cols, rows) > MOST) throw onLine(line, `棋盘只能是 ${LEAST} 到 ${MOST} 道线`, `a board has ${LEAST} to ${MOST} lines each way`);
+  if (Math.min(cols, rows) < LEAST || Math.max(cols, rows) > MOST) throw onLine(line, T('棋盘只能是 {least} 到 {most} 道线', 'a board has {least} to {most} lines each way', { least: LEAST, most: MOST }));
   const r = bare(cols, rows);
   for (const [whole, key, value] of text.matchAll(/([a-z]+)\s*=\s*(\d+(?:\s*,\s*\d+)*)/gi)) {
     const n = value.split(',').map(Number);
@@ -151,7 +151,7 @@ function unspell(text: string, size: RegExpExecArray, line: number): RuleSpec {
     if (/^hand$/i.test(key) && within(2, 1, HAND)) r.hand = [n[0], n[1]];
     else if (/^diag$/i.test(key) && within(DIAGS, 0, GAIN)) r.diag = n;
     else if (field && within(1, field[2] ?? 0, field[1])) r[field[0]] = n[0];
-    else throw onLine(line, `规矩里的 ${whole} 看不懂`, `cannot make sense of ${whole} in the rules`);
+    else throw onLine(line, T('规矩里的 {text} 看不懂', 'cannot make sense of {text} in the rules', { text: whole }));
   }
   return r;
 }
@@ -199,8 +199,8 @@ type Head = keyof typeof HEAD;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** The game as text in one of the two languages. */
-export function write(e: Engine, g: Game, lang: Lang): string {
+/** The game as text in one of the two languages that this format has. */
+export function write(e: Engine, g: Game, lang: 'zh' | 'en'): string {
   const { rule, seats } = g.setup;
   const lines = [WORDS.title[lang], ''];
   const put = (h: Head, value: string) => lines.push(HEAD[h][0][lang] + (lang === 'zh' ? '：' : ': ') + value);
@@ -247,7 +247,8 @@ export class NotationError extends Error {
   }
 }
 /** `at`: the turn that is meant, if the line holds several. */
-const onLine = (line: number, zh: string, en: string, at = '') => new NotationError({ zh: `第 ${line} 行，${at && `${at}：`}${zh}`, en: `Line ${line}${at && `, ${at}`}: ${en}` }, line);
+const onLine = (line: number, why: Text, at?: string) =>
+  new NotationError(at ? T('第 {line} 行，{at}：{why}', 'Line {line}, {at}: {why}', { line, at, why }) : T('第 {line} 行，{why}', 'Line {line}: {why}', { line, why }), line);
 
 /** Full-width forms, capitals, other dashes and other crosses all count as the plain character. */
 const plain = (s: string) =>
@@ -280,7 +281,7 @@ const short = (s: string) => (s.length > 24 ? `${s.slice(0, 20)}…` : s);
 function readTurns(lines: { text: string; line: number }[]): Entry[] {
   const marks = lines.flatMap(({ text, line }) =>
     [...text.matchAll(TOKEN)].flatMap(([word, col, row, sign, number, junk]) => {
-      if (junk) throw onLine(line, `“${short(junk)}”看不懂`, `cannot read “${short(junk)}”`);
+      if (junk) throw onLine(line, T('“{text}”看不懂', 'cannot read “{text}”', { text: short(junk) }));
       const point: Point | null = col ? { name: word, col: col.charCodeAt(0) - 97, row: +row } : null;
       return point || sign || number ? [{ word: number ? '' : word, point, line }] : [];
     }),
@@ -295,7 +296,7 @@ function readTurns(lines: { text: string; line: number }[]): Entry[] {
     }
     const [kind, points, length] = a.point ? (b?.word === '-' ? [MOVE, [a.point, c?.point], 3] : [PLACE, [a.point], 1]) : [TAKE, [a.word === 'x' ? b?.point : null], 2];
     const text = marks.slice(i, i + length).map((m) => m.word).join('');
-    if (points.some((p) => !p)) throw onLine(a.line, `“${text}”没写完`, `“${text}” is not complete`);
+    if (points.some((p) => !p)) throw onLine(a.line, T('“{text}”没写完', '“{text}” is not complete', { text }));
     out.push({ kind, points: points as Point[], text, line: a.line });
     i += length;
   }
@@ -321,13 +322,13 @@ function whyNot(e: Engine, a: number, rule: RuleSpec): Text {
   const kind = kindOf(a);
   if (v.phase === Phase.Over) return { zh: '棋到这搭已经完了', en: 'the game is already over here' };
   if (kind === TAKE && !v.pending) return { zh: '没成方，掐不得', en: 'nothing was completed, so nothing can be taken' };
-  if (kind !== TAKE && v.pending) return { zh: `得先写掐了哪${v.pending > 1 ? '几' : '一'}子`, en: 'the stones taken have to come first, each with an x' };
+  if (kind !== TAKE && v.pending) return T('得先写掐了哪{n, plural, =1 {一} other {几}}子', 'the stones taken have to come first, each with an x', { n: v.pending });
   if (kind === PLACE && v.phase === Phase.Move) return { zh: '子已经丢完了，要写从哪搭走到哪搭', en: 'placing is over; a move needs two points, such as c3-c4' };
   if (kind === MOVE && v.phase === Phase.Place) return { zh: '子还没丢完，走不得', en: 'nothing can move before placing is over' };
   const why = e.reason(kind === MOVE ? fromOf(a) : toOf(a));
   if (why) return WHY[why]!;
-  const to = pointName(toOf(a), rule);
-  return v.cells[toOf(a)] ? { zh: `${to} 已经有子了`, en: `there is a stone on ${to} already` } : { zh: `走不到 ${to}`, en: `it cannot get to ${to}` };
+  const point = pointName(toOf(a), rule);
+  return v.cells[toOf(a)] ? T('{point} 已经有子了', 'there is a stone on {point} already', { point }) : T('走不到 {point}', 'it cannot get to {point}', { point });
 }
 
 type Rules = Pick<Setup, 'ruleId' | 'rule'>;
@@ -341,14 +342,14 @@ function attempt(e: Engine, entries: Entry[], setup: Rules, start?: number[]) {
   for (const { kind, points, text, line } of entries) {
     const off = points.find((p) => p.col >= rule.cols || p.row < 1 || p.row > rule.rows);
     if (off) {
-      error = onLine(line, `棋盘上没有 ${off.name}`, `there is no ${off.name} on this board`);
+      error = onLine(line, T('棋盘上没有 {point}', 'there is no {point} on this board', { point: off.name }));
       break;
     }
     const at = points.map((p) => (rule.rows - p.row) * rule.cols + p.col);
     const a = kind === MOVE ? mkMove(at[0], at[1]) : kind | at[0];
     const why = e.actions().includes(a) ? null : whyNot(e, a, rule);
     if (why) {
-      error = onLine(line, why.zh, why.en, text);
+      error = onLine(line, why, text);
       break;
     }
     e.apply(a);
@@ -371,7 +372,7 @@ function readRule(s: string, line: number): Rules {
   const set = all.find((p) => names(p.ruleId).some((n) => given.includes(n))) ?? all.find((p) => given.length > 1 && names(p.ruleId).some((n) => n.includes(given)));
   if (set) return set;
   if (size) return { ruleId: null, rule: unspell(s, size, line) };
-  throw onLine(line, `没听过“${s}”这套规矩`, `no rules here are called “${s}”`);
+  throw onLine(line, T('没听过“{name}”这套规矩', 'no rules here are called “{name}”', { name: s }));
 }
 
 function readSeat(s = ''): Seat {
@@ -413,7 +414,7 @@ export function read(e: Engine, source: string): Game {
     const key = (Object.keys(HEAD) as Head[]).find((k) => HEAD[k].some((t) => t.zh === label || t.en.toLowerCase() === label.toLowerCase()));
     if (key) {
       // The longest that `write` makes has fewer than 300 letters.
-      if (value.length > 999) throw onLine(line, '这太长了，不像是棋谱', 'this is too long to be a game');
+      if (value.length > 999) throw onLine(line, T('这太长了，不像是棋谱', 'this is too long to be a game'));
       head[key] ??= { text: value, line };
       return;
     }
@@ -433,7 +434,7 @@ export function read(e: Engine, source: string): Game {
       return [];
     }
   });
-  if (!tries.length) throw onLine(head.start!.line, '这个摆法对不上棋盘', 'this position does not fit the board');
+  if (!tries.length) throw onLine(head.start!.line, T('这个摆法对不上棋盘', 'this position does not fit the board'));
   const good = tries.filter((t) => !t.error);
   const best = good.find((t) => t.end) ?? good[0];
   if (!best) throw tries.reduce((a, b) => (b.actions.length > a.actions.length ? b : a)).error!;
