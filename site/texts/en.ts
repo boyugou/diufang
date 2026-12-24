@@ -60,7 +60,7 @@ const en: Texts = {
       file: { title: 'On a computer', text: 'The whole game is one file of {size} MB. Double-click it, and it opens in your browser, ready to play. Keep it on a stick, or send it on.', link: 'Download diufang.html' },
       apk: { title: 'Android phone or tablet', text: 'Download it, tap it and follow the steps. It is {size} MB, and goes online only when you play somebody elsewhere.', link: 'Download diufang.apk' },
       android: { title: 'Android phone or tablet', text: 'Open the [web version](play/) in Chrome, tap ⋮ at the top right, then “Add to Home screen”. After that it opens from its icon, without a connection too.' },
-      apple: { title: 'iPhone or iPad', text: 'Open the [web version](play/) in Safari, tap Share (if it is not there, tap … first), then “Add to Home Screen”. Do it before your first game: Safari itself throws away what you have played when you have been away for a while.' },
+      apple: { title: 'iPhone or iPad', text: 'Open the [web version](play/) in Safari, tap …, Share, View More and Add to Home Screen in turn, and skip what is not there. Do it before your first game: Safari itself throws away what you have played when you have been away for a while.' },
       mac: { title: 'Mac', text: 'Open the [web version](play/) in Safari and choose “Add to Dock” from the File menu. Here, too, do it before your first game.' },
       wechat: 'If you are reading this inside WeChat, tap … at the top right first, then the line that names a browser or Safari.',
       paper: { title: 'On paper', text: 'Print the board, lay it on the table, and take a handful of beans each. The rules are printed on it too.', link: 'Print the board' },
