@@ -21,6 +21,7 @@
     "ios": "npm run build && node scripts/apple.mjs ios",
     "release": "tsc --noEmit && npm run build:single && node scripts/release.mjs",
     "preview": "vite preview",
+    "texts": "node scripts/texts.mjs",
     "test": "vitest run",
     "test:engine": "cargo test --release --manifest-path engine/Cargo.toml"
   },

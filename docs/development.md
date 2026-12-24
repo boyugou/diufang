@@ -24,6 +24,7 @@ Node 22 or later. Rust ([rustup.rs](https://rustup.rs) and `rustup target add wa
 | `npm install` | fetches what is needed |
 | `npm run dev` | the game, reloading as you edit |
 | `npm test` | all tests in TypeScript, about a minute |
+| `npm run texts` | how many texts the game has, and which of them are not written the way that other languages need |
 | `npm run test:engine` | the rules engine step by step against a second one that was written independently, about half a minute |
 | `npm run build` | the web version, in `dist/` |
 | `npm run build:single` | the whole game as one file, `dist/diufang.html` |
@@ -77,7 +78,8 @@ Generated files are committed together with what they come from.
 | `src/audio/` | sound, all of it calculated, nothing recorded |
 | `src/net/` | two devices, directly connected: codes, QR codes, coming back after a break, the messages. `session.ts` guards one principle: each side decides only what is its own to decide. A move, a resignation or a clock in the other one's name is not accepted |
 | `src/ui/` | pages and controls. All controls are in `kit.tsx`, the ground of all styles in `ui.css`. `moving.tsx` takes everything to another device; `arrive.ts` unpacks it on the home screen of an iPhone |
-| `src/i18n.ts` | `L('中文', 'English')` and `tr()` |
+| `src/i18n.ts` | `L('中文', 'English')`, `T` for the same in data, and `tr()`; messages with values in them, their plurals and lists |
+| `src/languages.ts` | the languages of the game |
 | `src/readers.ts` | checks what comes from outside: messages of the other device, invitations, what lies in the browser's store |
 | `src/wechat.ts` | what WeChat's own browser cannot do, see [wechat.md](wechat.md) |
 | `src/old.ts` | two functions that older browsers lack |
@@ -97,6 +99,7 @@ The rules exist only in Rust. The interface asks the engine what is allowed. **N
 - No dialogs. What can be undone is done at once, with a way to take it back; what cannot be undone takes two presses.
 - Every default is chosen for somebody who plays for the first time. The default language is Chinese.
 - Every sentence is written with `L()` in Chinese and English. The Chinese is the plain speech of the fields of Guanzhong; the terms are those of `src/content/glossary.ts`.
+- The pair of both texts is what another language finds its own words by. So a text stands in the source as it is, and is a whole sentence: never a template, never glued from parts, for elsewhere the words come in another order. What changes in it is a value: `L('还有{n}步', '{n} to go', { n: num(left) })`. `src/i18n.ts` begins with the format, which is a small part of ICU MessageFormat; `npm run texts` and a test say where something is written otherwise. Values come as they are: `num` a number that Chinese and English write out, `called` a player, which a verb has to agree with, `aShape` a shape with its article.
 - The stones of the two sides differ in **shape**, not only in colour.
 - Large text is set in ZCOOL XiaoWei. Its 一 is as thin as a thread, so large lines avoid it.
 - A whole game can be played with the keyboard, and listened to with a screen reader (`src/ui/grid.tsx`). If the system asks for less motion, camera and shadows stand still.

@@ -27,6 +27,7 @@ It also keeps a tradition: what is on record about the game, and where, matters 
 - Once released, a rule set never changes under its `id`, and neither does the order in which the engine lists legal moves: stored games depend on both.
 - In rule texts, say plainly which details are recorded and which are our own additions.
 - Every string for people is written in Chinese and English: `L('中文', 'English')` or a `Text` with `tr()`. Terms follow `src/content/glossary.ts`.
+- Other languages find their words by that pair, so it is always a whole sentence written out as it is, never a template or glued from parts. What changes in it is a value: `L('还有{n}步', '{n} to go', { n })`. `npm run texts` says where that is not so.
 - No control may look like a browser default. Use what is in `src/ui/kit.tsx`.
 - The oldest browsers supported are Chromium 86, Firefox 101 and Safari 15. No `:has()`, `:is()`, regex lookbehind, `findLast` or `structuredClone`.
 - Runtime dependencies are three, preact and @preact/signals. Pictures and sounds are made by the code or by `scripts/`; nothing from third parties except the fonts.
