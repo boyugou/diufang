@@ -2,7 +2,7 @@ import { effect, signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { PUZZLES, type Puzzle } from '../content/puzzles';
 import { presetById } from '../engine/rules';
-import { dayOf, nextFor, puzzleOf, runOn, Solve } from '../game/solve';
+import { dayOf, nextFor, runOn, Solve, todays } from '../game/solve';
 import { settings, solved } from '../game/store';
 import { ai, desk, lay, match, stage, still, table, takeBoard } from '../game/world';
 import { L, tr } from '../i18n';
@@ -81,7 +81,7 @@ export function Sitting({ id }: { id: string }) {
   // The day the page was opened counts, also if it is solved after midnight.
   const [{ day, puzzle, today }] = useState(() => {
     const day = dayOf(new Date());
-    const today = puzzleOf(day, PUZZLES);
+    const today = todays(day, PUZZLES);
     return { day, today, puzzle: id === 'today' ? today : PUZZLES.find((p) => p.id === id) };
   });
   const [s, setSolve] = useState<Solve | null>(null);

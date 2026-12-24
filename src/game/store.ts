@@ -312,5 +312,5 @@ export interface Solved {
 export const solved = kept<Record<string, Solved>>('solved', {}, byName(record<Solved>({ tries: count, at: number(0, Infinity) }, { help: count })));
 /** Puzzles that have been tried, but not solved yet. */
 export const tried = kept('tried', {}, byName(record<{ tries: number; help: number }>({ tries: count, help: count })));
-/** The daily puzzle: the last day it was solved on, counted from 1970, and how many days in a row. */
-export const daily = kept('daily', { last: 0, run: 0, best: 0 }, record({ last: count, run: count, best: count }));
+/** The daily puzzle: the last day it was solved on, counted from 1970, how many days in a row, and which one it was that day. */
+export const daily = kept<{ last: number; run: number; best: number; id?: string }>('daily', { last: 0, run: 0, best: 0 }, record({ last: count, run: count, best: count }, { id: string }));

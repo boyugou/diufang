@@ -168,10 +168,10 @@ function idea({ puzzle: { theme, side, line, ask }, turns }: Solve): string {
   return tr(IDEA[theme]);
 }
 
-/** The smaller line under the praise: the idea, and what comes of it as the rest is played. */
+/** The smaller line under the praise: the idea, what comes of it as the rest is played, and at the end the idea again. */
 export function after(s: Solve): string {
   if (s.own.value && s.stray.value) return L('书上走的是另一手', 'The book has a different move');
-  const beyond = s.table.at.value !== s.puzzle.ask && s.last?.to !== s.puzzle.ask;
+  const beyond = !s.through.value && s.table.at.value !== s.puzzle.ask && s.last?.to !== s.puzzle.ask;
   return (beyond && s.last && tell(s.last, s.table.rule)) || idea(s);
 }
 

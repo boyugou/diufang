@@ -1,17 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LESSONS } from '../src/content/lessons';
 import { PUZZLES, THEMES, type Puzzle } from '../src/content/puzzles';
 import type { Ai } from '../src/engine/ai';
 import { Engine, fromOf, kindOf, makePosition, mkMove, MOVE, PLACE, Phase, TAKE, toOf, winChance } from '../src/engine/engine';
 import { enter } from '../src/engine/levels';
 import { presetById } from '../src/engine/rules';
-import { better, dayOf, nextFor, puzzleOf, runOn, skill, Solve } from '../src/game/solve';
-import { daily, solved, tried } from '../src/game/store';
+import { better, dayOf, nextFor, puzzleOf, runOn, skill, Solve, todays } from '../src/game/solve';
+import { daily, learned, solved, tried } from '../src/game/store';
 import { Table } from '../src/game/table';
 import { setLang } from '../src/i18n';
 import type { Stage } from '../src/scene/stage';
-import { promptOf, question } from '../src/ui/puzzle-words';
+import { after, promptOf, question } from '../src/ui/puzzle-words';
 
 const wasm = new WebAssembly.Module(readFileSync(new URL('../src/engine/diufang.wasm', import.meta.url)));
 const each = PUZZLES.map((p) => [p.id, p] as const);
@@ -129,6 +130,7 @@ beforeEach(() => {
   solved.value = {};
   tried.value = {};
   daily.value = { last: 0, run: 0, best: 0 };
+  learned.value = {};
 });
 
 describe('solving', () => {
@@ -170,7 +172,11 @@ describe('solving', () => {
     const p = PUZZLES.find((p) => p.line.length > p.ask)!;
     const at = sit(p, { auto: true });
     await solve(at);
+    const idea = after(at.s);
     await vi.waitFor(() => expect(at.table.actions).toEqual(p.line));
+    // What it was about is said once more when nothing is left to watch.
+    await vi.waitFor(() => expect(at.s.through.value).toBe(true));
+    expect(after(at.s)).toBe(idea);
     await at.s.step(-1);
     expect(at.table.at.value).toBe(at.s.turns.at(-1)!.from);
     await at.s.step(1);
@@ -371,6 +377,19 @@ describe('the puzzle of the day', () => {
     expect((monday + 3) % 7).toBe(0);
     expect(dayOf(new Date(2026, 11, 21, 23, 59))).toBe(monday);
     for (let d = monday; d < monday + 30; d++) expect(puzzleOf(d, [...PUZZLES].reverse())).toBe(puzzleOf(d, PUZZLES));
+  });
+
+  it('is one of the small board until somebody has learnt the big one', async () => {
+    const days = Array.from({ length: 30 }, (_, i) => monday + i);
+    const rules = () => new Set(days.map((d) => todays(d, PUZZLES).rule));
+    expect([...rules()]).toEqual(['wufang']);
+    const first = todays(monday, PUZZLES);
+    await solve(sit(first, { day: monday }));
+    // The first lesson on the big board.
+    const { id } = LESSONS.find((l) => l.rule === 'qifang')!;
+    learned.value = { [id]: true };
+    expect(rules()).toEqual(new Set(['wufang', 'qifang']));
+    expect(todays(monday, PUZZLES)).toBe(first);
   });
 
   it('gets harder through the week, and does not repeat itself while it can', () => {

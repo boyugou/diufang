@@ -7,7 +7,7 @@ import { enter } from '../engine/levels';
 import { presetById } from '../engine/rules';
 import type { Mark } from '../scene/marks';
 import { suggestion } from './match';
-import { daily, settings, solved, tried, type Solved } from './store';
+import { daily, learned, records, settings, solved, tried, type Solved } from './store';
 import type { Table } from './table';
 
 // ---- what happens in a turn ----
@@ -115,6 +115,8 @@ export class Solve {
   readonly help = signal(0);
   /** what has been given away about the action at `at` */
   readonly clue = signal<{ at: number; size: 1 | 2 } | null>(null);
+  /** the rest of the line has been played by itself, and nothing more is to come */
+  readonly through = signal(false);
   /** solved with a move that is not in the book, but no worse */
   readonly own = signal(false);
   /** the solver has left the book in this turn */
@@ -360,6 +362,7 @@ export class Solve {
     const { table, puzzle } = this;
     const run = this.run;
     this.state.value = 'busy';
+    this.through.value = false;
     table.hands.value = 'none';
     this.found.value = this.goal;
     this.record();
@@ -377,6 +380,7 @@ export class Solve {
       await this.turn(run);
       await this.rest(1300);
     }
+    if (run === this.run) this.through.value = true;
   }
 
   // ---- help ----
@@ -436,6 +440,7 @@ export class Solve {
   async step(by: 1 | -1) {
     const { table, puzzle } = this;
     this.stop();
+    this.through.value = false;
     table.stage.time.finish();
     if (this.stray.value) {
       // The solver's own way is on the board. The book's begins where they parted.
@@ -501,7 +506,7 @@ export class Solve {
     solved.value = { ...solved.value, [id]: better(solved.value[id], now) };
     const { [id]: _, ...rest } = tried.value;
     tried.value = rest;
-    if (this.o.day !== null) carry(this.o.day);
+    if (this.o.day !== null) carry(this.o.day, id);
   }
 }
 
@@ -528,12 +533,19 @@ export const dayOf = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getD
 /** As in a newspaper, Monday is easy and Sunday is hard. */
 const WEEK = [1, 1, 2, 2, 3, 4, 5];
 
-/** The rules that the lessons teach. Whoever comes by for the puzzle of the day should not have to read up on others. */
-const TAUGHT = ['wufang', 'qifang'];
+/** Whether the puzzle of the day may be one of this rule set: the small board of the first lessons always, the big one once somebody has been there. */
+const met = (rule: string) =>
+  rule === 'wufang' ||
+  (rule === 'qifang' && (learned.value.line || records.value.some((r) => !r.foreign && r.setup.ruleId === rule) || Object.keys(solved.value).some((id) => id.startsWith(rule))));
 
-/** The puzzle of a day, the same for everybody. None comes back before the others of its level have had their turn. */
-export function puzzleOf(day: number, all: Puzzle[]): Puzzle {
-  const puzzles = all.filter((p) => TAUGHT.includes(p.rule));
+/** The puzzle of the day for whoever sits here. Once solved it stays, whatever they learn after it and whatever a new version brings. */
+export function todays(day: number, all: Puzzle[]): Puzzle {
+  const { last, id } = daily.value;
+  return (last === day && all.find((p) => p.id === id)) || puzzleOf(day, all.filter((p) => met(p.rule)));
+}
+
+/** The puzzle of a day, the same for everybody who knows the same rules. None comes back before the others of its level have had their turn. */
+export function puzzleOf(day: number, puzzles: Puzzle[]): Puzzle {
   const levels = [...new Set<number>(puzzles.map((p) => p.level))].sort();
   const week = WEEK.map((want) => levels.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a)));
   // 1970 began on a Thursday.
@@ -547,10 +559,10 @@ export function puzzleOf(day: number, all: Puzzle[]): Puzzle {
 /** Days in a row on which the daily puzzle was solved. The chain holds until a whole day has gone by without. */
 export const runOn = (day: number) => (daily.value.last >= day - 1 ? daily.value.run : 0);
 
-function carry(day: number) {
+function carry(day: number, id: string) {
   if (daily.value.last >= day) return;
   const run = runOn(day) + 1;
-  daily.value = { last: day, run, best: Math.max(run, daily.value.best) };
+  daily.value = { last: day, run, best: Math.max(run, daily.value.best), id };
 }
 
 /** Where somebody stands between 1 and 5: up with every puzzle solved unaided, down when the move had to be shown. */

@@ -38,7 +38,7 @@
       @keyframes sway { from { transform: translate(-1.6%, -1%) rotate(-0.8deg); } to { transform: translate(1.6%, 1.2%) rotate(0.8deg); } }
       @keyframes late { from { opacity: 0; } }
       @media (prefers-reduced-motion: reduce) { #cover i { animation: none; } }
-      #stage[data-ready] ~ #cover { opacity: 0; }
+      #stage[data-ready] ~ #cover { opacity: 0; pointer-events: none; }
       #app { transition: opacity 0.9s ease; }
       #stage:not([data-ready]) ~ #app { opacity: 0; visibility: hidden; }
       #trouble { position: fixed; z-index: 9; top: 0; right: 0; bottom: 0; left: 0; overflow: auto; padding: 30vh 28px 28px; color: #f5f1e9; background: #2a2017; font: 20px/1.7 "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif; }

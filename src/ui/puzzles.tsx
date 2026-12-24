@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { PUZZLES, THEMES, type Puzzle, type Theme } from '../content/puzzles';
 import { decodeView } from '../engine/engine';
 import { PRESETS } from '../engine/rules';
-import { dayOf, nextFor, puzzleOf, runOn, skill } from '../game/solve';
+import { dayOf, nextFor, runOn, skill, todays } from '../game/solve';
 import { choice, daily, solved, tried } from '../game/store';
 import { lay, stage, table } from '../game/world';
 import { L, tr } from '../i18n';
@@ -97,7 +97,7 @@ function Book() {
   useView('game');
   const ours = useBoard('puzzles');
   const [day] = useState(() => dayOf(new Date()));
-  const today = puzzleOf(day, PUZZLES);
+  const today = todays(day, PUZZLES);
   const next = nextFor(PUZZLES, choice.value.ruleId, today);
   useMemo(() => {
     if (!chosen.value || solved.value[chosen.value.id]) chosen.value = solved.value[today.id] ? (next ?? today) : today;
