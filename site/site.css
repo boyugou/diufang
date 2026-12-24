@@ -473,6 +473,44 @@ main:focus { outline: 0; }
 .record .ours { padding-top: 44px; }
 .now .turn { padding-top: 14px; }
 
+/* ---- down through the years: the figures lose their ink as the evidence gets thin ---- */
+
+.begin > .loud { font-size: clamp(24px, 7.6vw, 32px) !important; }
+.dig { padding: 84px 0 80px; }
+.years { margin-top: 44px; border-top: 1.5px solid var(--ink); }
+.years li { padding: 24px 0 26px; border-bottom: 1px solid var(--line); }
+.years h3 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; padding-bottom: 8px; font-size: 24px; line-height: 1.2; }
+.years b { font-size: 60px; line-height: 1; }
+.dig small { display: block; padding-top: 6px; color: var(--pale); font-size: 14.5px; line-height: 1.6; }
+.then { padding-top: 52px; font-size: 30px; line-height: 1.35; }
+.legends { margin: 18px 0 30px; border-top: 1px solid var(--line); }
+.legends li { padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
+.legends h4 { padding-bottom: 4px; font-size: 24px; line-height: 1.35; }
+.legends h4 span:first-child { margin-right: 10px; opacity: 0.5; }
+.bottom { padding-top: 22px; font-size: 26px; line-height: 1.4; }
+
+/* ---- what people say: one scroll, which goes on in the next row where the window ends ---- */
+
+.voices { padding: 78px 0 90px; }
+.voices .quotes { margin: 52px 0 0; }
+.voices .slip { font-size: 23px; }
+[data-lang='zh'] .voices .quotes { flex-wrap: wrap; justify-content: flex-start; gap: 44px 20px; margin-right: 4px; }
+[data-lang='zh'] .voices section, [data-lang='en'] .voices section > div { display: contents; }
+[data-lang='zh'] .voices section > div { display: flex; flex-direction: row-reverse; gap: 20px; }
+[data-lang='zh'] .voices .quotes blockquote { font-size: 24px; line-height: 1.42; }
+[data-lang='zh'] .voices .slip { align-self: flex-start; }
+[data-lang='en'] .voices section + section { margin-top: 60px; }
+[data-lang='en'] .voices .slip { margin: 0 0 24px 4px; }
+[data-lang='en'] .voices section > div + figure { margin-top: 34px; }
+[data-lang='en'] .voices blockquote { font-size: 25px; }
+
+.evening { position: relative; overflow: hidden; background: #8a5e48; }
+.evening img { position: absolute; top: 0; left: 0; height: 100%; object-fit: cover; object-position: 50% 0; }
+.evening .quotes { position: relative; margin: 126vw 21px 30px; padding: 18px 16px 20px; }
+[data-lang='zh'] .evening .quotes { display: block; width: -webkit-fit-content; width: -moz-fit-content; width: fit-content; margin-left: auto; }
+
+.missing { padding: 84px 0 0; }
+
 /* ---- nothing here ---- */
 
 .lost { background: #b9bfc6; }
@@ -499,6 +537,10 @@ main:focus { outline: 0; }
   .night { min-height: 600px; height: 56.25vw; max-height: 100vh; }
   .night img { object-position: 20% 45%; }
   .night .ask { position: absolute; right: 34px; bottom: 34px; width: 420px; margin: 0; }
+  .evening { height: 50vw; min-height: 620px; max-height: 100vh; }
+  .evening img { object-position: 22% 50%; }
+  .evening .quotes { position: absolute; right: 34px; top: 50%; margin: 0; padding: 26px 26px 30px; transform: translateY(-50%); }
+  [data-lang='en'] .evening .quotes { width: 340px; }
 }
 
 @media (min-width: 900px) {
@@ -587,6 +629,44 @@ main:focus { outline: 0; }
   [data-lang='zh'] .under .long h1 { font-size: 78px; }
   [data-lang='zh'] .begin { padding-top: 186px; }
   [data-lang='zh'] .begin > .d { font-size: 31px; }
+
+  .begin > .loud { font-size: 54px !important; line-height: 1.2 !important; }
+  .dig { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 44px; padding: 130px 0 130px; }
+  .dig .lead, .missing .lead { grid-column: 1 / 5; align-self: start; position: -webkit-sticky; position: sticky; top: 56px; }
+  .dig .lead + div { grid-column: 5 / -1; }
+  .years { margin-top: 12px; }
+  .years li { display: grid; grid-template-columns: 3fr 5fr; column-gap: 32px; padding: 30px 0 34px; }
+  .years h3 { display: block; font-size: 27px; }
+  .years h3 span { display: block; }
+  .years b { font-size: 84px; }
+  .years h3 + div { padding-top: 16px; }
+  .then { padding-top: 76px; font-size: 38px; }
+  .legends { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 44px; margin: 26px 0 40px; }
+  .legends li { padding: 22px 0 26px; }
+  .legends h4 span:first-child { display: block; }
+  .bottom { padding-top: 34px; font-size: 34px; }
+
+  .voices { padding: 130px 0 140px; }
+  .voices .slip { font-size: 27px; }
+  [data-lang='zh'] .voices .wrap { display: flex; flex-flow: row-reverse wrap; gap: 76px 38px; }
+  [data-lang='zh'] .voices .quotes { display: contents; }
+  [data-lang='zh'] .voices .lead { flex-direction: row-reverse; gap: 24px; margin-left: 18px; }
+  [data-lang='zh'] .voices .lead > p { writing-mode: vertical-rl; word-break: keep-all; max-height: 19em; padding: 6px 0 0; line-height: 2; letter-spacing: 0.08em; }
+  [data-lang='zh'] .voices section > div { gap: 34px; }
+  [data-lang='zh'] .voices .quotes blockquote { font-size: 33px; }
+  [data-lang='en'] .voices .wrap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 44px; }
+  [data-lang='en'] .voices .lead { grid-column: 1 / 5; }
+  [data-lang='en'] .voices .quotes { grid-column: 5 / -1; margin-top: 8px; }
+  [data-lang='en'] .voices section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 44px; }
+  [data-lang='en'] .voices .slip { grid-column: 1 / -1; justify-self: start; margin-bottom: 0; }
+  [data-lang='en'] .voices .quotes figure { margin: 0; }
+  [data-lang='en'] .voices blockquote { font-size: 28px; }
+
+  .evening .quotes { right: clamp(40px, 5.4vw, 140px); padding: 34px 36px; }
+  [data-lang='en'] .evening .quotes { width: 440px; }
+
+  .missing { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; padding: 130px 0 0; }
+  .missing .ledger li { grid-template-columns: 3fr 7fr; align-items: baseline; }
 
   .chapters { padding: 40px 0 130px; }
   .chapter { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 44px; padding-top: 104px; }

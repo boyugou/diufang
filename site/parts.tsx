@@ -166,6 +166,25 @@ export function Opening({ name, alt, title, children }: { name: 'brick' | 'slate
   );
 }
 
+/**
+ * What somebody said, and who. In Chinese it is written upright, in columns that end with a comma or where the text has
+ * a |. Upright writing has quotation marks of its own, and its commas stand at the upper right.
+ */
+export const Quote = ({ text, from }: { text: string; from: string }) => (
+  <figure>
+    <blockquote class="d">
+      {text
+        .replace(/“/g, '『')
+        .replace(/”/g, '』')
+        .split(/(?<=，)|\|/)
+        .map((column) => (
+          <span>{column.split(/([，、])/).map((part, i) => (i % 2 ? <i class="mark">{part}</i> : part))}</span>
+        ))}
+    </blockquote>
+    <figcaption>{say(from)}</figcaption>
+  </figure>
+);
+
 /** The one thing to press in a view, printed in magenta. */
 export const Seal = ({ href, children, ...rest }: { href: string; children: ComponentChildren; [name: string]: unknown }) => (
   <a class="seal d" href={href} {...rest}>

@@ -1,4 +1,4 @@
-import { Onward, Seal, Shell } from '../parts';
+import { Onward, Quote, Seal, Shell } from '../parts';
 import { Photo, SHOTS, file, lead, megabytes, page, placeOf, placing, play, say, srcset, t, there, to } from '../site';
 
 /** Which photograph of the ground fits a window: how wide it may be for its height. */
@@ -156,19 +156,6 @@ function Try() {
   );
 }
 
-/** A quotation in columns, one to a clause. Upright writing has quotation marks of its own, and its commas stand at the upper right. */
-const upright = (text: string) =>
-  text
-    .replace(/“/g, '『')
-    .replace(/”/g, '』')
-    .split(/(?<=，)/)
-    .map((part) => (
-      <span>
-        {part.replace(/，$/, '')}
-        {part.endsWith('，') && <i class="mark">，</i>}
-      </span>
-    ));
-
 function Story() {
   const { story } = t().front;
   return (
@@ -179,13 +166,8 @@ function Story() {
           <p>{story.lead}</p>
         </div>
         <div class="quotes">
-          {story.quotes.map(({ text, from }) => (
-            <figure>
-              <blockquote class="d">
-                {upright(text)}
-              </blockquote>
-              <figcaption>{from}</figcaption>
-            </figure>
+          {story.quotes.map((q) => (
+            <Quote {...q} />
           ))}
         </div>
         {there('story/') && (

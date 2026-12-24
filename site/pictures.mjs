@@ -68,6 +68,13 @@ const SETS = {
   weifang: { scene: 'slate', pieces: 'yunzi', cells: '....... .b..a.. ...aa.b ..abba. .b.aba. ....a.. .a...b.', hand: [0, 9], marks: reds(24, 25, 32) },
 };
 
+/** A game that was left where it stood when the sun went down. */
+const EVENING = {
+  cells: '..a..b. .aa.... ..a..b. b...... .a..a.. ....... b..a...',
+  mood: { sun: [-0.92, 0.17, -0.34], sunlight: '#ff9d5c', power: 6.4, above: '#7f92d0', below: '#7d5c4a', ambient: 1.2, exposure: 2.05 },
+  shade: [10, 2],
+};
+
 const HERO = {
   tall: { w: 860, h: 1860, tall: true, from: [0.02, 2.2, 19, -10, 42, 34], words: [-0.42, 4.6, 2.45, -10], shade: [7.4, 1.2] },
   middle: { w: 1240, h: 1660, tall: true, from: [0.05, 2.1, 15.6, -12, 40, 34], words: [-0.3, 4.75, 2.5, -12], shade: [7.4, 1.2] },
@@ -100,6 +107,8 @@ const PLAIN = {
   ...Object.fromEntries(Object.entries(SETS).map(([id, frame]) => [`set-${id}`, { frame: { w: 1200, h: 900, ...NEAR[frame.cells.split(' ').length], ...frame }, widths: [1200, 800] }])),
   'lamp-wide': { frame: { ...WIDE, scene: 'lamp', from: [1.6, 0.6, 13.3, -18, 40, 34] }, widths: [2400, 1400] },
   'lamp-tall': { frame: { ...TALL, h: 1860, scene: 'lamp', from: [0.05, 0.9, 21, -10, 44, 34] }, widths: [860] },
+  'evening-wide': { frame: { ...EVENING, w: 2400, h: 1200, hand: [7, 9], heaps: [[4.9, 1.4, 1.05, 0.9], [5.2, -1.6, 1, 0.9]], from: [2.5, 0.3, 15.8, -16, 33, 34] }, widths: [2400, 1400] },
+  'evening-tall': { frame: { ...EVENING, w: 860, h: 1700, tall: true, from: [0, 2.7, 25, -12, 42, 36] }, widths: [860] },
   'snow-wide': { frame: { ...WIDE, scene: 'snow', pieces: 'date', from: [1.6, 0.6, 13.3, -18, 36, 34] }, widths: [2400, 1400] },
   'snow-tall': { frame: { ...TALL, h: 1100, scene: 'snow', pieces: 'date', from: [0, -0.4, 16.5, -12, 42, 34] }, widths: [860] },
   'brick-wide': { frame: { ...WIDE, scene: 'brick', pieces: 'pit', from: [1.6, 0.6, 13.3, -18, 36, 34] }, widths: [2400, 1400] },
