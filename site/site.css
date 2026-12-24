@@ -150,6 +150,7 @@ main:focus { outline: 0; }
 [data-lang='zh'] .slip span, .slip[lang='zh-CN'] span { writing-mode: vertical-rl; white-space: nowrap; padding: 9px 5px 5px; }
 
 .onward { display: inline-flex; align-items: center; gap: 12px; font-size: 22px; line-height: 1.45; text-decoration: none; border-bottom: 1.5px solid currentColor; padding: 0 2px 7px; }
+.onward span { min-width: 0; }
 .onward svg { flex: none; fill: currentColor; transition: transform 0.2s var(--out); }
 @media (hover: hover) {
   .onward:hover svg { transform: translateX(6px); }
@@ -260,6 +261,11 @@ main:focus { outline: 0; }
 [data-lang='en'] .colophon span + span { display: none; }
 [data-lang='en'] .stele .cell { flex: 1 0 auto; min-height: 54px; font-size: 22px; letter-spacing: 0; }
 [data-lang='en'] .stele .first { flex-grow: 1.6; font-size: 28px; }
+
+@media (max-width: 349px) {
+  [data-lang='zh'] .stele .cell { padding-left: 8px; padding-right: 8px; }
+  [data-lang='zh'] .colophon { padding-left: 2px; padding-right: 2px; }
+}
 
 /* ---- how it goes ---- */
 
