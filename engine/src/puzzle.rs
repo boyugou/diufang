@@ -408,15 +408,16 @@ fn apart(g: &Game, a: &Pos, b: &Pos) -> u32 {
     symmetries(g.w, g.h).iter().map(differ).min().unwrap()
 }
 
-/// The best `count`, spread over levels and themes, without near copies.
-pub fn pick(g: &Game, mut all: Vec<Puzzle>, count: usize) -> Vec<Puzzle> {
+/// The best that make `count` together with those that are there, spread over levels and themes, without near copies.
+pub fn pick(g: &Game, mut all: Vec<Puzzle>, there: Vec<Puzzle>, count: usize) -> Vec<Puzzle> {
     all.sort_by(|a, b| b.worth.total_cmp(&a.worth));
-    let mut out: Vec<Puzzle> = vec![];
-    let mut take = |level: usize, upto: usize| {
+    let old = there.len();
+    let mut out = there;
+    let mut take = |level: usize, most: usize| {
         // Every round lets each theme take one more, so none can crowd out the rest.
         for round in 1..=count {
             let mut i = 0;
-            while i < all.len() && out.len() < upto {
+            while i < all.len() && out.len() < count && out.iter().filter(|o| o.level == level).count() < most {
                 let z = &all[i];
                 if z.level != level || out.iter().filter(|o| o.level == level && o.theme == z.theme).count() >= round {
                     i += 1;
@@ -427,18 +428,17 @@ pub fn pick(g: &Game, mut all: Vec<Puzzle>, count: usize) -> Vec<Puzzle> {
                 }
             }
         }
-        out.len()
     };
     // Every level gets its share; what one cannot fill goes to the others, easy ones first.
-    let mut have = 0;
     for (level, share) in (1..).zip(SPREAD) {
-        have = take(level, have + (count * share).div_ceil(100));
+        take(level, (count * share).div_ceil(100));
     }
     for level in 1..=5 {
         take(level, count);
     }
-    out.sort_by(|a, b| a.level.cmp(&b.level).then(b.worth.total_cmp(&a.worth)));
-    out
+    let mut new = out.split_off(old);
+    new.sort_by(|a, b| a.level.cmp(&b.level).then(b.worth.total_cmp(&a.worth)));
+    new
 }
 
 /// How many there are of each level and theme, for a look at a batch.
@@ -461,6 +461,18 @@ fn base64(b: &[u8]) -> String {
         .collect()
 }
 
+fn unbase64(s: &str) -> Vec<u8> {
+    let digit = |c: u8| match c {
+        b'A'..=b'Z' => c - b'A',
+        b'a'..=b'z' => c - b'a' + 26,
+        b'0'..=b'9' => c - b'0' + 52,
+        b'+' => 62,
+        _ => 63,
+    };
+    let digits: Vec<u8> = s.bytes().filter(|&c| c != b'=').map(digit).collect();
+    digits.chunks(4).flat_map(|c| (1..c.len()).map(move |i| c[i - 1] << (2 * i) | c[i] >> (6 - 2 * i))).collect()
+}
+
 fn json(g: &Game, rule: &str, z: &Puzzle) -> serde_json::Value {
     // Named after the position, whichever way round it lies.
     let me = z.start.side as usize;
@@ -481,11 +493,32 @@ fn json(g: &Game, rule: &str, z: &Puzzle) -> serde_json::Value {
     })
 }
 
-/// Puts the puzzles into the file, in place of those it had for this rule set.
+fn stored(path: &str) -> Vec<serde_json::Value> {
+    std::fs::read_to_string(path).map_or(vec![], |s| serde_json::from_str(&s).expect("a list of puzzles"))
+}
+
+/// The puzzles that the file has for this rule set, as far as `pick` has to know them.
+pub fn there(path: &str, g: &Game, rule: &str) -> Vec<Puzzle> {
+    const THEMES: [&str; 9] = ["take", "line", "double", "mill", "fork", "block", "siege", "starve", "quiet"];
+    let puzzle = |x: &serde_json::Value| Puzzle {
+        start: Pos::load(g, &unbase64(x["start"].as_str().unwrap())).expect("a position of this rule set"),
+        line: vec![],
+        ask: 0,
+        theme: THEMES.into_iter().find(|t| x["theme"] == *t).expect("a theme"),
+        wins: false,
+        net: 0,
+        least: 0,
+        level: x["level"].as_u64().unwrap() as usize,
+        worth: 0.0,
+    };
+    stored(path).iter().filter(|x| x["rule"] == rule).map(puzzle).collect()
+}
+
+/// Puts the puzzles into the file, behind those it has for this rule set. Those stay: somebody may have solved them.
 pub fn write(path: &str, g: &Game, rule: &str, puzzles: &[Puzzle]) {
-    let mut all: Vec<serde_json::Value> = std::fs::read_to_string(path).map_or(vec![], |s| serde_json::from_str(&s).expect("a list of puzzles"));
-    all.retain(|x| x["rule"] != rule);
-    all.extend(puzzles.iter().map(|z| json(g, rule, z)));
+    let mut all = stored(path);
+    let end = all.iter().rposition(|x| x["rule"] == rule).map_or(all.len(), |i| i + 1);
+    all.splice(end..end, puzzles.iter().map(|z| json(g, rule, z)));
     let lines: Vec<String> = all.iter().map(|x| format!("  {x}")).collect();
     std::fs::write(path, format!("[\n{}\n]\n", lines.join(",\n"))).unwrap();
 }

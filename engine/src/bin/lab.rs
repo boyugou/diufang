@@ -140,13 +140,15 @@ fn puzzles() {
     let net = open_net(&arg(3, "craft".to_string()), &g);
     let count: usize = arg(4, 10);
     let path: String = arg(6, concat!(env!("CARGO_MANIFEST_DIR"), "/../src/content/puzzles.json").into());
+    let there = || puzzle::there(&path, &g, &id);
+    println!("{id}: there are {}", puzzle::describe(&there()));
     let found = puzzle::mine(&g, &net, arg(5, 200), threads());
     println!("{id}: found {}", puzzle::describe(&found));
-    let firm = puzzle::confirm(&g, &net, puzzle::pick(&g, found, count * 2), threads());
+    let firm = puzzle::confirm(&g, &net, puzzle::pick(&g, found, there(), count * 2), threads());
     println!("{id}: confirmed {}", puzzle::describe(&firm));
-    let kept = puzzle::pick(&g, firm, count);
-    println!("{id}: kept {}", puzzle::describe(&kept));
-    puzzle::write(&path, &g, &id, &kept);
+    let new = puzzle::pick(&g, firm, there(), count);
+    println!("{id}: added {}", puzzle::describe(&new));
+    puzzle::write(&path, &g, &id, &new);
 }
 
 fn pack() {
