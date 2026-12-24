@@ -30,11 +30,11 @@ function Shape({ cells }: { cells: number[] }) {
   );
 }
 
-/** Points as faint as they may be, for lines that somebody is going to draw. */
+/** Points as faint as they may be, for lines that somebody is going to draw. Fifteen are the most that anybody has told us of; every other one gives the usual boards. */
 const Dots = ({ count }: { count: number }) => (
   <svg viewBox={`-1 -1 ${count + 1} ${count + 1}`} aria-hidden="true">
     {Array.from({ length: count * count }, (_, i) => (
-      <circle cx={i % count} cy={Math.floor(i / count)} r="0.035" />
+      <circle cx={i % count} cy={Math.floor(i / count)} r="0.05" />
     ))}
   </svg>
 );
@@ -68,7 +68,7 @@ export function Asking() {
                 {hint && <small>{hint}</small>}
                 {id === 'board' ? (
                   <figure>
-                    <Dots count={9} />
+                    <Dots count={15} />
                     <figcaption>{sheet.draw}</figcaption>
                   </figure>
                 ) : (

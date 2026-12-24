@@ -295,7 +295,7 @@ const en: Texts = {
     questions: {
       where: { ask: 'Where was it, and roughly when?', hint: 'County and village, the 1970s', answers: [] },
       name: { ask: 'What did you call it?', hint: '', answers: ['diufang', 'dingfang', 'tianfang', 'dafang', 'qiafang', 'cufang', 'zaifang', 'gefang', 'difang', 'jiefang', 'xiafang', 'chafang'] },
-      board: { ask: 'How many lines on the ground?', hint: '', answers: ['5 by 5', '6 by 6', '7 by 7', '7 by 8', 'with diagonals'] },
+      board: { ask: 'How many lines on the ground?', hint: '', answers: ['5 by 5', '6 by 6', '7 by 7', '7 by 8', '15 by 15', 'with diagonals'] },
       stones: { ask: 'What did you play with?', hint: '', answers: ['pebbles', 'twigs', 'clods of earth', 'apricot stones', 'bits of tile', 'sheep droppings'] },
       placed: { ask: 'A square made while placing?', hint: '', answers: ['counts for nothing', 'takes at once, off the board', 'takes at once, the dead stay on their points', 'is noted, and takes once the board is full'] },
       inside: { ask: 'Can a stone be taken out of a square?', hint: '', answers: ['no', 'yes', 'only when there are no loose stones'] },
