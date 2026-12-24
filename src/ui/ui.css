@@ -267,7 +267,7 @@ b { font-weight: 400; }
 
 /* ---- home ---- */
 
-.menu { position: absolute; left: clamp(20px, 5vw, 84px); bottom: clamp(24px, 7vh, 76px); }
+.menu { position: absolute; left: max(clamp(20px, 5vw, 84px), 8px + var(--safe-l)); bottom: max(clamp(24px, 7vh, 76px), 8px + var(--safe-b)); }
 .stele { display: flex; }
 .stele .cell { font: 400 31px/1 var(--display); }
 .stele b { display: block; }
