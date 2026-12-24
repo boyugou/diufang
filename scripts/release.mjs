@@ -2,7 +2,7 @@
 //
 // The Android app goes in if `npm run apk` has made one; without it the folder is still
 // complete for computers. With --github the names are in plain letters, because GitHub lets
-// files have no others, and the instructions become the notes of the release.
+// files have no others, and the notes of the release are what CHANGELOG.md says about it, then the instructions.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,7 +63,14 @@ mkdirSync(to);
 copyFileSync(join(root, 'dist/diufang.html'), join(to, `${name}.html`));
 if (phone) copyFileSync(apk, join(to, `${name}.apk`));
 const text = `${zh}\n\n${en}`;
-if (github) writeFileSync(join(to, 'notes.md'), text);
+if (github) {
+  const news = readFileSync(join(root, 'CHANGELOG.md'), 'utf8').split(/^## /m).find((s) => s.startsWith(version + '\n'));
+  if (!news) {
+    console.error(`CHANGELOG.md says nothing about ${version}.`);
+    process.exit(1);
+  }
+  writeFileSync(join(to, 'notes.md'), `${news.slice(version.length).trim()}\n\n---\n\n${text}`);
+}
 // The Notepad of older Windows versions needs the mark in front and both line ends.
 else writeFileSync(join(to, '怎么玩.txt'), '\ufeff' + text.replaceAll('\n', '\r\n'));
 
