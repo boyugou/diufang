@@ -94,7 +94,7 @@ async function open(f: Frame) {
   tie(f.ties ?? []);
   mark(f.marks ?? []);
   for (const [p, high, lean] of f.lifted ?? []) {
-    const { mesh } = stage.at(p);
+    const { mesh } = stage.stones.at(p);
     mesh.position.y += high;
     mesh.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0.6, 0, 0.8), lean));
   }
@@ -166,7 +166,7 @@ function unseen(things: Any[], yes: boolean, hide = false) {
 }
 /** Whatever looks the same before black and white covers what is behind it. `front` may hide a part of it. */
 async function alone(f: Frame, show: Any[], front: Any[] = []) {
-  const all: Any[] = [stage.env.ground.group, stage.env.props.group, stage.marks.mesh, stage.names.mesh, stage.dust.points, ...stage.bodies.map((b: Any) => b.mesh), ...stage.threads.map((t: Any) => t.mesh)];
+  const all: Any[] = [stage.env.ground.group, stage.env.props.group, stage.marks.mesh, stage.names.mesh, stage.dust.points, ...stage.stones.bodies.map((b: Any) => b.mesh), ...stage.stones.threads.map((t: Any) => t.mesh)];
   const was = all.map((o) => o.visible);
   const [back, before] = [stage.scene.background, hidden];
   for (const o of all) o.visible = show.includes(o) || front.includes(o);
@@ -225,7 +225,7 @@ export const studio = {
    */
   async layers(f: Frame, things: Thing[], widths: number[], quality: [number, number]) {
     await open(f);
-    const find = (t: Thing): Any => ('stone' in t ? stage.at(t.stone).mesh : 'thread' in t ? stage.threads[t.thread].mesh : null);
+    const find = (t: Thing): Any => ('stone' in t ? stage.stones.at(t.stone).mesh : 'thread' in t ? stage.stones.threads[t.thread].mesh : null);
     const objects = things.map(find);
     for (const o of objects) if (o) o.visible = false;
     const ground = await snap(f.w, f.h);
@@ -262,14 +262,14 @@ export const studio = {
         keep(t.name, [await alone(f, [o])]);
         continue;
       }
-      const thread = stage.threads[t.thread];
+      const thread = stage.stones.threads[t.thread];
       const frames: Pen[] = [];
       for (let n = 1; n <= t.frames; n++) {
         const k = n / t.frames;
         thread.range(0, Math.min(1, k * 1.25));
         thread.bend(Math.max(0, 1 - Math.max(0, k - 0.6) / 0.4));
         const both = await under();
-        both.drawImage((await alone(f, [o], stage.bodies.map((b: Any) => b.mesh))).canvas, 0, 0);
+        both.drawImage((await alone(f, [o], stage.stones.bodies.map((b: Any) => b.mesh))).canvas, 0, 0);
         frames.push(both);
       }
       keep(t.name, frames);
