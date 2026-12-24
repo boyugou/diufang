@@ -32,7 +32,8 @@
       #cover { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; transition: opacity 0.9s ease; }
       #cover img { position: absolute; top: 50%; left: 50%; width: min(84vw, 460px); height: auto; transform: translate(-50%, -54%); mix-blend-mode: hard-light; }
       #cover i { position: absolute; top: -8%; left: -8%; width: 116%; height: 116%; background: url("/src/assets/shade.webp?inline") center / cover; mix-blend-mode: multiply; opacity: var(--shade); animation: sway 5s -1.6s ease-in-out infinite alternate; }
-      #cover p { position: absolute; top: calc(50% + min(23vw, 126px)); left: 0; right: 0; margin: 0; text-align: center; color: #1f1308; font: 16px/1.6 "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif; animation: late 1s 6s backwards; }
+      #cover p { position: absolute; top: calc(50% + min(23vw, 126px)); left: 14px; right: 14px; margin: 0; text-align: center; color: #1f1308; font: 16px/1.6 "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif; animation: late 1s 6s backwards; }
+      #cover p + p { margin-top: 1.9em; animation-delay: 20s; }
       html[data-scene="lamp"] #cover { background: radial-gradient(circle at 28% 24%, #d58a4e, #8d5a3e 34%, #4d3630 62%, #262029); }
       html[data-scene="lamp"] #cover p { color: #f2dcc2; }
       @keyframes sway { from { transform: translate(-1.6%, -1%) rotate(-0.8deg); } to { transform: translate(1.6%, 1.2%) rotate(0.8deg); } }
@@ -99,6 +100,7 @@
       <img decoding="sync" src="/src/assets/title.webp?inline" width="640" height="340" alt="丢方" />
       <i></i>
       <p>还在摆，稍等。<span lang="en">Setting up, one moment.</span></p>
+      <p>这台机器画得慢，得多等一阵。<span lang="en">This machine draws slowly. It takes a little longer.</span></p>
     </div>
     <div id="app"></div>
     <noscript>

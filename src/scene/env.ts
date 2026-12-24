@@ -102,7 +102,7 @@ export class Environment {
     private renderer: THREE.WebGLRenderer,
     private scene: THREE.Scene,
     private camera: THREE.PerspectiveCamera,
-    private o: { quality: Quality; still: boolean },
+    private o: { quality: Quality; still: boolean; coarse?: boolean },
   ) {
     renderer.debug.checkShaderErrors = import.meta.env.DEV; // which means to wait for every program
     renderer.shadowMap.enabled = true;
@@ -112,7 +112,7 @@ export class Environment {
     shadeFor(o.quality);
     const gl = renderer.getContext();
     this.samples = gl.getParameter(gl.SAMPLES);
-    this.painter = new Painter(renderer, o.quality, this.marks);
+    this.painter = new Painter(renderer, o.quality, this.marks, o.coarse);
     look(this.view, this.painter);
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.00012;
@@ -133,7 +133,7 @@ export class Environment {
   /** Whatever had been painted is gone when the browser has taken the graphics context away and given it back. */
   private restore = () => {
     this.painter.dispose();
-    this.painter = new Painter(this.renderer, this.o.quality, this.marks);
+    this.painter = new Painter(this.renderer, this.o.quality, this.marks, this.o.coarse);
     look(this.view, this.painter);
     this.used = new WeakSet();
     this.shadows();
@@ -240,7 +240,7 @@ export class Environment {
     // On the way down from the middle what has been painted can stay: only painting something new costs more.
     const old = this.painter;
     if (q !== old.quality && !(q === 'low' && old.quality === 'mid')) {
-      this.painter = new Painter(this.renderer, q, this.marks);
+      this.painter = new Painter(this.renderer, q, this.marks, this.o.coarse);
       this.painter.like(old);
       this.painter.compile();
       this.brushes = new Set(this.programs);

@@ -104,8 +104,11 @@ export class Painter {
     private renderer: THREE.WebGLRenderer,
     readonly quality: Quality,
     marks: Marks,
+    /** for a machine that needs seconds for what is a moment's work elsewhere: a quarter of the texels */
+    coarse = false,
   ) {
-    const tier = TIERS[quality];
+    const tier = { ...TIERS[quality] };
+    if (coarse) for (const k of ['near', 'far', 'grain'] as const) tier[k] /= 2;
     const anisotropy = Math.min(quality === 'low' ? 4 : 16, renderer.capabilities.getMaxAnisotropy());
     const mips = { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy } as const;
     const pair = (n: number, wrap: THREE.Wrapping) => {

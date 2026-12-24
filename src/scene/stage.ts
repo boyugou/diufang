@@ -10,7 +10,7 @@ import { wordTexture } from './ground';
 import { Layout, rand } from './layout';
 import { Marks, type Mark } from './marks';
 import { Names } from './names';
-import { Beat, guess, next, ratioOf, STEPS, Watch, type Rate, type Sharp } from './pace';
+import { Beat, driverless, guess, next, type Rate, ratioOf, type Sharp, STEPS, Watch } from './pace';
 import { createPieces } from './pieces';
 import { shadeUniforms } from './shade';
 import { Thread, threadTexture } from './thread';
@@ -141,7 +141,7 @@ export class Stage {
     this.canvas.className = 'ground';
     host.append(this.canvas);
     this.step = this.firstStep();
-    this.env = new Environment(this.renderer, this.scene, this.camera, { quality: this.tier, still: o.still });
+    this.env = new Environment(this.renderer, this.scene, this.camera, { quality: this.tier, still: o.still, coarse: driverless(this.chip) });
     this.set = createPieces(o.pieces, this.tier);
     this.scene.add(this.names.mesh, this.marks.mesh, this.dust.points);
     this.env.setScene(o.scene);

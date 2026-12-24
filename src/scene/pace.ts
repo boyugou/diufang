@@ -34,11 +34,14 @@ export function ratioOf(s: Step, sharp: Sharp, w: number, h: number, screen: num
   return Math.max(0.4, sharp === 'soft' ? Math.min(most, screen * 0.6) : most);
 }
 
+/** Whether the processor has to draw everything itself, because no driver for a graphics chip can be used. */
+export const driverless = (chip: string) => /swiftshader|llvmpipe|softpipe|basic render|software/i.test(chip);
+
 /** Where to begin on a machine that has not been measured. */
 export function guess(chip: string, cores: number, handheld: boolean): number {
   const c = chip.toLowerCase();
   const n = (re: RegExp) => Number(re.exec(c)?.[1] ?? NaN);
-  if (/swiftshader|llvmpipe|softpipe|basic render|software/.test(c)) return LAST;
+  if (driverless(c)) return LAST;
   if (/apple m\d/.test(c)) return 0;
   if (/apple/.test(c)) return 2;
   if (/nvidia|geforce|rtx|radeon (rx|pro)|arc/.test(c)) return /(gt|mx) ?\d{3}\b|gt \d/.test(c) ? 3 : 1;
