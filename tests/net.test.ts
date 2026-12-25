@@ -309,11 +309,12 @@ class Seat {
   constructor(
     readonly end: End,
     readonly name: string,
+    public app = '1.1.0',
   ) {
     this.sit();
   }
   sit(kept?: unknown) {
-    const s = (this.session = new Session(this.end, new Engine(module), { name: this.name, lang: 'zh', app: '1.0.0' }));
+    const s = (this.session = new Session(this.end, new Engine(module), { name: this.name, lang: 'zh', app: this.app }));
     this.table = null;
     s.onBegin = () => {
       const { side, log } = s.state.value!;
@@ -401,8 +402,29 @@ describe('a match between two devices', () => {
     expect([host.begun, guest.begun]).toEqual([1, 1]);
     expect(guest.session.state.value!.side).toBe(1);
     expect(guest.log.rule).toEqual(rule);
-    expect(guest.session.opponent.value).toEqual({ name: '阿方', lang: 'zh', app: '1.0.0' });
+    expect(guest.session.opponent.value).toEqual({ name: '阿方', lang: 'zh', app: '1.1.0' });
     expect(host.session.opponent.value!.name).toBe('Bo');
+  });
+
+  test('says so when the other side has no such board, and goes on with a smaller one', () => {
+    const { host, guest, join, settle, ends } = pair();
+    guest.app = '1.0.1';
+    guest.sit();
+    const isLarge = (m: Message) => ('log' in m ? m.log : m.t === 'hello' ? m.state?.log : null)?.rule.cols === 15;
+    // To version 1.0 a greeting with such a board in it is not readable, and other messages about it do not exist.
+    const { onMessage } = ends[1];
+    ends[1].onMessage = (m) => (!isLarge(m) ? onMessage(m) : m.t === 'hello' && onMessage({ t: 'stranger', v: PROTOCOL }));
+    host.session.start({ rule: presetById('shiwufang')!.engine, clock: null, side: 0 });
+    join();
+    settle();
+    expect([host.session.trouble.value, guest.session.trouble.value]).toEqual(['theyMustUpdate', 'mismatch']);
+    expect(host.play(host.engine.actions()[0])).toBe(false);
+    host.session.ask({ what: 'again', terms: { rule, clock: null, side: 0 } });
+    settle();
+    expectTogether(host, guest);
+    expect(host.play(host.engine.actions()[0])).toBe(true);
+    settle();
+    expectTogether(host, guest);
   });
 
   test('takes only actions that are legal and in turn', () => {

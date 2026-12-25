@@ -3,7 +3,7 @@ import { type Engine, kindOf, Phase, type Side, TAKE } from '../engine/engine';
 import { encodeRule } from '../engine/rules';
 import { fingerprint } from './fingerprint';
 import type { Link } from './link';
-import { merge, PROTOCOL, readState, shared, type Ask, type Log, type Message, type Over, type Place, type Player, type State, type Terms } from './protocol';
+import { hasBoard, merge, PROTOCOL, readState, shared, type Ask, type Log, type Message, type Over, type Place, type Player, type State, type Terms } from './protocol';
 import type { Trouble } from './trouble';
 
 type Line = Pick<Link<Message>, 'hosting' | 'onOpen' | 'onMessage' | 'send'>;
@@ -117,6 +117,11 @@ export class Session {
   ask(ask: Ask) {
     const s = this.state.value;
     if (!s || !this.isSensible(ask, s.side)) return;
+    if (ask.what === 'again' && this.trouble.value === 'theyMustUpdate') {
+      // They have no game that this could follow, so there is nothing to agree to.
+      this.trouble.value = null;
+      return this.start(ask.terms);
+    }
     const theirs = this.asked.value;
     if (theirs && !theirs.mine) {
       const same = agree(theirs.ask, ask);
@@ -187,6 +192,8 @@ export class Session {
         // If they still want what they asked for, they say so again.
         if (this.asked.value?.mine === false) this.asked.value = null;
         if (m.state) this.reconcile(m.state);
+        // They cannot read a game on a board that they do not have, nor say so.
+        if (this.state.value && !hasBoard(m, this.state.value.log.rule)) this.trouble.value = 'theyMustUpdate';
         if (!this.met && this.state.value) this.meet();
         return;
       case 'state':
