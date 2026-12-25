@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Quality, SceneId } from './types';
+import { cuts, panes } from './window';
 
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
 
@@ -292,7 +293,7 @@ const TREES: Record<SceneId, { disc: [number, number]; crown(n: number, r: () =>
 
   wheat: { disc: [0.02, 0.1], crown: (n, r) => flecks(n, r, 34), branch: (n, r) => sprays(n, r, 3) },
 
-  kang: { disc: [0.5, 0.35], crown: (n, r) => flecks(n, r, 40), branch: (n, r) => sprays(n, r, 3) },
+  kang: { disc: [0.065, 0.032], crown: panes, branch: cuts },
 
   shore: { disc: [0.02, 0.1], crown: (n, r) => flecks(n, r, 34), branch: (n, r) => sprays(n, r, 3) },
 
