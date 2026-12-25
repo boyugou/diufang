@@ -787,6 +787,8 @@ main:focus { outline: 0; }
   .ways li:nth-child(2), .ways li:nth-child(3) { grid-column: span 5; }
   .ways li:nth-child(2) { align-self: end; }
   .ways li:nth-child(-n + 4) .slip { font-size: 32px; }
+  /* Upright, a name of five characters would be as long as the smallest photographs are high. */
+  [data-words='dense'] .ways li:nth-child(n + 8) .slip { font-size: 21px; }
 
   .key { padding: 130px 0 84px; }
   .key .wrap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 44px; }
@@ -838,6 +840,9 @@ main:focus { outline: 0; }
 }
 @media (min-width: 900px) and (max-width: 1160px) {
   [data-words='spaced'] .names { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ways li:nth-child(n + 5) { grid-column: span 6; }
+  .ways li:nth-child(n + 9) { grid-column: span 4; }
+  [data-words='dense'] .ways li:nth-child(8) .slip { font-size: 27px; }
   [data-words='dense'] .leaf .wrap { grid-template-columns: auto minmax(0, 1fr) 52%; column-gap: 30px; }
   [data-words='dense'] .leaf h1 { font-size: 84px; }
   .leaf .seal { padding: 0 22px; }
