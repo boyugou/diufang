@@ -551,13 +551,23 @@ export class Table implements StageInput {
 
   // ---- marks ----
 
-  /** Where the last turn ended. */
+  /** Where the last turn ended. On a large board whoever has looked away would not find out what else it did: where its stone came from, and what was taken. */
   private trace(): Mark[] {
     const steps = this.steps.value;
-    const s = [...steps].reverse().find((x) => kindOf(x.action) !== TAKE);
-    if (!s) return [];
-    const p = toOf(s.action);
-    return this.board.cells[p] === s.side + 1 ? [{ kind: 'last', p }] : [];
+    const { cells } = this.board;
+    const marks: Mark[] = [];
+    const empty = (kind: 'left' | 'gone', p: number) => cells[p] || marks.push({ kind, p });
+    let i = steps.length - 1;
+    const taker = this.view.value.pending ? null : steps[i]?.side;
+    for (; i >= 0 && kindOf(steps[i].action) === TAKE; i--) if (this.stage.close && steps[i].side === taker) empty('gone', toOf(steps[i].action));
+    if (i < 0) return marks;
+    const { action, side, effect } = steps[i];
+    if (this.stage.close) {
+      if (kindOf(action) === MOVE) empty('left', fromOf(action));
+      for (const p of effect.surrounded) empty('gone', p);
+    }
+    if (cells[toOf(action)] === side + 1) marks.push({ kind: 'last', p: toOf(action) });
+    return marks;
   }
 
   refresh() {

@@ -4,15 +4,17 @@ import type { Look } from './types';
 /**
  * Marks on the ground, made the way someone sitting there would make them: a ring
  * scratched around the chosen stone, fingertip dents where it may go, a cross over a
- * dead one, a ring of red pigment around one that may be taken. Only the point where the
- * stone in the hand will come down is light rather than matter: `land`, or `aim`, wide
- * enough to be seen around a fingertip.
+ * dead one, a ring of red pigment around one that may be taken. What the last turn has left
+ * behind: a ring pressed around its stone, the hollow where that lay before (`left`), and what
+ * is left of the pigment where one was taken (`gone`). Only the point where the stone in the
+ * hand will come down is light rather than matter: `land`, or `aim`, wide enough to be seen
+ * around a fingertip.
  *
  * What is scratched dims or brightens the ground it is scratched into, so it can be told as
  * well by the lamp as in the shade. Chalk, pigment and light are laid over it.
  */
-export type MarkKind = 'ring' | 'dent' | 'cross' | 'red' | 'cursor' | 'last' | 'hint' | 'choice' | 'land' | 'aim';
-const KINDS: MarkKind[] = ['ring', 'dent', 'cross', 'red', 'cursor', 'last', 'hint', 'choice', 'land', 'aim'];
+export type MarkKind = 'ring' | 'dent' | 'cross' | 'red' | 'cursor' | 'last' | 'hint' | 'choice' | 'land' | 'aim' | 'left' | 'gone';
+const KINDS: MarkKind[] = ['ring', 'dent', 'cross', 'red', 'cursor', 'last', 'hint', 'choice', 'land', 'aim', 'left', 'gone'];
 
 export interface Mark {
   kind: MarkKind;
@@ -42,7 +44,7 @@ void main(){
     vec2 to = (uLamp.xz - instanceMatrix[3].xz)*vec2(1.,-1.);
     vSun = normalize(to); vLoose *= smoothstep(0., 7., length(to));
   }
-  bool dent = aState.x>.5&&aState.x<1.5, earth = uChalk<.5 && (aState.x<2.5 || aState.x>4.5&&aState.x<5.5);
+  bool dent = aState.x>.5&&aState.x<1.5, earth = uChalk<.5 && (aState.x<2.5 || aState.x>4.5&&aState.x<5.5 || aState.x>9.5&&aState.x<10.5);
   // Each of the two materials leaves the marks of the other alone, but for the pinch of dust in a dent.
   gl_Position = (uPaint<.5 ? earth : !earth || dent&&uSnow<.5) ? projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.) : vec4(2.);
 }`;
@@ -102,7 +104,10 @@ float collar(vec2 p, float seed){
   float r = length(p)+.045*(noise(p*7.+seed)-.5)+.020*(noise(p*38.)-.5);
   return smoothstep(.40,.45,r)*(1.-smoothstep(.52,.58,r));
 }
+// Where a stone has lain: how far from the middle of that, 1 at its edge.
+float bed(vec2 p, float seed){ return (length(p*vec2(1.,1.1)) + .11*(noise(p*3.4+seed*5.)-.5) + .020*(noise(p*38.)-.5))/.46; }
 float height(vec2 p, float kind, float k, float seed){
+  if(kind>9.5){ float r = bed(p,seed); return k*(-mix(.66,.90,max(uSnow,uNight))*(1.-smoothstep(.74,1.,r))+(.26+.36*noise(p*34.+seed))*bell((r-1.12)/.10)); }
   if(kind>4.5) return k*(-.58*collar(p,seed)+(.14+.30*noise(p*34.+seed))*bell((length(p)-.60)/.035));
   if(kind>.5&&kind<1.5) return dent(p,k,seed);
   return groove(p,kind,k,seed);
@@ -128,9 +133,11 @@ void main(){
   // What sticks out of stone and earth, as far as the screen is fine enough to show it.
   vec2 g = mat2(.8,.6,-.6,.8)*vP, fine = 1.-smoothstep(.7, 1.9, vec2(47.,93.)*pixel);
   float tooth = .5+dot(vec2(.45,.55)*fine, vec2(noise(g*47.+seed*3.), noise(g*93.+seed))-.5);
-  if(kind>4.5&&kind<5.5){
+  if(kind>9.5&&kind<10.5){
+    gl_FragColor = vec4(uLight, (1.-smoothstep(.72,1.04,bed(vP,seed)))*(.20+.62*tooth)*k);
+  } else if(kind>4.5&&kind<5.5){
     gl_FragColor = vec4(uLight, collar(vP,seed)*(.16+.60*tooth)*k);
-  } else if(kind>7.5){
+  } else if(kind>7.5&&kind<9.5){
     float r = length(vP), grow = 1.-pow(1.-k,3.), R = (kind>8.5 ? .62 : .42)*mix(1.45, 1., grow);
     float line = 1.-smoothstep(.006,.019,abs(r-R));
     float halo = bell((r-R)/.075);
@@ -148,8 +155,8 @@ void main(){
     bool dot_ = kind<1.5&&kind>.5;
     float q = dot_ ? length(vP)/(.165+.02*seed)+.25*(noise(vP*16.+seed)-.5) : s.x/(.036*s.y);
     float a = smoothstep(.1,.8, .92-.84*q*q*q+1.7*(tooth-.5)) * (dot_ ? k : 1.);
-    // one of several that may be taken is fainter than the one that is about to be
-    gl_FragColor = vec4(kind>2.5 ? uRed*mix(1.,.70,uNight) : uLight, a*(kind>6.5 ? .66 : .96));
+    // one of several that may be taken is fainter than the one that is about to be, and one that is gone has taken some of it along
+    gl_FragColor = vec4(kind>2.5 ? uRed*mix(1.,.70,uNight) : uLight, a*(kind>10.5 ? mix(.50,.66,uNight) : kind>6.5 ? .66 : .96));
   }
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

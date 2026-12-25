@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Engine, fromOf, kindOf, MOVE, Phase, PLACE, TAKE, toOf } from '../src/engine/engine';
 import { presetById } from '../src/engine/rules';
 import { Table } from '../src/game/table';
+import type { Mark } from '../src/scene/marks';
 import type { Stage } from '../src/scene/stage';
 
 const wasm = new WebAssembly.Module(readFileSync(new URL('../src/engine/diufang.wasm', import.meta.url)));
@@ -12,26 +13,28 @@ const wufang = presetById('wufang')!.engine;
 function sit() {
   let land = () => {};
   const nothing = () => {};
-  const done = Object.assign([] as string[], { back: 0 });
+  const done = Object.assign([] as string[], { back: 0, marks: [] as Mark[] });
   const stage = {
     near: false,
+    close: false,
     time: { finish: nothing, wait: async () => {} },
     layout: { point: () => ({ distanceTo: () => 0 }) },
     play: () => new Promise<void>((done) => (land = done)),
     arrange: nothing,
-    mark: nothing,
+    mark: (marks: Mark[]) => void (done.marks = marks),
     untie: nothing,
     carry: nothing,
     putBack: () => void (done.back = done.length),
     refuse: nothing,
     hop: nothing,
     aim: (p: number | null) => void done.push(`aim ${p}`),
-  } as unknown as Stage;
-  const table = new Table(stage, new Engine(wasm));
+  };
+  const table = new Table(stage as unknown as Stage, new Engine(wasm));
   return {
     table,
-    /** what the stage was told to aim at, and after how much of that a stone was last put back */
+    /** what the stage was told to aim at, after how much of that a stone was last put back, and what is marked */
     done,
+    stage,
     async land() {
       land();
       for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -274,4 +277,49 @@ describe('a quick tap where points are close together', () => {
     table.mean();
     expect(done.filter((s) => s.startsWith('play'))).toEqual([`play ${PLACE | p}`]);
   });
+});
+
+it('shows on a large board where the last stone came from and what was taken, until the next one moves', async () => {
+  const { table, stage, done, land } = sit();
+  const large = presetById('shiwufang')!.engine;
+  // A game in which somebody has moved, taken something, and the other one has moved after that.
+  const e = new Engine(wasm);
+  e.setRule(large);
+  const actions: number[] = [];
+  const after: number[] = [];
+  for (let k = 1; after.length < 1 && actions.length < 3000; k = (k * 16807) % 2147483647) {
+    const legal = e.actions();
+    const v = e.view();
+    // Whatever makes a shape is found soon when everything is tried.
+    const a = legal[k % legal.length];
+    const { side } = v;
+    e.apply(a);
+    actions.push(a);
+    if (kindOf(a) === TAKE && v.phase === Phase.Move && !e.view().pending && e.view().side !== side) after.push(actions.length);
+  }
+  const n = after[0];
+  let i = n - 1;
+  const taken: number[] = [];
+  for (; kindOf(actions[i]) === TAKE; i--) taken.unshift(toOf(actions[i]));
+  const sorts = () => done.marks.map((m) => `${m.kind} ${m.p}`).sort();
+  const now = [`last ${toOf(actions[i])}`];
+  const more = [`left ${fromOf(actions[i])}`, ...taken.map((p) => `gone ${p}`)];
+
+  table.open(large, { actions: actions.slice(0, n) });
+  table.refresh();
+  expect(sorts()).toEqual(now);
+  stage.close = true;
+  table.refresh();
+  expect(sorts()).toEqual([...now, ...more].sort());
+  // In a review it is the same, and one step back nothing has been taken yet.
+  void table.show(n - 1);
+  expect(sorts().filter((s) => s.startsWith('gone'))).toEqual([]);
+  void table.show(n);
+  await land();
+  expect(sorts()).toEqual([...now, ...more].sort());
+  table.hands.value = 'both';
+  void table.act(table.options[0]);
+  await land();
+  const [a] = table.actions.slice(-1);
+  expect(sorts()).toEqual([`last ${toOf(a)}`, `left ${fromOf(a)}`]);
 });

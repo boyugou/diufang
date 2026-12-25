@@ -357,7 +357,7 @@ export class Stage {
   }
 
   /** The lines of the board are closer together than usual, for there are more than eight. */
-  private get close() {
+  get close() {
     return this.layout.pitch < 1;
   }
 
