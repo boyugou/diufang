@@ -94,8 +94,8 @@ export function samples(e: Entry, text: string, l: Lang): string[] {
 export const wide = (l: Lang) => !!languageOf(l).dense || languageOf(l).script === 'korean';
 /** How long a text is on the screen at most. */
 export const long = (texts: string[], l: Lang) => Math.max(...texts.map((s) => [...seen(s)].reduce((n, c) => n + (wide(l) && c < '\u1100' ? 0.5 : 1), 0)));
-/** The longest word, because words do not break. A soft hyphen says where one may be divided. */
-export const longest = (texts: string[]) => texts.flatMap((s) => seen(s).split(/[\s\-\u00ad]/)).reduce((a, b) => (b.length > a.length ? b : a), '');
+/** The longest word, because words do not break. A soft hyphen says where one may be divided, and a word joiner that a hyphen is no such place. */
+export const longest = (texts: string[]) => texts.flatMap((s) => seen(s).split(/[\s\u00ad]|-(?!\u2060)/)).map((word) => word.replace('\u2060', '')).reduce((a, b) => (b.length > a.length ? b : a), '');
 
 type Narrow = { [K in Kind]: (typeof KINDS)[K] extends { room: unknown } ? K : never }[Kind];
 /** There is no more room in these than that, however long the English is. */

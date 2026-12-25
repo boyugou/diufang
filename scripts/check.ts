@@ -417,7 +417,7 @@ export function review(entries: Entry[], own: Owns, l: Lang) {
   return { missing: entries.filter((e) => !own.get(e.key)?.text), wrong: [...wrong], odd: [...odd], gone };
 }
 
-/** Writes a language down. Where only the Chinese or only the English of a text has changed, the translation is most likely still right, and stays. */
+/** Writes a language down, as `tidy` has it. Where only the Chinese or only the English of a text has changed, the translation is most likely still right, and stays. */
 export function save(root: string, l: Lang, entries: Entry[], own: Owns) {
   const now = new Set(entries.map((e) => e.key));
   const gone = [...own].filter(([key, o]) => o.text && !now.has(key)).map(([, o]) => o);
@@ -426,6 +426,7 @@ export function save(root: string, l: Lang, entries: Entry[], own: Owns) {
     const from = gone.find((o) => o.zh === e.zh) ?? gone.find((o) => o.en === e.en);
     if (from && !check(e, from.text, l).wrong.length) own.set(e.key, { ...from, zh: e.zh, en: e.en, was: from.zh === e.zh ? from.en : from.zh });
   }
+  for (const [key, o] of own) own.set(key, { ...o, text: tidy(o.text, l) });
   write(root, l, entries, own);
 }
 

@@ -8,7 +8,7 @@ import { charactersOf } from '../scripts/letters';
 import { AROUND, NOTES, PAGES, valueOf } from '../scripts/notes';
 import { namesIn, palladius } from '../scripts/palladius';
 import { collect, LINK, names, type Entry, type Kind } from '../scripts/pairs';
-import { read, samples, written, type Owns } from '../scripts/translations';
+import { longest, read, samples, written, type Owns } from '../scripts/translations';
 import { fill, keyOf, L, lang, learn, listed, named, parse, passage, percent, same, T, tr, type Lang, type Values } from '../src/i18n';
 import { isLang, LANGUAGES } from '../src/languages';
 import { num } from '../src/ui/words';
@@ -280,6 +280,16 @@ describe('the file of a language', () => {
       expect(again.get(now[0].key)).toEqual({ zh: '开局', en: 'New game', text: 'Jugar', was: 'Play' });
       expect(again.has(learnIt.key)).toBe(false);
       expect(review(now, again, 'es').odd[0][1][0]).toMatch('“Play”');
+    }));
+
+  it('writes down what is better for the lines of a page, in a file that is older than the rule as well', () =>
+    inFolder((folder) => {
+      const [play] = all;
+      save(folder, 'es', [play], new Map([[play.key, { zh: play.zh, en: play.en, text: '¿Wi-Fi ?' }]]));
+      const [{ text }] = read(folder, 'es').values();
+      expect(text).toBe('¿Wi-\u2060Fi\u00a0?');
+      // No word may be divided after that hyphen, so all of it counts.
+      expect(longest([text])).toBe('¿Wi-Fi');
     }));
 });
 

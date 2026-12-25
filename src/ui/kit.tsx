@@ -11,10 +11,11 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 /**
  * How many letters of a label have to stay on one line. A word does not break, so in a narrow field this decides how
- * large the label can be: see `--long` in ui.css. Small print below it does not count.
+ * large the label can be: see `--long` in ui.css. A hyphen is where one ends, unless the sign after it says that it goes
+ * on, as in Wi-Fi. Small print below the label does not count.
  */
 export const together = (label: ComponentChildren): number => {
-  if (typeof label === 'string') return Math.max(1, ...(dense() ? [label] : label.split(/[\s\-\u00ad]/)).map((word) => word.length));
+  if (typeof label === 'string') return Math.max(1, ...(dense() ? [label] : label.split(/[\s\u00ad]|-(?!\u2060)/)).map((word) => word.replace('\u2060', '').length));
   if (Array.isArray(label)) return Math.max(1, ...label.map(together));
   const { type, props } = (label || {}) as Partial<VNode<{ children?: ComponentChildren }>>;
   return props && type !== 'small' ? together(props.children) : 1;
