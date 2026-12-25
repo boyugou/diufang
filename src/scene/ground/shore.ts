@@ -14,7 +14,7 @@ float beyond(vec2 p) {
   return d + .16 * abs(sin(1.3 * p.x - .9 * p.y + 2. * noise(p, .25, 71)));
 }
 
-const vec2 WAVE = vec2(2., 14.) / 12.;      // crests to one unit; whole numbers of them in the tile
+const vec2 WAVE = vec2(2., 16.) / 12.;      // crests to one unit; whole numbers of them in the tile
 
 // Each spot has crests of its own direction, and they run on into those beside them, or fork.
 // x is the height, 0 to 1, and y tells one side of a crest from the other.
@@ -72,8 +72,9 @@ Scale silt(vec2 p, float low) {
   return o;
 }
 
-const vec4 GRIT[3] = vec4[3](vec4(40., .55, .12, .42), vec4(16., .035, .10, .34), vec4(5., .030, .10, .30));
-const int SEEDS[3] = int[3](130, 134, 120);
+// sand, grit, gravel, and a pebble here and there with its better half in the ground
+const vec4 GRIT[4] = vec4[4](vec4(74., .60, .12, .44), vec4(16., .035, .10, .34), vec4(5., .030, .10, .30), vec4(1.5, .075, .10, .26));
+const int SEEDS[4] = int[4](130, 134, 120, 124);
 
 void ground(vec2 p, inout Spot o) {
   float d = beyond(p), hand = 1. - smoothstep(-.10, .45, d), r = rippled(p);
@@ -98,9 +99,9 @@ void ground(vec2 p, inout Spot o) {
     o.h += .0030 * hand * gn(vec2(length(at) * 5.5, atan(at.x, -at.y) * 3.), 0, 74);
   }
   o.h += (.0032 * fbm(p, 14., 3, 28) + .0014 * fbm(p, 60., 2, 46)) * (1. - .7 * s.skin);
-  for (int i = 0; i < SORTS(3); i++) {
-    vec2 g = lumps(p, GRIT[i].x, GRIT[i].y * (i < 1 ? 1. - .8 * s.skin : 1. - .85 * hand), GRIT[i].z, GRIT[i].w, SEEDS[i]);
-    o.h += g.x * (i < 1 ? .35 : .8);
+  for (int i = 0; i < SORTS(4); i++) {
+    vec2 g = lumps(p, GRIT[i].x, GRIT[i].y * (i < 1 ? 1. - .8 * s.skin : 1. - (i < 3 ? .85 : 1.) * max(hand, titled(p))), GRIT[i].z, GRIT[i].w, SEEDS[i]);
+    o.h += g.x * (i < 1 ? .55 : .8);
     if (i > 0 && g.x > .002) o.bit = float(i) + .98 * g.y;
   }
 }
@@ -150,6 +151,7 @@ vec4 look(vec2 p, Spot o, vec2 slope) {
     vec3 t = mix(vec3(.30, .285, .26), vec3(.50, .46, .40), fract(id * 7.));
     t = mix(t, vec3(.66, .63, .57), step(.80, id));
     t = mix(t, vec3(.33, .22, .165), step(.93, id));
+    if (o.bit >= 3.) t = mix(vec3(.215, .225, .210), vec3(.360, .325, .275), fract(id * 7.)) + vec3(.09, .01, -.02) * step(.72, id);
     c = t * (1. + .25 * s); rough = .6;
   }
   c = mix(c, vec3(.170, .148, .116), .75 * o.seam);
