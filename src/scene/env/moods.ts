@@ -190,7 +190,27 @@ const kang: Mood = {
   look: { dust: '#d9cbb2', dustAmount: 0.3, mark: '#f1e6d0', markLight: true, dark: false },
 };
 
-const shore: Mood = { ...loess, ground: 'shore' };
+/** A clear morning in April. */
+const shore: Mood = {
+  ground: 'shore',
+  sun: [-0.52, 0.5, -0.69],
+  room: 6,
+  sunlight: '#fff0d8',
+  power: 5.2,
+  above: '#b3c6e6',
+  below: '#8f887c',
+  ambient: 1.7,
+  open: [0.35, 1, 0.4],
+  exposure: 1.95,
+  crown: [1, 0],
+  branch: [1, 0],
+  shade: [1e3, 1e4],
+  haze: '#dfe3e2',
+  air: [16, 66, 0.92],
+  form: [0.8, 0.8, 0, 0.5],
+  sky: { zenith: '#4f8ad8', horizon: '#dfeaf2', ground: '#6f6350', glow: '#ffe2b4', tree: 0, leaf: '#5d7a35', level: 0.9 },
+  look: { dust: '#c9b99a', dustAmount: 0.35, mark: '#3f3120', markLight: false, dark: false },
+};
 
 const rain: Mood = { ...brick, ground: 'rain' };
 
