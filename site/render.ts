@@ -68,8 +68,8 @@ export function together(children: ComponentChildren): ComponentChildren {
 const WORD = /(\([\u4e00-\u9fff]+[ \u00a0][a-z\u00e0-\u01dc \u00a0]+\)|[\u4e00-\u9fff]+(?:[ \u00a0]\([a-z\u00e0-\u01dc \u00a0]+\))?)/;
 const CHINA = 'zh-CN';
 const chinese = (words: string) => words.split(/([\u4e00-\u9fff]+)/).map((part, i) => (i % 2 ? h('span', { lang: CHINA }, part) : part));
-/** In Chinese and Japanese the reading stands in the smaller of the two faces, which has its accents. */
-const READING = /((?:[a-z]*[\u00e0-\u01dc][a-z\u00e0-\u01dc]*[ \u00a0]?)+)/;
+/** A reading that stands by itself, known by a tone that no language here writes in its own words. It is in the smaller of the two faces, which has all of them. */
+const READING = /((?:[a-z\u00e0-\u01dc]+[ \u00a0])*[a-z\u00e0-\u01dc]*[āēīōū\u01cd-\u01dc][a-z\u00e0-\u01dc]*(?:[ \u00a0][a-z\u00e0-\u01dc]+)*)/;
 const readings = (text: string) => text.split(READING).map((part, i) => (i % 2 ? h('span', { class: 's' }, part) : part));
 const foreign = (text: string) => text.split(WORD).map((part, i) => (i % 2 ? (/[a-z]/.test(part) ? h('span', { class: 's gloss' }, chinese(part)) : chinese(part)) : part));
 
@@ -145,9 +145,8 @@ export function render(root: VNode): Page {
     if (Array.isArray(x)) return x.map((y) => write(y, before, tongue, script)).join('');
     if (typeof x !== 'object') {
       const text = close(String(x), tongue);
-      const east = /^(?:zh|ja)/.test(tongue);
-      if (!east && WORD.test(text)) return write(foreign(text), before, tongue, script);
-      if (east && before === 'display' && READING.test(text)) return write(readings(text), before, tongue, script);
+      if (!/^(?:zh|ja)/.test(tongue) && WORD.test(text)) return write(foreign(text), before, tongue, script);
+      if (before === 'display' && READING.test(text)) return write(readings(text), before, tongue, script);
       note(text.replace(UNSEEN, ''), before, script);
       return whole(safe(text));
     }
