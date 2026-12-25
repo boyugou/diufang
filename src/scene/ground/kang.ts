@@ -132,19 +132,19 @@ vec4 look(vec2 p, Spot o, vec2 slope) {
   if (uPeriod > 0.) {
     Reed k = reed(p);
     float fibre = gn(vec2(k.at.x * 11., k.at.y * .7 + k.r.y * 40.), 0, 200), blotch = fbm(p, .5, 3, 201);
-    vec3 c = mix(vec3(.370, .222, .080), vec3(.560, .385, .165), clamp(k.r.x + .5 * blotch, 0., 1.));
-    c = mix(c, vec3(.270, .150, .055), .55 * step(.88, k.r.y));                       // some are from an older bed of reeds
+    vec3 c = mix(vec3(.310, .193, .083), vec3(.470, .334, .171), clamp(k.r.x + .5 * blotch, 0., 1.));
+    c = mix(c, vec3(.226, .130, .057), .55 * step(.88, k.r.y));                       // some are from an older bed of reeds
     c *= 1. + .20 * fibre + .10 * (k.along ? 1. : -1.);
     float node = abs(fract(k.at.y / 3. + k.r.y) - .5) * 3.;                          // the knots of the reed
     c *= 1. - .30 * (1. - smoothstep(.012, .035, node)) - .10 * (1. - smoothstep(.0, .22, node));
-    c = mix(c, vec3(.075, .042, .018), .85 * o.seam);
+    c = mix(c, vec3(.063, .036, .019), .85 * o.seam);
     return vec4(c, .46 + .10 * fibre + .35 * o.seam);
   }
   float fibre, hard = rings(p, fibre), left = lacquer(p), play = bare(p);
   float n = fbm(p, .22, 3, 210), m = fbm(vec2(p.x * .5, p.y), 1.6, 4, 212);
-  vec3 wood = mix(vec3(.290, .194, .118), vec3(.176, .106, .060), hard) * (1. + .20 * fibre + .20 * m);
+  vec3 wood = mix(vec3(.222, .168, .114), vec3(.135, .092, .058), hard) * (1. + .20 * fibre + .20 * m);
   wood = mix(wood, wood * vec3(.62, .58, .55), .5 * smoothstep(.1, .5, fbm(p, .8, 4, 214)) * (1. - play));    // sweat and soot
-  vec3 red = mix(vec3(.092, .032, .021), vec3(.158, .058, .036), smoothstep(-.4, .45, n + .5 * m)) * (1. + .10 * fibre - .16 * hard);
+  vec3 red = mix(vec3(.061, .022, .019), vec3(.105, .040, .032), smoothstep(-.4, .45, n + .5 * m)) * (1. + .10 * fibre - .16 * hard);
   vec3 thin = wood * vec3(.80, .62, .56);
   vec3 c = mix(wood, thin, smoothstep(.0, .30, left));
   c = mix(c, red, smoothstep(.28, .92, left));
@@ -158,7 +158,7 @@ vec4 look(vec2 p, Spot o, vec2 slope) {
   c = mix(c, vec3(.55, .50, .44), .085 * old * (.6 + .8 * smoothstep(-.3, .4, fibre)));
   c = mix(c, vec3(.022, .014, .010), .92 * o.seam);
   float rough = mix(.60, .34 + .10 * m, smoothstep(.10, .8, left)) + .10 * play + .12 * s;
-  c = mix(c, vec3(.74, .72, .665), .93 * o.cut);
+  c = mix(c, vec3(.84, .83, .78), .93 * o.cut);
   return vec4(c, mix(rough, .95, max(o.cut, o.seam)));
 }
 `,

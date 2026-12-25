@@ -3,7 +3,7 @@
  * misfortune, a peony for honour, and a round flower cut from paper that has been folded many times.
  * All of them live on two marks of the scissors, the crescent and the row of teeth.
  */
-export type Motif = 'fish' | 'rooster' | 'peony' | 'round';
+export type Motif = 'fish' | 'rooster' | 'peony' | 'round' | 'plum';
 
 type P = [number, number];
 type Pen = CanvasRenderingContext2D;
@@ -182,10 +182,10 @@ function round(x: Pen) {
       const a = (i / 8) * 2 * Math.PI;
       const at = (r: number, off: number): P => [r * Math.cos(a) - off * Math.sin(a), r * Math.sin(a) + off * Math.cos(a)];
       // two commas that make a heart, and a drop between two hearts
-      for (const s of [-1, 1]) blade(x, through([at(0.36, 0.018 * s), at(0.50, 0.058 * s), at(0.605, 0.092 * s), at(0.655, 0.040 * s)]), leaf(coarse ? 0.05 : 0.034, 0.60, 1), undefined, [0, 1], 20);
+      for (const s of [-1, 1]) blade(x, through([at(0.36, 0.018 * s), at(0.50, 0.058 * s), at(0.605, 0.092 * s), at(0.655, 0.040 * s)]), leaf(0.034, 0.60, 1), undefined, [0, 1], 20);
       const b = a + Math.PI / 8;
       const mid = (r: number, off: number): P => [r * Math.cos(b) - off * Math.sin(b), r * Math.sin(b) + off * Math.cos(b)];
-      blade(x, through([mid(0.40, 0), mid(0.52, 0), mid(0.65, 0)]), leaf(coarse ? 0.075 : 0.055, 0.68), undefined, [0, 1], 16);
+      blade(x, through([mid(0.40, 0), mid(0.52, 0), mid(0.65, 0)]), leaf(0.055, 0.68), undefined, [0, 1], 16);
       for (const s of [-1, 1]) blade(x, through([mid(0.34, 0.03 * s), mid(0.45, 0.075 * s), mid(0.56, 0.092 * s)]), leaf(0.013, 0.4), undefined, [0, 1], 12);
       moon(x, ...at(0.235, 0), 0.055, a, 1.25, 0.4);
     }
@@ -209,23 +209,23 @@ function fish(x: Pen) {
   blade(x, back, girth, undefined, [0, 1], 80);
   cutting(x, () => {
     // eye, gill, mouth
-    dot(x, -0.60, -0.17, coarse ? 0.10 : 0.062);
-    blade(x, through([[-0.47, -0.52], [-0.32, -0.27], [-0.44, 0.03]]), leaf(coarse ? 0.055 : 0.032, 0.5));
+    dot(x, -0.60, -0.17, 0.062);
+    blade(x, through([[-0.47, -0.52], [-0.32, -0.27], [-0.44, 0.03]]), leaf(0.032, 0.5));
     blade(x, through([[-0.92, 0.06], [-0.80, 0.045], [-0.71, 0.075]]), leaf(0.02, 0.4));
     moon(x, -0.62, 0.0, 0.07, 1.2, 1.0, 0.25);
     // scales, smaller towards the tail
-    for (let i = 0; i < 8; i += coarse ? 2 : 1) {
+    for (let i = 0; i < 8; i++) {
       const t = 0.40 + 0.071 * i;
       const p = back(t);
       const w = girth(t);
-      const many = coarse ? 2 : i < 5 ? 4 : i < 7 ? 3 : 2;
+      const many = i < 5 ? 4 : i < 7 ? 3 : 2;
       for (let k = 0; k < many; k++) {
         const off = (((k + 0.5 + (i % 2 ? 0.25 : -0.25)) / many) * 2 - 1) * 0.80 * w;
-        moon(x, p.x - p.dy * off, p.y + p.dx * off, (coarse ? 0.15 : 0.082) * (w / 0.33) ** 0.6, Math.atan2(p.dy, p.dx), 1.15, 0.36);
+        moon(x, p.x - p.dy * off, p.y + p.dx * off, 0.082 * (w / 0.33) ** 0.6, Math.atan2(p.dy, p.dx), 1.15, 0.36);
       }
     }
   });
-  if (!coarse) dot(x, -0.595, -0.17, 0.030);
+  dot(x, -0.595, -0.17, 0.030);
   // water to leap out of
   for (const [px, r] of [[-0.80, 0.22], [0.80, 0.22], [-0.42, 0.25], [0.42, 0.25], [0, 0.28]]) {
     cutting(x, () => dot(x, px, 1.0, r + 0.035));
@@ -251,8 +251,8 @@ function rooster(x: Pen) {
     const c = through(points);
     blade(x, c, leaf(w, 0.55, 0.6));
     cutting(x, () => {
-      blade(x, c, leaf(w * (coarse ? 0.36 : 0.17), 0.5), undefined, [0.20, 0.90]);
-      for (let i = 0; i < (coarse ? 0 : 6); i++) {
+      blade(x, c, leaf(w * 0.17, 0.5), undefined, [0.20, 0.90]);
+      for (let i = 0; i < 6; i++) {
         const p = c(0.34 + 0.085 * i);
         moon(x, p.x - p.dy * w * 0.52, p.y + p.dx * w * 0.52, w * 0.34, Math.atan2(p.dy, p.dx), 1.0, 0.3);
       }
@@ -293,7 +293,23 @@ function rooster(x: Pen) {
   dot(x, -0.445, -0.68, 0.018);
 }
 
-const MOTIFS: Record<Motif, (x: Pen) => void> = { fish, rooster, peony, round };
+/** A plum blossom, which opens while it is still winter. Only its light is ever seen, and that shows no more than five petals. */
+function plum(x: Pen) {
+  const petals = (draw: (px: number, py: number, a: number) => void) => {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5 - 0.25) * 2 * Math.PI;
+      draw(0.62 * Math.cos(a), 0.62 * Math.sin(a), a);
+    }
+  };
+  petals((px, py) => dot(x, px, py, 0.33));
+  dot(x, 0, 0, 0.40);
+  cutting(x, () => {
+    dot(x, 0, 0, 0.16);
+    petals((px, py, a) => moon(x, px, py, 0.17, a, 1.15, 0.42));
+  });
+}
+
+const MOTIFS: Record<Motif, (x: Pen) => void> = { fish, rooster, peony, round, plum };
 
 /** One paper cut, `n` texels wide: opaque where there is paper, in the colour it is asked for. */
 export function paperCut(motif: Motif, n: number, colour: string, shadow = false): HTMLCanvasElement {

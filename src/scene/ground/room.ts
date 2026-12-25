@@ -3,7 +3,7 @@ import { MOODS } from '../env/moods';
 import { paperCut, type Motif } from '../papercuts';
 import { shadeUniforms } from '../shade';
 import type { Quality } from '../types';
-import { BAR, COLUMNS, CUTS, FRAME, LIGHTS, MAT, PANE, pane, ROWS, SILL, TURN, WALL } from '../window';
+import { BAR, COLUMNS, CUTS, FRAME, LIGHTS, MAT, PANE, pane, RED, ROWS, SILL, TURN, WALL } from '../window';
 import { EDGE, type Cut } from './lacquer';
 import { TILE } from './painter';
 import type { View } from './view';
@@ -32,7 +32,7 @@ const vec3 SUN = ${v3(sun)};
 vec3 sunAt(vec3 w) {
   vec2 t = texture2D(shTex, vec2(dot(w, shU), dot(w, shV)) * shForm.x).rg;
   float pasted = 1. - t.g;
-  return ${v3(new THREE.Vector3(light.r, light.g, light.b))} * mix(1., t.r, ${crown}) * (1. - ${branch} * pasted) * mix(vec3(1.), vec3(1.55, .72, .58), pasted);
+  return ${v3(new THREE.Vector3(light.r, light.g, light.b))} * mix(1., t.r, ${crown}) * (1. - ${branch} * pasted) * mix(vec3(1.), ${RED}, pasted);
 }
 // The two windows as lamps, seen from \`p\` in the room, for a surface that faces \`n\`.
 float glowAt(vec3 p, vec3 n) {
@@ -209,9 +209,9 @@ void main() {
   vec2 q = abs(vN.x) > .5 ? vP.zy : abs(vN.y) > .5 ? vP.xz : vP.xy;
   float n = noise2(q * .30) * .5 + noise2(q * 1.1 + 7.) * .3 + noise2(q * 4.3) * .2, fine = noise2(q * 17.) * .6 + noise2(q * 43.) * .4;
   // mud and chaff under many coats of lime, which has yellowed and come off here and there
-  vec3 c = mix(vec3(.500, .420, .305), vec3(.640, .565, .445), smoothstep(.25, .75, n)) * (.90 + .20 * fine);
+  vec3 c = mix(vec3(.446, .432, .400), vec3(.580, .575, .550), smoothstep(.25, .75, n)) * (.90 + .20 * fine);
   float off = smoothstep(.60, .74, noise2(q * vec2(.62, .8) + 31.) * .72 + noise2(q * 3.1) * .22 + .10 * fine);
-  c = mix(c, vec3(.345, .240, .140) * (.75 + .5 * fine), .75 * off);
+  c = mix(c, vec3(.282, .230, .190) * (.75 + .5 * fine), .75 * off);
   // chaff: short straws that show in the mud, lying every way
   for (int i = 0; i < 2; i++) {
     float a = i == 0 ? .5 : -.9;
@@ -222,7 +222,7 @@ void main() {
   // soot of many winters high up, and the grease of those who lean against it lower down
   float low = vP.y - (${MAT.toFixed(1)});
   c *= mix(vec3(.80, .72, .62), vec3(1.), smoothstep(.2, 4.6, low + 1.8 * (n - .5)));
-  if (vN.y > .5) c = mix(vec3(.34, .235, .140), vec3(.46, .340, .210), n) * (.85 + .3 * fine);
+  if (vN.y > .5) c = mix(vec3(.269, .196, .146), vec3(.364, .283, .220), n) * (.85 + .3 * fine);
   float nook = ${END.toFixed(1)} - vP.x;
   if (vP.x > ${(END - 0.5).toFixed(1)} && abs(vN.x) > .5) nook = vP.z - ${FACE.toFixed(2)};
   vec3 e = ambient(vP, vN) + BOUNCE * smoothstep(9., 0., low);
@@ -243,8 +243,8 @@ void main() {
   vec2 g = vPasted.x > .5 ? vec2(vP.y, vP.x * flat_.x + vP.z * flat_.z) : vec2(vP.x, vP.y * flat_.y + vP.z * flat_.z);
   g += vPasted.y * vec2(7.3, 1.7);
   float streak = noise2(vec2(g.x * .6, g.y * 13.)) * .55 + noise2(vec2(g.x * 1.7, g.y * 47.)) * .45, own = hash2(vec2(vPasted.y, 3.));
-  vec3 c = mix(vec3(.070, .040, .023), vec3(.205, .132, .078), streak * (.75 + .5 * own));
-  c = mix(c, vec3(.230, .185, .140), .30 * smoothstep(.55, .8, noise2(g * vec2(.5, 3.) + 9.)));
+  vec3 c = mix(vec3(.044, .026, .020), vec3(.128, .085, .065), streak * (.75 + .5 * own));
+  c = mix(c, vec3(.143, .119, .110), .30 * smoothstep(.55, .8, noise2(g * vec2(.5, 3.) + 9.)));
   // the front has only the room to light it, the sides have the paper right beside them
   c *= ambient(vP, vN) * 1.25 + BOUNCE * .4 + PAPER * (1. - abs(vN.z)) * (.42 + .30 * vN.y * vN.y);
   END;
@@ -258,7 +258,7 @@ void main() {
   // hand made paper: clouds and long fibres, a seam where one sheet laps over the next, stains low down
   float cloud = noise2(vP.xy * .8) * .55 + noise2(vP.xy * 2.9) * .3 + noise2(vP.xy * 11.) * .15;
   float fibre = noise2(vec2(vP.x * 4. + 4. * noise2(vP.xy * 1.7), vP.y * 24.)) - noise2(vec2(vP.x * 27., vP.y * 5. + 4. * noise2(vP.xy * 1.3 + 5.)));
-  vec3 c = vec3(.980, .860, .640) * (.78 + .40 * cloud) * (1. + .09 * fibre);
+  vec3 c = vec3(1.133, 1.054, .715) * (.78 + .40 * cloud) * (1. + .09 * fibre);
   vec2 b = abs(vPasted.xy - .5);
   c *= 1. - .34 * smoothstep(.27, .50, max(b.x, b.y));                                   // less light close to the wood
   c = mix(c, c * vec3(1., .80, .52), .60 * smoothstep(2.6, 0., vP.y - (${SILL.toFixed(2)}) + 2.4 * (cloud - .5)));
@@ -268,7 +268,7 @@ void main() {
     vec2 q = (vPasted.xy - .5) / .84 + .5;
     vec2 in_ = step(vec2(0.), q) * step(q, vec2(1.));
     float k = texture2D(uCuts, vec2((clamp(q.x, .01, .99) + vPasted.z) / 4., q.y)).a * in_.x * in_.y;
-    c = mix(c, vec3(.560, .030, .022) * (.55 + .55 * cloud), k);
+    c = mix(c, vec3(.380, .026, .024) * (.55 + .55 * cloud), k);
   }
   END;
 }

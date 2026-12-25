@@ -37,12 +37,15 @@ export const CUTS: [Motif, number, number][] = [
 ];
 /** And these are higher up than anybody sees, but their light falls on the table, beside the board. */
 const ABOVE: [Motif, column: number, row: number][] = [
-  ['round', 0, 6],
+  ['plum', 0, 6],
   ['peony', 2, 4],
-  ['round', 5, 4],
+  ['plum', 5, 4],
   ['peony', 6, 5],
   ['peony', 3, 7],
 ];
+
+/** The colour that red paper gives to the light it lets through, for shaders. How much that is, `branch` says in the mood. */
+export const RED = 'vec3(1.45, .91, .84)';
 
 /** The lower left corner of a pane. */
 export function pane(column: number, row: number): [number, number] {

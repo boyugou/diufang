@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SHADE_KEY } from '../shade';
+import { RED } from '../window';
 import { groundMaterial, type View } from './view';
 
 /** What the table on the kang tells its material: half its size, and how far its middle lies in front of the board's. */
@@ -30,14 +31,14 @@ const WORN = /* glsl */ `
     float broad = texture2D(gGrain, vGround * .061).b - .5, fine = texture2D(gGrain, vGround * vec2(.21, .5)).b - .5;
     float gone = 1. - smoothstep(.10, .62, e + 1.5 * broad + .5 * fine);
     float streak = texture2D(gGrain, vGround * vec2(.05, .9) + .3).b;
-    vec3 wood = mix(vec3(.190, .104, .050), vec3(.375, .240, .130), smoothstep(.25, .75, streak));
+    vec3 wood = mix(vec3(.146, .090, .048), vec3(.287, .207, .125), smoothstep(.25, .75, streak));
     float grime = smoothstep(.0, .5, gone) * (1. - smoothstep(.5, .95, gone));
     diffuseColor.rgb = mix(diffuseColor.rgb, wood, .88 * gone) * (1. - .22 * grime);
     roughnessFactor = mix(roughnessFactor, .72, gone);
   }
   vec3 at = cameraPosition - vViewPosition * mat3(viewMatrix);
   float pasted = 1. - texture2D(shTex, vec2(dot(at, shU), dot(at, shV)) * shForm.y).g;
-  gSelf *= mix(vec3(1.), vec3(1.55, .72, .58), pasted);
+  gSelf *= mix(vec3(1.), ${RED}, pasted);
 }
 `;
 
