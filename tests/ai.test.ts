@@ -215,7 +215,7 @@ describe('levels', () => {
     const p = player(r, network('wufang'));
     const e = engine(r);
     let chances = 0, taken = 0;
-    for (let game = 0; game < 12; game++) {
+    for (let game = 0; chances < 8 && game < 60; game++) {
       const actions: number[] = [];
       const after = (...more: number[]) => {
         e.reset();
