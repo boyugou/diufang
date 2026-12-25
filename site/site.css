@@ -979,7 +979,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   .foot nav a { flex: 1 0 auto; padding-right: 18px; font-size: clamp(16px, calc((var(--all) - 128px) / var(--sum)), 21px); }
 }
 @media (min-width: 900px) and (max-width: 1160px) {
-  [data-words='spaced'] .names { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  [data-words='spaced'] .names, [data-script] .names { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ways li:nth-child(n + 5) { grid-column: span 6; }
   .ways li:nth-child(n + 9) { grid-column: span 4; }
   [data-words='dense'] .ways li:nth-child(8) .slip { --size: 27px; }
@@ -1002,6 +1002,9 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   [data-words='dense'] .lead { gap: 26px; }
   [data-words='dense'] .lead > p { font-size: 17.5px; }
   [data-words='dense'] .lead .tail, [data-words='dense'] .legends .tail { white-space: normal; }
+}
+@media (min-width: 1161px) {
+  [data-words='spaced'] .ways:not(.roomy) li:nth-child(n + 8) .slip { --size: 24px; }
 }
 /* The button beside its text, once there is room for both. Chinese needs less. */
 @media (min-width: 1200px) {

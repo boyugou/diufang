@@ -237,10 +237,11 @@ export function Opening({ name, alt, title, children }: { name: 'brick' | 'slate
   );
 }
 
-/** A name in two lines that come out as even as they can, without a short word such as «из» at the end of the first; none if it is a single word. */
+/** A name in two lines that come out as even as they can, without a short word such as «из» at the end of the first; none if it is a single word. One without spaces is divided at its hyphen. */
 function halves(name: string): string[] | undefined {
-  const words = name.split(' ');
-  const all = words.slice(0, -1).flatMap((word, i) => (word.length > 2 ? [[words.slice(0, i + 1), words.slice(i + 1)].map((half) => half.join('\u00a0'))] : []));
+  const words = name.split(name.includes(' ') ? ' ' : /(?<=-)(?!\u2060)/);
+  const half = (some: string[]) => some.join(name.includes(' ') ? '\u00a0' : '').replace(/-(?=\p{L})/gu, '-\u2060');
+  const all = words.slice(0, -1).flatMap((word, i) => (word.length > 2 ? [[half(words.slice(0, i + 1)), half(words.slice(i + 1))]] : []));
   const uneven = ([a, b]: string[]) => Math.abs(wide(a) - wide(b));
   return all.sort((a, b) => uneven(a) - uneven(b))[0];
 }
@@ -254,7 +255,7 @@ export function Slip({ on: Tag = 'h3', id, children: name }: { on?: 'b' | 'h2' |
   const even = halves(name);
   return (
     <Tag class={even ? 'slip two' : 'slip'} id={id} style={even && `--wide:${wide(name, 0.02).toFixed(1)}`}>
-      <span class={Tag === 'b' ? 'd' : undefined}>{even ? even.join(' ') : name}</span>
+      <span class={Tag === 'b' ? 'd' : undefined}>{even ? even.join(even[0].endsWith('-') ? '' : ' ') : name}</span>
     </Tag>
   );
 }
