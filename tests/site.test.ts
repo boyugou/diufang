@@ -134,12 +134,14 @@ describe('the website', () => {
   });
 
   it('is laid out the other way round for a language that is written from right to left', () => {
-    for (const f of ['site', 'sheet', 'card']) {
+    for (const f of ['site', 'sheet']) {
       const css = readFileSync(`site/${f}.css`, 'utf8');
       const turned = mirror(css);
       expect(turned).not.toBe(css);
       expect(mirror(turned)).toBe(css);
     }
+    // The card is a photograph with room for words at its right, whichever way they run.
+    expect(mirror(readFileSync('site/card.css', 'utf8'))).toBe(readFileSync('site/card.css', 'utf8'));
     expect(mirror('.a { margin: 1px 2px calc(3px + (4px * 2)) 5px; left: 0; text-align: left; transform: translateX(6px); }')).toBe('.a { margin: 1px 5px calc(3px + (4px * 2)) 2px; right: 0; text-align: right; transform: translateX(-6px); }');
     expect(mirror('/* not mirrored */ .a { left: 1px; } .b { left: 1px; }')).toBe('/* not mirrored */ .a { left: 1px; } .b { right: 1px; }');
     expect(mirror('@media (min-width: 9px) { /* not mirrored */ .a { left: 1px; } .b { border-left: 0; } }')).toBe('@media (min-width: 9px) { /* not mirrored */ .a { left: 1px; } .b { border-right: 0; } }');
@@ -331,6 +333,11 @@ describe('the website', () => {
         expect(said(text(l.path + page)).filter((x) => english.has(x) && !/^(?:SIL |Noto |ZCOOL )/.test(x) && !open.some((o) => o.includes(x))), l.path + page).toEqual([]);
       }
     }
+  });
+
+  it('writes the names of the game in traditional characters for those who read them', () => {
+    for (const page of of('hant/')) expect(every(text(`hant/${page}`), / lang="zh-CN"[^>]*>(?:<[^>]*>)*([^<]*)/g).filter((x) => x.trim() !== '中文'), page).toEqual([]);
+    expect(text('hant/story/index.html')).toMatch(/lang="zh-Hant"[^>]*>頂方</);
   });
 
   it('finds the same rules by the same answers in every language', () => {
