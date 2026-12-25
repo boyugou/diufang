@@ -121,7 +121,7 @@ export function StoryPage() {
       </Scroll>
       <footer>
         <SealLink href={yours()}>{L('说给我们听', 'Tell us')}</SealLink>
-        <Cell onClick={() => go('rules')}>{L('各地的规矩', 'Local rules')}</Cell>
+        <Cell onClick={() => go('rules')}>{L('各地规矩', 'Local rules')}</Cell>
       </footer>
     </section>
   );

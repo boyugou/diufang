@@ -6,6 +6,7 @@ under the SIL Open Font License. Run again after adding interface text.
 """
 import json, pathlib, urllib.request
 from fontTools import subset
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.cu2quPen import Cu2QuPen
@@ -97,6 +98,21 @@ def apostrophe(font):
     return draw, font["hmtx"][comma][0]
 
 
+def narrow(font, chars):
+    """Its other quotation marks are as wide, and keep that width: Chinese needs it. English asks for these with `proportional-width`."""
+    names = font.getBestCmap()
+    pairs = [(names[ord(c)], names[ord(c)] + ".narrow") for c in chars if ord(c) in names]
+    font.setGlyphOrder(font.getGlyphOrder() + [new for _, new in pairs])
+    for old, new in pairs:
+        mark = font["glyf"][old]
+        mark.recalcBounds(font["glyf"])
+        pen = TTGlyphPen(None)
+        shift(font, 60 - mark.xMin)(mark, pen)
+        font["glyf"][new] = pen.glyph()
+        font["hmtx"][new] = (mark.xMax - mark.xMin + 120, 60)
+    addOpenTypeFeaturesFromString(font, "feature pwid {" + "".join(f"sub {old} by {new};" for old, new in pairs) + "} pwid;", ["GSUB"])
+
+
 def mend(font, char, draw, width=None):
     glyph = font.getBestCmap().get(ord(char))
     if not glyph:
@@ -134,6 +150,7 @@ def cut(name, text, to, weights):
             mend(font, char, shift(font, by))
         if "’" in text:
             mend(font, "’", *apostrophe(font))
+        narrow(font, [c for c in "‘“”" if c in text])
     if weights:
         instancer.instantiateVariableFont(font, {"wght": weights}, inplace=True)
     subset.save_font(font, str(to), opt)
