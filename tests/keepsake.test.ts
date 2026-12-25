@@ -8,7 +8,7 @@ const shelf = () => {
 const [tab, browser] = [shelf(), shelf()];
 vi.stubGlobal('sessionStorage', tab);
 vi.stubGlobal('localStorage', browser);
-const { forget, isAhead, isBusy, keep, lastKept, leftOf, ownKept } = await import('../src/game/keepsake');
+const { forget, hasPassed, isAhead, isBusy, keep, lastKept, leftOf, ownKept } = await import('../src/game/keepsake');
 type Kept = NonNullable<ReturnType<typeof lastKept>>;
 
 const HOUR = 3600_000;
@@ -74,6 +74,20 @@ it('leaves a game that stands where it stood to the page that has the friend, or
   // Whoever has got further goes on in any case.
   const further = { ...old, state: { ...game.state!, log: { ...log, actions: [...log.actions, 99] } } };
   expect([isAhead({ ...young, open: true }, further), isAhead(further, { ...young, open: true })]).toEqual([false, true]);
+});
+
+it('knows when a tab that the browser brings back has been asleep while another one went on', () => {
+  const own = { ...game, at: NOW };
+  // The same player: whatever was written last counts, also a game that nobody had come to before, and one that was begun anew.
+  const later = [{ ...own, at: NOW + 1 }, { ...own, at: NOW + 1, state: { ...game.state!, log: { ...log, game: 2, actions: [] } } }];
+  expect(later.map((k) => hasPassed(k, own))).toEqual([true, true]);
+  expect(hasPassed({ ...own, at: NOW + 1 }, { ...own, them: null, state: { ...game.state!, log: { ...log, actions: [] } } })).toBe(true);
+  // A page writes both at once. Where the browser had no room for the other one, its own is the younger.
+  expect([own, { ...own, at: NOW - 1 }].map((k) => hasPassed(k, own))).toEqual([false, false]);
+  // By another invitation the time says nothing: that may be another game, with somebody else.
+  const other = { ...own, id: 'b', at: NOW + 1 };
+  expect(hasPassed({ ...other, state: { ...game.state!, log: { ...log, actions: [...log.actions, 99] } } }, own)).toBe(true);
+  expect(hasPassed({ ...other, state: { ...game.state!, log: { ...log, match: 'zyxwvutsrqpo' } } }, own)).toBe(false);
 });
 
 it('takes a page for busy as long as the two are at the board there and it is awake', () => {

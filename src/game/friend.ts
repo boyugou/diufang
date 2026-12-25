@@ -15,14 +15,14 @@ import { Session } from '../net/session';
 import { awaitReply, handOver } from '../net/share';
 import { LinkError, type Trouble } from '../net/trouble';
 import { sifted, whole, yes } from '../readers';
-import { go, route } from '../ui/route';
+import { go, on, route } from '../ui/route';
 import { toast } from '../ui/toast';
 import { FRIEND } from '../ui/words';
 import { closes } from '../wechat';
-import { BEAT, forget, isAhead, isBusy, isRecent, keep, lastKept, leftOf, ownKept, whenKept, type Kept } from './keepsake';
+import { BEAT, forget, hasPassed, isAhead, isBusy, isRecent, keep, lastKept, leftOf, ownKept, whenKept, type Kept } from './keepsake';
 import { late, type Far, type Match } from './match';
 import { ruling } from './notation';
-import { choice, kept, myName, records, remember, SCRAP, type Result, type Saved, type Seat, type Setup } from './store';
+import { choice, isBehind, kept, myName, records, remember, SCRAP, type Result, type Saved, type Seat, type Setup } from './store';
 import { rulesModule } from './wasm';
 import { desk, lay, leaveMatch, match, setupFrom, startMatch, table, takeBoard } from './world';
 
@@ -539,7 +539,8 @@ export async function open(text?: string) {
 
 /** To where the two are: at the board, or with one of them waiting for the other. */
 function resume(f: Friend) {
-  if (f.met.value) f.show();
+  // Between two networks they do not find each other before the friend has another reply, and that is not at the board.
+  if (f.met.value && !f.link.lapsed.value) f.show();
   else if (f.link.ticket.value?.hosting) go('online', undefined, true);
   else spread(f);
 }
@@ -603,6 +604,8 @@ async function receive(reply: string) {
     return f.link.complete(reply);
   }
   if (await handOver(reply)) return void (refused.value = 'done');
+  // The page that has it could not say anything else.
+  if (ours && k.ticket!.earlier?.some((e) => e.lapsed && fits(reply, markOf(e.invite)))) throw new LinkError('stale');
   // The same reply again, or somebody else's to the same invitation, when it has done its work.
   if (!ours && k?.them && k.by && fits(reply, k.by)) throw new LinkError('there');
   if (!ours && used.value.length && fits(reply, used.value[0])) throw new LinkError('used');
@@ -622,6 +625,13 @@ export const takeBack = () =>
 
 let back: Promise<void> | null = null;
 
+/** What this tab was doing has come to its end in another one: the invitation has been answered, or the book knows how the game went on. */
+function isSpent({ ticket, them, state }: Kept): boolean {
+  if (!them) return outOf(ticket).some((i) => used.value.includes(markOf(i)));
+  const known = state && records.value.find((r) => r.id === idOf(state.log));
+  return !!known && isBehind({ ...sheet(state, ''), result: endOf(state.log) ?? { winner: 2, how: 'open' } }, known);
+}
+
 /**
  * Picks up what this tab was doing with a friend before it was reloaded, or the game of another tab: one that is gone, or
  * one where nobody is at the board. The player is here.
@@ -629,13 +639,25 @@ let back: Promise<void> | null = null;
 export const comeBack = () =>
   (back ??= (async () => {
     const [own, last] = [ownKept(), lastKept()];
-    const mine = own && !(last && last.id !== own.id && isAhead(last, own)) ? own : null;
+    let mine = own;
+    // The browser may bring back an old tab, long after another one has gone on. What that wrote last counts, and as long as it is there, the friend is its own.
+    const isOld = !!own && !!last && hasPassed(last, own);
+    if (isOld) mine = last.id === own.id && (await isFree(own.id)) ? last : null;
+    else if (own && own.id !== last?.id && isSpent(own)) {
+      mine = null;
+      forget(own.id);
+    }
     const k = mine ?? (last?.them && ((await isFree(last.id)) || !isBusy(last)) ? last : null);
     // Where this page comes back, the other one may have stayed all the time, and they find each other as they are.
     const left = mine ?? (k && leftOf(k));
-    if (!left || friend.value) return;
+    if (friend.value) return;
+    if (isOld && !k) {
+      refused.value = 'moved';
+      if (on('game') && !route.value.id) go('online', undefined, true);
+    }
+    if (!left) return;
     const f = await connect(left);
-    if (f && !(mine && left === mine) && !f.playing) f.leave();
+    if (f && left !== mine && !f.playing) f.leave();
   })());
 
 // ---- one page at a time ----

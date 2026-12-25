@@ -64,6 +64,8 @@ export interface Ticket {
 export interface Sent {
   name: Name;
   invite: string;
+  /** Nobody finds this device by it any more. */
+  lapsed?: boolean;
 }
 
 /** A connection that is being set up by hand. */
@@ -459,7 +461,7 @@ export class Link<M> {
     const { id, stun, hosting, next, spareName, theirSpare } = this;
     if (next?.name && this.state.value !== 'open') {
       const [code, theirs] = next.hosting ? [next.invite, next.reply] : [next.reply, next.invite];
-      const earlier = this.earlier.map(({ name, invite }) => ({ name, invite }));
+      const earlier = this.earlier.map((e) => ({ name: e.name, invite: e.invite, ...(!isGood(e) && { lapsed: true }) }));
       this.ticket.value = { id, stun, hosting: next.hosting, name: next.name, theirs, code, ...(earlier.length && { earlier }) };
     } else if (spareName && theirSpare) {
       this.ticket.value = { id, stun, hosting, name: spareName, theirs: theirSpare, code: null };

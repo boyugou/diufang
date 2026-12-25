@@ -28,7 +28,7 @@ const readKept = record<Kept>(
     ticket: orNull(
       record<Ticket>(
         { id: string, stun: yes, hosting: yes, name: readName, theirs: string, code: orNull(string) },
-        { earlier: list(record<Sent>({ name: readName, invite: string }), 0, 10) },
+        { earlier: list(record<Sent>({ name: readName, invite: string }, { lapsed: yes }), 0, 10) },
       ),
     ),
     state: readState,
@@ -101,6 +101,9 @@ export function isAhead(k: Kept, mine: Kept): boolean {
   const by = [a.game - b.game, a.cuts - b.cuts, a.actions.length - b.actions.length, +!!k.open - +!!mine.open].find((n) => n);
   return by ? by > 0 : k.id > mine.id;
 }
+
+/** Whether another page has gone on since with what this one was doing: as the same player, or by another invitation. Then `own` is a picture of the past. */
+export const hasPassed = (last: Kept, own: Kept): boolean => (last.id === own.id ? last.at > own.at : isAhead(last, own));
 
 /**
  * What is left of it by now. The way to the other side does not last, but the game does: it stays until the two go on

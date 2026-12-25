@@ -256,7 +256,7 @@ export const carriedOver = (r: GameRecord, copy: GameRecord | undefined): GameRe
   return rest.length ? { ...r, unread: { ...r.unread, ...Object.fromEntries(rest) } } : r;
 };
 /** Whether the book tells more of a game than this copy of it: another window or device has gone on with it since. */
-const isBehind = ({ undos, actions, result }: GameRecord, known: GameRecord) =>
+export const isBehind = ({ undos, actions, result }: Pick<GameRecord, 'undos' | 'actions' | 'result'>, known: GameRecord) =>
   undos < known.undos || (undos === known.undos && (actions.length < known.actions.length || (result.how === 'open' && known.result.how !== 'open')));
 export const remember = (r: GameRecord) => {
   let room = Math.max(KEEP, records.value.filter((x) => !x.kept).length);

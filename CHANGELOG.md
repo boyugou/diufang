@@ -5,6 +5,7 @@
 - 如今有十五种文字了。中文、英文和俄文以外，又添了西班牙文、葡萄牙文、法文、德文、意大利文、波兰文、土耳其文、越南文、印尼文、日文、韩文和繁体中文。在首页右上角挑，“设置”里也能换。中文、英文以外都是电脑译的，还没叫说这些话长大的人看过；哪搭念着别扭，“设置”里点一下就能给我们说。
 - 请帖发出去，页面不小心关了也不要紧：再点“远处的人”，他的回帖照样接得上。他在别处的，得给他再发一张，页面上会说；先头只怪网不行。
 - 两个人在一个屋里，却选了“在别处”，先头接不上，如今行了。
+- 跟朋友下到半截，浏览器把一个老页面又翻出来，先头这盘棋会叫它抢走，还退回老早的样子。如今谁走在前头就在谁那搭下，老页面会说棋挪走了。
 - 十五方也有残局了，四十道，都是一盘快下完的时候。
 - 自己摆残局，先头放一个子，会有两个飞过去：一个是手里的，一个是从上一个落点跑来的。如今只有手里那一个。拿掉的子规规矩矩落回堆上，堆里别的子也不乱动了。
 - 手机上，一盘下完那几个字大了些，按钮也排成一排了。拓片底下的“发给朋友”不再断成两行。
@@ -13,6 +14,7 @@
 - The game speaks fifteen languages now. Beside Chinese, English and Russian there are Spanish, Portuguese, French, German, Italian, Polish, Turkish, Vietnamese, Indonesian, Japanese, Korean and Traditional Chinese. Choose yours at the top right of the title page, or in the Settings. All but Chinese and English were translated by a computer, and nobody who grew up with them has read them yet. If something sounds odd, the Settings take you to where you can say so.
 - An invitation stays good when its page was closed by mistake. Choose “A friend far away” again, and the reply still fits. Somebody who is elsewhere needs a new one, and the page says so; before, it blamed the network.
 - Two people in the same house who had chosen “Elsewhere” could not connect. Now they can.
+- When the browser brought back an old tab in the middle of a game with a friend, that tab took the game away and set it back to how it had been long before. Now the game stays on the page that has gone further, and the old one says that it has moved.
 - Great Fifteen has puzzles now: forty, all from near the end of a game.
 - When you set up a position, two stones flew to each point: the one in your hand, and another from the point before. Now only yours goes. A stone that you take away lands on its heap, and the others there lie still.
 - On phones, the small print is larger, and after a game the buttons stand in one row. The words below a rubbing no longer break into two lines.
