@@ -32,8 +32,8 @@
   --room: var(--all);
   /* the least that lines of the display face are apart */
   --lines: 1;
-  /* In short texts a line of Chinese ends only with a comma or a full stop. */
-  --keep: keep-all;
+  /* How words are divided in short texts. */
+  --keep: normal;
 }
 /* Letters with marks above and below them. */
 [data-script='vietnamese'] { --lines: 1.2; }
@@ -51,6 +51,8 @@ body { margin: 0; overflow-x: hidden; color: var(--ink); background: var(--paper
 /* Unasked, the font draws curly quotes as wide as a Chinese character. */
 [data-words='spaced'] body :not([lang='zh-CN']) { font-variant-east-asian: proportional-width; }
 /* Korean has spaces, and no line ends within a word. Japanese has none, and where a browser knows how, lines end where a reader would pause. */
+/* There a line of Chinese ends only with a comma or a full stop. Not everybody may be asked for this: in Safari it divides t’en and п’ять after the first letter. */
+[data-words='dense'], [data-script='korean'] { --keep: keep-all; }
 [data-script='korean'] body { word-break: keep-all; }
 [data-script='japanese'] { --keep: auto-phrase; }
 [data-script='japanese'] body { word-break: auto-phrase; line-break: strict; }
@@ -466,6 +468,8 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 [data-words='dense'] .under .long h1 { --size: 50px; --most: 6.2; }
 [data-words='dense'] .begin { padding-top: 112px; }
 [data-words='dense'] .begin > .d { font-size: 22px; line-height: 1.6; letter-spacing: 0.02em; }
+/* Eight letters and a question mark stay together at the end of it, on the narrowest phone too. */
+[data-script='japanese'] .begin > .d { font-size: min(22px, calc((100vw - 150px) / 9.2)); }
 
 /* ---- the rules, part by part ---- */
 
@@ -530,7 +534,8 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .questions dl > div { padding: 11px 0 12px; border-bottom: 1px solid var(--rule); }
 .questions dt { color: var(--soft); font-size: 15.5px; line-height: 1.6; }
 .questions dd { display: flex; flex-wrap: wrap; column-gap: 18px; }
-.questions dd a { padding: 5px 0; text-decoration-color: var(--soft); }
+/* Chromium 86 may keep the width that a name had before its font was there, and would then divide the last word. */
+.questions dd a { padding: 5px 0; overflow-wrap: normal; text-decoration-color: var(--soft); }
 .questions .none { padding-top: 60px; }
 .questions .none h3 { --size: 30px; margin-bottom: 6px; }
 .none .more { padding-top: 24px; }
