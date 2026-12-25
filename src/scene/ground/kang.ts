@@ -54,7 +54,7 @@ float scratches(vec2 p) {
 }
 // The white bloom that a hot mug leaves on lacquer.
 float mugs(vec2 p) {
-  const vec2 AT[3] = vec2[3](vec2(5.55, -3.35), vec2(-5.35, 3.15), vec2(-5.95, 2.70));
+  const vec2 AT[3] = vec2[3](vec2(6.85, -3.15), vec2(-6.95, 5.95), vec2(-6.45, 6.55));
   float k = 0.;
   for (int i = 0; i < 3; i++) {
     vec2 q = p - AT[i];
