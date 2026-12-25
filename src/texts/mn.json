@@ -1631,7 +1631,7 @@
     "6gyfij": { "zh": "{n}分钟", "en": "{n} minutes", "mn": "{n} минут" },
     "3fino3": { "zh": "千阳赛制", "en": "Tournament", "mn": "Тэмцээн" },
     "1tk302y": { "zh": "一人{n}分钟，下完一盘。谁的先用完，谁输。", "en": "{N} minutes a side for the whole game. Whoever runs out first loses.", "mn": "Нэг өрөгт тал бүр {n} минуттай. Цаг нь түрүүлж дууссан нь хожигдоно." },
-    "1xgjhdv": { "zh": "一人三十分钟，用完了数子，剩子多的赢。一步一分钟；超了算输，这一条是我们添的。", "en": "As at the tournaments of Qianyang: thirty minutes a side, and when they are up, whoever has more stones left wins. One minute a move. That a move over the minute loses is our own addition.", "mn": "Чяньянгийн тэмцээний адил: тал бүр гучин минуттай, цаг дуусахад олон чулуу үлдсэн нь хожино. Нэг нүүдэлд нэг минут. Минутаас хэтэрсэн нь хожигдоно гэдгийг бид өөрсдөө нэмсэн." }
+    "1xgjhdv": { "zh": "一人三十分钟，用完了数子，剩子多的赢。一步一分钟；超了算输，这一条是我们添的。", "en": "As at the tournaments of Qianyang: thirty minutes a side, and when they are up, whoever has more stones left wins. One minute a move. That a move over the minute loses is our own addition.", "mn": "Чяньянгийн тэмцээний адил: тал бүр гучин минуттай, цаг дуусахад олон чулуу үлдсэн нь хожно. Нэг нүүдэлд нэг минут. Минутаас хэтэрсэн нь хожигдоно гэдгийг бид өөрсдөө нэмсэн." }
   },
   "src/ui/solving.tsx": {
     "1ti7pg8": { "zh": "第 {n} 天", "en": "Day {n}", "mn": "{n}-р өдөр" },
