@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import type { Dust } from '../src/scene/dust';
@@ -19,7 +20,7 @@ function unseen(scene: SceneId, pieces: PiecesId) {
   const stones = { set: createPieces(pieces, 'low'), many: false, soil: nothing, tidy: nothing, dress: (set: PieceSet) => void (stones.set = set) };
   const style = { opacity: '1', transition: '' };
   const env = { setScene: nothing, setBoard: soon, setQuality: nothing, admit: soon, prepare: soon, ready: soon };
-  const own = { o: { scene, pieces }, step, stones, env, time: new Timeline(), canvas: { style }, slow: new Set(), turn: Promise.resolve(), busy: 0, board: null, titled: null };
+  const own = { o: { scene, pieces }, step, stones, env, time: new Timeline(), canvas: { style }, slow: new Set(), turn: Promise.resolve(), busy: 0, board: null, titled: null, coming: signal(null), away: false, changes: 0 };
   const stage = Object.assign(Object.create(Stage.prototype), own, { relight: nothing, settleIn: soon, resize: nothing, draw: nothing });
   /** Has the picture get finer, as it does by itself on a machine that can carry it. */
   const refine = (): Promise<void> => stage.go(STEPS.findIndex((s) => s.tier === 'mid'));

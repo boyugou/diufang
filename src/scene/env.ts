@@ -313,19 +313,22 @@ export class Environment {
 
   /**
    * Resolves when the next picture, and everything that may show up later, can be drawn without
-   * a pause. Programs are built side by side, and the ground is painted a little at a time.
+   * a pause. Programs are built side by side, and the ground is painted a little at a time. It leaves
+   * off as soon as nobody has `wanted` this place any more.
    */
-  async ready(): Promise<void> {
+  async ready(wanted = () => true): Promise<void> {
     this.ground?.compile(this.scene);
     this.renderer.compile(this.scene, this.camera);
-    await this.built(this.brushes);
+    await this.built(this.brushes, wanted);
+    if (!wanted()) return;
     // The rest is still being built, and so can be what has come in the meantime.
     this.order(this.scene.children);
     this.sky?.paint();
     this.crown?.paint();
-    for (let n = 4; this.painter.left; ) n = await this.little(n, () => this.painter.flush(n, 0));
-    await this.rehearse(this.scene.children);
-    await this.built();
+    for (let n = 4; this.painter.left && wanted(); ) n = await this.little(n, () => this.painter.flush(n, 0));
+    await this.rehearse(this.scene.children, this.o.quality, wanted);
+    await this.built(undefined, wanted);
+    if (!wanted()) return;
     this.update(0, this.time);
     this.fresh = true;
   }
@@ -348,10 +351,11 @@ export class Environment {
   }
 
   /** Waits for the programs under construction, or for some of them. */
-  private async built(some?: Set<Program>) {
+  private async built(some?: Set<Program>, wanted = () => true) {
     const gl = this.renderer.getContext();
     const those = () => this.programs.filter((p) => !some || some.has(p));
-    while (!gl.isContextLost() && !those().every((p) => p.isReady())) await pause(5);
+    while (!gl.isContextLost() && wanted() && !those().every((p) => p.isReady())) await pause(5);
+    if (!wanted()) return;
     // three asks for a list of its uniforms when a program is first used. The answer is only quick while nothing is being drawn.
     for (const p of those()) if (!gl.isContextLost()) p.getUniforms();
   }
@@ -374,7 +378,8 @@ export class Environment {
    * everything stands still meanwhile. So whatever is new among `things` is drawn once where
    * nobody sees it. They have been made for quality `q`.
    */
-  private async rehearse(things: THREE.Object3D[], q = this.o.quality) {
+  private async rehearse(things: THREE.Object3D[], q = this.o.quality, wanted = () => true) {
+    if (!wanted()) return;
     const { renderer: r, scene } = this;
     let queue: THREE.Object3D[] = [];
     this.order(things);
@@ -412,7 +417,7 @@ export class Environment {
       if (root !== scene) scene.remove(root);
       for (const p of up) p.visible = false;
     };
-    for (let n = 1; queue.length && !r.getContext().isContextLost(); ) {
+    for (let n = 1; queue.length && wanted() && !r.getContext().isContextLost(); ) {
       const now = queue.filter((o) => this.programsOf(o).every((p) => p?.isReady())).slice(0, n);
       if (now.length) {
         for (const o of now) for (const p of this.programsOf(o)) p?.getUniforms(); // see `built`
@@ -421,6 +426,8 @@ export class Environment {
       // Some may have been thrown away while we were waiting.
       queue = queue.filter((o) => !now.includes(o) && !this.programsOf(o).includes(undefined));
     }
+    // What has not had its turn yet may be needed in the next place, too.
+    for (const o of queue) for (const p of this.programsOf(o)) if (p) this.used.delete(p);
     hall.dispose();
   }
 

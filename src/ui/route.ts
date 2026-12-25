@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 
-export type Page = 'home' | 'setup' | 'game' | 'rules' | 'story' | 'learn' | 'puzzles' | 'position' | 'records' | 'review' | 'rubbing' | 'settings' | 'online' | 'moving';
-const PAGES: Page[] = ['home', 'setup', 'game', 'rules', 'story', 'learn', 'puzzles', 'position', 'records', 'review', 'rubbing', 'settings', 'online', 'moving'];
+export type Page = 'home' | 'setup' | 'game' | 'rules' | 'story' | 'learn' | 'puzzles' | 'position' | 'records' | 'review' | 'rubbing' | 'settings' | 'scenery' | 'online' | 'moving';
+const PAGES: Page[] = ['home', 'setup', 'game', 'rules', 'story', 'learn', 'puzzles', 'position', 'records', 'review', 'rubbing', 'settings', 'scenery', 'online', 'moving'];
 
 export interface Route {
   page: Page;
