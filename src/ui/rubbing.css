@@ -9,7 +9,7 @@
 .under { display: flex; align-items: center; gap: 6px; padding: 5px 10px; padding-inline-start: 2px; }
 .under button { min-width: 0; text-align: center; text-wrap: balance; overflow-wrap: normal; }
 .under .icon-cell { flex: none; }
-.under p { padding: 0 14px; padding-inline-start: 6px; font: 400 18px/1.4 var(--display); text-wrap: balance; }
+.under p { padding: 0 14px; padding-inline-start: 6px; font: 400 18px/max(1.4, var(--lines)) var(--display); text-wrap: balance; }
 /* A narrow phone takes from the air around the words before it breaks them. */
 .under .seal { min-width: min(150px, 0.38 * var(--wide)); padding: 0 clamp(6px, (var(--wide) - 312px) / 3, 34px); }
 .under .seal ~ .cell { padding: 8px clamp(4px, (var(--wide) - 312px) / 8, 14px); }

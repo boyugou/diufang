@@ -3,10 +3,10 @@
 .talk { position: relative; display: grid; grid-template: 'strand strand strand' auto 'words ways steps' minmax(100px, auto) / 1fr auto auto; width: min(1000px, 100%); }
 .talk > .prompt { grid-area: words; align-self: center; padding: 16px 14px 8px; padding-inline-start: 18px; }
 /* As in the bar of a game, the big line gives way a little before it breaks in two: see Big in hud.tsx. */
-.talk .prompt strong { display: flex; align-items: center; min-height: 1.15em; font-size: 31px; line-height: 1.15; }
+.talk .prompt strong { display: flex; align-items: center; min-height: 1.15em; font-size: 31px; line-height: max(1.15, var(--lines)); }
 .talk .prompt b { flex: 1; min-width: 0; white-space: nowrap; word-break: keep-all; overflow-wrap: anywhere; }
 [data-words='spaced'] .talk .prompt strong { font-size: 27px; }
-.talk .prompt span { font-size: 14px; line-height: 1.42; }
+.talk .prompt span { font-size: 14px; line-height: max(1.42, var(--lines)); }
 .ways, .steps-row { display: flex; align-items: center; }
 .ways { grid-area: ways; }
 .steps-row { grid-area: steps; }
@@ -49,7 +49,7 @@
 .pull .cord-2 { stroke: #ec4a87; stroke-width: 3.6; stroke-linecap: butt; stroke-dasharray: 2.2 3; }
 .pull .else { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 3 4; animation: appear 0.3s ease backwards; }
 .spans { top: 0; height: 24px; }
-.spans span { position: absolute; top: 0; height: 100%; padding: 5px 0 0; padding-inline-start: 7px; font-size: 12px; line-height: 1.3; color: var(--soft); border-inline-start: 1px solid var(--rule); white-space: nowrap; overflow: hidden; }
+.spans span { position: absolute; top: 0; height: 100%; padding: 5px 0 0; padding-inline-start: 7px; font-size: 12px; line-height: max(1.3, var(--lines)); color: var(--soft); border-inline-start: 1px solid var(--rule); white-space: nowrap; overflow: hidden; }
 .tie, .tip { position: absolute; border-radius: 50% 46% 52% 48%; background: radial-gradient(circle at 35% 30%, #ff8fb8, #cb1259 60%, #8e0a3e); }
 /* The thread, wound over itself. */
 .tie { width: 15px; height: 14px; margin: -7px 0 0; margin-inline-start: -7.5px; background: radial-gradient(circle at 34% 26%, rgb(255 205 224 / 0.75), transparent 46%), radial-gradient(circle at 62% 78%, rgb(70 0 28 / 0.75), transparent 62%), repeating-linear-gradient(58deg, #9c0c45 0 1.2px, #e2387a 1.2px 3.4px); box-shadow: 0 2px 3px rgb(0 0 0 / 0.6); transition: transform 0.2s var(--out); }
@@ -120,8 +120,8 @@
 .talk[data-flat] { grid-template: 'head' auto 'strand' 1fr 'words' auto 'steps' auto 'ways' auto / 100%; }
 [data-flat] header { grid-area: head; display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
 [data-flat] header .two { flex: 1; padding: 3px 0 4px; padding-inline-start: 8px; }
-[data-flat] header h1 { font: 400 19px/1.15 var(--display); }
-[data-flat] header small, [data-flat] header q { font-size: 12px; line-height: 1.35; }
+[data-flat] header h1 { font: 400 19px/max(1.15, var(--lines)) var(--display); }
+[data-flat] header small, [data-flat] header q { font-size: 12px; line-height: max(1.35, var(--lines)); }
 [data-flat] header q { -webkit-line-clamp: 2; }
 [data-flat] header .icon-cell { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 [data-flat] .strand { height: auto; min-height: 84px; max-height: 122px; }
@@ -131,17 +131,17 @@
 [data-flat] > .prompt { padding: 13px 12px 5px; min-height: 80px; align-self: start; }
 [data-flat] .prompt strong { font-size: 22px; }
 [data-words='spaced'] [data-flat] .prompt strong { font-size: 20px; }
-[data-flat] .prompt span { font-size: 12.5px; line-height: 1.35; }
+[data-flat] .prompt span { font-size: 12.5px; line-height: max(1.35, var(--lines)); }
 .talk[data-flat] .ways .cell, .talk[data-flat] .steps-row .cell { flex: 1; min-width: 0; min-height: 0; height: 44px; margin: 0; border-top: 1px solid var(--rule); }
 [data-flat] .ways .cell:first-child, [data-flat] .steps-row .cell:first-child { border-inline-start: 0; }
-.talk[data-flat] .ways .cell { --size: 17px; --room: 118px; padding: 0 4px; line-height: 1.15; }
+.talk[data-flat] .ways .cell { --size: 17px; --room: 118px; padding: 0 4px; line-height: max(1.15, var(--lines)); }
 .talk[data-flat] .ways .seal { --size: 18px; --room: 134px; flex: 1.3; min-width: 0; min-height: 40px; margin: 3px 0 1px; margin-inline-start: 3px; padding: 0 6px; }
 .page [data-flat] .menu-pop, [dir='rtl'] .page [data-flat] .menu-pop { left: 0; right: 0; }
 .page [data-flat] .menu-pop { top: 50px; bottom: auto; width: auto; max-height: calc(100% - 50px); overflow-y: auto; }
 /* In one column it would be taller than the screen. */
 .page [data-flat] .menu-pop:not(.form) { display: grid; grid-template-columns: 1fr 1fr; }
 .page [data-flat] .menu-pop:not(.form) p { grid-column: 1 / -1; }
-.page [data-flat] .menu-pop:not(.form) .cell { min-height: 46px; padding: 0 10px; font-size: 16px; line-height: 1.15; }
+.page [data-flat] .menu-pop:not(.form) .cell { min-height: 46px; padding: 0 10px; font-size: 16px; line-height: max(1.15, var(--lines)); }
 [data-words='spaced'] .page [data-flat] .menu-pop:not(.form) .cell { padding-inline-end: 6px; font-size: 15.5px; letter-spacing: 0; }
 @media (max-height: 345px) {
   .talk[data-flat] .strand { min-height: 62px; }
@@ -155,7 +155,7 @@
 @media (max-height: 300px) {
   .talk[data-flat] { grid-template: 'head' auto 'words' 1fr 'steps' auto 'ways' auto / 100%; overflow-x: hidden; overflow-y: auto; }
   .talk[data-flat] .strand { display: none; }
-  [data-words='spaced'] .talk[data-flat] .ways > * { --size: 16px; line-height: 1.05; letter-spacing: 0; }
+  [data-words='spaced'] .talk[data-flat] .ways > * { --size: 16px; line-height: max(1.05, var(--lines)); letter-spacing: 0; }
   .page [data-flat] .menu-pop { top: 0; max-height: 100%; }
   .page [data-flat] .menu-pop:not(.form) p { padding-bottom: 1px; }
   .page [data-flat] .menu-pop p b { font-size: 21px; }

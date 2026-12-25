@@ -12,13 +12,13 @@
 .bar.laying { display: grid; grid-template: 'words kinds turns seal' minmax(96px, auto) / minmax(170px, 1fr) auto auto minmax(min-content, auto); gap: 0; width: min(1060px, 100%); min-height: 0; padding: 0; padding-inline-start: 18px; }
 /* The words on its fields are as large as --size, unless the longest needs more than the --room there is: see ui.css. What a tap puts down shares its --room, so there --long is all its words together. */
 .which, .laying > .seal, .kinds, .turns .phase, .turns > span, .holding > span:first-child, .laid .acts .onward { --fit: min(var(--size), max(var(--least), var(--room) / (var(--long) * var(--em)))); }
-.laying > .seal, .laying .kinds > .cell, .laying .kinds .pick .cell, .laying .turns .phase .cell, .laid .acts .onward { font-size: var(--fit); line-height: 1.12; text-align: center; }
+.laying > .seal, .laying .kinds > .cell, .laying .kinds .pick .cell, .laying .turns .phase .cell, .laid .acts .onward { font-size: var(--fit); line-height: max(1.12, var(--lines)); text-align: center; }
 .corner .which, header .which { font-size: var(--fit); }
 .laying .prompt { grid-area: words; align-self: center; padding-inline-end: 14px; }
 .laying .prompt strong { font-size: 27px; }
 [data-words='spaced'] .laying .prompt strong { font-size: 24px; }
 .laying .prompt[data-warn] strong { font-size: 25px; }
-.laying .prompt span { font-size: 13.5px; line-height: 1.4; }
+.laying .prompt span { font-size: 13.5px; line-height: max(1.4, var(--lines)); }
 .laying > .seal { --size: 24px; --room: 108px; grid-area: seal; align-self: center; min-width: 124px; max-width: 156px; margin: 0 16px; padding: 0 12px; }
 
 .kinds { --size: 20px; --room: 250px; grid-area: kinds; display: flex; align-self: stretch; border-inline-start: 1px solid var(--rule); }
@@ -33,7 +33,7 @@
 [data-words='spaced'] .kinds .cell { letter-spacing: 0; }
 
 .turns { grid-area: turns; align-self: stretch; display: grid; grid-template: 'ask who' 48px 'phase phase' 48px / 1fr auto; border-inline-end: 1px solid var(--rule); }
-.turns > span, .holding > span:first-child { --size: 15px; --room: 76px; align-self: center; padding: 0 10px; padding-inline-start: 16px; font-size: var(--fit); line-height: 1.2; color: var(--soft); }
+.turns > span, .holding > span:first-child { --size: 15px; --room: 76px; align-self: center; padding: 0 10px; padding-inline-start: 16px; font-size: var(--fit); line-height: max(1.2, var(--lines)); color: var(--soft); }
 .turns .pick { padding: 0; }
 .turns .pick .cell { padding: 0 14px; border-width: 0; border-inline-start-width: 1px; letter-spacing: 0; }
 .turns .who { --seat: 70px; grid-template-columns: repeat(2, minmax(min(54px, var(--seat)), var(--seat))); }
@@ -74,7 +74,7 @@
   .laying .prompt strong { font-size: 24px; }
   [data-words='spaced'] .laying .prompt strong { font-size: 21px; }
   .laying .prompt[data-warn] strong { font-size: 22px; }
-  .laying .prompt span { font-size: 13px; line-height: 1.32; }
+  .laying .prompt span { font-size: 13px; line-height: max(1.32, var(--lines)); }
   .laying > .seal { --size: 22px; --room: 94px; min-width: 104px; max-width: 132px; min-height: 52px; margin: 0 10px; margin-inline-start: 4px; padding: 0 8px; }
   .kinds { --room: calc(var(--wide) - 186px); border: 0; border-top: 1px solid var(--rule); }
   .kinds .pick { flex: 1; grid-auto-columns: minmax(min-content, 1fr); }
@@ -129,7 +129,7 @@
   .laid .acts { display: grid; grid-template-columns: repeat(3, minmax(min-content, 1fr)) minmax(min-content, 2.4fr); }
   .bar.laid .acts .act { min-width: 0; padding: 0 3px; }
   .laid .act span { font-size: min(12px, 64px / (var(--long) * var(--em) * 1.02)); }
-  [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 19px; line-height: 1.12; letter-spacing: 0; }
+  [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 19px; line-height: max(1.12, var(--lines)); letter-spacing: 0; }
   .page[data-page='position'] .title-tag { padding-inline-end: 6px; }
 }
 @media (max-width: 400px) {
@@ -150,7 +150,7 @@
   .page[data-page='position'] .title-tag .icon-cell { width: 42px; margin-inline-end: 5px; }
   [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 15px; }
   [data-words='spaced'] .page[data-page='position'] .title-tag small { font-size: 11px; }
-  .laying .prompt span { font-size: 12px; line-height: 1.25; }
+  .laying .prompt span { font-size: 12px; line-height: max(1.25, var(--lines)); }
   .laying > .seal { --size: 20px; --room: 84px; min-width: 94px; max-width: 118px; margin: 0 8px; margin-inline-start: 2px; }
   [data-words='spaced'] .corner .which img, [data-words='spaced'] .corner .which svg { display: none; }
   .kinds { --room: calc(var(--wide) - 174px); }
@@ -205,7 +205,7 @@
 @media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
   .laid .act span { display: none; }
   .laid .acts .onward { --size: 19px; }
-  .page[data-page='position'] .title-tag .two { flex-wrap: wrap; height: 24px; overflow: hidden; }
+  .page[data-page='position'] .title-tag .two { flex-wrap: wrap; height: calc(20px * max(1.2, var(--lines))); overflow: hidden; }
   .page[data-page='position'] .title-tag small { white-space: nowrap; }
   .page[data-page='position'] .title-tag h1 { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .corner .which { height: 42px; min-height: 0; }
@@ -223,7 +223,7 @@
 .beside.laying .prompt strong { font-size: 22px; }
 [data-words='spaced'] .beside.laying .prompt strong { font-size: 20px; }
 .beside.laying .prompt strong b { text-wrap: balance; }
-.beside.laying .prompt span { font-size: 12.5px; line-height: 1.35; }
+.beside.laying .prompt span { font-size: 12.5px; line-height: max(1.35, var(--lines)); }
 .beside.laying > .seal { --size: 21px; --room: 240px; max-width: none; min-height: 48px; margin: 9px 10px 6px; }
 .beside .kinds { --size: 18px; --room: 157px; }
 [data-words='spaced'] .beside .kinds { --size: 15px; }
@@ -261,7 +261,7 @@
   .beside.laying > .prompt { padding: 0 4px; padding-inline-start: 12px; }
   .beside.laying .prompt strong { font-size: 20px; }
   [data-words='spaced'] .beside.laying .prompt strong { font-size: 18px; }
-  .beside.laying .prompt span { font-size: 12px; line-height: 1.25; }
+  .beside.laying .prompt span { font-size: 12px; line-height: max(1.25, var(--lines)); }
   .beside.laying > .seal { --size: 19px; --room: 74px; min-width: 88px; max-width: 108px; min-height: 40px; margin: 0 8px; margin-inline-start: 2px; }
   .beside .kinds img { width: 44px; height: 44px; }
   .beside .turns, .beside .holding { height: 40px; }
@@ -275,7 +275,7 @@
   .beside > header .which { grid-area: which; justify-self: start; height: 40px; }
   .page .beside .menu-pop.sets { top: 0; }
   .beside.laying > .prompt { padding: 1px 10px; padding-inline-start: 12px; border-top: 1px solid var(--rule); }
-  .beside.laying .prompt strong, [data-words='spaced'] .beside.laying .prompt strong { font-size: 17px; line-height: 1.15; }
+  .beside.laying .prompt strong, [data-words='spaced'] .beside.laying .prompt strong { font-size: 17px; line-height: max(1.15, var(--lines)); }
   .beside.laying > .seal { min-height: 36px; margin: 0 5px; }
   .beside .turns, .beside .holding { height: 37px; }
   .beside .holding img { width: 36px; height: 36px; }

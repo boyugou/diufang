@@ -6,7 +6,7 @@
 .taps { margin: 0; padding: 14px 0 6px; list-style: none; }
 .taps li { display: flex; align-items: center; gap: 15px; min-height: 45px; padding: 5px 15px; border: 1px solid var(--rule); }
 .taps li + li { border-top-width: 0; }
-.taps b { font: 400 21px/1.2 var(--display); letter-spacing: 0.04em; white-space: nowrap; }
+.taps b { font: 400 21px/max(1.2, var(--lines)) var(--display); letter-spacing: 0.04em; white-space: nowrap; }
 [data-words='spaced'] .taps b { font-size: 19px; letter-spacing: 0; }
 .taps small { margin-inline-start: auto; color: var(--soft); text-align: end; }
 

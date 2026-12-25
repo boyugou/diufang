@@ -34,6 +34,8 @@ export interface Subject {
   writing: [string, string, string];
   /** It is written from right to left, and the seal comes at the end of it. */
   rtl: boolean;
+  /** Its letters have marks above and below them, and lines need more room. */
+  high: boolean;
   /** the same number always gives the same hand */
   seed: number;
 }
@@ -149,7 +151,7 @@ export interface Rubbing {
   rtl: boolean;
 }
 
-export async function rub({ rule, cells, pieces, writing, rtl, seed }: Subject): Promise<Rubbing> {
+export async function rub({ rule, cells, pieces, writing, rtl, high, seed }: Subject): Promise<Rubbing> {
   const roll = dice(seed);
   const [texture, first, second] = await Promise.all([load(field), relief(pieces, 0), relief(pieces, 1), document.fonts.load('40px Display', writing.join('')), document.fonts.load('40px Earth', '丢方')]);
 
@@ -260,9 +262,11 @@ export async function rub({ rule, cells, pieces, writing, rtl, seed }: Subject):
   const two = long(said) > ROOM;
   if (two) {
     const [a, b] = halves(said, long);
-    write(46, [a, 1236], [b, 1288]);
-  } else write(66, [said, 1262]);
-  rest.forEach((text, i) => write(35, [text, (two ? 1338 : 1324) + i * (two ? 48 : 52)]));
+    if (high) write(42, [a, 1222], [b, 1283]);
+    else write(46, [a, 1236], [b, 1288]);
+  } else write(66, [said, high ? 1256 : 1262]);
+  const [under, on] = high ? [two ? 1338 : 1327, 51] : two ? [1338, 48] : [1324, 52];
+  rest.forEach((text, i) => write(35, [text, under + i * on]));
 
   const grain: [Float32Array, Float32Array, Float32Array] = [noise(seed + 1, 32, 8, 2), noise(seed + 2, 32, 8, 2), noise(seed + 3, 2, 4)];
   const black = sheet();

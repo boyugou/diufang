@@ -32,7 +32,7 @@
 .panel > footer .tools .seal { flex: 99 1 auto; width: auto; min-width: 0; padding: 0 4px; white-space: nowrap; }
 .tools > div { flex: 1 1 auto; display: flex; }
 .tools .tool { flex: 1 1 auto; flex-direction: column; gap: 3px; min-width: 54px; height: 58px; padding: 0 1px; }
-.tools .tool span { font: 400 12px/1.2 var(--text); letter-spacing: 0; opacity: 0.8; white-space: nowrap; }
+.tools .tool span { font: 400 12px/max(1.2, var(--lines)) var(--text); letter-spacing: 0; opacity: 0.8; white-space: nowrap; }
 [data-words='spaced'] .tools .tool { padding: 0 3px; }
 .writing { margin: -4px 0 12px; animation: appear 0.2s var(--out) backwards; }
 /* Three, four or five ways, in one row or in two that are both full. */
@@ -42,7 +42,7 @@
 [data-words='spaced'] .passing .cell { font-size: 15.5px; }
 
 .words { padding: 22px 2px 6px; }
-.words strong { display: block; font: 400 29px/1.25 var(--display); letter-spacing: 0.04em; text-wrap: balance; }
+.words strong { display: block; font: 400 29px/max(1.25, var(--lines)) var(--display); letter-spacing: 0.04em; text-wrap: balance; }
 .words strong:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
 [data-words='spaced'] .words strong { font-size: 27px; letter-spacing: 0; }
 .words p { padding-top: 9px; color: var(--soft); line-height: 1.75; }
@@ -63,7 +63,7 @@
 /* ---- won and lost ---- */
 
 .beaten .row { justify-content: flex-start; gap: 14px; padding: 9px 2px; }
-.beaten b { flex: none; width: max(74px, min(var(--long) * 21px, 132px)); font: 400 20px/1.2 var(--display); letter-spacing: 0.03em; }
+.beaten b { flex: none; width: max(74px, min(var(--long) * 21px, 132px)); font: 400 20px/max(1.2, var(--lines)) var(--display); letter-spacing: 0.03em; }
 [data-words='spaced'] .beaten b { width: max(104px, var(--long) * var(--em) * 19px); font-size: 18px; letter-spacing: 0; }
 .beaten small { margin-inline-start: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 11px; font-variant-numeric: tabular-nums; }
 .beaten small span { white-space: nowrap; }

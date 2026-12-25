@@ -60,6 +60,13 @@ describe('the style sheets', () => {
     for (const [f, css] of sheets) expect(css.replace(/\/\*.*?\*\//gs, '').match(/:(has|is|where)\(|(^|[{;\s])(translate|scale|rotate):|overflow: *\w+ +\w+/g) ?? [], f).toEqual([]);
   });
 
+  it('leave room between two lines for letters with marks above and below them', () => {
+    /** Figures, Latin or Chinese letters alone, and the names of the languages, which are the same in every one. */
+    const ALIKE = /\.(kinds b|way li::before|days \.cell|tally small|size b|shaft h3 b|count b|clock|stele h1|tag-button|speech \.cell)$/;
+    const close = rules.flatMap((r) => r.body.flatMap(([name, value]) => ({ 'line-height': /^([\d.]+)$/, font: /\/([\d.]+) / }[name]?.exec(value)?.slice(1) ?? []).filter((n) => +n < 1.5).map(() => r)));
+    expect(close.filter((r) => !r.selectors.every((x) => ALIKE.test(x) || x.includes("[data-words='dense']"))).map((r) => `${r.file}: ${r.selectors.join(', ')}`), 'ask for --lines: see ui.css').toEqual([]);
+  });
+
   describe('are for those, too, who read from right to left', () => {
     const TURNED = "[dir='rtl'] ";
     const where = (r: Rule) => `${r.file}: ${r.at}${r.selectors.join(', ')}`;

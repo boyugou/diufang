@@ -4,11 +4,11 @@
  */
 
 .past.read > header { padding: 8px 6px; padding-inline-start: 20px; align-items: center; }
-.past .lead > p { font-size: 29px; line-height: 1.35; }
+.past .lead > p { font-size: 29px; line-height: max(1.35, var(--lines)); }
 [data-words='spaced'] .past .lead > p { font-size: 27px; }
 .past.read .text p { font-size: 15.5px; color: rgb(245 241 233 / 0.86); }
 .past .text small { display: block; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
-.past h3 { font: 400 23px/1.35 var(--display); letter-spacing: 0.04em; }
+.past h3 { font: 400 23px/max(1.35, var(--lines)) var(--display); letter-spacing: 0.04em; }
 [data-words='spaced'] .past h3 { letter-spacing: 0; }
 .past ol, .past ul { margin: 0; padding: 0; list-style: none; }
 .past ol li { text-align: inherit; }
@@ -31,7 +31,7 @@
 .past .shaft .then { padding: 20px 0 6px; font-size: 26px; }
 .past .shaft .legends h3 { font-size: 21px; }
 .past .shaft .legends p { padding: 2px 0; }
-.past.read .shaft .end { padding-top: 18px; font: 400 23px/1.4 var(--display); color: var(--white); }
+.past.read .shaft .end { padding-top: 18px; font: 400 23px/max(1.4, var(--lines)) var(--display); color: var(--white); }
 
 /* The line of the shaft, which nobody has followed to its end. */
 .past .ride { position: absolute; z-index: 1; top: 40px; bottom: 0; left: calc(10px - var(--out-by)); width: 0; }
@@ -46,7 +46,7 @@
 .past .land h3 { padding-bottom: 7px; border-bottom: 1px solid var(--rule); }
 .past .aliases { padding-top: 7px; }
 .past .aliases li { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; column-gap: 14px; padding: 5px 0; font-size: inherit; color: inherit; }
-.past .aliases b { font: 400 24px/1.35 var(--display); letter-spacing: 0.06em; }
+.past .aliases b { font: 400 24px/max(1.35, var(--lines)) var(--display); letter-spacing: 0.06em; }
 [data-words='dense'] .past .aliases small { word-break: keep-all; }
 .past .aliases i { margin-inline-end: 6px; font-style: normal; font-size: 15px; color: var(--white); }
 
@@ -56,7 +56,7 @@
 .past .voices h3 { position: relative; z-index: 0; width: -webkit-fit-content; width: -moz-fit-content; width: fit-content; margin-bottom: 16px; padding: 3px 14px 4px; font-size: 20px; color: var(--ink); }
 .past .voices h3::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 3px solid transparent; background: var(--paper) padding-box; border-image: url(../assets/ui/bare.webp) 48 fill / 24px / 0 repeat; }
 .past .voices figure { margin: 0; padding: 0 0 26px; }
-.past .voices blockquote { margin: 0; font: 400 23px/1.35 var(--display); color: var(--white); }
+.past .voices blockquote { margin: 0; font: 400 23px/max(1.35, var(--lines)) var(--display); color: var(--white); }
 .past .voices figcaption { padding-top: 6px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
 [data-words='dense'] .past .voices { display: flex; flex-flow: row-reverse wrap; align-items: flex-start; gap: 34px 16px; }
 [data-words='dense'] .past .voices h3 { writing-mode: vertical-rl; margin: 0; padding: 12px 4px 10px; line-height: 1.2; letter-spacing: 0.1em; }

@@ -82,6 +82,7 @@ function subject(g: GameRecord): Subject {
     pieces: settings.value.pieces,
     seed: Math.floor(g.date / 1000) % 1e6,
     rtl: rtl(),
+    high: Number(getComputedStyle(document.querySelector('.ui')!).getPropertyValue('--lines')) > 1.3,
     writing: [
       said,
       L('盘上剩{a}比{b}，走了{n}手', '{a, plural, one {# stone} other {# stones}} to {b} after {n, plural, one {# turn} other {# turns}}', { a: many(left[0]), b: many(left[1]), n: many(turns) }),
