@@ -101,7 +101,7 @@ An English summary follows the Chinese text.
 | `noCorners` | 0 | 1 四个角不丢子 |
 | `placeMode` | 0 | 丢子时成了方：0 不掐，1 当时拿走，2 掐死留在盘上，丢完再拿，3 先记着，丢完一起掐 |
 | `press` | 0 | 丢完逼子：0 不逼，1 丢子时没人掐过才逼，2 每盘都逼 |
-| `pressBonus` | 0 | 1 逼子时先掐的一家多掐一子 |
+| `pressBonus` | 0 | 1 丢子时只有一家记了数的，他多掐一子，没记数的一家也掐一子 |
 | `pressFirst` | 0 | 谁先逼：0 先手，1 后手，2 先成方的 |
 | `moveFirst` | 0 | 谁先走：0 先手，1 后手，2 先逼的 |
 | `slide` | 0 | 0 一次走一格，1 顺着线走几格都行 |

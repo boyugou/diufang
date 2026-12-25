@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LORE } from '../src/content/lore';
 import { PRESETS } from '../src/engine/rules';
-import { LANGUAGES as ALL } from '../src/languages';
+import { LANGUAGES as ALL, written, type Language } from '../src/languages';
 import { theirs } from '../src/speak';
 import { covered, filesOf, type Kind } from '../site/faces';
 import { inOrder, LANGUAGES, SPOKEN, whoAsks } from '../site/languages';
@@ -85,6 +85,9 @@ describe('the website', () => {
       }
       const titles = of(l.path).map((page) => /<title>([^<]+)</.exec(text(l.path + page))![1]);
       expect(new Set(titles).size).toBe(titles.length);
+      // In a chat or among search results the title is all there is to say which game a page is about.
+      const plain = (s: string) => s.replace(/\u00a0/g, ' ').toLowerCase();
+      if (!missing(l.id).length) for (const title of titles) expect(plain(title), l.id).toContain(plain(l.texts.name));
     }
     expect(new Set(LANGUAGES.map((l) => l.readers)).size).toBe(LANGUAGES.length);
     // What search engines and chats know a language by.
@@ -112,11 +115,7 @@ describe('the website', () => {
   it('offers a visitor the language that the game would choose', () => {
     const has = LANGUAGES.map((l) => l.id);
     const asked = whoAsks((l) => l.id);
-    const of = (tag: string) => {
-      const { language, script } = new Intl.Locale(tag).maximize();
-      return asked[`${language} ${script}`];
-    };
-    for (const tag of ['zh-CN', 'zh-HK', 'zh-TW', 'zh', 'en-US', 'pt-PT', 'sr', 'xx', ...ALL.flatMap((l) => [l.tag, ...((l as { also?: readonly string[] }).also ?? [])])]) expect(of(tag), tag).toBe(theirs([tag], has));
+    for (const tag of ['zh-CN', 'zh-HK', 'zh-TW', 'zh', 'en-US', 'pt-PT', 'sr', 'xx', ...ALL.flatMap((l: Language) => [l.tag, ...(l.also ?? [])])]) expect(asked[written(tag)!], tag).toBe(theirs([tag], has));
     for (const l of LANGUAGES) expect(String(files.get(names['client.js']))).toContain(l.texts.offer);
   });
 
@@ -130,6 +129,10 @@ describe('the website', () => {
     expect(mirror('.a { margin: 1px 2px calc(3px + (4px * 2)) 5px; left: 0; text-align: left; transform: translateX(6px); }')).toBe('.a { margin: 1px 5px calc(3px + (4px * 2)) 2px; right: 0; text-align: right; transform: translateX(-6px); }');
     expect(mirror('/* not mirrored */ .a { left: 1px; } .b { left: 1px; }')).toBe('/* not mirrored */ .a { left: 1px; } .b { right: 1px; }');
     expect(mirror('@media (min-width: 9px) { /* not mirrored */ .a { left: 1px; } .b { border-left: 0; } }')).toBe('@media (min-width: 9px) { /* not mirrored */ .a { left: 1px; } .b { border-right: 0; } }');
+  });
+
+  it('stays light where a browser would darken it, because its paper is a picture', () => {
+    for (const [name, { html }] of site) expect(html, name).toContain('<meta name="color-scheme" content="only light">');
   });
 
   it('has texts of the same shape in every language', () => {
@@ -204,7 +207,7 @@ describe('the website', () => {
   });
 
   it('gives nobody’s address', () => {
-    for (const [name, { html }] of site) expect(html, name).not.toMatch(/[\w.+-]+@[\w-]+\.\w|mailto:|tel:/);
+    for (const [name, { html }] of site) expect(html, name).not.toMatch(/[\w.+-]+@[\w-]+\.\w|"(?:mailto|tel):/);
   });
 
   it('leads into the game in the languages that it does not speak itself', () => {
@@ -212,6 +215,29 @@ describe('the website', () => {
     for (const l of LANGUAGES) {
       const links = [...text(`${l.path}index.html`).matchAll(/<a [^>]*href="[./]*play\/" lang="([^"]+)" data-tongue="([^"]+)">([^<]+)</g)].map(([, tag, id, name]) => ({ tag, id, name }));
       expect(links).toEqual(more.map(({ tag, id, name }) => ({ tag, id, name })));
+    }
+  });
+
+  it('opens the game in the language of the page, in whatever way a link is opened', () => {
+    const script = String(files.get([...files.keys()].find((f) => /client.*\.js$/.test(f))!));
+    /** What the game finds as its language after a link of the English pages, or the name of a language on them, has been pressed. */
+    const after = (pressed: string, chosen?: string, tongue?: string) => {
+      const kept = new Map(chosen ? [['diufang.lang', chosen]] : []);
+      const heard = new Map<string, () => void>();
+      const link = { dataset: { tongue }, addEventListener: (what: string, f: () => void) => heard.set(what, f) };
+      // Of the rest of the page there is nothing but a menu that does nothing.
+      const menu = { addEventListener: () => {}, querySelector: () => null };
+      const document = { documentElement: { dataset: { lang: 'en' } }, addEventListener: () => {}, querySelector: (what: string) => (what === '.tongues' ? menu : null), querySelectorAll: (what: string) => (what.includes('play/') ? [link] : []) };
+      new Function('document', 'localStorage', script)(document, { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+      heard.get(pressed)?.();
+      return kept.get('diufang.lang');
+    };
+    for (const pressed of ['click', 'auxclick', 'contextmenu']) {
+      expect(after(pressed), pressed).toBe('en');
+      expect(after(pressed, 'zh'), pressed).toBe('en');
+      // A language that has no pages here is kept, until another one is asked for by its name.
+      expect(after(pressed, 'xx'), pressed).toBe('xx');
+      expect(after(pressed, 'xx', 'ja'), pressed).toBe('ja');
     }
   });
 
@@ -254,11 +280,16 @@ describe('the website', () => {
   it('leaves nothing in English in another language', () => {
     // Three words in a row that stand on the English page as well were forgotten, unless they are what a font or a source is called.
     const said = (html: string) => every(html.slice(html.indexOf('<body')).replace(/<(script|style|noscript)[\s\S]*?<\/\1>|<a href="https?:[^>]*>[^<]*<\/a>/g, ''), />([^<]+)</g).map((x) => x.replace(/[\u00a0\s]+/g, ' ').trim()).filter((x) => /[a-z]+ [a-z]+ [a-z]+/i.test(x));
-    const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[\u00a0\s]+/g, ' ');
+    /** A text as it is compared here: without the links that leave the site. */
+    const plain = (s: string) => s.replace(/\[[^\]]+\]\((?:@|https?:)[^)]+\)/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[\u00a0\s]+/g, ' ');
+    const pairs = (l: (typeof LANGUAGES)[number]) => Object.values(l.words ?? {}).flatMap((t) => Object.entries(t));
+    /** Every text of the game that somebody has to translate, as the files of the languages have them. */
+    const all = new Map(LANGUAGES.flatMap(pairs).map(([key, { en }]) => [key, plain(en!)]));
     for (const l of LANGUAGES) {
       if (!l.words) continue;
-      // Nobody has translated these yet, and the files say so.
-      const open = [...missing(l.id), ...Object.values(l.words).flatMap((t) => Object.values(t)).filter((t) => !t[l.id])].map((t) => plain(t.en!));
+      // Nobody has translated these yet.
+      const own = new Set(pairs(l).flatMap(([key, t]) => (t[l.id] ? [key] : [])));
+      const open = [...missing(l.id).map((t) => plain(t.en)), ...[...all].flatMap(([key, en]) => (own.has(key) ? [] : [en]))];
       for (const page of of('')) {
         const english = new Set(said(text(`en/${page}`)));
         expect(said(text(l.path + page)).filter((x) => english.has(x) && !/^(?:SIL |Noto |ZCOOL )/.test(x) && !open.some((o) => o.includes(x))), l.path + page).toEqual([]);

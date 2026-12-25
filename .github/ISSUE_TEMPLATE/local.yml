@@ -7,10 +7,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        别人发来的话，整个贴到最后一格就行。自己说，想起几条写几条，空着也行；在[网站上](https://boyugou.github.io/diufang/yours/)点着答更快。
+        用哪种语言写都行。别人发来的话，整个贴到最后一格就行。自己说，想起几条写几条，空着也行；在[网站上](https://boyugou.github.io/diufang/yours/)点着答更快。
         你说的会写进[规则考](https://github.com/boyugou/diufang/blob/main/docs/rules-research.md)，写明是哪里的、谁讲的；没留名就不写。这里写的谁都看得见，别写电话和住址。
 
-        If somebody sent you a text, paste all of it into the last field. If you answer yourself, write down what you remember and leave the rest empty; [on the website](https://boyugou.github.io/diufang/en/yours/) it is mostly tapping.
+        Write in any language. If somebody sent you a text, paste all of it into the last field. If you answer yourself, write down what you remember and leave the rest empty; [on the website](https://boyugou.github.io/diufang/en/yours/) it is mostly tapping.
         What you say goes into the [notes on the rules](https://github.com/boyugou/diufang/blob/main/docs/rules-research.md) with the place and the name you gave, or without a name if you gave none. Everybody can read what is written here, so leave out telephone numbers and addresses.
   - type: input
     id: where

@@ -19,7 +19,7 @@ await page.waitForFunction(() => window.stage, null, { timeout: 60_000 });
 const some = process.argv.slice(2);
 for (const id of some.length ? some : ['stone', 'pit', 'reed', 'corn', 'date', 'cap', 'coin', 'yunzi', 'jade'])
   for (const side of [0, 1]) {
-    const url = await page.evaluate(([id, side]) => window.stage.portrait(id, side, 160), [id, side]);
+    const url = await page.evaluate(([id, side]) => window.stage.portrait(id, side, 240), [id, side]);
     const bytes = Buffer.from(url.split(',')[1], 'base64');
     writeFileSync(join(out, `${id}${side}.webp`), bytes);
     console.log(`${id}${side}  ${(bytes.length / 1024).toFixed(1)} KB`);

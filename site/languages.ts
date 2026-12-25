@@ -1,5 +1,5 @@
 import type { Words } from '../src/i18n';
-import { isSource, LANGUAGES as ALL, type Lang, type Language as Spoken } from '../src/languages';
+import { isSource, LANGUAGES as ALL, written, type Lang, type Language as Spoken } from '../src/languages';
 import { gameOf, missing, pairs, textsOf, type Texts } from './texts';
 
 export type { Texts };
@@ -62,7 +62,6 @@ export const inOrder = <L extends Spoken>(all: readonly L[]): L[] =>
 
 /** What a browser may ask for, such as `be Cyrl`, and what `of` says of the language that we have for it: what theirs() finds out in the game, src/speak.ts, for a page that has no such list. */
 export const whoAsks = <T>(of: (l: Language) => T): Record<string, T> => {
-  const asked = (tag: string) => (({ language, script }) => `${language} ${script}`)(full(tag));
-  const all = (tags: (l: Language) => readonly string[]) => LANGUAGES.flatMap((l) => tags(l).map((tag) => [asked(tag), of(l)]));
-  return Object.fromEntries([...all((l) => l.also ?? []), ...all((l) => [l.tag])]);
+  const all = (tags: (l: Language) => readonly string[]) => LANGUAGES.flatMap((l) => tags(l).map((tag) => [written(tag), of(l)]));
+  return Object.fromEntries([...all((l) => l.also ?? []).reverse(), ...all((l) => [l.tag])]);
 };

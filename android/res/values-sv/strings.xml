@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Spara i telefonen</string>
+  <string name="missing">Diufang ritar sitt bräde med ”%1$s”. Det finns inte på den här telefonen, eller så uppdateras det just nu. Försök igen om en stund. Hjälper inte det, installera det från din appbutik.</string>
+  <string name="outdated">Diufang ritar sitt bräde med ”%1$s”, som redan finns på din telefon. Version %2$s är för gammal för det; det krävs %3$s eller senare. Uppdatera det i din appbutik eller, om det inte finns där, uppdatera telefonens system. Öppna sedan spelet igen.</string>
+  <string name="graphics">Marken och stenarna ritas i 3D med OpenGL ES 3.0, och det klarar inte grafikkretsen i den här telefonen. Spelet kräver en nyare telefon.</string>
+  <string name="broken">Spelet startade inte. Stäng det och öppna det igen. Hjälper inte det, starta om telefonen eller uppdatera ”%1$s” i din appbutik.</string>
+  <string name="update">Uppdatera</string>
 </resources>

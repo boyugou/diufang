@@ -25,7 +25,7 @@ export interface Knot {
 
 /** What went wrong, as somebody watching would say it. */
 export type Fault =
-  /** a shape could have been completed: whether that was a square, or something longer */
+  /** a shape could have been completed: whether that was a square, or something that takes more than what was completed */
   | { t: 'missed'; square: boolean }
   /** the enemy completed a shape on this point, and need not have been able to */
   | { t: 'gave'; p: number }
@@ -254,7 +254,8 @@ export class Review {
     const before = game.actions.slice(0, k.at);
     const { yielding, phase } = at(before);
     if (kindOf(played) === TAKE) return { t: yielding ? 'yield' : 'take' };
-    if (e.gain(best) > e.gain(played)) return { t: 'missed', square: e.apply(best)!.shapes.every((s) => s.kind === 'square') };
+    const got = e.gain(played);
+    if (e.gain(best) > got) return { t: 'missed', square: !got && e.apply(best)!.shapes.every((s) => s.kind === 'square') };
     const reply = this.turns.find((t) => t.from > k.at);
     if (reply && reply.side !== this.sideOf(k.at)) {
       const x = game.actions[reply.from];

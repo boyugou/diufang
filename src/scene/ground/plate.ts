@@ -109,9 +109,10 @@ export class Plate {
     private renderer: THREE.WebGLRenderer,
     view: View,
     slab: boolean,
+    material = groundMaterial(view, { slab, plate: true }),
   ) {
     this.sheets = [sheet(1536, ROUND), ...(slab ? [] : [sheet(1536, BEYOND)])];
-    this.lit = new THREE.Mesh(flat(slab ? ROUND : BEYOND), groundMaterial(view, { slab, plate: true }));
+    this.lit = new THREE.Mesh(flat(slab ? ROUND : BEYOND), material);
     this.lit.receiveShadow = true;
     this.lit.frustumCulled = false;
     this.lit.layers.set(LAYER);

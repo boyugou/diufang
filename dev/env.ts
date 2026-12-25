@@ -20,7 +20,8 @@ import { apply, fit, pose } from '../src/scene/camera';
 import { Environment } from '../src/scene/env';
 import { Layout } from '../src/scene/layout';
 import { wordTexture } from '../src/scene/ground';
-import { createPieces } from '../src/scene/pieces';
+import { createPieces, sets } from '../src/scene/pieces';
+import { places } from '../src/scene/places';
 import { shadeUniforms } from '../src/scene/shade';
 import type { PieceId, Quality, SceneId } from '../src/scene/types';
 import { Meter, price } from './cost';
@@ -59,14 +60,18 @@ const views: Record<string, () => ReturnType<typeof pose>> = {
 apply(camera, views[str('cam', 'game')]());
 
 env.setClear(layout.clear());
-env.setScene(str('scene', 'loess') as SceneId);
+const place = str('scene', 'loess') as SceneId;
+await places.bring(place);
+env.setScene(place);
 const draw = num('draw', 0);
 const words = wordTexture('丢方', 'Earth');
 const box = str('wbox', `0,-5.6,${1.6 * words.aspect},1.6`).split(',').map(Number) as [number, number, number, number];
 if (hash.has('words')) void env.setWords({ tex: words.tex, box, turn: (num('wturn', 0) * Math.PI) / 180 }, { draw: num('wdraw', 0) });
 if (!hash.has('empty')) void env.setBoard({ cols, rows, palace: hash.has('palace'), corners: !hash.has('nocorners') }, { draw });
 
-const set = createPieces(str('set', 'stone') as PieceId, str('q', 'high') as Quality);
+const which = str('set', 'stone') as PieceId;
+await sets.bring(which);
+const set = createPieces(which, str('q', 'high') as Quality);
 const rnd = (k: number) => Math.abs(Math.sin(k * 91.7 + 3.1) * 43758.5) % 1;
 const n = num('n', 16);
 for (let i = 0, k = 0; i < cols * rows && k < n; i++) {

@@ -29,8 +29,8 @@ function Leaf({ way, sizes, children }: { way: RuleSet; sizes: string; children?
 export function Rules() {
   const { rules, pages } = t();
   const { key, tell } = rules;
-  /** How many are shown large, and how many smaller. Where words are long, one of the small ones is not that small in all windows. */
-  const [large, smaller] = [4, page().language.script ? 8 : 7];
+  /** Four are shown large, and the last four smallest. In windows of no great width two of the others stand in a row, and then three: up to a greater one where words are long. */
+  const width = (i: number) => (i < 4 ? '(min-width: 900px) min(56vw, 840px)' : `(min-width: ${page().language.script ? 1321 : 1161}px) min(${i < 7 ? '32vw, 480px' : '24vw, 350px'}), (min-width: 900px) ${i < 8 ? '46vw' : '30vw'}`);
   return (
     <Shell title={rules.title} about={rules.about} open>
       <Opening name="slate" alt={rules.picture} title={pages.rules}>
@@ -40,7 +40,7 @@ export function Rules() {
       <ul class="ways wrap">
         {WAYS.map((p, i) => (
           <li>
-            <Leaf way={p} sizes={`(min-width: 900px) min(${i < large ? '56vw, 840px' : i < smaller ? '32vw, 480px' : '24vw, 350px'}), (min-width: 600px) ${i ? '46vw' : '94vw'}, 100vw`}>
+            <Leaf way={p} sizes={`${width(i)}, (min-width: 600px) ${i ? '46vw' : '94vw'}, 100vw`}>
               <p class="tag">
                 <b class="d">{told(p).tag}</b>
                 <small>{rules.where[p.id as WayId]}</small>

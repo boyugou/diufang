@@ -6,7 +6,7 @@ import type { Ai } from '../engine/ai';
 import { decodeView, Phase, type Engine, type Flaw, type Side } from '../engine/engine';
 import { presetById, type RuleSpec } from '../engine/rules';
 import type { Mark } from '../scene/marks';
-import type { BoardState, Stage, StageInput } from '../scene/stage';
+import type { BoardState, Stage, StageEvent, StageInput } from '../scene/stage';
 import { chance } from './match';
 import { replay, type Game } from './notation';
 import { choice, draft, type Draft, type Setup } from './store';
@@ -142,8 +142,6 @@ export class Laying implements StageInput {
   private done: number | null = null;
   /** where a stone is on its way to: a hand that trembles presses twice, and means it once */
   private falling: number | null = null;
-  /** how many stones are on their way back to their heap */
-  private homing = 0;
   /** what the stones on the ground say */
   private shown: Draft | null = null;
 
@@ -163,13 +161,21 @@ export class Laying implements StageInput {
   }
   /** Puts everything where it is remembered to lie. */
   draw(seconds: number) {
+    const { cols, rows } = this.rule;
+    const was = this.shown?.rule;
+    if (was?.cols !== cols || was.rows !== rows) {
+      // On another board the same number is another point.
+      this.lit = -1;
+      this.done = this.cursor.value = null;
+    } else if (this.aimed.value !== null) this.lit = -1;
     this.shown = current.value;
-    this.done = this.falling = null;
-    this.homing = 0;
+    this.falling = null;
     this.out.value = null;
     this.wait(null);
     this.stage.arrange(this.board, seconds);
-    this.refresh();
+    // A hand over the board has its stone again.
+    if (this.lit < 0) this.refresh();
+    else this.aim(this.lit);
   }
 
   // ---- what is asked beside the board ----
@@ -271,7 +277,14 @@ export class Laying implements StageInput {
   }
   /** What was aimed at is not meant after all. */
   letGo() {
-    if (this.aimed.value === null) return;
+    if (this.aimed.value !== null) this.drop();
+  }
+  /** Somebody else has the board from here on. */
+  leave() {
+    this.falling = null;
+    this.drop();
+  }
+  private drop() {
     this.wait(null);
     this.lit = -1;
     this.stage.putBack();
@@ -298,8 +311,7 @@ export class Laying implements StageInput {
     const tool = this.tool.value;
     const side = deed?.t === 'put' ? deed.side : p < 0 && stage.near && typeof tool === 'number' && spare(current.value)[tool] ? tool : null;
     if (deed?.t === 'away') stage.carry({ point: p }, 'rise');
-    // The one on top of the heap may still be on its way there.
-    else if (side !== null && !this.homing) stage.carry({ side }, this.by === 'keys' || this.aimed.value === p ? { above: p } : { snap: deed ? p : null });
+    else if (side !== null) stage.carry({ side }, this.by === 'keys' || this.aimed.value === p ? { above: p } : { snap: deed ? p : null });
     else stage.putBack();
     this.refresh();
   }
@@ -317,20 +329,17 @@ export class Laying implements StageInput {
     cells[p] = deed.t === 'away' ? 0 : deed.t === 'put' ? deed.side + (deed.dead ? 3 : 1) : was + (deed.t === 'bury' ? 2 : -2);
     this.note({ cells });
     this.last.value = p;
-    if (deed.t === 'bury') return void stage.play([{ t: 'bury', at: p }]);
-    if (deed.t === 'wake') return stage.arrange(this.board, 0.25);
-    if (this.homing) stage.time.finish();
-    if (was) {
-      this.homing++;
-      void stage.play([{ t: 'back', at: [p] }]).then(() => {
-        this.homing = Math.max(0, this.homing - 1);
-        if (!this.homing && (this.by !== 'finger' || this.aimed.value !== null)) this.aim(this.lit);
-      });
+    if (deed.t === 'bury' || deed.t === 'wake') return void stage.play([{ t: deed.t, at: p }]);
+    const events: StageEvent[] = was ? [{ t: 'back', at: [p] }] : [];
+    if (deed.t === 'put') {
+      this.falling = p;
+      events.push({ t: 'place', side: deed.side, to: p });
+      if (deed.dead) events.push({ t: 'bury', at: p });
     }
-    if (deed.t !== 'put') return;
-    this.falling = p;
-    void stage.play([{ t: 'place', side: deed.side, to: p }, ...(deed.dead ? [{ t: 'bury' as const, at: p }] : [])]).then(() => {
-      if (this.falling === p) this.falling = null;
+    void stage.play(events).then(() => {
+      if (this.falling !== p) return;
+      this.falling = null;
+      this.refresh();
     });
   }
 
@@ -361,7 +370,8 @@ export class Laying implements StageInput {
       this.stage.putBack();
     }
     const marks: Mark[] = [];
-    lying(current.value).forEach((c, p) => c > 2 && marks.push({ kind: 'cross', p }));
+    // Dead is only one that lies.
+    lying(current.value).forEach((c, p) => c > 2 && p !== this.falling && marks.push({ kind: 'cross', p }));
     const deed = this.deed(this.lit);
     if (deed?.t === 'put' || deed?.t === 'wake') marks.push({ kind: this.by === 'finger' ? 'aim' : 'land', p: this.lit });
     else if (deed?.t === 'away' || deed?.t === 'bury') marks.push({ kind: 'red', p: this.lit });

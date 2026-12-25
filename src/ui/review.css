@@ -1,7 +1,10 @@
-/* The plaque under the board: the thread on top, below it what there is to say and to do. */
-.talk { position: relative; display: grid; grid-template: 'strand strand strand' auto 'words ways steps' minmax(92px, auto) / 1fr auto auto; width: min(1000px, 100%); }
+/* The plaque under the board: the thread on top, below it what there is to say and to do. The words have room for two lines
+   under their heading at any turn, for the board moves whenever this grows. */
+.talk { position: relative; display: grid; grid-template: 'strand strand strand' auto 'words ways steps' minmax(100px, auto) / 1fr auto auto; width: min(1000px, 100%); }
 .talk > .prompt { grid-area: words; align-self: center; padding: 16px 14px 8px 18px; }
-.talk .prompt strong { font-size: 31px; line-height: 1.15; }
+/* As in the bar of a game, the big line gives way a little before it breaks in two: see Big in hud.tsx. */
+.talk .prompt strong { display: flex; align-items: center; min-height: 1.15em; font-size: 31px; line-height: 1.15; }
+.talk .prompt b { flex: 1; min-width: 0; white-space: nowrap; word-break: keep-all; overflow-wrap: anywhere; }
 [data-words='spaced'] .talk .prompt strong { font-size: 27px; }
 .talk .prompt span { font-size: 14px; line-height: 1.42; }
 .ways, .steps-row { display: flex; align-items: center; }
@@ -58,6 +61,20 @@
 /* playing on from here: see playon.css */
 .talk .menu-pop { top: auto; bottom: calc(100% + 24px); width: 340px; }
 
+/* ---- small windows that are wider than high ---- */
+
+/* There is no room for the words beside the buttons. They stand above them. */
+@media (min-aspect-ratio: 21/20) and (min-width: 541px) and (max-width: 940px) and (min-height: 521px) {
+  .talk { grid-template: 'strand strand' auto 'words words' minmax(94px, auto) 'ways steps' auto / 1fr auto; }
+  .strand { height: clamp(88px, 17vh, 112px); }
+  .talk > .prompt { padding: 14px 14px 4px 18px; align-self: start; }
+  .talk .ways .cell, .steps-row .cell { height: 55px; margin-top: 0; border-top: 1px solid var(--rule); }
+  .talk .ways .cell { flex: 1; min-width: 0; padding: 0 6px; }
+  .talk .ways > * { --room: calc((100vw - 308px) / 2.3 - 14px); }
+  .talk .ways > .seal { --room: calc((100vw - 308px) / 1.77 - 34px); flex: 1.3; min-width: 0; min-height: 50px; margin: 4px 0 1px 3px; padding: 0 8px; }
+  [data-words='spaced'] .talk .ways > .seal { --size: 18px; }
+}
+
 /* ---- upright phones ---- */
 
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
@@ -72,8 +89,10 @@
   .talk .prompt span { font-size: 13px; }
   .talk .ways .cell, .steps-row .cell { flex: 1; min-width: 0; height: 50px; margin: 0; border-top: 1px solid var(--rule); }
   .talk .ways .cell:first-child, .steps-row .cell:first-child { border-left: 0; }
-  .talk .ways > * { --room: calc(43vw - 48px); }
-  .talk .ways > .seal { --room: calc(40vw - 19px); flex: 1.2; min-width: 0; margin: 6px 0 4px 6px; }
+  .talk .ways > * { --room: calc(0.43 * var(--wide) - 48px); }
+  .talk .ways > .seal { --room: calc(0.40 * var(--wide) - 19px); flex: 1.2; min-width: 0; margin: 6px 0 4px 6px; }
+  /* as high as two lines, for the board moves when this row grows */
+  [data-words='spaced'] .talk .ways > .seal { min-height: 56px; }
   .talk .menu-pop { right: 0; bottom: 60px; width: min(340px, 100%); }
 }
 
@@ -86,9 +105,10 @@
   [data-words='spaced'] .talk .prompt strong { font-size: 20px; }
   .talk .ways .cell, .steps-row .cell { height: 46px; min-height: 0; padding: 0 4px; }
   .talk .ways { min-width: 0; border-left: 1px solid var(--rule); }
-  .talk .ways > * { --room: calc(24vw - 2px); }
-  .talk .ways > .seal { --size: 19px; --room: calc(24vw - 2px); min-height: 42px; margin: 3px 0 1px 3px; padding: 0 4px; letter-spacing: 0.04em; text-indent: 0.04em; }
+  .talk .ways > * { --room: calc(0.24 * var(--wide) - 2px); }
+  .talk .ways > .seal { --size: 19px; --room: calc(0.24 * var(--wide) - 2px); min-height: 42px; margin: 3px 0 1px 3px; padding: 0 4px; letter-spacing: 0.04em; text-indent: 0.04em; }
   [data-words='spaced'] .talk .ways > * { --size: 16px; letter-spacing: 0; text-indent: 0; }
+  [data-words='spaced'] .talk .ways > .seal { min-height: 42px; }
 }
 
 /* ---- phones lying on their side ---- */

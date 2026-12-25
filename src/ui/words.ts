@@ -184,8 +184,13 @@ function news(m: Match): string {
   const { rule, seats } = m.setup;
   const turns = m.table.steps.value.filter((s) => kindOf(s.action) !== TAKE).slice(-2).reverse();
   const last = turns[0];
-  if (last?.effect.surrounded.length && seats[1 - last.side].kind === 'human')
-    return L('{who}围死{n}子，提走了', '{Who} surrounded {n, plural, one {# stone} other {# stones}} and lifted {n, plural, one {it} other {them}}', { who: called(seats, last.side), n: num(last.effect.surrounded.length) });
+  const caught = last?.effect.surrounded ?? [];
+  if (caught.length && seats[1 - last.side].kind === 'human') {
+    const who = called(seats, last.side);
+    // While placing they may have to lie there until it is over, as those that are pinched do.
+    if (m.table.view.value.cells[caught[0]] > 2) return L('{who}{made}', '{Made} for {who}', { who, made: madeText({ shapes: [], surrounded: caught }, rule)! });
+    return L('{who}围死{n}子，提走了', '{Who} surrounded {n, plural, one {# stone} other {# stones}} and lifted {n, plural, one {it} other {them}}', { who, n: num(caught.length) });
+  }
   // Shapes that found nothing to take.
   const idle = turns.find((s) => s.effect.gain && !s.view.pending && s.view.phase !== Phase.Over && (s.phase === Phase.Move || rule.placeMode < 3));
   const vain = idle && madeText(idle.effect, rule);
@@ -293,22 +298,22 @@ function turnFor(m: Match): Prompt {
   const place = [aim(rule), L('还有 {n} 子', '{n} to go', { n: left })].filter(Boolean).join(' · ');
   const move = L('挪一子，凑成{shapes, or}就能掐', 'Move a stone. Make a {shapes, or} to take', goals(rule));
   const room = v.phase === Phase.Place ? place : v.phase === Phase.Move ? move : undefined;
-  const scored = v.pending && !own ? made(t) : null;
+  // In the exchange nothing is taken for the last stone, which may well have been the other side's.
+  const scored = v.pending && !own && v.phase !== Phase.Press ? made(t) : null;
+  // One side may have noted shapes while placing, and the other none.
+  const tallied = rule.placeMode === 3 && t.steps.value.some((s) => s.side === v.side && s.phase === Phase.Place && s.effect.gain);
   // The last stone is still on its way.
   if (v.phase === Phase.Over) return { big: L('下完了', 'That was it'), small: '', room: move };
   if (seat.kind !== 'human') {
-    if (scored)
-      return {
-        big: L('{who}{made}', '{Made} for {who}', { who, made: scored }),
-        small:
-          seats[1 - v.side].kind === 'human'
-            ? L('要掐你{n}子', 'Taking {n, plural, one {# stone} other {# stones}}', { n })
-            : L('要掐{n}子', 'Taking {n, plural, one {# stone} other {# stones}}', { n }),
-        room,
-      };
+    const taking =
+      seats[1 - v.side].kind === 'human'
+        ? L('要掐你{n}子', 'Taking {n, plural, one {# stone} other {# stones}}', { n })
+        : L('要掐{n}子', 'Taking {n, plural, one {# stone} other {# stones}}', { n });
+    if (scored) return { big: L('{who}{made}', '{Made} for {who}', { who, made: scored }), small: taking, room };
+    const exchange = v.again ? shutIn(m) : tallied ? taking : L('逼子', 'The exchange');
     return {
       big: seat.kind === 'remote' || alike(seats) ? L('该{who}了', '{Who} to play', { who }) : L('{who}在看棋', '{Who} is looking', { who }),
-      small: news(m) || (v.phase === Phase.Place ? L('丢子 · 还有 {n} 子', 'Placing · {n, plural, one {# stone} other {# stones}} to go', { n: left }) : v.phase === Phase.Press ? v.again ? shutIn(m) : L('逼子', 'The exchange') : L('走子', 'Moving')),
+      small: news(m) || (v.phase === Phase.Place ? L('丢子 · 还有 {n} 子', 'Placing · {n, plural, one {# stone} other {# stones}} to go', { n: left }) : v.phase === Phase.Press ? exchange : L('走子', 'Moving')),
       room,
     };
   }
@@ -328,7 +333,7 @@ function turnFor(m: Match): Prompt {
       big: duo ? L('{who}：掐对家{n}子', '{Who}: take {n, plural, one {# stone} other {# stones}}', { who, n }) : L('掐对家{n}子', 'Take {n, plural, one {# stone} other {# stones}}', { n }),
       small: v.again
         ? shutIn(m)
-        : t.steps.value.some((s) => s.phase === Phase.Place && s.effect.gain) && rule.placeMode === 3
+        : tallied
         ? L('丢子时记下的，这会儿一并掐', 'What was tallied while placing is paid out now')
         : L('子丢满了。拣挨着自己子的掐，才有路走', 'Board full. Take one beside your own stones, to make room'),
     };
@@ -338,7 +343,7 @@ function turnFor(m: Match): Prompt {
     const more = kindOf(t.last.value?.action ?? 0) === TAKE && t.last.value?.side === v.side;
     return {
       big: more ? L('再掐{n}子', 'Take {n} more', { n }) : scored ? L('{made}，掐{n}子', '{Made}. Take {n}', { made: scored, n }) : L('掐{n}子', 'Take {n}', { n }),
-      small: tr(safeText(rule)),
+      small: tr(safeText(t.bare ? { ...rule, protect: 2 } : rule)),
       room,
     };
   }

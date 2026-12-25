@@ -45,6 +45,7 @@ export const KINDS = {
   chapter: { what: 'one of seven words side by side', room: [8, 3], word: 8 },
   part: { what: 'one of four words side by side', room: [11, 4], word: 11 },
   fifth: { what: 'one of five small fields side by side', room: [18, 5], word: 8 },
+  place: { what: 'the name below a picture, in one line', room: [17, 6], word: 17 },
   end: { what: 'a word at the end of a line in a list', room: [10, 5], word: 10 },
   under: { what: 'a few words below a player’s name', room: [18, 8], word: 14 },
   choice: { what: 'one of a few answers side by side', room: [14, 6], word: 11 },
@@ -160,9 +161,12 @@ const SPECIAL: Record<string, Kind> = {
   'src/content/lessons.ts:about': 'below',
   'src/content/own.ts:label': 'label',
   'src/content/phone.ts:save': 'item',
+  'src/content/phone.ts:update': 'button',
   'src/content/tradition.ts:title': 'heading',
   'src/content/tradition.ts:when': 'heading',
   'src/content/tradition.ts:what': 'heading',
+  'src/content/tradition.ts:land': 'heading',
+  'src/content/tradition.ts:map': 'note',
   'src/content/tradition.ts:from': 'note',
   'src/content/tradition.ts:quotes': 'quote',
   'src/content/tradition.ts:EVENING': 'quote',
@@ -186,7 +190,7 @@ const SPECIAL: Record<string, Kind> = {
   'src/ui/words.ts:YOU': 'word',
   'src/ui/words.ts:FRIEND': 'word',
   'src/ui/words.ts:SOMEBODY': 'word',
-  'src/ui/words.ts:SCENES': 'fifth',
+  'src/ui/words.ts:SCENES': 'place',
   'src/ui/words.ts:SPEEDS': 'choice',
 };
 /** Some stand in a narrower place than one would think, by their English. */
@@ -251,6 +255,8 @@ function kindOf(n: ts.Node, path: string): Kind {
 /** Has a language of its own: the words of the file format, which knows Chinese and English and no others. */
 const APART = ['src/game/notation.ts:WORDS', 'src/game/notation.ts:PHASES', 'src/game/notation.ts:WINNERS', 'src/game/notation.ts:ENDINGS', 'src/game/notation.ts:HEAD', 'src/game/notation.ts:SIGNS', 'src/game/notation.ts:EXAMPLE'];
 
+/** What a message has around its values, in all forms one after the other. */
+export const literal = (parts: Part[]): string => parts.map((p) => (typeof p === 'string' ? p : `\u0000${Object.values(p.cases ?? {}).map(literal).join('\u0000')}\u0000`)).join('');
 /** The names in a message, with the forms that are given for each. */
 export function names(parts: Part[], found = new Map<string, Set<string>>()): Map<string, Set<string>> {
   for (const p of parts) {

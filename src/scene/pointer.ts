@@ -51,6 +51,8 @@ const [LOOKS, TWICE] = [550, 700];
 const AIMS = 32;
 /** In the last ms before it is lifted it only rolls, if it goes no farther than so many pixels. */
 const ROLLS = { ms: 90, px: 10 };
+/** So close to the side of the window, in CSS pixels, lies the thumb of the hand that holds it. */
+const RIM = 16;
 
 /** Follows the mouse, a pen or a finger over the ground, finds out which point it is at, and says when it means it. */
 export class Pointer {
@@ -240,12 +242,21 @@ export class Pointer {
       this.input.press((this.hovered = seen(e)), e.pointerType !== 'mouse');
       this.magnify();
     };
+    /** Whether the finger may be the thumb that holds the phone: it lies still beside the board, at the side of the window. On a narrow one it reaches the outermost lines from there. */
+    const holds = () => {
+      const { ground, spot } = this;
+      const { board, pitch } = this.s.layout;
+      const beside = !!ground && Math.abs(ground.x) > ((board.cols - 1) / 2) * pitch;
+      return beside && Math.min(spot.x, this.s.size().w - spot.x) < RIM && away(trail[0].at, spot) < ROLLS.px;
+    };
     const release = (e: PointerEvent) => {
       let p = this.pick(e);
+      const long = e.timeStamp - trail[0].ms > LOOKS;
+      if (long && e.pointerType === 'touch' && holds()) return cancel(true);
       const before = trail.filter((s) => s.ms <= e.timeStamp - ROLLS.ms).pop();
       if (this.s.close() && this.finger && before && away(before.at, this.spot) < ROLLS.px) p = before.p;
       // Neither the point of a pen nor that of a mouse hides anything. What was still moving under a finger is not sure.
-      const sure = e.pointerType !== 'touch' || p < 0 || (this.tight > AIMS && !this.s.closer.moving) || e.timeStamp - trail[0].ms > LOOKS;
+      const sure = e.pointerType !== 'touch' || p < 0 || (this.tight > AIMS && !this.s.closer.moving) || long;
       this.own = true;
       const again = this.input.release(p, sure);
       this.own = false;
@@ -257,7 +268,7 @@ export class Pointer {
       move: drag,
       release,
       cancel: () => cancel(true),
-      idle: () => this.hovered < 0,
+      idle: () => this.hovered < 0 || holds(),
       hold: (a, b) => this.s.closer.hold(here(a), here(b)),
       pull: (a, b) => {
         this.s.closer.pull(here(a), here(b));
@@ -275,10 +286,11 @@ export class Pointer {
         return;
       }
       if (this.pressed !== null) {
-        // Two fingers on the board place no stone. A thumb that only holds the phone is no finger on the board.
-        const holds = this.hovered < 0;
-        cancel();
-        if (!holds) return;
+        // Two fingers on the board place no stone. A thumb that only holds the phone is no finger on the board. What was in
+        // the hand before stays there.
+        const { hovered } = this;
+        cancel(true);
+        if (hovered >= 0) return;
       }
       c.setPointerCapture(e.pointerId);
       press(e);

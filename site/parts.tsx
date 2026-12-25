@@ -32,6 +32,8 @@ export const Common = () => (
   <>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {/* Some browsers darken a page by themselves. The writing would turn white, and the paper, being a picture, stay as it is. */}
+    <meta name="color-scheme" content="only light" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="icon" type="image/svg+xml" href={`${up()}play/icons/favicon.svg`} />
     <link rel="icon" type="image/png" sizes="32x32" href={`${up()}play/icons/favicon-32.png`} />

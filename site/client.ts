@@ -83,12 +83,14 @@ if (there) {
 
 // The game speaks the language of the page that one comes from, or the one whose name was tapped. It has more of them than there are pages: whoever has chosen one of the others keeps it.
 for (const a of all<HTMLAnchorElement>('a[href*="play/"]')) {
-  a.addEventListener('click', () => {
+  const speak = () => {
     const { tongue } = a.dataset;
     const chosen = kept('lang');
     if (!tongue && chosen && !OURS.includes(chosen)) return;
     remember('lang', tongue ?? page.lang!);
-  });
+  };
+  // The middle button opens a link in a new tab without a click, and so does the menu of the browser.
+  for (const pressed of ['click', 'auxclick', 'contextmenu']) a.addEventListener(pressed, speak);
 }
 // A game that was left halfway goes on.
 if (/^\{/.test(kept('1.game') ?? '')) for (const a of all('[data-resume]')) a.firstElementChild!.textContent = a.dataset.resume!;
