@@ -2,12 +2,12 @@
 
 A small app in Swift that holds the web version and shows it in a window of its own. This page is for people who change it, and for the owner, who alone can publish it.
 
-**It has not been published.** On an iPhone or iPad people put the web version on the home screen, on a Mac they open the single file; the [README](../README.en.md#take-it-home) says how.
+The [Mac download](https://github.com/boyugou/diufang/releases/download/v1.1.0/diufang.dmg) is signed and notarized. The Mac App Store and iOS use one App Store Connect record with separate signed builds.
 
 - [Build it](#build-it)
 - [How it works](#how-it-works)
 - [What may go to other people](#what-may-go-to-other-people)
-- [What only the owner can do](#what-only-the-owner-can-do): [once](#once), [a version for the Mac](#a-version-for-the-mac), [iPhone and iPad](#iphone-and-ipad), [countries](#countries)
+- [What only the owner can do](#what-only-the-owner-can-do): [once](#once), [a version for the Mac](#a-version-for-the-mac), [App Store](#app-store), [countries](#countries)
 - [What can never change](#what-can-never-change)
 - [What has been tried, and what has not](#what-has-been-tried-and-what-has-not)
 
@@ -24,6 +24,7 @@ npm run ios
 | Command | What comes out |
 |---|---|
 | `npm run mac` | `apple/build/diufang-<version>-unsigned.dmg`, for Apple silicon and Intel, in a minute and a half. It is for this Mac only |
+| `npm run mas` | a sandboxed `apple/build/diufang-<version>.pkg` for App Store Connect. Requires a team |
 | `npm run ios` | `apple/build/simulator/Diufang.app`, in less than a minute. Drag it onto the window of a simulator |
 
 `scripts/apple.mjs` does the work and says what is missing. The version comes from `package.json`, the build number is the time. With the [variables of a developer account](#once) in the environment, the same two commands make what can be published.
@@ -43,12 +44,12 @@ The shell does what a page cannot do by itself, and nothing else. Everything a p
 | `apple/App/Store.swift` | keeps the games and the settings |
 | `apple/App/bridge.js` | the page's end of the line. It runs before the page and gives it `window.phone`, as the Android app does |
 | `apple/Diufang.xcconfig` | all settings that are not code: the id, the oldest systems |
-| `apple/About/` | what the systems are told about the app, and the one right it asks for on a Mac, the camera |
+| `apple/About/` | what the systems are told about the app, and the permissions of the two Mac editions |
 | `scripts/apple.mjs`, `scripts/dmg.mjs` | the build, and the window in which a Mac shows the downloaded app |
 | `apple/store/`, `scripts/store.mjs` | texts and pictures for the App Store |
 
 - **The page has a scheme of its own.** Four ways to load it were measured on iOS 26.5 and macOS 26.5: a scheme, a scheme with another host, an invented https address, and a file. WebKit trusts all four, so the clipboard, the camera, workers, WebAssembly and WebRTC work in each. Only the scheme also lets the page fetch its own files and load again, which it has to when the system has ended its process. By WebKit's source this holds for Safari 15 as well; it has not been run there.
-- **The app keeps the games, not WebKit.** The page writes into `localStorage` as in every browser. WebKit may clear that, writes it half a second late and does not always put it into backups. So the page's writes also go to the app, into `games.json` in its Application Support folder, and a page that loads is given what stands there. On a Mac that is `~/Library/Application Support/com.boyugou.diufang/`. It stays there when the app is thrown away; on an iPhone it goes with the app.
+- **The app keeps the games, not WebKit.** The page writes into `localStorage` as in every browser. WebKit may clear that, writes it half a second late and does not always put it into backups. So the page's writes also go to the app, into `games.json` in its Application Support folder, and a page that loads is given what stands there. The direct Mac download uses `~/Library/Application Support/com.boyugou.diufang/`. The Mac App Store edition uses Application Support inside its sandbox. Export first with Settings → Move to another device when switching editions. It stays there when the app is thrown away; on an iPhone it goes with the app.
 - **What the page can ask for** is `Phone` in `src/android.ts`. Whatever is added there has to be answered by both apps: in `android/java/Main.java`, and in `bridge.js` and `Game.swift`.
 - **Two languages, two sources.** The menu bar of a Mac follows the language chosen in the game, and has English for every language but Chinese. The name under the icon and the sentences with which the system asks for the camera follow the system (`zh-Hans.lproj`, `en.lproj`).
 - **When the system has closed the app** because it needed the memory, the app opens on the same page again, with the way back. After somebody has swiped it away it begins at the title. No move is lost either way.
@@ -59,7 +60,7 @@ The shell does what a page cannot do by itself, and nothing else. Everything a p
 
 ## What may go to other people
 
-**Nothing for the Mac is published unless it is signed with a Developer ID, checked by Apple (“notarized”) and carries the proof with it (“stapled”).** A Mac refuses any other app that was downloaded, and the only way around it leads through the system settings. Nobody should have to be told that way. The scripts hold to this:
+**No direct Mac download is published unless it is signed with a Developer ID, checked by Apple (“notarized”) and carries the proof with it (“stapled”).** A Mac refuses any other app that was downloaded, and the only way around it leads through the system settings. Nobody should have to be told that way. The scripts hold to this:
 
 - Without the variables below, `npm run mac` makes a file that says `unsigned` in its name.
 - With them it signs the app, has Apple check it, staples the answer to it, and does the same once more with the image it goes into. Then it asks macOS itself whether it would open both. Only what has passed all of this is called `diufang-<version>.dmg`.
@@ -75,7 +76,7 @@ What Apple asks for was read on its pages in December 2026. Look again before yo
 
 1. **Be a member of the [Apple Developer Program](https://developer.apple.com/support/enrollment/)**, for 99 US dollars a year. Whoever joins as a person appears in the App Store under the legal name, and it can be read in the signature of a Mac app. When Apple's tools speak of a missing agreement, only the Account Holder can accept it: App Store Connect › Business.
 2. **Make a key for the scripts.** App Store Connect › Users and Access › Integrations › App Store Connect API › Team Keys › +. With the role Admin it can do everything below; for the Mac alone, Developer is enough. An individual key will not do: [it can neither sign nor use the notary](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api). The file can be downloaded a single time. Put it outside every repository, for example into `~/.appstoreconnect/private_keys/`, where Apple's tools look for it.
-3. **Make a certificate for the Mac.** Xcode › Settings › Accounts › your team › Manage Certificates › + › Developer ID Application. [Only the Account Holder can](https://developer.apple.com/help/account/create-certificates/create-developer-id-certificates). Its private half exists on this Mac alone, so control-click it there, export it with a password, and keep both where you keep the Android key. What was signed goes on working when the certificate or the membership runs out, but not when the certificate is revoked. The App Store needs no certificate of yours: Xcode signs with one that Apple keeps.
+3. **Make a certificate for the Mac.** Xcode › Settings › Accounts › your team › Manage Certificates › + › Developer ID Application. [Only the Account Holder can](https://developer.apple.com/help/account/create-certificates/create-developer-id-certificates). Its private half exists on this Mac alone, so control-click it there, export it with a password, and keep both where you keep the Android key. What was signed goes on working when the certificate or the membership runs out, but not when the certificate is revoked. Xcode manages App Store signing separately.
 4. **Give the notary its login**, under a name of your choice. The command asks Apple whether the key is good and puts it into the keychain:
 
    ```bash
@@ -102,48 +103,19 @@ What Apple asks for was read on its pages in December 2026. Look again before yo
 1. Run `npm run mac` with the variables, as above. The first time, macOS asks whether `codesign` may use the key: “Always Allow”. The notary looks at two files, mostly for a few minutes each. If it refuses, its reasons are printed and no file is left that looks finished.
 2. Look at what no script can see. Send the image to another Mac, for example by AirDrop, so that it carries the mark of a download. Open it: the window shows the app, an arrow and the folder. Drag the app over, open it there, and macOS [asks once](https://support.apple.com/102445) whether you want to open something from the internet. If it says that Apple could not check the app, stop. Play a few moves, quit, open again: they are still there.
 3. Go on with [Releasing](development.md#releasing): `npm run release` now adds `diufang.dmg` to the other files.
-4. With the first version, the README, [PRIVACY.md](../PRIVACY.md) and the website have to say that there is an app for the Mac.
+4. Check the public download against the local SHA-256. Update the pinned links on the site and in both READMEs. Update the version and SHA-256 in `Casks/diufang.rb` in the public Homebrew tap and verify its install job.
 
-### iPhone and iPad
+### App Store
 
-1. **Make the app and send it.** `npm run ios` with the variables also makes `apple/build/diufang-<version>.ipa`. The first time, Xcode registers the id with Apple. Before anything can be sent, App Store Connect needs an entry: Apps › + › New App. iOS; a name, which nobody else can have from then on; English as the primary language, because that is the text people get whose own is missing; the id `com.boyugou.diufang`; and any SKU, which nobody else sees.
+The owner chose direct submission of both platforms on 24 December 2026. Do not distribute builds to TestFlight groups. The primary language is US English, with Simplified Chinese and the same bundle ID on both platforms. Ship the Mac binary on Macs. Leave iPad compatibility distribution off for Mac and Vision Pro.
 
-   ```bash
-   (set -a; . ~/.config/diufang/apple.env
-    app=apple/build/diufang-<version>.ipa
-    key=(--api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" --p8-file-path "$ASC_KEY_PATH")
-    npm run ios && xcrun altool --validate-app $app "${key[@]}" && xcrun altool --upload-package $app "${key[@]}" --wait)
-   ```
-
-   Or drop the file into Apple's app Transporter, or do it all in Xcode: Product › Archive, then Distribute App. Each file that is sent needs a new number, so run `npm run ios` again before you send another.
-2. **TestFlight comes first.** It will be the first time that this app runs on a real device, so go through [what has never been tried](#what-has-been-tried-and-what-has-not). Whoever has an account in your team can install it at once. Others, up to 10,000 and simply by a link, can after a [review of the first build](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/). A build runs for 90 days.
-3. **Fill in the page of the app.** The texts are in [`apple/store/`](../apple/store/), in Chinese and in English, field by field and within Apple's limits. They name the rule sets and say how many opponents, lessons and puzzles there are, so hold them against the README first. The pictures are taken from the app, in simulators that are made for it and deleted again, five for each language and device, in the sizes that Apple asks for:
-
-   ```bash
-   npm run ios && node scripts/store.mjs
-   ```
-
-   It takes ten to fifteen minutes, and they are in `apple/build/store/` afterwards. Their numbers are the order in the store.
-4. **Answer the questions of the App Store:**
-
-   | Question | Answer |
-   |---|---|
-   | Category | Games, with Board and Strategy |
-   | [Age rating](https://developer.apple.com/help/app-store-connect/reference/age-ratings-values-and-definitions) | “Messaging and Chat”: yes, because friends can send each other ready-made phrases and see each other's names. Everything else no. That makes 4+, and 12 in Brazil |
-   | [App privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy) | “No, we do not collect data from this app”. If a server or statistics are ever added, this stops being true |
-   | Privacy policy | [PRIVACY.md](https://github.com/boyugou/diufang/blob/main/PRIVACY.md) |
-   | Support | [the issues](https://github.com/boyugou/diufang/issues) |
-   | Encryption | answered in the app: only that of the system |
-   | Price | free |
-   | Copyright | the year and your name |
-   | Content rights | the pages about the rules quote a sentence here and there from books and newspapers and name the source. Whether that counts as content of others is for you to judge |
-   | iPhone and iPad apps on Macs, and on Apple Vision Pro | switch both off under Pricing and Availability. On a Mac the file is the better way, and nobody has tried a Vision Pro |
-   | [Trader in the European Union](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/) | only you can judge that. A trader's address, telephone number and email address are shown to everybody in the EU |
-
-5. **Submit it.** Rule [4.2](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality) turns away apps that are no more than a website in a frame. This one holds the whole game and plays without a connection. [`review.md`](../apple/store/review.md) says so to the reviewer, and where to tap for English.
-6. Once it is out, the README, [PRIVACY.md](../PRIVACY.md) and the website have to say that there is an app for iPhone and iPad.
-
-The Mac App Store is another matter. Apps there have to run in the sandbox, which this one has never done, and the file from the website does without.
+1. Run `npm run ios` and `npm run mas` in sequence with the account environment. They share a work directory. The latter archives with `About/Store.entitlements` for the sandbox, camera, player-selected files and two-way network play. The direct build keeps `About/Mac.entitlements`. Never attach the store package to a public release.
+2. Verify both exported signatures, the app identifiers, privacy manifests, encryption flags and the Mac sandbox. Validate each file with `xcrun altool --validate-app`, then use `xcrun altool --upload-package` with the same key. Check for `VALID` and select the correct build under each platform.
+3. For an editable version on each platform, set the four private review contact variables `REVIEW_FIRSTNAME`, `REVIEW_LASTNAME`, `REVIEW_EMAIL` and `REVIEW_PHONE`. Run `uv run --with 'pyjwt[crypto]' python scripts/listing.py` to apply the text in [apple/store](../apple/store), categories, URLs, review details and release after approval. This does not submit anything.
+4. Run `npx playwright-core install webkit`, then `node scripts/store.mjs`. The iPhone 17 Pro and 13-inch iPad Pro screenshots use disposable simulators. Set `STORE_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-26-5` to reproduce the first set. The Mac gallery renders the archived web assets and native bridge in an isolated WebKit viewport at 1440 × 900 points, double scale. It models full screen and stubs native messages. It does not test the system dialogs.
+5. Inspect all five scenes for each device and language. The first shows a completed square and the opponent’s stones that can be taken. The others show a puzzle, lamplight, a lesson and the turning point in a replay. Run `uv run --with 'pyjwt[crypto]' python scripts/store_media.py` to upload and verify order, checksums and processing. A changed gallery requires reviewing the old assets in App Store Connect first.
+6. Recheck age rating, privacy, rights, pricing and territories. The initial listing is free, Games → Board and Strategy. Messaging covers preset phrases in private matches. There are no accounts, ads, analytics or public chat. The optional public STUN lookup is described in [PRIVACY.md](../PRIVACY.md). Reassess data collection if any service starts retaining player data. The app credits its MIT and OFL dependencies and cites short quotations in the historical commentary. Third-party content is declared.
+7. Submit each platform for App Review, verify each state, then check the public listing after approval before linking to it in the player documentation.
 
 ### Countries
 
@@ -170,11 +142,12 @@ All of it on one Mac, with simulated touch and mouse.
 | iPhone 17 Pro in the simulator, iOS 26.5 | the same whole game; every page in both languages, upright and on its side; a new version over an old one; each of the two stores wiped; the process of the page ended; the app ended in the background and opened again; share sheet, files, photos allowed and refused, copy and paste, also from Safari, links, swipe, keyboard, the picture of the camera; all games moved out and into an empty app, as a file and as a text |
 | iPad Pro 11-inch in the simulator, iPadOS 26.5 | the same whole game; four ways up; windows from 375 × 486 points to the whole screen; share sheet, swipe, keyboard; a game against the iPhone, connected directly |
 
+Version 1.1.0 was signed with Xcode 27.3. Both store packages passed Apple validation and upload. The direct app and disk image passed notarization, stapling and Gatekeeper checks.
+
 Never tried:
 
 - **Any real iPhone or iPad, and any other Mac.** The camera has only shown the test picture of the simulator and never read a code, and nobody has heard what the silent switch does.
 - **Other systems**: macOS 27 and iOS 27, which are the current ones, and everything before 26. The app is built for macOS 12 and iOS 15 and later, and for Intel, but has not run there.
-- **Signing, the notary and sending.** The scripts were run with stand-ins for Apple's tools. The steps come in the right order, and if one fails the script ends and leaves nothing that could be taken for a release. An archive for real devices was built without a signature.
 - The window of the image in the Finder, and the full screen of a Mac.
 - A keyboard or a trackpad on an iPad. The simulator passes on neither.
 

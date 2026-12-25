@@ -1,10 +1,12 @@
-// The pictures for the App Store, taken from the finished app in simulators that are made for this and thrown away:
+// The pictures for the App Store, from disposable simulators and a full-screen WebKit rendering of the Mac archive.
 //
-//   npm run ios
-//   node scripts/store.mjs [zh|en] [iphone|ipad] [square|puzzle|lamp|lesson|review]
+//   npm run ios && npm run mas
+//   npx playwright-core install webkit
+//   node scripts/store.mjs [zh|en] [iphone|ipad|mac] [square|puzzle|lamp|lesson|review]
 //
-// They go into apple/build/store/, in the two sizes that App Store Connect asks for; it makes the others out of them.
+// They go into apple/build/store/, one set for each language and device.
 // The app knows nothing of this. A copy of it gets a page that lays out the scene before the game begins.
+import { webkit } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,6 +18,7 @@ const finished = join(build, 'simulator/Diufang.app');
 const ID = 'com.boyugou.diufang';
 const DEVICES = {
   iphone: { type: 'iPhone 17 Pro', size: '1206x2622' },
+  mac: { size: '2880x1800' },
   ipad: { type: 'iPad Pro 13-inch (M5)', size: '2064x2752' },
 };
 
@@ -84,7 +87,7 @@ const lay = ({ lang, settings, game, records, at }, then) => {
   });
 };
 
-const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], { timeout: 120_000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 function stop(what) {
   console.error(what);
@@ -97,7 +100,7 @@ const wanted = process.argv.slice(2);
 const pick = (all) => (all.some((x) => wanted.includes(x)) ? all.filter((x) => wanted.includes(x)) : all);
 const strange = wanted.find((x) => ![...LANGS, ...Object.keys(DEVICES), ...Object.keys(SCENES)].includes(x));
 if (strange) stop(`There is no “${strange}” here. The first lines of this file say what can be asked for.`);
-if (!existsSync(finished)) stop('There is no app for the simulator yet: npm run ios makes it.');
+if (pick(Object.keys(DEVICES)).some((key) => key !== 'mac') && !existsSync(finished)) stop('There is no app for the simulator yet: npm run ios makes it.');
 
 const work = mkdtempSync(join(tmpdir(), 'diufang-store-'));
 process.on('exit', () => rmSync(work, { recursive: true, force: true }));
@@ -106,10 +109,12 @@ process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 async function take(phone, lang, name, file) {
   const { then = async () => {}, ...scene } = SCENES[name];
   const copy = join(work, 'Diufang.app');
+  const seed = `<head><script>(${lay})(${JSON.stringify({ lang, ...scene })}, ${then})</script>`;
+  if (!phone) return desktop(seed, file);
   rmSync(copy, { recursive: true, force: true });
   cpSync(finished, copy, { recursive: true });
   const page = join(copy, 'web/index.html');
-  writeFileSync(page, readFileSync(page, 'utf8').replace('<head>', () => `<head><script>(${lay})(${JSON.stringify({ lang, ...scene })}, ${then})</script>`));
+  writeFileSync(page, readFileSync(page, 'utf8').replace('<head>', () => seed));
   simctl('install', phone, copy);
   simctl('launch', phone, ID);
   const kept = join(simctl('get_app_container', phone, ID, 'data'), `Library/Application Support/${ID}/games.json`);
@@ -121,13 +126,46 @@ async function take(phone, lang, name, file) {
   simctl('uninstall', phone, ID);
 }
 
+// In full screen the Mac shows only its web view, with no title bar. Render the
+// archived resources in a fresh WebKit context. All requests stay inside the bundle.
+async function desktop(seed, file) {
+  const resources = join(build, 'Diufang-Mac.xcarchive/Products/Applications/Diufang.app/Contents/Resources');
+  const bridge = readFileSync(join(resources, 'bridge.js'), 'utf8');
+  const browser = await webkit.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+    page.on('pageerror', (error) => console.error(error.message));
+    await page.addInitScript(`
+      window.webkit = { messageHandlers: { app: { postMessage: async () => null } } };
+      (${bridge})({ kept: null, way: '', insets: '0 0 0 0' });
+    `);
+    await page.route('https://localhost/**', (route) => {
+      const url = new URL(route.request().url());
+      // Only intercept bundle files. WebKit runs the engine in blob workers.
+      const path = join(resources, 'web', url.pathname);
+      if (url.pathname === '/') {
+        const html = readFileSync(join(path, 'index.html'), 'utf8');
+        return route.fulfill({ contentType: 'text/html', body: html.replace('<head>', () => seed) });
+      }
+      return existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404 });
+    });
+    await page.goto('https://localhost/');
+    await page.waitForFunction(() => localStorage.getItem('diufang.picture') === 'now', null, { timeout: 180_000 });
+    await page.screenshot({ path: file, quality: 96 });
+  } finally {
+    await browser.close();
+  }
+}
+
 for (const device of pick(Object.keys(DEVICES))) {
   const { type, size } = DEVICES[device];
-  const phone = simctl('create', `diufang-store-${device}`, type);
+  const phone = type && simctl('create', `diufang-store-${device}`, type, ...[process.env.STORE_RUNTIME].filter(Boolean));
   try {
-    simctl('boot', phone);
-    simctl('bootstatus', phone);
-    simctl('status_bar', phone, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4');
+    if (phone) {
+      simctl('boot', phone);
+      simctl('bootstatus', phone);
+      simctl('status_bar', phone, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4');
+    }
     for (const lang of pick(LANGS)) {
       const folder = join(build, 'store', `${lang}-${device}`);
       mkdirSync(folder, { recursive: true });
@@ -140,7 +178,8 @@ for (const device of pick(Object.keys(DEVICES))) {
       }
     }
   } finally {
-    simctl('shutdown', phone);
-    simctl('delete', phone);
+    if (phone) {
+      try { simctl('shutdown', phone); } finally { simctl('delete', phone); }
+    }
   }
 }

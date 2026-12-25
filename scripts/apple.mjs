@@ -2,6 +2,7 @@
 //
 //   npm run mac                   builds the web app first, then a disk image in apple/build/
 //   npm run ios                   the same for iPhone and iPad: an app for the simulator, and with a team one for the App Store
+//   npm run mas                   the sandboxed Mac App Store package
 //   node scripts/apple.mjs mac    the same from the dist/ that is there; or ios
 //   … --web <dir>                 takes the web app from another folder
 //
@@ -49,7 +50,7 @@ const login = given.NOTARY_PROFILE ? ['--keychain-profile', given.NOTARY_PROFILE
 
 // ---- what has to be there ----
 
-if (!['mac', 'ios'].includes(system)) stop('Which one? `npm run mac` or `npm run ios`.');
+if (!['mac', 'ios', 'mas'].includes(system)) stop('Which one? `npm run mac`, `npm run ios` or `npm run mas`.');
 if (process.platform !== 'darwin') stop('Apps for Apple’s systems can only be built on a Mac.');
 if (!existsSync(join(web, 'index.html'))) stop(`There is no web app in ${web}.`, `Run \`npm run build\` first, or \`npm run ${system}\`, which does both.`);
 let xcode = 0;
@@ -86,9 +87,10 @@ writeFileSync(join(build, 'settings.xcconfig'), [`MARKETING_VERSION = ${version}
 
 const products = join(build, 'xcode/Build/Products');
 const make = (action, destination, ...more) =>
-  run('xcodebuild', action, '-quiet', '-project', join(here, 'Diufang.xcodeproj'), '-scheme', 'Diufang', '-configuration', 'Release', '-destination', `generic/platform=${destination}`, '-derivedDataPath', join(build, 'xcode'), ...more);
+  run('xcodebuild', action, '-quiet', '-jobs', '4', '-project', join(here, 'Diufang.xcodeproj'), '-scheme', 'Diufang', '-configuration', 'Release', '-destination', `generic/platform=${destination}`, '-derivedDataPath', join(build, 'xcode'), ...more);
 
-await { mac, ios }[system]();
+if (system === 'mas' && !team) stop('The Mac App Store needs APPLE_TEAM_ID.');
+await { mac, ios, mas: () => exportStore(true) }[system]();
 
 // ---- Mac ----
 
@@ -155,16 +157,22 @@ function ios() {
   console.log(`${relative(root, app)}\n${bundle(app, 'Info.plist')}: drag it onto the window of a simulator.`);
   if (!team) return console.log('For real iPhones and iPads it takes a developer account: docs/apple.md.');
 
+  exportStore(false);
+}
+
+function exportStore(desktop) {
   const account = ['-allowProvisioningUpdates', ...(key ? ['-authenticationKeyPath', given.ASC_KEY_PATH, '-authenticationKeyID', given.ASC_KEY_ID, '-authenticationKeyIssuerID', given.ASC_ISSUER_ID] : [])];
-  const archive = join(build, 'Diufang.xcarchive');
-  const ipa = join(build, `diufang-${version}.ipa`);
+  const archive = join(build, desktop ? 'Diufang-Mac.xcarchive' : 'Diufang.xcarchive');
+  const ext = desktop ? 'pkg' : 'ipa';
+  const output = join(build, `diufang-${version}.${ext}`);
   const wishes = join(work, 'export.plist');
-  for (const old of [archive, ipa]) rmSync(old, { recursive: true, force: true });
-  make('archive', 'iOS', '-archivePath', archive, ...account);
+  for (const old of [archive, output]) rmSync(old, { recursive: true, force: true });
+  const options = desktop ? ['CODE_SIGN_ENTITLEMENTS=About/Store.entitlements', 'ENABLE_APP_SANDBOX=YES'] : [];
+  make('archive', desktop ? 'macOS' : 'iOS', '-archivePath', archive, ...options, ...account);
   writeFileSync(wishes, `<?xml version="1.0"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>${team}</string><key>signingStyle</key><string>automatic</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>`);
   run('xcodebuild', '-exportArchive', '-archivePath', archive, '-exportPath', work, '-exportOptionsPlist', wishes, ...account);
-  renameSync(join(work, 'Diufang.ipa'), ipa);
-  console.log(`${mb(ipa)}\nSigned for the App Store. docs/apple.md says how to send it there.`);
+  renameSync(join(work, `Diufang.${ext}`), output);
+  console.log(`${mb(output)}\nSigned for the App Store. docs/apple.md says how to send it there.`);
 }
 
 function bundle(app, plist) {

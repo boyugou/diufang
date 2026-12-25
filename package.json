@@ -18,6 +18,7 @@
     "site:fonts": "node site/fonts.mjs",
     "apk": "npm run build && node scripts/apk.mjs",
     "mac": "npm run build && node scripts/apple.mjs mac",
+    "mas": "npm run build && node scripts/apple.mjs mas",
     "ios": "npm run build && node scripts/apple.mjs ios",
     "release": "tsc --noEmit && npm run build:single && node scripts/release.mjs",
     "preview": "vite preview",
