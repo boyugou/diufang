@@ -203,7 +203,7 @@ export const Quote = ({ text, from }: { text: string; from: string }) => (
         .replace(/”/g, '』')
         .split(text.includes('|') ? '|' : /(?<=，)/)
         .map((column) => (
-          <span>{column.split(/([，、])/).map((part, i) => (i % 2 ? <i class="mark">{part}</i> : part))}</span>
+          <span>{column.split(/([，、])/).map((part, i) => (i % 2 ? <i class="comma">{part}</i> : part))}</span>
         ))}
     </blockquote>
     <figcaption>{say(from)}</figcaption>

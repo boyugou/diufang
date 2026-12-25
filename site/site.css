@@ -315,7 +315,7 @@ main:focus { outline: 0; }
 [data-lang='zh'] .quotes figure { display: flex; flex-direction: row-reverse; }
 [data-lang='zh'] .quotes blockquote { writing-mode: vertical-rl; white-space: nowrap; font-size: clamp(25px, 7.2vw, 31px); line-height: 1.36; letter-spacing: 0.1em; }
 /* Where a face knows how to write upright it does this by itself. Ours does not. */
-.mark { position: relative; left: 0.56em; top: -0.68em; }
+.comma { position: relative; left: 0.56em; top: -0.68em; }
 [data-lang='zh'] .quotes figcaption { writing-mode: vertical-rl; white-space: nowrap; padding-top: 4em; line-height: 1.5; letter-spacing: 0.08em; }
 [data-lang='en'] .quotes figure + figure { margin-top: 34px; }
 [data-lang='en'] .quotes figcaption { margin-top: 8px; }
