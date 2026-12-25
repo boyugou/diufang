@@ -12,7 +12,7 @@ import { useView } from './app';
 import { MiniBoard } from './board';
 import { copy } from './copy';
 import { Icon } from './icons';
-import { useEscape } from './keys';
+import { arrow, useEscape } from './keys';
 import { Cell, Choices, Group, IconCell, Item, Panel, Pick, Seal } from './kit';
 import { Month, ringAround, written } from './month';
 import { dateOf, EFFORT, howItWent, inARow, question, report, weekdayOf } from './puzzle-words';
@@ -56,7 +56,7 @@ function Shelf({ label, puzzles, at, onPick }: { label: string; puzzles: Puzzle[
   const step = (e: KeyboardEvent) => {
     const cells = [...box.current!.children] as HTMLElement[];
     const cols = cells.filter((c) => c.offsetTop === cells[0].offsetTop).length;
-    const by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+    const by = arrow(e.key, cols);
     if (!by) return;
     e.preventDefault();
     if (!puzzles[here + by]) return;

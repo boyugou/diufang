@@ -1,6 +1,7 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { stage, table } from '../game/world';
+import { rtl } from '../i18n';
 import { route, type Page } from './route';
 
 /** Whether the last thing pressed was a key. Then the focus goes along to whatever opens. */
@@ -46,6 +47,12 @@ export function useFocus(box: RefObject<HTMLElement | null>, first = 'button') {
     box.current!.querySelector<HTMLElement>(first)?.focus();
     return () => before?.focus();
   }, []);
+}
+
+/** Where an arrow key leads among things that stand in rows of `cols`, in the order in which one reads them. */
+export function arrow(key: string, cols = 0): number {
+  const by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[key] ?? 0;
+  return rtl() && /t$/.test(key) ? -by : by;
 }
 
 /** Up and down go from one button to the next. */

@@ -12,7 +12,7 @@
 //   {who, select, you {You resign} other {{Who} resigns}}   by what the value is, see `is` below
 //   {shapes, and}   {shapes, or}   {shapes, " or "}         a list and how it is joined; the words for each may follow as in a select
 import { signal } from '@preact/signals';
-import { isLang, isSource, languageOf, type Lang } from './languages';
+import { isLang, isSource, languageOf, type Lang, type Script } from './languages';
 
 export type { Lang };
 
@@ -130,17 +130,35 @@ export const passage = (...of: (Text | false)[]): Text => {
   return { zh: all.map((t) => t.zh).join(''), en: all.map((t) => t.en).join(' '), other: () => all.map(tr).join(joint('', ' ')) };
 };
 
+/** The comma and the full stop of languages that have others. In Thai a space does for both. */
+const STOPS: Partial<Record<Script, readonly [comma: string, full: string]>> = { arabic: ['، ', '. '], devanagari: [', ', '। '], thai: [' ', ' '] };
+const stopsOf = (l: Lang) => {
+  const { dense, script } = languageOf(l);
+  return dense ? (['、', '。'] as const) : ((script && STOPS[script]) ?? ([', ', '. '] as const));
+};
+
 /**
  * What stands between two parts that are whole in themselves: the first in Chinese, the second in languages with
  * spaces between their words. That follows from how a language is written, so nobody has to translate it.
  */
 export const joint = (zh: '，' | '、' | '。' | ' · ' | '', spaced: ', ' | '. ' | ' '): string => {
   if (lang.value === 'zh') return zh;
-  return dense() ? { ', ': '、', '. ': '。', ' ': '' }[spaced] : spaced;
+  return spaced === ' ' ? (dense() ? '' : ' ') : stopsOf(lang.value)[spaced === ', ' ? 0 : 1];
 };
 
 /** Whether the words of the language that is on stand without spaces between them, as Chinese ones do. */
 export const dense = (): boolean => !!languageOf(lang.value).dense;
+
+/** Whether it is written from right to left. */
+export const rtl = (): boolean => !!languageOf(lang.value).rtl;
+
+/** Letters of any other kind, or two figures with something between them, such as a1, Diufang, 7 × 7 or 3:05 */
+const LTR = /(?=\p{L})\P{Script=Arabic}|\d\D+\d/u;
+/**
+ * What runs from left to right, such as the name of a point, within a line that runs the other way: between these two
+ * signs, which nobody sees, it keeps its own order and disturbs no other. Every value in a message is written like this.
+ */
+export const apart = (s: string, l: Lang = lang.value): string => (languageOf(l).rtl && LTR.test(s) ? `\u2068${s}\u2069` : s);
 
 /** The language that is on, as `Intl` wants to hear it. */
 export const locale = (l: Lang = lang.value): string => languageOf(l).locale ?? languageOf(l).tag;
@@ -219,7 +237,7 @@ function say(parts: Part[], values: Values, l: Lang): string {
       // Of a list every thing takes its own form, and its name stands for this thing alone in there.
       return say(own ?? p.cases.other ?? [], Array.isArray(v) ? { ...values, [p.name]: x } : values, l);
     };
-    const s = Array.isArray(v) ? chain(v.map(form), p.how, l) : form(v);
+    const s = Array.isArray(v) ? chain(v.map((x) => apart(form(x), l)), p.how, l) : p.cases ? form(v) : apart(form(v), l);
     out += p.capital && (v as Text).is !== 'name' ? (l === 'en' ? s.charAt(0).toUpperCase() : s.charAt(0).toLocaleUpperCase(locale(l))) + s.slice(1) : s;
   }
   return out;
@@ -229,7 +247,7 @@ const word = (x: One, l: Lang) => (typeof x !== 'object' ? String(x) : l === 'zh
 
 function chain(names: string[], how: string | undefined, l: Lang): string {
   if (how?.[0] === '"') return names.join(how.slice(1, -1));
-  const comma = l === 'zh' || languageOf(l).dense ? '、' : ', ';
+  const [comma] = l === 'zh' ? ['、'] : stopsOf(l);
   if (names.length < 2 || (how !== 'and' && how !== 'or')) return names.join(comma);
   if (!isSource(l)) return new Intl.ListFormat(locale(l), { type: how === 'and' ? 'conjunction' : 'disjunction' }).format(names);
   const last = l === 'zh' ? { and: '和', or: '或' }[how] : ` ${how} `;

@@ -87,9 +87,12 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+/** They say back or on, or are part of a page, and point the other way where one reads from right to left. */
+const TURNS: IconName[] = ['back', 'forward', 'undo', 'prev', 'next', 'first', 'last', 'keep'];
+
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   return (
-    <svg class="icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+    <svg class="icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" data-turns={TURNS.includes(name) || undefined}>
       <path d={ICONS[name].join('')} />
     </svg>
   );

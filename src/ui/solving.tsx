@@ -13,7 +13,8 @@ import { copy } from './copy';
 import { Announcer, BoardGrid } from './grid';
 import { Big, Hud, PromptBar, TitleTag } from './hud';
 import { Tallied } from './icons';
-import { Act, Cell, IconCell, Plaque, Pop, Seal } from './kit';
+import { arrow } from './keys';
+import { Act, Cell, fromStart, IconCell, Plaque, Pop, Seal } from './kit';
 import { dayIn } from './month';
 import { portrait } from './portrait';
 import { after, dateOf, EFFORT, inARow, praise, promptOf, question, report } from './puzzle-words';
@@ -144,11 +145,11 @@ function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null;
     };
     // With nothing left to find, the arrows walk through the line instead of over the board.
     const walk = (e: KeyboardEvent) => {
-      const by = over && plain(e) && ({ ArrowLeft: -1, ArrowRight: 1 } as const)[e.key as 'ArrowLeft'];
+      const by = over && plain(e) ? arrow(e.key) : 0;
       if (!by) return;
       e.preventDefault();
       e.stopPropagation();
-      void s.step(by);
+      void s.step(by > 0 ? 1 : -1);
     };
     window.addEventListener('keydown', key);
     window.addEventListener('keydown', walk, true);
@@ -202,7 +203,7 @@ function Cord({ found, goal, done }: { found: number; goal: number; done: boolea
   return (
     <div class="cord" data-done={done || undefined} role="img" aria-label={L('走对了 {n} 步，共 {all} 步', '{n} of {all, plural, one {# move} other {# moves}} found', { n: found, all: goal })} style={{ '--k': found / goal }}>
       {Array.from({ length: goal }, (_, i) => (
-        <i key={i} data-tied={i < found || undefined} style={{ left: `${((i + 1) / goal) * 100}%` }} />
+        <i key={i} data-tied={i < found || undefined} style={fromStart(`${((i + 1) / goal) * 100}%`)} />
       ))}
     </div>
   );

@@ -6,10 +6,10 @@
 @keyframes unfold { from { opacity: 0; transform: translateY(-34px) rotate(-2.4deg) scale(1.05); } }
 .print img { -webkit-touch-callout: default; user-select: auto; }
 [data-wechat] .print img { pointer-events: auto; }
-.under { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 2px; }
+.under { display: flex; align-items: center; gap: 6px; padding: 5px 10px; padding-inline-start: 2px; }
 .under button { min-width: 0; text-align: center; text-wrap: balance; overflow-wrap: normal; }
 .under .icon-cell { flex: none; }
-.under p { padding: 0 14px 0 6px; font: 400 18px/1.4 var(--display); text-wrap: balance; }
+.under p { padding: 0 14px; padding-inline-start: 6px; font: 400 18px/1.4 var(--display); text-wrap: balance; }
 /* A narrow phone takes from the air around the words before it breaks them. */
 .under .seal { min-width: min(150px, 38vw); padding-inline: clamp(6px, (100vw - 312px) / 3, 34px); }
 .under .seal ~ .cell { padding-inline: clamp(4px, (100vw - 312px) / 8, 14px); }
@@ -17,5 +17,5 @@
 [data-words='spaced'] .under .seal { font-size: min(24px, (58vw - 80px) / (var(--long) * var(--em))); padding-inline: clamp(6px, min((100vw - 312px) / 3, 29vw - 40px - var(--long) * var(--em) * 12px), 34px); }
 [data-words='spaced'] .under .seal ~ .cell { font-size: min(19px, (42vw - 52px) / (var(--long) * var(--em))); padding-inline: clamp(4px, min((100vw - 312px) / 8, 21vw - 26px - var(--long) * var(--em) * 9.5px), 14px); }
 @media (max-width: 374px) {
-  .under { gap: 3px; padding-right: 5px; }
+  .under { gap: 3px; padding-inline-end: 5px; }
 }

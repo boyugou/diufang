@@ -4,7 +4,7 @@ import { audio } from '../audio';
 import { comeBack } from '../game/friend';
 import { forgetful, settings } from '../game/store';
 import { naming, setVolume, stage } from '../game/world';
-import { dense, L, lang } from '../i18n';
+import { dense, L, lang, rtl } from '../i18n';
 import { languageOf } from '../languages';
 import type { Reach } from '../scene/camera';
 import type { View } from '../scene/stage';
@@ -51,6 +51,15 @@ const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
 /** Pages that lie beside the board as a sheet of paper, and sound like one when they come and go. */
 const SHEETS: Page[] = ['setup', 'rules', 'story', 'learn', 'puzzles', 'records', 'settings', 'online', 'moving'];
 
+// Before anything is drawn in another language, for what is measured depends on it.
+effect(() => {
+  const page = document.documentElement;
+  page.lang = languageOf(lang.value).tag;
+  page.dir = rtl() ? 'rtl' : 'ltr';
+  // What an iPhone writes below the icon on its home screen.
+  document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content', L('丢方', 'Diufang'));
+});
+
 /** Keeps the page that is leaving on screen while it fades. */
 export function App() {
   const now = route.value;
@@ -76,11 +85,6 @@ export function App() {
     const t = setTimeout(() => setPages((p) => p.filter((x) => !x.leaving)), 260);
     return () => clearTimeout(t);
   }, [pages]);
-  useEffect(() => {
-    document.documentElement.lang = languageOf(lang.value).tag;
-    // What an iPhone writes below the icon on its home screen.
-    document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content', L('丢方', 'Diufang'));
-  }, [lang.value]);
   useEffect(() => void (document.title = title.value), [title.value]);
   useEffect(sounds, []);
   useEffect(warn, []);
@@ -181,13 +185,16 @@ const upright = matchMedia(UPRIGHT);
 /**
  * Points the camera so that what this page is about stays clear of its panels. Any
  * element with data-inset="top|right|bottom|left" is counted as covering that side; "corner"
- * is the lower left. On an upright screen the last three are all at the bottom, and so is
+ * is the lower left. Left and right are those of a page that is written from left to right, and
+ * change places on any other. On an upright screen the last three are all at the bottom, and so is
  * the corner wherever there is more room above it than beside it. "upper" lies in one of the
  * upper corners: the board stays beside it, and on an upright screen below, like below all of the top.
  */
 export function useView(view: View, seconds = 1.5) {
   const first = useRef(true);
+  const turned = rtl();
   useLayoutEffect(() => {
+    const [start, end] = turned ? (['right', 'left'] as const) : (['left', 'right'] as const);
     const page = document.querySelector<HTMLElement>('.page:not([data-leaving])');
     const parts = [...(page?.querySelectorAll<HTMLElement>('[data-inset]') ?? [])];
     const measure = () => {
@@ -203,8 +210,8 @@ export function useView(view: View, seconds = 1.5) {
           if (!upright.matches) corners[k] = { w: Math.ceil((innerWidth - (k ? b.left : b.right) + gap / 2) / 16) * 16, h: innerHeight - b.bottom + gap / 2 };
           continue;
         }
-        const narrow = upright.matches || (inset === 'corner' && b.right < innerWidth * 0.42 && b.top > innerHeight * 0.42);
-        const side = inset === 'top' ? 'top' : narrow ? 'bottom' : inset === 'corner' ? 'left' : (inset as keyof typeof i);
+        const narrow = upright.matches || (inset === 'corner' && b[end] < innerWidth * 0.42 && b.top > innerHeight * 0.42);
+        const side = inset === 'top' ? 'top' : narrow || inset === 'bottom' ? 'bottom' : inset === 'right' ? end : start;
         const far = { top: innerHeight - b.bottom, bottom: innerHeight - b.top, left: innerWidth - b.right, right: innerWidth - b.left }[side];
         i[side] = Math.max(i[side], far + gap);
       }
@@ -223,7 +230,7 @@ export function useView(view: View, seconds = 1.5) {
       ro.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [view]);
+  }, [view, turned]);
 }
 
 /** For pages that speak of points by their names: these are then written at the edge of the board. */

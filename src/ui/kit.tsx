@@ -1,8 +1,8 @@
 import type { ButtonHTMLAttributes, ComponentChildren, HTMLAttributes, Ref, VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { dense, L } from '../i18n';
+import { dense, L, rtl } from '../i18n';
 import { Icon, type IconName } from './icons';
-import { useEscape, useFocus, walk } from './keys';
+import { arrow, useEscape, useFocus, walk } from './keys';
 import { hush } from './toast';
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'icon' | 'class'> & { children?: ComponentChildren; class?: string };
@@ -21,6 +21,9 @@ export const together = (label: ComponentChildren): number => {
   const { type, props } = (label || {}) as Partial<VNode<{ children?: ComponentChildren }>>;
   return props && type !== 'small' ? together(props.children) : 1;
 };
+
+/** The place of something on a line that is followed as one reads. */
+export const fromStart = (at: string) => (rtl() ? { right: at } : { left: at });
 
 /** A sheet of black rubbing on its margin of paper. */
 export function Plaque({ class: c, children, ...rest }: Omit<HTMLAttributes<HTMLDivElement>, 'class'> & { class?: string; children?: ComponentChildren }) {
@@ -149,7 +152,7 @@ export function Pick<T extends string | number>({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const step = (e: KeyboardEvent) => {
-    const by = { ArrowRight: 1, ArrowDown: cols ?? 1, ArrowLeft: -1, ArrowUp: -(cols ?? 1) }[e.key];
+    const by = arrow(e.key, cols ?? 1);
     if (!by) return;
     e.preventDefault();
     e.stopPropagation();

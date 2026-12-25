@@ -3,7 +3,7 @@
  * years, and a pebble hangs in it where one is reading.
  */
 
-.past.read > header { padding: 8px 6px 8px 20px; align-items: center; }
+.past.read > header { padding: 8px 6px; padding-inline-start: 20px; align-items: center; }
 .past .lead > p { font-size: 29px; line-height: 1.35; }
 [data-words='spaced'] .past .lead > p { font-size: 27px; }
 .past.read .text p { font-size: 15.5px; color: rgb(245 241 233 / 0.86); }
@@ -16,11 +16,12 @@
 /* ---- down through the years ---- */
 
 .past .shaft { position: relative; padding-top: 12px; --out-by: 36px; }
-[data-words='spaced'] .past .shaft { padding-left: 36px; --out-by: 0px; }
+[data-words='spaced'] .past .shaft { padding-inline-start: 36px; --out-by: 0px; }
 .past .shaft ol { position: relative; }
 .past .shaft li { position: relative; padding: 18px 0 20px; font-size: inherit; color: inherit; }
 /* Filled where something is on record, hollow where there is only a legend, as in the notes on a set of rules. */
 .past .shaft li::before { content: ''; position: absolute; left: calc(var(--at) - 5px); top: 36px; width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid var(--white); background: var(--white); }
+[dir='rtl'] .past .shaft li::before { left: auto; right: calc(var(--at) - 5px); }
 .past .shaft .legends li::before { top: 26px; background: #14120f; border-color: var(--soft); }
 .past .shaft, .past .shaft li { --at: calc(10px - var(--out-by) - var(--gutter, 0px)); }
 [data-words='spaced'] .past .shaft { --gutter: 0px; }
@@ -34,16 +35,17 @@
 
 /* The line of the shaft, which nobody has followed to its end. */
 .past .ride { position: absolute; z-index: 1; top: 40px; bottom: 0; left: calc(10px - var(--out-by)); width: 0; }
+[dir='rtl'] .past .ride { left: auto; right: calc(10px - var(--out-by)); }
 .past .ride::before { content: ''; position: absolute; left: -0.75px; top: 0; bottom: 0; width: 1.5px; background: linear-gradient(var(--faint), var(--faint) 55%, transparent); }
 /* As far down as LINE in tradition.tsx. */
-.past .ride .pebble { position: sticky; display: block; top: calc(36% - 12px); margin-left: -13.5px; }
+.past .ride .pebble { position: sticky; display: block; top: calc(36% - 12px); margin-inline-start: -13.5px; }
 
 /* ---- what it is called ---- */
 
 .past .called { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); column-gap: 18px; padding-top: 10px; }
 .past .called li { padding: 11px 0 12px; border-top: 1px solid var(--rule); font-size: inherit; color: inherit; }
 .past .called b { font: 400 27px/1.2 var(--display); letter-spacing: 0.06em; }
-.past .called i { margin-left: 8px; font-style: normal; font-size: 14px; color: var(--soft); }
+.past .called i { margin-inline-start: 8px; font-style: normal; font-size: 14px; color: var(--soft); }
 
 /* ---- what people say: a scroll of columns, which goes on in the next row ---- */
 
@@ -70,7 +72,7 @@
 .past .wanted h3 { padding-bottom: 2px; }
 
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
-  .past.read > header { padding-left: 16px; }
+  .past.read > header { padding-inline-start: 16px; }
   .past .lead > p, [data-words='spaced'] .past .lead > p { font-size: 26px; }
 }
 /* Where there is little height, all of it goes to the page. */

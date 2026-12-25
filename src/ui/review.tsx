@@ -10,7 +10,7 @@ import { isUnplayed, NotationError, pack, replay, turnsOf, unpack, write, type G
 import { Review, type Knot } from '../game/review';
 import { choice, newId, records, remark, remarkOn, remember, settings, type Draft, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, furnish, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
-import { joint, L, lang, percent, same, tr, type Text } from '../i18n';
+import { apart, joint, L, lang, percent, rtl, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
 import { canFile, canShare } from '../wechat';
 import { useNames, useView } from './app';
@@ -19,8 +19,8 @@ import { copy } from './copy';
 import { BoardGrid } from './grid';
 import { Big, Heading, Hud, TitleTag } from './hud';
 import { grown } from './grown';
-import { useWayOut } from './keys';
-import { Cell, IconCell, Plaque, Pop, Seal } from './kit';
+import { arrow, useWayOut } from './keys';
+import { Cell, fromStart, IconCell, Plaque, Pop, Seal } from './kit';
 import { FLAT, HALF, useMedia } from './media';
 import { PlayOn } from './playon';
 import { portrait } from './portrait';
@@ -324,7 +324,7 @@ function say(w: Walk, bare: boolean): Prompt {
   const aside = w.aside.value;
   if (aside) {
     const done = table.actions.slice(aside.at);
-    const played = turnsOf(table.steps.value.slice(aside.at)).map((t) => notate(done.slice(t.from, t.to), game.setup.rule));
+    const played = turnsOf(table.steps.value.slice(aside.at)).map((t) => apart(notate(done.slice(t.from, t.to), game.setup.rule)));
     const side = r.sideOf(aside.at);
     const chance = aside.before >= SURE ? L('这么下就赢定了', 'That was a win') : L('这么下，{who}有{chance}赢面', '{chance} for {who}', { chance: share(aside.before), who: called(setup.seats, side) });
     return { big: L('该这么下', 'Like this instead'), small: [played.join(joint('，', ', ')), w.rests.value && chance].filter(Boolean).join(joint('。', '. ')) };
@@ -396,6 +396,7 @@ function Strand({ w, near }: { w: Walk; near: Side }) {
   const k = w.at.value;
   const chances = r.chances.value;
   const setup = setupOf(r.game);
+  /** how far a turn is from where the thread begins */
   const x = (n: number) => (n / last) * width;
   const y = (first: number) => PAD + (near ? first : 1 - first) * (height - 2 * PAD);
   const points = [0, ...turns.map((t) => t.to)].flatMap((to, i): [number, number][] => (chances[to] === null ? [] : [[x(i), y(chances[to]!)]]));
@@ -405,7 +406,8 @@ function Strand({ w, near }: { w: Walk; near: Side }) {
   /** where the finger came down, until it has moved far enough to mean it */
   const drag = useRef<number | null>(null);
   const find = (e: PointerEvent, snap: boolean) => {
-    const along = (e.clientX - box.current!.getBoundingClientRect().left) / grown;
+    const { left, right } = box.current!.getBoundingClientRect();
+    const along = (rtl() ? right - e.clientX : e.clientX - left) / grown;
     const at = Math.max(0, Math.min(last, Math.round((along / width) * last)));
     // A finger that wants a knot rarely hits it.
     const close = Array.from({ length: last }, (_, i) => i + 1).filter((n) => w.knotOf(n) && Math.abs(x(n) - along) < 11);
@@ -446,7 +448,7 @@ function Strand({ w, near }: { w: Walk; near: Side }) {
         {phases.map((t, i) => {
           const wide = x((phases[i + 1]?.i ?? last) - t.i);
           return (
-            <span key={t.i} style={{ left: `${x(t.i)}px`, width: `${wide}px` }}>
+            <span key={t.i} style={{ ...fromStart(`${x(t.i)}px`), width: `${wide}px` }}>
               {wide > least && tr(PHASES[t.phase])}
             </span>
           );
@@ -464,9 +466,9 @@ function Strand({ w, near }: { w: Walk; near: Side }) {
             {knot && k > 0 && <path class="else" d={`M${x(k - 1)} ${y(r.sideOf(knot.at) ? 1 - knot.before : knot.before)}H${Math.min(width, x(k) + 22)}`} />}
           </svg>
         )}
-        {turns.map((t, i) => w.knotOf(i + 1) && chances[t.to] !== null && <i key={i} class="tie" data-on={i + 1 === k || undefined} style={{ left: `${x(i + 1)}px`, top: `${y(chances[t.to]!)}px` }} />)}
-        {seen >= 0 && seen < last && <i class="tip" style={{ left: `${points[seen][0]}px`, top: `${points[seen][1]}px` }} />}
-        <span class="here" style={{ left: `${x(k)}px` }}>
+        {turns.map((t, i) => w.knotOf(i + 1) && chances[t.to] !== null && <i key={i} class="tie" data-on={i + 1 === k || undefined} style={{ ...fromStart(`${x(i + 1)}px`), top: `${y(chances[t.to]!)}px` }} />)}
+        {seen >= 0 && seen < last && <i class="tip" style={{ ...fromStart(`${points[seen][0]}px`), top: `${points[seen][1]}px` }} />}
+        <span class="here" style={fromStart(`${x(k)}px`)}>
           <i class="pebble" />
         </span>
       </div>
@@ -567,8 +569,8 @@ function Talk({ w, id, flat }: { w: Walk; id: string; flat: boolean }) {
       const at = document.activeElement;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (at?.closest('[role=grid], [role=radiogroup], .menu-pop')) return;
-      else if (e.key === 'ArrowRight') void w.to(w.at.value + 1);
-      else if (e.key === 'ArrowLeft') void w.to(aside ? w.at.value : w.at.value - 1);
+      else if (arrow(e.key) > 0) void w.to(w.at.value + 1);
+      else if (arrow(e.key) < 0) void w.to(aside ? w.at.value : w.at.value - 1);
       else if (e.key === 'ArrowDown') void w.to(w.ahead(1) ?? -1);
       else if (e.key === 'ArrowUp') void w.to(w.ahead(-1) ?? -1);
       else if (e.key === 'Home') void w.to(0);

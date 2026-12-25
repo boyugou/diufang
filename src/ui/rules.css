@@ -3,10 +3,10 @@
  * in them to change (.own). ui.css is loaded later, so the selectors here are more specific.
  */
 
-.rules.read > header { padding: 0 6px 0 0; align-items: stretch; }
+.rules.read > header { padding: 0; padding-inline-end: 6px; align-items: stretch; }
 .rules.read > header > .icon-cell { height: auto; }
 .rules h1 { flex: 1; min-width: 0; }
-.rules h1 .item { height: 100%; border: 0; padding: 10px 14px 10px 20px; }
+.rules h1 .item { height: 100%; border: 0; padding: 10px 14px; padding-inline-start: 20px; }
 .rules h1 .item b { font-size: 30px; letter-spacing: 0.06em; }
 [data-words='spaced'] .rules h1 .item b { font-size: 28px; letter-spacing: 0; }
 .rules .items { padding-top: 14px; }
@@ -44,7 +44,7 @@
 
 .rules.read .text > p { padding: 5px 0; font-size: 15.5px; color: rgb(245 241 233 / 0.8); }
 .rules.read .text > p:first-child { font-size: 17px; color: var(--white); }
-.rules .replay { width: 44px; height: 44px; min-width: 0; min-height: 0; margin-right: -10px; color: var(--soft); }
+.rules .replay { width: 44px; height: 44px; min-width: 0; min-height: 0; margin-inline-end: -10px; color: var(--soft); }
 
 /* As on the slip of an old album: the title of a chapter runs down its margin. */
 [data-words='dense'] .rules.read .chapter { grid-template: auto 1fr / 36px minmax(0, 1fr); column-gap: 18px; align-items: start; }
@@ -94,10 +94,10 @@
 .rules .stepper { flex-wrap: wrap; row-gap: 4px; }
 .rules .stepper .row-text { flex: 1 1 64px; line-height: 1.5; }
 .rules .stepper[data-shape] .row-text { flex-basis: 32px; }
-.rules .steps { margin-left: auto; }
+.rules .steps { margin-inline-start: auto; }
 .rules .steps output { min-width: 84px; font-size: 20px; }
 [data-words='spaced'] .rules .steps output { font-size: 18px; }
-.rules .written { margin-top: 16px; padding: 2px 0 2px 16px; border-left: 2px solid var(--rule); font-size: 14px; line-height: 1.8; color: var(--soft); }
+.rules .written { margin-top: 16px; padding: 2px 0; padding-inline-start: 16px; border-inline-start: 2px solid var(--rule); font-size: 14px; line-height: 1.8; color: var(--soft); }
 [data-words='spaced'] .rules .written { line-height: 1.6; }
 .rules .written p { padding: 3px 0; }
 .rules[data-changed] .written p {
@@ -105,10 +105,15 @@
   mask: linear-gradient(100deg, #000 45%, transparent 55%) 0 0 / 260% 100%;
   animation: write 0.7s ease-out;
 }
+[dir='rtl'] .rules[data-changed] .written p {
+  -webkit-mask: linear-gradient(-100deg, #000 45%, transparent 55%) 100% 0 / 260% 100%;
+  mask: linear-gradient(-100deg, #000 45%, transparent 55%) 100% 0 / 260% 100%;
+  animation-name: write-back;
+}
 
 .rules .stepper .track { flex: 1 0 100%; max-width: none; }
 
-.rules .size { display: flex; align-items: center; gap: 26px; padding: 18px 0 20px 13px; }
+.rules .size { display: flex; align-items: center; gap: 26px; padding: 18px 0 20px; padding-inline-start: 13px; }
 .rules .size p { display: flex; flex-direction: column; font-size: 14px; line-height: 1.7; color: var(--soft); }
 .rules .size b { font: 400 calc(40px / var(--zoom))/1.2 var(--display); color: var(--white); white-space: nowrap; }
 /* As wide as for the widest figures. Or else the lattice beside it changes its size while its stone is dragged, and with it the line that lies under the hand. */
@@ -142,7 +147,7 @@
 /* ---- upright phones ---- */
 
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
-  .rules h1 .item { padding-left: 16px; }
+  .rules h1 .item { padding-inline-start: 16px; }
   .rules h1 .item b { font-size: 26px; }
   [data-words='spaced'] .rules h1 .item b { font-size: 24px; }
   .rules .chapters { --fit: calc((var(--page) - 32px - 7 * 6px) / (var(--long) * var(--em))); padding: 2px 6px; }
@@ -202,7 +207,7 @@
   .panel.rules > header { padding-top: 0; padding-bottom: 0; }
   .panel.rules > header > .icon-cell { height: 42px; }
   .panel.rules h1 { font-size: 22px; }
-  .rules h1 .item { min-height: 42px; padding: 3px 10px 3px 16px; }
+  .rules h1 .item { min-height: 42px; padding: 3px 10px; padding-inline-start: 16px; }
   .rules h1 small { display: none; }
   .rules h1 .item b, [data-words='spaced'] .rules h1 .item b { font-size: 22px; }
   .rules .chapters { --fit: calc((var(--page) - 34px - 7 * 8px) / (var(--long) * var(--em))); padding: 1px 8px; }
@@ -211,7 +216,7 @@
   .rules .lead { padding: 14px 0 18px; }
   .rules .lead p, [data-words='spaced'] .rules .lead p { font-size: 20px; }
   .rules .chapter { padding: 14px 0 16px; }
-  .rules .size { padding: 12px 0 16px 13px; }
+  .rules .size { padding: 12px 0 16px; padding-inline-start: 13px; }
   .panel.rules > footer { padding: 7px 12px 6px; }
   .panel.rules > footer .seal { min-height: 42px; font-size: 20px; }
   .panel.rules > footer .cell { min-height: 42px; font-size: 17px; }

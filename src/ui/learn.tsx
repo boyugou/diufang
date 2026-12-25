@@ -17,7 +17,7 @@ import { MiniBoard } from './board';
 import { Announcer, BoardGrid } from './grid';
 import { Big, Hud, PromptBar, TitleTag, useNod } from './hud';
 import { Icon } from './icons';
-import { Act, Cell, Group, Panel, Plaque, Seal, together } from './kit';
+import { Act, Cell, fromStart, Group, Panel, Plaque, Seal, together } from './kit';
 import './learn.css';
 import { awaited, Invitation } from './newcomer';
 import { portrait } from './portrait';
@@ -310,7 +310,7 @@ function Sitting({ lesson: l }: { lesson: Lesson }) {
       {/* The same cord as in the puzzles; its look is in puzzles.css. */}
       <div class="cord" role="img" aria-label={L('走到第 {n} 步，共 {all} 步', 'Step {n} of {all}', { n: Math.min(at + 1, length), all: length })} style={{ '--k': at / length }}>
         {plan.tasks.map((_, i) => (
-          <i key={i} data-tied={i < at || undefined} style={{ left: `${((i + 1) / length) * 100}%` }} />
+          <i key={i} data-tied={i < at || undefined} style={fromStart(`${((i + 1) / length) * 100}%`)} />
         ))}
       </div>
       {done ? (

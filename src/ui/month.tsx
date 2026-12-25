@@ -4,6 +4,7 @@ import { PUZZLES } from '../content/puzzles';
 import { puzzleFor } from '../game/solve';
 import { daily, solved } from '../game/store';
 import { joint, L } from '../i18n';
+import { arrow } from './keys';
 import { IconCell } from './kit';
 import { dateOf, howItWent, monthOf, weekdays } from './puzzle-words';
 
@@ -47,7 +48,7 @@ export function Month({ today, day, onPick, onOpen }: { today: number; day: numb
   // The day that keys can reach, although none in this month is chosen.
   const here = day >= first && day <= last ? day : last;
   const step = (e: KeyboardEvent) => {
-    const to = here + ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key] ?? 0);
+    const to = here + arrow(e.key, 7);
     if (to === here) return;
     e.preventDefault();
     if (to < first || to > last) return;

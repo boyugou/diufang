@@ -7,21 +7,21 @@
 .today[data-chosen] { color: var(--ink); }
 .today[data-chosen]::before { opacity: 1; }
 .today[data-chosen] small { color: rgb(21 18 15 / 0.72); }
-.today > .cell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 15px 18px 15px; text-align: left; }
+.today > .cell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 15px 18px 15px; text-align: start; }
 .today > .cell[aria-pressed='true']::before { opacity: 0; }
 /* Large already, so it does not grow with the other letters. */
-.today strong { margin-left: -3px; font: 400 calc(31px / var(--zoom))/1.28 var(--display); letter-spacing: 0.04em; }
-[data-words='spaced'] .today strong { margin-left: 0; font-size: calc(28px / var(--zoom)); letter-spacing: 0; }
+.today strong { margin-inline-start: -3px; font: 400 calc(31px / var(--zoom))/1.28 var(--display); letter-spacing: 0.04em; }
+[data-words='spaced'] .today strong { margin-inline-start: 0; font-size: calc(28px / var(--zoom)); letter-spacing: 0; }
 [data-words='spaced'] .today strong, [data-words='spaced'] .next-one b, [data-words='spaced'] .about-one b { text-wrap: balance; }
 /* Chinese sentences break after a comma, not in the middle of a phrase. */
 .today strong:lang(zh), .next-one b:lang(zh), .about-one b:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
 .today small { font-family: var(--text); letter-spacing: 0; }
 .dateline { font: 500 14.5px/1.5 var(--text); letter-spacing: 0.02em; }
-.dateline i { padding-left: 5px; font-style: normal; opacity: 0.66; }
+.dateline i { padding-inline-start: 5px; font-style: normal; opacity: 0.66; }
 .run { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 48px; margin: 0 18px; padding: 8px 0; border-top: 1px solid rgb(245 241 233 / 0.22); }
 .today[data-chosen] .run { border-color: rgb(21 18 15 / 0.2); }
 .run small { flex: none; }
-.run .icon-cell { margin: -8px -12px -8px auto; flex: none; width: 46px; height: 46px; }
+.run .icon-cell { margin: -8px -12px; margin-inline-start: auto; flex: none; width: 46px; height: 46px; }
 .tally { display: inline-flex; flex-wrap: wrap; gap: 3px; }
 
 /* The calendar hangs from the sheet. Where it goes on below the page, the page fades out. */
@@ -56,8 +56,8 @@
 .efforts .items .item b { font-size: 17px; }
 .efforts [aria-selected='true'] .end { color: rgb(21 18 15 / 0.72); }
 
-.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); padding: 0 1px 1px 0; }
-.shelf .cell { margin: 0 -1px -1px 0; padding: 9px 6px; border: 1px solid var(--rule); }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); padding: 0 0 1px; padding-inline-end: 1px; }
+.shelf .cell { margin: 0 0 -1px; margin-inline-end: -1px; padding: 9px 6px; border: 1px solid var(--rule); }
 .shelf .cell[aria-checked='true'] { z-index: 1; }
 
 .diagram { flex: none; display: block; overflow: visible; }
@@ -85,23 +85,23 @@
 /* The bar keeps its height whatever it says, so that the camera has no reason to move. */
 .bar.solving, .cord { width: min(640px, 100%); }
 .bar.solving[data-done], .cord[data-done] { width: min(780px, 100%); }
-.bar.solving { height: 98px; padding-right: 2px; }
-.bar.solving > img { margin: 0 -8px 0 -6px; }
+.bar.solving { height: 98px; padding-inline-end: 2px; }
+.bar.solving > img { margin: 0 -8px; margin-inline-start: -6px; }
 .solving .prompt strong { font-size: 31px; }
 [data-words='spaced'] .solving .prompt strong { font-size: 25px; line-height: 1.16; }
-.solving .acts .wide { width: auto; padding: 0 18px; border-width: 0 0 0 1px; white-space: nowrap; }
-.solving .seal { margin-right: 14px; padding: 0 26px; white-space: nowrap; }
+.solving .acts .wide { width: auto; padding: 0 18px; border-width: 0; border-inline-start-width: 1px; white-space: nowrap; }
+.solving .seal { margin-inline-end: 14px; padding: 0 26px; white-space: nowrap; }
 .praise { display: flex; align-items: center; }
 .praise strong { min-width: 0; }
-.solving .tally { display: flex; flex: none; margin-left: 14px; align-items: center; color: inherit; }
+.solving .tally { display: flex; flex: none; margin-inline-start: 14px; align-items: center; color: inherit; }
 .solving .tally .icon:last-child { color: var(--red-lit); }
-.solving .tally small { padding-right: 5px; font: 400 15px/1 var(--text); letter-spacing: 0; color: var(--soft); }
+.solving .tally small { padding-inline-end: 5px; font: 400 15px/1 var(--text); letter-spacing: 0; color: var(--soft); }
 
 @media (max-width: 1080px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   [data-page='puzzles'] .hud-bottom { justify-content: center; }
 }
 @media (min-aspect-ratio: 21/20) and (min-width: 541px) {
-  .bar.taken { flex-wrap: nowrap; width: min(700px, 100%); padding-right: 14px; }
+  .bar.taken { flex-wrap: nowrap; width: min(700px, 100%); padding-inline-end: 14px; }
   .taken .seal { flex: none; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
@@ -117,16 +117,16 @@
 }
 /* On an upright phone the sentence has the width to itself, and the actions lie under the thumb. */
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
-  .hud-bottom .bar.solving { flex-wrap: wrap; gap: 0; height: 158px; padding: 0 0 0 4px; }
-  .bar.solving > img { width: 50px; height: 50px; margin: 0 4px 0 0; }
+  .hud-bottom .bar.solving { flex-wrap: wrap; gap: 0; height: 158px; padding: 0; padding-inline-start: 4px; }
+  .bar.solving > img { width: 50px; height: 50px; margin: 0; margin-inline-end: 4px; }
   .solving .prompt { flex: 1 0 calc(100% - 60px); height: 80px; display: flex; flex-direction: column; justify-content: center; }
   .solving .prompt strong { font-size: 25px; }
   [data-words='spaced'] .solving .prompt strong { font-size: 21px; }
-  .solving .acts { flex: 1 0 100%; height: 60px; margin-left: -4px; border-top: 1px solid var(--rule); }
+  .solving .acts { flex: 1 0 100%; height: 60px; margin-inline-start: -4px; border-top: 1px solid var(--rule); }
   .solving .acts .cell { flex: 1 1 0; width: auto; height: 100%; min-width: 0; padding: 0 4px; flex-direction: column; gap: 1px; }
-  .solving .acts .cell:first-child { border-left: 0; }
+  .solving .acts .cell:first-child { border-inline-start: 0; }
   .solving .acts .wide { min-width: auto; }
-  .solving .seal { order: 9; flex: 1.7 1 0; min-height: 50px; margin: 0 4px 0 6px; padding: 0 6px; font-size: 22px; }
+  .solving .seal { order: 9; flex: 1.7 1 0; min-height: 50px; margin: 0 4px; margin-inline-start: 6px; padding: 0 6px; font-size: 22px; }
 }
 /* Half a phone screen */
 @media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
