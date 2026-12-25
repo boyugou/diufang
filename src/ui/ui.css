@@ -650,8 +650,15 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   [data-words='spaced'] .stele .resume ~ .cell:last-of-type { grid-column: 1 / -1; }
   .stele .colophon { display: none; }
 }
+/* A small phone lying on its side, between the bars of its browser: the menu is wide instead of high. */
 @media (max-height: 350px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
-  [data-words='spaced'] .stele .cell { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+  .menu { bottom: max(12px, 8px + var(--safe-b)); }
+  [data-words='spaced'] .stele { grid-template-columns: auto auto auto; }
+  [data-words='spaced'] .stele h1 { align-self: center; padding: 6px 16px 8px; font-size: 36px; }
+  [data-words='spaced'] .stele .cell { min-height: 44px; padding: 6px 16px; font-size: 22px; }
+  [data-words='spaced'] .stele .first { min-height: 58px; font-size: 27px; }
+  [data-words='spaced'] .stele .first:not(.resume) { grid-column: 2 / -1; }
+  [data-words='spaced'] .stele .resume ~ .cell:last-of-type { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01s !important; transition-duration: 0.01s !important; }
