@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { LESSONS } from '../content/lessons';
 import { PUZZLES } from '../content/puzzles';
-import { scored, whoIn, type Score } from '../game/book';
+import { meIn, scored, whoIn, type Score } from '../game/book';
 import { dayOf, runOn } from '../game/solve';
 import { daily, learned, past, records, solved } from '../game/store';
 import { L, named, tr } from '../i18n';
@@ -65,6 +65,11 @@ export function withoutEngine(): { big: string; small: string } {
     if (second && second.won === first.won) return { big: L('眼下不分高下', 'All square so far'), small: '' };
     return { big: second ? L('眼下{who}赢得最多', '{Who} has won the most', values) : L('{who}赢了 {n} 盘', '{Who} won {n, plural, one {# game} other {# games}}', values), small: '' };
   }
+  if (records.value.some((r) => r.start && meIn(r) !== null && r.setup.seats.some((s) => s.kind === 'ai')))
+    return {
+      big: L('还没跟机器从头下过', 'No whole games against the computer yet'),
+      small: L('从空盘下完一盘，输赢就记在这里。摆好残局再下的不算。', 'Finish one that began on an empty board and it is counted here. Games from a position are not.'),
+    };
   return {
     big: L('还没跟机器交过手', 'No games against the computer yet'),
     small: L('跟机器下完一盘，输赢就记在这里，学过的棋、做出来的残局也一样。碎娃好说话，先拿他练练手。', 'Finish one and it is counted here, like the lessons and puzzles you have done. The Kid is easy going, and a good place to begin.'),

@@ -52,9 +52,9 @@ const HOW: Record<Ending, Text> = {
 };
 const facts = (g: Game) => {
   const n = look(g).turns;
-  const all = [ruleName(g.setup.ruleId), L('{n} 手', '{n, plural, one {# turn} other {# turns}}', { n }), tr(HOW[g.result.how])];
+  const all = [ruleName(g.setup.ruleId), g.start && L('残局', 'from a position'), L('{n} 手', '{n, plural, one {# turn} other {# turns}}', { n }), tr(HOW[g.result.how])];
   // If they need two lines, each stays whole.
-  return all.map((s) => s.replace(/ /g, '\u00a0')).join(joint(' · ', ', '));
+  return all.flatMap((s) => (s ? s.replace(/ /g, '\u00a0') : [])).join(joint(' · ', ', '));
 };
 
 /** What there is to say about a game below its title: the facts, and what somebody wrote about it. */
@@ -135,7 +135,7 @@ export function RecordsPage() {
     const { rule } = shown.setup;
     stage.setNear(meIn(shown) ?? 0);
     lay(rule, 0.9);
-    table.open(rule, { start: shown.start, actions: shown.actions, seconds: still() ? 0 : 0.55 });
+    table.open(rule, { start: shown.start, actions: shown.actions, seconds: still() ? 0 : 0.55, lost: true });
   }, [ours, shown.actions]);
 
   // A game may be pasted or dropped anywhere on the page.
@@ -507,7 +507,7 @@ function Story() {
   const setName = (id: string) => ruleName(id === OWN ? null : id);
   const { now, best } = streak.value;
   const top = rows.filter((r) => r.won).sort((a, b) => b.level - a.level || b.won - a.won)[0];
-  const alone = records.value.filter((r) => meIn(r) !== null && r.result.winner === meIn(r) && !r.hints && !r.undos && r.setup.seats.some((s) => s.kind === 'ai')).length;
+  const alone = records.value.filter((r) => meIn(r) !== null && r.result.winner === meIn(r) && !r.hints && !r.undos && !r.start && r.setup.seats.some((s) => s.kind === 'ai')).length;
   const lines = [
     top && L('你赢过的人里，{who}最硬，下的是{rules}。', 'The strongest you have beaten is {who}, at {rules}.', { who: LEVELS[top.level].who, rules: setName(top.set) }),
     now >= 3 && L('眼下连赢 {n} 盘。在新疆，连赢三盘叫一梭，才算真赢。', '{n} wins in a row right now. In Xinjiang it takes three to win at all.', { n: now }),

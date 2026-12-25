@@ -3,7 +3,7 @@ import { audio } from '../audio';
 import type { Ai, Level, Thought } from '../engine/ai';
 import { END_FEW, END_STUCK, fromOf, kindOf, MOVE, Phase, TAKE, toOf, winChance, type Side, type View } from '../engine/engine';
 import type { Mark } from '../scene/marks';
-import { countUp, newId, records, remember, saved, SCRAP, shelve, type ClockSpec, type Result, type Saved, type Setup } from './store';
+import { countUp, isScrap, newId, records, remember, saved, shelve, type ClockSpec, type Result, type Saved, type Setup } from './store';
 import type { Step, Table } from './table';
 import type { Why } from './why';
 
@@ -113,7 +113,7 @@ export class Match {
     this.table.onChoose = (a) => {
       if (!this.far || this.far.act(a, this.left.value[this.me])) this.play(a);
     };
-    this.table.open(rule, { start: this.from?.start, actions: this.from?.actions, seconds: this.from ? 0.6 : 0 });
+    this.table.open(rule, { start: this.from?.start, actions: this.from?.actions, seconds: this.from ? 0.6 : 0, lost: true });
     this.left.value = this.from?.left ?? [clock?.game ?? 0, clock?.game ?? 0];
     this.hints = this.from?.hints ?? 0;
     this.undos = this.from?.undos ?? 0;
@@ -348,15 +348,21 @@ export class Match {
     if (this.idle) return;
     if (!this.far && this.ours) saved.value = null;
     const { state } = this;
-    if (state.actions.length < SCRAP) return;
+    if (isScrap(state)) return;
     remember({ ...state, date: Date.now(), result: r });
     const foe = this.setup.seats[other(this.me)];
-    if (this.alone && foe.kind === 'ai') this.uncount = countUp(this.setup.ruleId ?? 'own', foe.level, r.winner === 2 ? 2 : r.winner === this.me ? 0 : 1);
+    // Who wins from a position that was laid out by hand depends on the position. Such games are not counted.
+    if (this.alone && foe.kind === 'ai' && !state.start) this.uncount = countUp(this.setup.ruleId ?? 'own', foe.level, r.winner === 2 ? 2 : r.winner === this.me ? 0 : 1);
   }
 
   get ended(): Ended | null {
     const result = this.result.value;
     return result && { result, uncount: this.uncount };
+  }
+  /** What another game begins from, if this one began from a position that was laid out by hand. */
+  get again(): Saved | null {
+    const { setup, from } = this;
+    return from?.start ? { setup, start: from.start, actions: [], left: [setup.clock?.game ?? 0, setup.clock?.game ?? 0], hints: 0, undos: 0 } : null;
   }
   get state(): Saved & { id: string } {
     return { setup: this.setup, actions: this.table.actions, left: this.left.value, hints: this.hints, undos: this.undos, id: this.id, start: this.from?.start };

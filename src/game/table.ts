@@ -50,6 +50,17 @@ interface Press {
 }
 
 /**
+ * How the stones lie in a position that nobody here has seen come about. Of the dead ones it does not say whose they
+ * are, so they are shared out until the numbers come out right. What is neither here nor in hand is lost.
+ */
+export function strewn(rule: RuleSpec, { cells, hand, stones }: Pick<View, 'cells' | 'hand' | 'stones'>): BoardState {
+  const [a, b] = [0, 1].map((s) => Math.max(0, rule.hand[s] - hand[s] - stones[s]));
+  const dead = cells.filter((c) => c > 2).length;
+  let first = Math.min(a, dead);
+  return { hand: [...hand], lost: [a - first, Math.max(0, b - dead + first)], cells: Array.from(cells, (c) => (c < 3 ? c : first-- > 0 ? 3 : 4)) };
+}
+
+/**
  * The board as people handle it: it holds one position and its history, asks the engine
  * what is legal, turns presses and drags into actions, and has the stage act them out.
  * Matches, puzzles, lessons and reviews are all played on a table.
@@ -116,10 +127,11 @@ export class Table implements StageInput {
 
   /**
    * Sets up a game: from the first stone, or from a stored position with its history.
-   * `lost` are the stones each side had lost before that position; without it they are not in the scene.
+   * `lost` are the stones each side had lost before that position, or true for all that are neither on the board nor
+   * in hand. Without it they are not in the scene.
    * With `at`, only so many of the actions are shown for now, as `show` would.
    */
-  open(rule: RuleSpec, o: { start?: ArrayLike<number> | null; actions?: number[]; at?: number; seconds?: number; lost?: [number, number] } = {}) {
+  open(rule: RuleSpec, o: { start?: ArrayLike<number> | null; actions?: number[]; at?: number; seconds?: number; lost?: [number, number] | true } = {}) {
     this.rule = rule;
     this.stage.whole();
     this.start = o.start ? Uint8Array.from(o.start) : null;
@@ -133,7 +145,8 @@ export class Table implements StageInput {
       actions = [];
     }
     const view = this.engine.view();
-    this.first = { view, board: { cells: [...view.cells].map((c) => (c === 3 ? 3 : c)), hand: [...view.hand], lost: o.lost ?? [0, 0] } };
+    const seen = strewn(rule, view);
+    this.first = { view, board: o.lost === true ? seen : { ...seen, lost: o.lost ?? [0, 0] } };
     this.all.value = [];
     this.shown.value = 0;
     this.clean();

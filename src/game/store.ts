@@ -279,11 +279,13 @@ let latest = 0;
 export const newId = () => (latest = Math.max(latest + 1, Date.now())).toString(36);
 /** Games shorter than this do not get into the book. */
 export const SCRAP = 4;
+/** Whether it is too short for the book. From a position that was laid out by hand, a single move may be the whole game. */
+export const isScrap = ({ start, actions }: Pick<Saved, 'start' | 'actions'>) => actions.length < (start ? 1 : SCRAP);
 /** Writes the interrupted game into the book as it stands, because another one begins. False if there was none. */
 export function shelve(): boolean {
   const g = saved.value;
   saved.value = null;
-  if (!g || g.actions.length < SCRAP) return false;
+  if (!g || isScrap(g)) return false;
   remember({ ...g, turn: undefined, id: g.id ?? newId(), date: Date.now(), result: { winner: 2, how: 'open' } });
   return true;
 }

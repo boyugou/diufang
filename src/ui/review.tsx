@@ -156,7 +156,7 @@ class Walk {
   open(seconds: number) {
     const { start, actions, setup } = this.review.game;
     lay(setup.rule, 0.9);
-    table.open(setup.rule, { start, actions, at: this.end(this.at.value), seconds: still() ? 0 : seconds });
+    table.open(setup.rule, { start, actions, at: this.end(this.at.value), seconds: still() ? 0 : seconds, lost: true });
   }
 
   /** Nothing on the board is this walk's business any more. */
