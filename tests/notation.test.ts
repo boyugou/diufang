@@ -537,6 +537,18 @@ describe('a review', () => {
     expect(r.fault(k)).toEqual({ t: 'placed' });
   });
 
+  it('does not miss a square where one was made, but what more there was', () => {
+    // The first player lacks one point for a square at the bottom, and one at the top for two at once.
+    const [first, second] = [[0, 2, 5, 6, 7, 18, 19, 23], [10, 12, 14, 15, 17, 21, 3, 9]];
+    const actions = first.flatMap((p, i) => [p, second[i]]);
+    const fault = (played: number, best: number) => {
+      const g: Game = { ...game(1), actions: [...actions, played] };
+      return new Review(g, engine, {} as Ai).fault({ at: 16, line: [best], before: 0.9, after: 0.5 });
+    };
+    expect(fault(20, 24)).toEqual({ t: 'missed', square: true });
+    expect(fault(24, 1)).toEqual({ t: 'missed', square: false });
+  });
+
   it('lets no turn gain anything for whoever plays it, and calls small trembling nothing', async () => {
     const roll = dice(5);
     const { r } = review(game(2), () => 0.45 + roll(10) / 100);

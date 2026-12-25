@@ -966,6 +966,7 @@
     "pf1ofw": { "zh": "棋盘", "en": "Board", "id": "Papan" },
     "oih15b": { "zh": "支招：{from} 走到 {point}", "en": "Hint: {from} to {point}", "id": "Petunjuk: {from} ke {point}" },
     "1rgqf56": { "zh": "支招：{point}", "en": "Hint: {point}", "id": "Petunjuk: {point}" },
+    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "id": "Langkah {k}, {who}: {point} dilepas" },
     "izjvm7": { "zh": "{point} 被掐", "en": "{point} taken", "id": "{point} dimakan" },
     "1sn1n4c": { "zh": "{who} {from} 走到 {point}", "en": "{who} {from} to {point}", "id": "{who} {from} ke {point}" }
   },
@@ -1435,7 +1436,6 @@
     "zzjzpv": { "zh": "存好了，在下载里", "en": "Saved with your downloads", "id": "Tersimpan di unduhanmu" },
     "8rglw2": { "zh": "丢方", "en": "diufang", "id": "diufang" },
     "cn9rz2": { "zh": "第 {k} 手，{who}掐 {points}", "en": "Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off", "id": "Langkah {k}, {who}: {points, and} dimakan" },
-    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "id": "Langkah {k}, {who}: {point} dilepas" },
     "1iz5qty": { "zh": "第 {k} 手，{who} {from} 走到 {point}", "en": "Turn {k}, {who}: {from} to {point}", "id": "Langkah {k}, {who}: {from} ke {point}" },
     "nypulh": { "zh": "第 {k} 手，{who}丢在 {point}", "en": "Turn {k}, {who}: {point}", "id": "Langkah {k}, {who}: {point}" },
     "1s1p1nk": { "zh": "掐 {points}", "en": "{points, and} {n, plural, one {comes} other {come}} off", "id": "{points, and} dimakan" },

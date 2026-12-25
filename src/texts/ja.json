@@ -966,6 +966,7 @@
     "pf1ofw": { "zh": "棋盘", "en": "Board", "ja": "盤" },
     "oih15b": { "zh": "支招：{from} 走到 {point}", "en": "Hint: {from} to {point}", "ja": "ヒント：{from}から{point}" },
     "1rgqf56": { "zh": "支招：{point}", "en": "Hint: {point}", "ja": "ヒント：{point}" },
+    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "ja": "第{k}手、{who}：{point}を差し出す" },
     "izjvm7": { "zh": "{point} 被掐", "en": "{point} taken", "ja": "{point}がつままれた" },
     "1sn1n4c": { "zh": "{who} {from} 走到 {point}", "en": "{who} {from} to {point}", "ja": "{who}が{from}から{point}へ" }
   },
@@ -1435,7 +1436,6 @@
     "zzjzpv": { "zh": "存好了，在下载里", "en": "Saved with your downloads", "ja": "ダウンロードに保存した" },
     "8rglw2": { "zh": "丢方", "en": "diufang", "ja": "diufang" },
     "cn9rz2": { "zh": "第 {k} 手，{who}掐 {points}", "en": "Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off", "ja": "第{k}手、{who}：{points, and}をつまむ" },
-    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "ja": "第{k}手、{who}：{point}を差し出す" },
     "1iz5qty": { "zh": "第 {k} 手，{who} {from} 走到 {point}", "en": "Turn {k}, {who}: {from} to {point}", "ja": "第{k}手、{who}：{from}から{point}" },
     "nypulh": { "zh": "第 {k} 手，{who}丢在 {point}", "en": "Turn {k}, {who}: {point}", "ja": "第{k}手、{who}が{point}に置く" },
     "1s1p1nk": { "zh": "掐 {points}", "en": "{points, and} {n, plural, one {comes} other {come}} off", "ja": "{points, and}をつまむ" },
