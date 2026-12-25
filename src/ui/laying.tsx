@@ -162,6 +162,8 @@ function Lay() {
     ...(buries(d) ? [{ value: 'dead' as const, label: L('死子', 'Dead') }] : []),
     { value: 'away', label: L('拿掉', 'Take off') },
   ];
+  // Beside a long word there is no room for a picture of the board.
+  const rules = L('规矩', 'Rules');
   const clearing = L('清空', 'Clear');
   const words = [...tools.map((t) => t.label), clearing].filter((w) => typeof w === 'string');
   const asked = L('该谁了', 'To play');
@@ -175,8 +177,8 @@ function Lay() {
         sub={`${ruleName(d.ruleId)} · ${size(d.rule)}`}
         more={
           <Cell class="which" aria-expanded={listing.value} onClick={() => (listing.value = !listing.value)}>
-            <MiniBoard rule={d.rule} size={30} />
-            {L('规矩', 'Rules')}
+            {rules.length < 8 && <MiniBoard rule={d.rule} size={30} />}
+            {rules}
           </Cell>
         }
         pop={

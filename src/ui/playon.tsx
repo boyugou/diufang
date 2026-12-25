@@ -17,7 +17,7 @@ export function PlayOn({ title, note, names, onStart, onAway, ...usual }: { titl
     label: (
       <span class="seat">
         <img src={portrait(settings.value.pieces, s)} alt="" />
-        {names[s]}
+        <span>{names[s]}</span>
       </span>
     ),
   });

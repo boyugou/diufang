@@ -186,6 +186,8 @@ const NARROW: Record<string, Kind> = {
   Dead: 'three',
   'Take off': 'three',
   Clear: 'three',
+  Done: 'choice',
+  'Play it': 'choice',
   'In hand': 'count',
   'To play': 'count',
 };

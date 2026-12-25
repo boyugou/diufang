@@ -2,11 +2,13 @@
 .play-on { padding: 0 14px 14px; gap: 12px; }
 .menu-pop.play-on p { padding: 8px 0 0; }
 /* With its margin of paper it is as wide as the fields above. */
-.menu-pop.play-on .seal { margin: 0 3px; }
+.menu-pop.play-on .seal { margin: 0 3px; padding: 0 8px; }
 .play-on .pick { --size: 18px; --room: 80px; --fit: min(var(--size), max(var(--least), var(--room) / (var(--long) * var(--em)))); }
 .play-on .pick .cell { justify-content: center; padding: 8px 2px; border: 1px solid var(--rule); font-size: var(--fit); }
-.seat { display: flex; align-items: center; gap: 3px; }
-.seat img { width: 30px; height: 30px; margin: -5px 0 -5px -7px; }
+.seat { display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; }
+/* A long name first goes on in a second line, and only then does the picture become smaller. */
+.seat span { flex: 0 1000 auto; }
+.seat img { min-width: 14px; width: 30px; height: 30px; margin: -5px 0 -5px -7px; object-fit: contain; }
 .play-on .cell:not([aria-checked='true']) img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
 [data-words='spaced'] .play-on .pick { --size: 16px; }
 /* Beside the picture of a stone there is less room. */
@@ -33,7 +35,7 @@
   [data-words='spaced'] .play-on .sides { --room: 53px; }
 }
 @media (max-height: 345px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
-  .menu-pop.play-on { gap: 5px; padding-bottom: 6px; }
+  .menu-pop.play-on { gap: 5px; padding-bottom: 4px; }
   .play-on .pick .cell { min-height: 39px; }
 }
 @media (max-height: 300px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
