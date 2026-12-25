@@ -1,11 +1,11 @@
 import { BEGIN, CALLED, DIG, EVENING, LEAD, MISSING, VOICES } from '../../src/content/tradition';
 import { lang, tr } from '../../src/i18n';
 import { Shaanxi } from '../map';
-import { Onward, Opening, Quote, Seal, Shell, Slip } from '../parts';
+import { Now, Onward, Opening, Quote, Seal, Shell, Slip } from '../parts';
 import { Photo, play, say, t, to } from '../site';
 
 /** The figures of a year stand out, whatever a language writes around them; a dash from one year to the next is one of them. */
-const large = (when: string) => when.split(/(\d+(?:–\d+)?)/).map((part, i) => (i % 2 ? <b>{part}</b> : part));
+const large = (when: string) => when.split(/(\d+(?:–\d+)?)/).map((part, i) => (i % 2 ? <b class="year">{part}</b> : part));
 
 /** What is written about the game, down through the years, what those say who play it, and what nobody has found yet. */
 export function Story() {
@@ -129,7 +129,7 @@ export function Story() {
         </ul>
         <p class="note">{say(missing.all)}</p>
       </section>
-      <section class="now wrap">
+      <Now seal={now.link} title={now.title}>
         <div>
           <h2>{now.title}</h2>
           <p>{now.text}</p>
@@ -140,7 +140,7 @@ export function Story() {
             <Onward href={to('rules/')}>{now.rules}</Onward>
           </p>
         </div>
-      </section>
+      </Now>
     </Shell>
   );
 }

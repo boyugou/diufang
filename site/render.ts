@@ -1,4 +1,6 @@
 import { Fragment, h, type ComponentChildren, type VNode } from 'preact';
+import type { Script } from '../src/languages';
+import { longest } from './measure';
 
 const VOID = new Set(['area', 'br', 'col', 'hr', 'img', 'input', 'link', 'meta', 'source']);
 /** What is written in the display face: headings, and whatever has the class `d` and not `s`. Nothing else may ask for it. */
@@ -102,7 +104,7 @@ const CLOSE: Record<string, Rule[]> = {
   hi: [[/ (?=[।॥])/g, STAY]],
   th: [[/ (?=ๆ)/g, STAY]],
 };
-const close = (text: string, tongue: string) => [...EVERYWHERE, ...(CLOSE[tongue.split('-')[0]] ?? [])].reduce((s, [what, by]) => s.replace(what, by), text);
+export const close = (text: string, tongue: string) => [...EVERYWHERE, ...(CLOSE[tongue.split('-')[0]] ?? [])].reduce((s, [what, by]) => s.replace(what, by), text);
 /**
  * Words that no line parts at their hyphen: where the texts say so with a sign that nobody sees (U+2060), and where one
  * or two letters would be left alone, кто-то, по-своему, 1870-х. That sign does the same without a hyphen, inside of a
@@ -117,6 +119,12 @@ const whole = (html: string) =>
     .replace(/\u200b/g, '<wbr>');
 /** Nobody sees these, so no font has to have them. */
 const UNSEEN = /[\u00ad\u200b\u2060]/g;
+
+/** Besides headings, what is only as large as its column allows, see `--long` in site.css. The last two stand in one line. */
+const SIZED = /(?:^| )(?:last|slip|year|seal|plaque cell)(?: |$)/;
+const ONE = /(?:^| )(?:seal|plaque cell)(?: |$)/;
+/** What stands upright where characters do, from its first to its last one. */
+const UPRIGHT = /(?:^| )(?:big|slip)(?: |$)/;
 
 const dashed = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -164,6 +172,13 @@ export function render(root: VNode): Page {
     const abroad = rest.lang === CHINA && tongue !== CHINA && type !== 'html';
     if (abroad && !said && (hand === 'display' || hand === 'sans')) rest.class = `${rest.class ? `${rest.class} ` : ''}${hand[0]}`;
     const own = abroad ? '' : rest['data-script'] ? `${rest['data-script']}-` : script;
+    const inner = VOID.has(type) ? '' : raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children).replace(UNSEEN, '')) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), hand, String(rest.lang ?? tongue), own);
+    const kind = classes.join(' ');
+    if (!abroad && (DISPLAY.test(type) || type === 'blockquote' || SIZED.test(kind))) {
+      const dense = /^(?:zh|ja)/.test(String(rest.lang ?? tongue));
+      const long = dense && type !== 'h1' && !UPRIGHT.test(kind) ? 0 : longest(inner, (own.slice(0, -1) || undefined) as Script | undefined, dense || ONE.test(kind));
+      if (long > 3.5) rest.style = `${rest.style ? `${rest.style};` : ''}--long:${(Math.ceil(long * 10) / 10).toFixed(1)}`;
+    }
     let out = `<${type}`;
     for (const [name, value] of Object.entries(rest)) {
       if (value === false || value === null || value === undefined || name === 'key') continue;
@@ -173,7 +188,6 @@ export function render(root: VNode): Page {
       out += text === true ? ` ${name}` : ` ${name}="${quoted(String(text).replace(/[\u200b\u2060]/g, ''))}"`;
     }
     if (VOID.has(type)) return `${out}>`;
-    const inner = raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children).replace(UNSEEN, '')) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), hand, String(rest.lang ?? tongue), own);
     return `${out}>${inner}</${type}>`;
   };
   page.html = `<!doctype html>\n${write(root, 'sans', CHINA, '')}\n`;

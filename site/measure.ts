@@ -25,12 +25,14 @@ const ofScript = (kind: Kind, script?: Script) =>
 /** What stands above, below or around a letter, and what cannot be seen at all. */
 const NOTHING = /[\p{Mn}\u00ad\u200b-\u200f\u2060]/u;
 const SQUARE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff01-\uff60]/;
+/** A space and a hyphen where no line ends. */
+const KEPT: Record<string, string> = { '\u00a0': ' ', '\u2011': '-' };
 /** How wide a text is, as a part of the size it is written in. */
 export function widthOf(text: string, kind: Kind, script?: Script): number {
   const [own, chinese] = [ofScript(kind, script), ofScript(kind)];
   let sum = 0;
   for (const c of text) {
-    const code = c === '\u00a0' ? 32 : c.codePointAt(0)!;
+    const code = (KEPT[c] ?? c).codePointAt(0)!;
     // Letters that none of our fonts has come from the machine: as wide as most.
     sum += NOTHING.test(c) ? 0 : (own.get(code) ?? chinese.get(code) ?? (SQUARE.test(c) ? 1 : 0.6));
   }
@@ -40,4 +42,25 @@ export function widthOf(text: string, kind: Kind, script?: Script): number {
 export function widthOfName(text: string): number {
   const own = letters('names', () => [at('src/assets/fonts', 'names')]);
   return [...text].reduce((sum, c) => sum + (NOTHING.test(c) ? 0 : (own.get(c.codePointAt(0)!) ?? (SQUARE.test(c) ? 1 : 0.6))), 0);
+}
+
+const THAI = new Intl.Segmenter('th', { granularity: 'word' });
+/** Nothing stands between the words of Thai. A browser finds them like this, except where a sign that nobody sees holds a name together. */
+function thai(text: string): string[] {
+  const out: string[] = [];
+  for (const { segment, isWordLike } of THAI.segment(text)) {
+    if (out.length && (!isWordLike || /[\u2060(“]$/.test(out[out.length - 1]))) out[out.length - 1] += segment;
+    else out.push(segment);
+  }
+  return out;
+}
+/** The widest piece of a heading that no line can part, or all of it if it stands in `one` line. It is given as it stands on the page. */
+export function longest(html: string, script?: Script, one = false): number {
+  const text = html
+    .replace(/<wbr>/g, '\u200b')
+    .replace(/<span class="word">([^<]+)<\/span>/g, (_, word: string) => word.replace(/-/g, '\u2011'))
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(?:amp|lt|gt);/g, '&');
+  const pieces = one ? [text] : text.split(/[ \n\u00ad\u200b]|(?<=[-–—])/).flatMap((piece) => (script === 'thai' ? thai(piece) : piece));
+  return Math.max(...pieces.map((piece) => widthOf(piece, 'display', script)));
 }

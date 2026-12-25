@@ -2,7 +2,7 @@ import { describeRule, type Section } from '../../src/content/rules';
 import { tr } from '../../src/i18n';
 import { closeUp } from '../../src/ui/board';
 import { Drawing, around, pebble } from '../board';
-import { Onward, Opening, Printed, Seal, Shell, Slip } from '../parts';
+import { Now, Onward, Opening, Printed, Seal, Shell, Slip } from '../parts';
 import { SMALL } from '../sheet';
 import { Photo, play, say, t, to, type ShotName } from '../site';
 
@@ -52,7 +52,7 @@ export function How() {
         })}
       </div>
       <Printed name="board" words={how.sheet} />
-      <section class="now wrap">
+      <Now seal={start} title={how.learn.title}>
         <div>
           <h2>{how.learn.title}</h2>
           <p>{how.learn.text}</p>
@@ -69,7 +69,7 @@ export function How() {
             <Onward href={to('rules/')}>{pages.rules}</Onward>
           </p>
         </div>
-      </section>
+      </Now>
     </Shell>
   );
 }

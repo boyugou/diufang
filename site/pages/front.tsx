@@ -1,6 +1,7 @@
 import { NAMES } from '../../src/content/tradition';
 import { lang, tr } from '../../src/i18n';
 import { SPOKEN } from '../languages';
+import { widthOf } from '../measure';
 import { Onward, Quote, Seal, Shell, Slip } from '../parts';
 import { LANGUAGES, Photo, SHOTS, file, megabytes, page, placeOf, placing, play, say, srcset, t, to, up } from '../site';
 
@@ -183,20 +184,23 @@ function Story() {
 
 function Places() {
   const { front } = t();
+  const where = NAMES.map((n) => tr(n.where).split(/[、،,] ?/));
+  /** Whether seven of them fit in a row, by the longest word below them. */
+  const few = Math.max(...where.flat(2).flatMap((w) => w.split(' ')).map((word) => widthOf(word, 'sans', page().language.script))) > 5.4;
   return (
     <section class="places wrap">
       <div class="lead">
         <h2 class="big">{front.rules.title}</h2>
         <p>{front.rules.lead}</p>
       </div>
-      <ul class="names">
-        {NAMES.map(({ name, where, sound }) => (
+      <ul class={few ? 'names few' : 'names'}>
+        {NAMES.map(({ name, sound }, i) => (
           <li>
             <b class="slip d" lang="zh-CN">
               <span>{name}</span>
             </b>
             {lang.value !== 'zh' && <i>{sound}</i>}
-            {tr(where).split(/、|, /).map((w) => (
+            {where[i].map((w) => (
               <span>{w}</span>
             ))}
           </li>
