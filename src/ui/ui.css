@@ -332,18 +332,42 @@ a.cell { color: inherit; }
 .tongues { position: absolute; z-index: 1; top: calc(8px + var(--safe-t)); right: calc(10px + var(--safe-r)); display: flex; align-items: center; }
 .tongues > .icon-cell { width: 48px; height: 48px; margin-left: -6px; color: #fff; filter: drop-shadow(0 1px 3px rgb(30 15 0 / 0.75)); }
 .tongues > [data-busy] { animation: breathe 0.5s ease-in-out infinite alternate; }
-/* The names of the languages are always in the same letters, whichever is on. */
-.speech .cell, .tongues .tag-button { font-family: Sans, Names, system-ui, sans-serif; }
-.speech .cell { font-size: 17px; letter-spacing: 0; }
+/* The names of the languages are always in the same letters, whichever is on: each in its own. */
+.speech .cell, .tongue b, .tongues .tag-button { font-family: Sans, system-ui, sans-serif; font-weight: 500; letter-spacing: 0; }
+.own-name { font-family: Names, Sans, system-ui, sans-serif; }
+.speech { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--one), auto); }
+.speech .cell { min-height: 46px; padding: 6px 16px; font-size: 17px; }
 /* Which of two unfinished games to go on with, in the place of the menu. */
 .two-games { position: relative; z-index: 3; width: 340px; max-width: calc(100vw - 40px); }
 .two-games header { display: flex; align-items: center; gap: 12px; padding-right: 14px; }
 .two-games h1 { font: 400 min(23px, 6.2vw)/1.2 var(--display); }
 .two-games .item { border: 0; border-top: 1px solid var(--rule); }
-.tongues > .menu-pop.speech { top: 52px; right: 0; display: block; width: max-content; min-width: 190px; max-width: calc(100vw - 20px); }
-.speech .items { display: grid; max-height: calc(100vh - 92px); overflow-y: auto; }
-.tongues:not([data-cols='1']) .items { grid-template-columns: auto auto; }
-.tongues > .menu-pop.speech .items .cell { min-height: 46px; padding: 6px 16px; border: 0; font-size: 17px; white-space: nowrap; }
+.tongues > .menu-pop { top: 52px; right: 0; display: block; width: max-content; min-width: 190px; max-width: calc(100vw - 20px); }
+.tongues .speech.many { grid-template-rows: repeat(var(--three), auto); }
+.tongues .speech .cell { border: 0; white-space: nowrap; }
+@media (max-width: 540px) {
+  .tongues .speech.many { grid-template-rows: repeat(var(--two), auto); }
+}
+/* Below each other they would not all be seen in a low window. */
+@media (max-height: 520px) {
+  .tongues > .menu-pop { min-width: 0; }
+  .tongues .speech { grid-template-rows: repeat(var(--two), auto); }
+  .tongues .speech.many { grid-template-rows: repeat(var(--three), auto); }
+}
+@media (max-height: 520px) and (max-width: 540px) {
+  .tongues .speech .cell { padding: 6px 8px; font-size: 16px; line-height: 1.2; white-space: normal; }
+}
+@media (max-height: 350px) and (min-width: 541px) {
+  .tongues > .menu-pop { top: 0; }
+  .tongues .speech.many { grid-template-rows: repeat(var(--four), auto); }
+  .tongues .speech .cell { min-height: 40px; }
+}
+/* In the settings they are fields like all others there, below the one that is on. */
+.tongue { align-items: center; padding: 9px 14px; }
+.tongue b { font-size: 18px; }
+.tongue .end { display: flex; color: var(--soft); }
+.group .speech { grid-template-rows: repeat(var(--three), minmax(46px, auto)); grid-auto-columns: minmax(0, 1fr); padding: 0 1px 1px 0; }
+.group .speech .cell { margin: 0 -1px -1px 0; padding: 6px 2px; border: 1px solid var(--rule); border-top-width: 1px; font-size: clamp(14px, 4.4vw, 16px); line-height: 1.2; text-align: center; }
 
 /* ---- in a game ---- */
 
@@ -639,7 +663,6 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   [data-words='spaced'] .over .next .cell { font-size: 14.5px; letter-spacing: 0; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
-  .tongues[data-cols='3'] .items { grid-template-columns: auto auto auto; }
   .menu-pop:not(.form) { top: 0; right: 76px; width: min(400px, calc(100% - 330px)); display: grid; grid-template-columns: 1fr 1fr; }
   .menu-pop:not(.form) p { grid-column: 1 / -1; padding: 4px 14px 7px; }
   .menu-pop:not(.form) .cell { padding: 0 12px; min-height: 50px; font-size: 18px; }

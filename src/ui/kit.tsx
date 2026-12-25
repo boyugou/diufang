@@ -111,11 +111,11 @@ export function Pop({ onAway, class: c, children }: { onAway: () => void; class?
 }
 
 /** A list to choose one from, open below what it changes. */
-export function Choices({ label, children }: { label: string; children: ComponentChildren }) {
+export function Choices({ label, class: c, style, children }: { label: string; class?: string; style?: Record<string, number>; children: ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);
   useFocus(box, '[aria-selected=true]');
   return (
-    <div class="items" ref={box} role="listbox" aria-label={label} onKeyDown={walk}>
+    <div class={cx('items', c)} style={style} ref={box} role="listbox" aria-label={label} onKeyDown={walk}>
       {children}
     </div>
   );
