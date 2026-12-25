@@ -52,6 +52,23 @@ describe('what speaks for a move', () => {
     expect(why(e, PLACE | at(4, 1))).toBeNull();
   });
 
+  test('a side that has nothing left to place completes nothing by placing', () => {
+    // Laid out by hand, the two may have a different number of stones left.
+    const { engine: rule } = presetById('qiafang')!;
+    const ask = (stones: Record<number, 1 | 2>, hand: [number, number], p: number) => {
+      const cells = Array.from({ length: rule.cols * rule.rows }, (_, q) => stones[q] ?? 0);
+      e.setRule(rule);
+      expect(e.lay(cells, hand, 1)).toBeNull();
+      return why(e, PLACE | p);
+    };
+    const own = { 16: 2, 17: 2, 40: 1, 42: 1, 46: 1 } as const;
+    expect(ask(own, [5, 3], 23)).toEqual({ t: 'soon' });
+    expect(ask(own, [5, 1], 23)).toBeNull();
+    const his = { 16: 1, 17: 1, 23: 1, 40: 2, 42: 2, 46: 2 } as const;
+    expect(ask(his, [2, 5], 24)).toEqual({ t: 'blocks' });
+    expect(ask(his, [0, 5], 24)).toBeNull();
+  });
+
   test('moving out of a square and back into it', () => {
     lay('11... 11... ..... ...22 ...21', { phase: Phase.Move });
     expect(why(e, mkMove(at(1, 1), at(1, 2)))).toEqual({ t: 'sure' });

@@ -30,7 +30,9 @@ function chances(e: Engine, from: Uint8Array, who: Side) {
   b[0] = who;
   b[2] = 0;
   e.load(b);
-  return goals(e);
+  const { phase, hand } = e.view();
+  // Whoever has put down his last stone completes nothing before the moving begins.
+  return phase === Phase.Place && !hand[who] ? new Set<number>() : goals(e);
 }
 
 function look(e: Engine, here: Uint8Array, action: number): Why | null {
