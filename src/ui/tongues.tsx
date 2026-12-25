@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { still } from '../game/world';
-import { L, lang, type Lang } from '../i18n';
+import { chosenLang, L, lang, type Lang } from '../i18n';
 import { isSource, languageOf } from '../languages';
 import { coming, OFFERED, speak, theirs } from '../speak';
 import { Icon } from './icons';
 import { useEscape } from './keys';
 import { Cell, Choices, IconCell, Item, Pop } from './kit';
+import { route } from './route';
 import { toast } from './toast';
 
 /** Says that a language could not be fetched. */
@@ -55,6 +56,14 @@ export function Tongues() {
       )}
     </div>
   );
+}
+
+/** Whoever comes through a link does not see the title page, and may read neither the page they get nor the way out of it. */
+export function ask() {
+  const likely = theirs(navigator.languages ?? []) ?? 'en';
+  if (chosenLang() || likely === lang.value || route.value.page === 'home') return;
+  // In both ways to write it, because nobody knows yet which one they read.
+  toast('丢方 Diufang', { label: nameOf(likely), run: () => void pick(likely) }, 20_000);
 }
 
 /** In the settings: the one that is on, and all of them below it when asked for. */

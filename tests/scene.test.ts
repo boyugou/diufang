@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Side } from '../src/engine/engine';
+import { sparing } from '../src/old';
 import type { Dust } from '../src/scene/dust';
 import type { Environment } from '../src/scene/env';
 import { Casters } from '../src/scene/env/casters';
@@ -8,7 +9,7 @@ import { Layout, type BoardSize } from '../src/scene/layout';
 import { beside, GAP, R, type Spot } from '../src/scene/loupe';
 import { Marks } from '../src/scene/marks';
 import { signs } from '../src/scene/names';
-import { createPieces } from '../src/scene/pieces';
+import { createPieces, sets } from '../src/scene/pieces';
 import { Stones } from '../src/scene/stones';
 import { Timeline } from '../src/scene/timeline';
 import { breathe } from './setup';
@@ -82,6 +83,7 @@ describe('the layout of a board', () => {
 });
 
 it('leaves a heap as it lies when another stone comes back to it than the one that went last', async () => {
+  await sets.bring('yunzi');
   const pieces = createPieces('yunzi', 'high');
   const l = layout({ cols: 15, rows: 15 });
   const heap = (stones: ReturnType<typeof pieces.make>[]) => stones.map((_, i) => l.spot(0, false, 'yunzi', stones.slice(0, i + 1)).pos);
@@ -271,5 +273,21 @@ describe('stones that are drawn together', () => {
     crowd.drop(stones.pop());
     ranks();
     expect(casters.look([crowd.group], cast)).toBe(true);
+  });
+});
+
+describe('graphics that are taken away', () => {
+  it('still give out objects in an old engine, as they do in a new one', () => {
+    let lost = false;
+    let made = 0;
+    const make = () => (lost ? null : { n: ++made });
+    const kinds = ['createShader', 'createProgram', 'createBuffer', 'createVertexArray', 'createTexture', 'createFramebuffer', 'createRenderbuffer', 'fenceSync'];
+    const gl = Object.fromEntries(kinds.map((k) => [k, make]));
+    sparing(gl as unknown as WebGL2RenderingContext);
+    expect(gl.createTexture()).toEqual({ n: made });
+    lost = true;
+    for (const k of kinds) expect(gl[k]()).toMatchObject({ n: expect.any(Number) });
+    lost = false;
+    expect(gl.createTexture()).toEqual({ n: made });
   });
 });

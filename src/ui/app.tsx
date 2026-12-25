@@ -4,7 +4,7 @@ import { audio } from '../audio';
 import { comeBack } from '../game/friend';
 import { forgetful, settings } from '../game/store';
 import { naming, setVolume, stage } from '../game/world';
-import { dense, L, lang, rtl } from '../i18n';
+import { chosenLang, dense, L, lang, rtl } from '../i18n';
 import { languageOf } from '../languages';
 import type { Reach } from '../scene/camera';
 import type { View } from '../scene/stage';
@@ -26,10 +26,12 @@ import { ReviewPage } from './review';
 import { go, route, type Page, type Route } from './route';
 import { RubbingPage } from './rubbing';
 import { RulesPage } from './rules';
+import { SceneryPage } from './scenery';
 import { SettingsPage } from './settings';
 import { SetupPage } from './setup';
 import { StoryPage } from './tradition';
 import { toast, Toasts } from './toast';
+import { veil } from './veil';
 
 const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
   home: HomePage,
@@ -44,12 +46,13 @@ const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
   review: ReviewPage,
   rubbing: RubbingPage,
   settings: SettingsPage,
+  scenery: SceneryPage,
   online: OnlinePage,
   moving: MovingPage,
 };
 
 /** Pages that lie beside the board as a sheet of paper, and sound like one when they come and go. */
-const SHEETS: Page[] = ['setup', 'rules', 'story', 'learn', 'puzzles', 'records', 'settings', 'online', 'moving'];
+const SHEETS: Page[] = ['setup', 'rules', 'story', 'learn', 'puzzles', 'records', 'settings', 'scenery', 'online', 'moving'];
 
 // Before anything is drawn in another language, for what is measured depends on it.
 effect(() => {
@@ -85,8 +88,19 @@ export function App() {
     const t = setTimeout(() => setPages((p) => p.filter((x) => !x.leaving)), 260);
     return () => clearTimeout(t);
   }, [pages]);
+  useEffect(() => {
+    // What all others write below the icon, and ask before they install it. The page came with the right one; Chrome only looks again if the link is a new one.
+    const link = document.querySelector<HTMLLinkElement>('#manifest[data-own]');
+    const own = chosenLang() ?? 'zh';
+    const href = link?.dataset.own!.replace('.*', own === 'zh' ? '' : `.${own}`);
+    if (!link || link.getAttribute('href') === href) return;
+    const other = link.cloneNode() as HTMLLinkElement;
+    other.href = href!;
+    link.replaceWith(other);
+  }, [lang.value]);
   useEffect(() => void (document.title = title.value), [title.value]);
   useEffect(sounds, []);
+  useEffect(veil, []);
   useEffect(warn, []);
   useEffect(() => void comeBack(), []);
   return (
@@ -191,10 +205,10 @@ const upright = matchMedia(UPRIGHT);
  * upper corners: the board stays beside it, and on an upright screen below, like below all of the top.
  */
 export function useView(view: View, seconds = 1.5) {
-  const first = useRef(true);
   const turned = rtl();
   useLayoutEffect(() => {
     const [start, end] = turned ? (['right', 'left'] as const) : (['left', 'right'] as const);
+    let first = true;
     const page = document.querySelector<HTMLElement>('.page:not([data-leaving])');
     const parts = [...(page?.querySelectorAll<HTMLElement>('[data-inset]') ?? [])];
     const measure = () => {
@@ -218,9 +232,9 @@ export function useView(view: View, seconds = 1.5) {
       const tell = (name: string, px: number) => document.documentElement.style.setProperty(`--in-${name}`, `${Math.round(px / grown)}px`);
       tell('gap', gap);
       for (const [side, px] of Object.entries(i)) tell(side[0], px);
-      if (first.current) stage.whole();
-      stage.setView(view, { ...i, corners }, first.current ? seconds : 0.5);
-      first.current = false;
+      if (first) stage.whole();
+      stage.setView(view, { ...i, corners }, first ? seconds : 0.5);
+      first = false;
     };
     const ro = new ResizeObserver(measure);
     parts.forEach((p) => ro.observe(p));

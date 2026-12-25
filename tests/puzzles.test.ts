@@ -87,6 +87,34 @@ it('calls it a threat, or a door that was closed, only where a shape would count
   }
 });
 
+it('speaks of two at once, and of a square opened and closed, only where that is what scores', () => {
+  const e = new Engine(wasm);
+  for (const p of PUZZLES) {
+    if (p.theme !== 'double' && p.theme !== 'mill') continue;
+    e.setRule(presetById(p.rule)!.engine);
+    if (p.theme === 'double') {
+      expect(turnsOf(e, p.start, p.line).some((t) => t.side === p.side && t.shapes.length > 1), p.id).toBe(true);
+      continue;
+    }
+    // Points where one of the solver's squares has been opened, and whether a stone that left one, or came to one, scored.
+    const open = new Set<number>();
+    let scored = false;
+    e.load(p.start);
+    for (const a of p.line) {
+      const mine = e.view().side === p.side && kindOf(a) === MOVE;
+      const { shapes } = e.apply(a)!;
+      if (!mine) continue;
+      const now = e.save();
+      e.load(now.map((x, i) => [p.side, Phase.Move, 0, 0][i] ?? x));
+      const left = e.apply(mkMove(toOf(a), fromOf(a)))!.shapes.some((s) => s.kind === 'square');
+      e.load(now);
+      scored ||= shapes.length > 0 && !shapes.some((s) => s.barred) && (left || open.has(toOf(a)));
+      if (left) open.add(fromOf(a));
+    }
+    expect(scored, p.id).toBe(true);
+  }
+});
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 it.each(['zh', 'en', ...written(root)].filter(isLang))('asks its questions briefly in %s', (l) => {
   if (!isSource(l)) teach(l, read(root, l));

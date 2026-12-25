@@ -47,7 +47,7 @@ export function Asking() {
   return (
     <article class="sheet asking">
       <header>
-        <b lang="zh-CN">丢方</b>
+        <b class="earth" lang="zh-CN">丢方</b>
         <div>
           <h1>{sheet.head}</h1>
           <p>{sheet.line}</p>
@@ -111,7 +111,7 @@ export function Sheet() {
       </div>
       <div class="beside">
         <header>
-          <b lang="zh-CN">丢方</b>
+          <b class="earth" lang="zh-CN">丢方</b>
           {name !== '丢方' && <i class="d">{name}</i>}
           <p class="d">{sheet.line}</p>
         </header>

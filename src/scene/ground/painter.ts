@@ -1,19 +1,13 @@
 import * as THREE from 'three';
 import type { Quality } from '../types';
-import { BRICK } from './brick';
 import { COMMON, LOOK, STROKES } from './common';
 import { GRAIN, GRAIN_SIDE } from './grain';
-import { KANG } from './kang';
-import { LANTERN } from './lantern';
-import { LOESS } from './loess';
-import { RAIN } from './rain';
-import { SHORE } from './shore';
-import { SLATE } from './slate';
-import { SNOW } from './snow';
-import { WHEAT } from './wheat';
 
-export const KINDS = { loess: LOESS, snow: SNOW, slate: SLATE, brick: BRICK, wheat: WHEAT, kang: KANG, shore: SHORE, rain: RAIN, lantern: LANTERN };
-export type GroundKind = keyof typeof KINDS;
+/** The programs that paint one kind of bare ground: how high it is everywhere, and what it looks like. */
+export interface Paint {
+  shape: string;
+  look: string;
+}
 
 /** Half-side of the square round the board that is painted once, in full detail. */
 export const NEAR = 9;
@@ -104,9 +98,9 @@ export class Painter {
   private stage = new THREE.Scene();
   private eye = new THREE.Camera();
   private quad: THREE.Mesh;
-  private programs = new Map<GroundKind, [THREE.ShaderMaterial, THREE.ShaderMaterial]>();
+  private programs = new Map<Paint, [THREE.ShaderMaterial, THREE.ShaderMaterial]>();
   private sieve: THREE.ShaderMaterial | null;
-  private kind: GroundKind = 'loess';
+  private ground!: Paint;
   /** the ground itself has not been painted yet */
   private stale = true;
   private now: Job[] = [];
@@ -172,10 +166,10 @@ export class Painter {
   }
 
   private program() {
-    let p = this.programs.get(this.kind);
+    let p = this.programs.get(this.ground);
     if (!p) {
-      const { shape, look } = KINDS[this.kind];
-      this.programs.set(this.kind, (p = [this.material(COMMON + shape + STROKES), this.material(COMMON + shape + look + LOOK)]));
+      const { shape, look } = this.ground;
+      this.programs.set(this.ground, (p = [this.material(COMMON + shape + STROKES), this.material(COMMON + shape + look + LOOK)]));
     }
     return p;
   }
@@ -274,9 +268,9 @@ export class Painter {
    * `light` is where the light is, or with w = 0 the direction towards it; `reach` is how far
    * shadows on the ground may fall, and `grit` how much of the finest grit stands up.
    */
-  set(kind: GroundKind, light: THREE.Vector4, reach: number, grit: number) {
-    this.stale ||= kind !== this.kind || grit !== this.paint.uGrit.value;
-    this.kind = kind;
+  set(ground: Paint, light: THREE.Vector4, reach: number, grit: number) {
+    this.stale ||= ground !== this.ground || grit !== this.paint.uGrit.value;
+    this.ground = ground;
     this.paint.uGrit.value = grit;
     this.paint.uReach.value = Math.min(reach, 0.5);
     this.paint.uLight.value.copy(light);
@@ -292,7 +286,7 @@ export class Painter {
   /** The same ground in the same light, to be painted by another painter. */
   like(p: Painter) {
     const u = p.paint;
-    this.set(p.kind, u.uLight.value, u.uReach.value, u.uGrit.value);
+    this.set(p.ground, u.uLight.value, u.uReach.value, u.uGrit.value);
   }
 
   /** How many pieces have to be painted before the ground can be shown. */

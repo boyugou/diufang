@@ -20,7 +20,8 @@
 import * as THREE from 'three';
 import type { Side } from '../src/engine/engine';
 import { Environment } from '../src/scene/env';
-import { createPieces } from '../src/scene/pieces';
+import { createPieces, sets } from '../src/scene/pieces';
+import { places } from '../src/scene/places';
 import { shadeUniforms } from '../src/scene/shade';
 import { Stage } from '../src/scene/stage';
 import type { Piece, PieceId, Quality, SceneId } from '../src/scene/types';
@@ -42,14 +43,17 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
 const env = new Environment(renderer, scene, camera, { quality: (opt.get('around') ?? quality) as Quality, still: opt.get('still') === '1' });
 const place = (opt.get('scene') ?? 'loess') as SceneId;
+await places.bring(place);
 env.setScene(place);
 await env.setBoard({ cols: 7, rows: 7, palace: false, corners: true });
 env.setClear({ x: 5.4, z: 3.8 });
 const clearSky = () => Object.assign(shadeUniforms.shForm.value, { z: 0, w: 0 });
 if (opt.get('leaf') === '0') clearSky();
 
+const which = (opt.get('set') ?? 'stone') as PieceId;
+await sets.bring(which);
 const started = performance.now();
-const set = createPieces((opt.get('set') ?? 'stone') as PieceId, quality);
+const set = createPieces(which, quality);
 const built = performance.now() - started;
 
 const pieces: Piece[] = [];
@@ -108,7 +112,7 @@ if (view === 'game') {
   for (const id of ['stone', 'pit', 'reed', 'corn', 'date', 'cap', 'coin', 'yunzi', 'jade'] as const)
     for (const side of [0, 1] as const) {
       const img = new Image(num('px', 160), num('px', 160));
-      img.src = stage.portrait(id, side, num('px', 160) * devicePixelRatio);
+      img.src = await stage.portrait(id, side, num('px', 160) * devicePixelRatio);
       menu.append(img);
     }
   document.body.append(menu);

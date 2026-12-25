@@ -1,10 +1,11 @@
-import { BEGIN, DIG, EVENING, LEAD, MISSING, VOICES } from '../../src/content/tradition';
-import { tr } from '../../src/i18n';
-import { Onward, Opening, Quote, Seal, Shell, Slip } from '../parts';
+import { BEGIN, CALLED, DIG, EVENING, LEAD, MISSING, VOICES } from '../../src/content/tradition';
+import { lang, tr } from '../../src/i18n';
+import { Shaanxi } from '../map';
+import { Now, Onward, Opening, Quote, Seal, Shell, Slip } from '../parts';
 import { Photo, play, say, t, to } from '../site';
 
 /** The figures of a year stand out, whatever a language writes around them; a dash from one year to the next is one of them. */
-const large = (when: string) => when.split(/(\d+(?:–\d+)?)/).map((part, i) => (i % 2 ? <b>{part}</b> : part));
+const large = (when: string) => when.split(/(\d+(?:–\d+)?)/).map((part, i) => (i % 2 ? <b class="year">{part}</b> : part));
 
 /** What is written about the game, down through the years, what those say who play it, and what nobody has found yet. */
 export function Story() {
@@ -54,6 +55,40 @@ export function Story() {
           <p class="d bottom">{tr(DIG.end)}</p>
         </div>
       </section>
+      <section class="lands wrap">
+        <div class="lead">
+          <h2 class="big">{tr(CALLED.title)}</h2>
+          <div>
+            <p>{tr(CALLED.lead)}</p>
+            <p>{tr(CALLED.reach)}</p>
+          </div>
+        </div>
+        <figure>
+          <div class="plaque">
+            <Shaanxi />
+          </div>
+          <figcaption>{tr(CALLED.map)}</figcaption>
+        </figure>
+        <div class="called">
+          {CALLED.lands.map(({ land, names }) => (
+            <section>
+              <h3>{tr(land)}</h3>
+              <ul>
+                {names.map(({ name, sound, where }) => (
+                  <li>
+                    <b class="d" lang="zh-CN">
+                      {name}
+                    </b>
+                    <span>
+                      {lang.value !== 'zh' && <i>{sound}</i>} {tr(where)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </section>
       <section class="black voices">
         <div class="wrap">
           <div class="lead">
@@ -94,7 +129,7 @@ export function Story() {
         </ul>
         <p class="note">{say(missing.all)}</p>
       </section>
-      <section class="now wrap">
+      <Now seal={now.link} title={now.title}>
         <div>
           <h2>{now.title}</h2>
           <p>{now.text}</p>
@@ -105,7 +140,7 @@ export function Story() {
             <Onward href={to('rules/')}>{now.rules}</Onward>
           </p>
         </div>
-      </section>
+      </Now>
     </Shell>
   );
 }

@@ -1,10 +1,9 @@
-import type { GroundKind } from '../ground';
 import type { SceneId } from '../types';
+import type { LanternLight } from './lanterns';
 import type { Sky } from './sky';
 
 /** One hour of one day in one place. */
 export interface Mood {
-  ground: GroundKind;
   /** towards the sun or moon */
   sun: [number, number, number];
   /** how far from the playing area things still throw a shadow */
@@ -34,12 +33,12 @@ export interface Mood {
    * above the flame it hangs, and how dark its shadows are, for some light comes back from all around.
    */
   lamp?: { colour: string; power: number; decay: number; reach: number; lift: number; shadow: number };
+  lanterns?: LanternLight;
   sky: Sky;
   look: { dust: string; dustAmount: number; mark: string; markLight: boolean; dark: boolean };
 }
 
 const loess: Mood = {
-  ground: 'loess',
   sun: [-0.62, 0.66, -0.42],
   room: 3,
   sunlight: '#ffecce',
@@ -60,7 +59,6 @@ const loess: Mood = {
 };
 
 const snow: Mood = {
-  ground: 'snow',
   sun: [-0.6, 0.46, -0.52],
   room: 10,
   sunlight: '#fff0d6',
@@ -82,7 +80,6 @@ const snow: Mood = {
 
 /** The same earth by night: one flame, and a low moon from the side for whatever turns its back on it. */
 const lamp: Mood = {
-  ground: 'loess',
   sun: [0.85, 0.42, 0.1],
   room: 0,
   sunlight: '#7f9fe6',
@@ -104,7 +101,6 @@ const lamp: Mood = {
 };
 
 const slate: Mood = {
-  ground: 'slate',
   sun: [-0.42, 0.85, -0.32],
   room: 3,
   sunlight: '#fff6e4',
@@ -125,7 +121,6 @@ const slate: Mood = {
 };
 
 const brick: Mood = {
-  ground: 'brick',
   sun: [-0.74, 0.4, -0.42],
   room: 4.5,
   sunlight: '#ffd39e',
@@ -146,14 +141,117 @@ const brick: Mood = {
   look: { dust: '#e6dfd0', dustAmount: 0.5, mark: '#f4f1e8', markLight: true, dark: false },
 };
 
-const wheat: Mood = { ...loess, ground: 'wheat' };
+/** Noon in June, with nothing between the floor and the sun but a stack of straw on one side. */
+const wheat: Mood = {
+  sun: [-0.46, 0.84, -0.28],
+  room: 4,
+  sunlight: '#fff3dc',
+  power: 5.4,
+  above: '#b4c6e6',
+  below: '#a88f6c',
+  ambient: 1.3,
+  open: [0.3, 1, 0.35],
+  exposure: 1.6,
+  crown: [1, 0],
+  branch: [1 / 64, 0.96],
+  shade: [1e3, 1e4],
+  haze: '#efe4cb',
+  air: [13, 52, 0.93],
+  form: [0.7, 0.7, 0, 0],
+  sky: { zenith: '#7ea9de', horizon: '#efe7d3', ground: '#a98c5a', glow: '#fff1cf', tree: 0, leaf: '#8a7a3c', level: 0.9 },
+  look: { dust: '#d8c3a0', dustAmount: 0.8, mark: '#4a3018', markLight: false, dark: false },
+};
 
-const kang: Mood = { ...slate, ground: 'kang' };
+/** Indoors, on a clear morning in the depth of winter. There is no tree: the light comes through the window in the wall. */
+const kang: Mood = {
+  sun: [-0.454, 0.515, -0.727],
+  room: 3,
+  sunlight: '#ffedcf',
+  power: 5.6,
+  above: '#dcd6cc',
+  below: '#9a7c5e',
+  ambient: 1.2,
+  open: [-0.2, 1, -0.7],
+  exposure: 1.95,
+  crown: [1 / 26, 0.92],
+  branch: [1 / 26, 0.45],
+  shade: [1e3, 1e4],
+  haze: '#8a7358',
+  air: [40, 120, 0.6],
+  form: [0.07, 0.22, 0, 0],
+  sky: { zenith: '#5d5145', horizon: '#8d7a63', ground: '#6e5436', glow: '#fff0d2', tree: 0, leaf: '#000000', level: 0.8 },
+  look: { dust: '#d9cbb2', dustAmount: 0.3, mark: '#f1e6d0', markLight: true, dark: false },
+};
 
-const shore: Mood = { ...loess, ground: 'shore' };
+/** A clear morning in April. */
+const shore: Mood = {
+  sun: [-0.52, 0.5, -0.69],
+  room: 6,
+  sunlight: '#fff0d8',
+  power: 5.2,
+  above: '#b3c6e6',
+  below: '#8f887c',
+  ambient: 1.7,
+  open: [0.35, 1, 0.4],
+  exposure: 1.95,
+  crown: [1, 0],
+  branch: [1, 0],
+  shade: [1e3, 1e4],
+  haze: '#dfe3e2',
+  air: [16, 66, 0.92],
+  form: [0.8, 0.8, 0, 0.5],
+  sky: { zenith: '#4f8ad8', horizon: '#dfeaf2', ground: '#6f6350', glow: '#ffe2b4', tree: 0, leaf: '#5d7a35', level: 0.9 },
+  look: { dust: '#c9b99a', dustAmount: 0.35, mark: '#3f3120', markLight: false, dark: false },
+};
 
-const rain: Mood = { ...brick, ground: 'rain' };
+/** Rain has been falling for days. What light there is comes in from the open side of the eaves. */
+const rain: Mood = {
+  sun: [-0.34, 0.62, -0.7],
+  room: 3,
+  sunlight: '#e4ecf2',
+  power: 1.25,
+  above: '#c6d3dd',
+  below: '#6a6a66',
+  ambient: 2.5,
+  open: [-0.2, 1, -0.75],
+  exposure: 2.0,
+  crown: [1, 0],
+  branch: [1, 0],
+  shade: [1e3, 1e4],
+  haze: '#a7b4be',
+  air: [12, 52, 0.95],
+  form: [0.22, 0.6, 0, 0],
+  sky: { zenith: '#b4c1cc', horizon: '#d3dbe0', ground: '#4c4b48', glow: '#e8eef2', tree: 0.3, leaf: '#3a4038', level: 0.95 },
+  look: { dust: '#cdd1cf', dustAmount: 0.35, mark: '#f1f4f4', markLight: true, dark: false },
+};
 
-const lantern: Mood = { ...brick, ground: 'lantern' };
+/** After dusk on an evening of the New Year: lanterns from two sides, and the last blue of the sky wherever they do not reach. */
+const lantern: Mood = {
+  sun: [0.3, 0.85, 0.42],
+  room: 3,
+  sunlight: '#95a1b8',
+  power: 0.22,
+  above: '#6a7080',
+  below: '#3f353c',
+  ambient: 0.85,
+  open: [0.2, 1, 0.35],
+  exposure: 2.1,
+  crown: [1, 0],
+  branch: [1, 0],
+  shade: [1e3, 1e4],
+  haze: '#2c2f38',
+  air: [11, 36, 1],
+  form: [0.6, 0.9, 0, 0.6],
+  lanterns: {
+    shadow: 0.94,
+    radius: 2.1,
+    hang: [
+      { at: [-10, 8.6, -7.5], pool: [-0.6, 0.5, 7.4], colour: '#ffbf94', power: 4.3, aim: [-3.2, -2.4] },
+      { at: [11.5, 8.2, -3], pool: [1.2, 0.6, 7], colour: '#ffcfa4', power: 3.2, aim: [3.8, -0.8] },
+    ],
+  },
+  sky: { zenith: '#252b39', horizon: '#495063', ground: '#1a1512', glow: '#697186', tree: 0.5, leaf: '#0a0d16', level: 0.5 },
+  look: { dust: '#cfc8bd', dustAmount: 0.5, mark: '#f2ede2', markLight: true, dark: false },
+};
 
 export const MOODS: Record<SceneId, Mood> = { loess, snow, lamp, slate, brick, wheat, kang, shore, rain, lantern };

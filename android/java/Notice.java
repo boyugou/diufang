@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.text.TextDirectionHeuristics;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.WebView;
@@ -17,7 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** What the player reads when the game cannot start: what is wrong and what helps, in both languages. */
+/** What the player reads when the game cannot start: what is wrong and what helps, in the language of the phone. The sentences stand in src/content/phone.ts. */
 final class Notice extends ScrollView {
   private static final int INK = 0xff15120f;
   private static final int PAPER = 0xfff5f1e9;
@@ -25,31 +26,18 @@ final class Notice extends ScrollView {
 
   /** The WebView is older than `oldest`; `version` is 0 if there is none at all. */
   static View outdated(Context c, int version, int oldest) {
-    String name = nameOf(c);
-    if (version == 0) {
-      return new Notice(c, true, "",
-          "手机里缺一样东西", "丢方要靠「" + name + "」画出棋盘。这部手机上没有它，或者它正在更新。等一会儿再打开；还不行，就到应用商店里装上。",
-          "Something is missing", "Diufang draws its board with “" + name + "”. It is not on this phone, or it is being updated right now. Try again in a moment. If that does not help, install it from your app store.");
-    }
-    return new Notice(c, true, "",
-        "先更新一样东西", "丢方要靠手机里的「" + name + "」画出棋盘。它现在是第 " + version + " 版，太旧了，要第 " + oldest + " 版以上。到应用商店里把它更新了，商店里没有，就更新手机系统。完了再打开就能下。",
-        "One thing to update first", "Diufang draws its board with “" + name + "”, which is already on your phone. Version " + version + " is too old for that; it takes " + oldest + " or newer. Update it in your app store or, if it is not there, update the phone’s system. Then open the game again.");
+    return new Notice(c, true, c.getString(version == 0 ? R.string.missing : R.string.outdated, nameOf(c), version, oldest), "");
   }
 
   static View graphics(Context c) {
-    return new Notice(c, false, "",
-        "这部手机画不出来", "丢方的地面和石子是立体的，要用 OpenGL ES 3.0 来画，这部手机的显卡没有。得换一部新些的手机才能下。",
-        "This phone cannot draw the game", "The ground and the stones are drawn in 3D with OpenGL ES 3.0, which the graphics chip of this phone does not have. The game needs a newer phone.");
+    return new Notice(c, false, c.getString(R.string.graphics), "");
   }
 
   static View broken(Context c, String why) {
-    String name = nameOf(c);
-    return new Notice(c, true, why,
-        "游戏没打开", "关掉再开一次。还不行，就把手机重启一下，或者到应用商店里更新「" + name + "」。",
-        "The game did not start", "Close it and open it again. If that does not help, restart the phone, or update “" + name + "” in your app store.");
+    return new Notice(c, true, c.getString(R.string.broken, nameOf(c)), why);
   }
 
-  private Notice(Context c, boolean update, String small, String... text) {
+  private Notice(Context c, boolean update, String text, String small) {
     super(c);
     setFillViewport(true);
     setBackgroundColor(Main.ground(c));
@@ -60,11 +48,11 @@ final class Notice extends ScrollView {
     field.setColor(INK);
     field.setStroke(dp(3), PAPER);
     sheet.setBackground(field);
-    for (int i = 0; i < text.length; i += 2) {
-      if (i > 0) line(sheet);
-      write(sheet, text[i], 26, PAPER).setTypeface(Typeface.SERIF);
-      write(sheet, text[i + 1], 16, SOFT);
-    }
+    // Arabic goes from the right, even where a line begins with a name in other letters.
+    boolean right = TextDirectionHeuristics.ANYRTL_LTR.isRtl(text, 0, text.length());
+    sheet.setLayoutDirection(right ? LAYOUT_DIRECTION_RTL : LAYOUT_DIRECTION_LTR);
+    write(sheet, c.getString(R.string.name), 26, PAPER).setTypeface(Typeface.SERIF);
+    write(sheet, text, 16, SOFT).setTextDirection(right ? TEXT_DIRECTION_RTL : TEXT_DIRECTION_LTR);
     if (!small.isEmpty()) write(sheet, small, 12, SOFT);
     if (update) store(sheet);
     FrameLayout middle = new FrameLayout(c);
@@ -83,17 +71,10 @@ final class Notice extends ScrollView {
     t.setTextSize(size);
     t.setTextColor(colour);
     t.setLineSpacing(0, 1.3f);
+    t.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
     t.setPadding(0, dp(4), 0, dp(4));
     to.addView(t);
     return t;
-  }
-
-  private void line(LinearLayout to) {
-    View v = new View(getContext());
-    v.setBackgroundColor(0x38f5f1e9);
-    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(1));
-    p.setMargins(0, dp(14), 0, dp(10));
-    to.addView(v, p);
   }
 
   /** The button that opens the app store at the right page, on phones that have a store. */
@@ -101,9 +82,9 @@ final class Notice extends ScrollView {
     PackageInfo p = component();
     Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + (p == null ? "com.google.android.webview" : p.packageName)));
     if (i.resolveActivity(getContext().getPackageManager()) == null) return;
-    TextView b = write(to, "去更新  Update", 20, Color.WHITE);
+    TextView b = write(to, getContext().getString(R.string.update), 20, Color.WHITE);
     b.setTypeface(Typeface.SERIF);
-    b.setGravity(Gravity.CENTER);
+    b.setTextAlignment(TEXT_ALIGNMENT_CENTER);
     b.setPadding(0, dp(12), 0, dp(12));
     b.setBackgroundColor(getContext().getColor(R.color.red));
     ((LinearLayout.LayoutParams) b.getLayoutParams()).topMargin = dp(16);

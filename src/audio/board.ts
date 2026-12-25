@@ -24,11 +24,12 @@ const once = (make: (rate: number, cue: Cue, floor: Floor, body: Body) => Sample
 
 /** A piece meets the ground once. */
 function touch(t: Take, at: number, body: Body, floor: Floor, force: number, size: number) {
-  const contact = Math.hypot(body.contact, floor.contact * body.weight ** 0.4) * about(0.25);
+  const contact = Math.hypot(body.contact, floor.contact * body.weight ** 0.4 * (body.sink ?? 1)) * about(0.25);
   const push = force * body.weight ** 0.5;
   t.ring(at, floor, push, contact, { pitch: body.weight ** -0.12 * about(0.03) });
   // The softer the landing, the less it startles the air.
   t.knock(at, contact, 0.8 * push * Math.min(1, 0.0015 / contact));
+  if (body.husk) t.grit(at, 0.03, 26, 2400, 7000, body.husk * force, (u) => (1 - u) ** 2);
   if (!floor.voice) return;
   // Even on soft ground a hard piece finds a few hard grains to click against.
   const hard = body.contact + floor.contact * 0.06;
@@ -54,6 +55,14 @@ function land(t: Take, at: number, body: Body, floor: Floor, force = 1) {
     at += gap;
     left *= kept;
     touch(t, at, body, floor, left, size * about(0.04));
+  }
+  // The lower the edge, the less it takes to turn it over: the rattle speeds up as it dies.
+  if (body.rattle && kept > 0) {
+    const long = body.rattle[0] * Math.sqrt(floor.bounce) * about(0.2);
+    for (let left = 1, from = down + 0.02; left > 0.05; ) {
+      touch(t, from + (1 - left) * long, body, floor, force * body.rattle[1] * Math.sqrt(floor.bounce) * left * rand(0.6, 1), size * about(0.04));
+      left -= (0.034 * Math.sqrt(left) * about(0.15)) / long;
+    }
   }
   // On hard ground it rocks before it lies still. On screen that takes a quarter of a second.
   for (const [after, share] of [[0.087, 0.09], [0.173, 0.03]]) if (kept > 0.1) touch(t, down + after * about(0.06), body, floor, force * share * floor.bounce, size * about(0.1));

@@ -12,7 +12,9 @@
 
 ## 哪里不对
 
-机器判错了，字写错了，在你的手机上打不开，都到[这里](https://github.com/boyugou/diufang/issues/new/choose)说。写上版本（设置 › 关于）、什么手机或者浏览器。跟哪一盘棋有关，就在棋谱里点“拷成文字”，一起贴上。
+机器判错了，字写错了，在你的手机上打不开，都到[这里](https://github.com/boyugou/diufang/issues/new/choose)说。写上版本（设置 › 关于）、什么手机或者浏览器。跟哪一盘棋有关，就在棋谱里点“拷成文字”，一起贴上。用哪种语言写都行。
+
+哪种文字里有句话别扭，也能自己动手改，不用懂程序：照[这一页](src/texts/README.md)做（英文）。
 
 ## 改代码
 
@@ -37,7 +39,9 @@ What you say goes into the [notes on the rules](docs/rules-research.md) with you
 
 ## Something is wrong
 
-A wrong decision, a wrong word, a phone on which it does not open: [say so here](https://github.com/boyugou/diufang/issues/new/choose). Give the version (Settings, About) and the phone or browser. If it is about a certain game, choose “Copy as text” in the game book and paste that, too.
+A wrong decision, a wrong word, a phone on which it does not open: [say so here](https://github.com/boyugou/diufang/issues/new/choose). Give the version (Settings, About) and the phone or browser. If it is about a certain game, choose “Copy as text” in the game book and paste that, too. Write in any language.
+
+If a sentence sounds odd in your language, you can also repair it yourself, without programming: there is [one page to read](src/texts/README.md).
 
 ## Changing the code
 

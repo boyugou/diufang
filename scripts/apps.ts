@@ -1,10 +1,10 @@
-// The files in which Apple's systems and Android look for the name of the game and for their own sentences about it,
-// one for each language. They are written by `npm run texts update` and never by hand. That they are there also tells
+// The files in which Apple's systems and Android look for the name of the game and for their own sentences about it, and the
+// Android app for what it says where there can be no game, one for each language. They are written by `npm run texts update` and never by hand. That they are there also tells
 // the systems, and the App Store, which languages the game speaks.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { SYSTEM } from '../src/content/phone';
-import { keyOf } from '../src/i18n';
+import { notices, SYSTEM } from '../src/content/phone';
+import { keyOf, type Text } from '../src/i18n';
 import { languageOf, type Lang } from '../src/languages';
 import type { Owns } from './translations';
 
@@ -14,32 +14,39 @@ const NAMES: Partial<Record<Lang, string>> = { zh: '丢方', hant: '丟方' };
 const APPLE: Partial<Record<Lang, string>> = { zh: 'zh-Hans', hant: 'zh-Hant' };
 const ANDROID: Partial<Record<Lang, string>> = { en: '', hant: '-b+zh+Hant', id: '-in' };
 export const appleTag = (l: Lang) => APPLE[l] ?? l;
+export const nameOf = (l: Lang) => NAMES[l] ?? languageOf(l).game ?? 'Diufang';
 
-type Name = keyof typeof SYSTEM;
 /** What a language says there. Without what it lacks, the systems take the English. `own` is null for the two in the source. */
-const say = (l: Lang, own: Owns | null, name: Name) => (own ? own.get(keyOf(SYSTEM[name].zh, SYSTEM[name].en))?.text : SYSTEM[name][l as 'zh' | 'en']) || null;
+const say = (l: Lang, own: Owns | null, t: Text) => (own ? own.get(keyOf(t.zh, t.en))?.text : t[l as 'zh' | 'en']) || null;
+
+/** What only the phone knows, by the signs for which Android puts it in. The names in curly brackets are part of the sentences. */
+const VALUES: Record<string, string> = { name: '%1$s', version: '%2$s', oldest: '%3$s' };
+const NOTICES = notices('{name}', '{version}', '{oldest}');
 
 /** Every file for one language, by where it belongs. */
 export function appFiles(l: Lang, own: Owns | null): [string, string][] {
-  const name = NAMES[l] ?? languageOf(l).game ?? 'Diufang';
+  const name = nameOf(l);
   const strings: [string, string | null][] = [
     ['CFBundleName', name],
     ['CFBundleDisplayName', name],
-    ['NSHumanReadableCopyright', say(l, own, 'licence')],
-    ['NSCameraUsageDescription', say(l, own, 'camera')],
-    ['NSLocalNetworkUsageDescription', say(l, own, 'network')],
-    ['NSPhotoLibraryAddUsageDescription', say(l, own, 'photos')],
+    ['NSHumanReadableCopyright', say(l, own, SYSTEM.licence)],
+    ['NSCameraUsageDescription', say(l, own, SYSTEM.camera)],
+    ['NSLocalNetworkUsageDescription', say(l, own, SYSTEM.network)],
+    ['NSPhotoLibraryAddUsageDescription', say(l, own, SYSTEM.photos)],
   ];
-  const save = say(l, own, 'save');
-  // The two signs that Android's files give a meaning of their own.
-  const plain = (s: string) => s.replace(/&/g, '&amp;').replace(/'/g, "\\'");
-  // Another language that has no name of its own for the game takes the one of the file without a language.
-  const named = l === 'en' || name !== 'Diufang';
+  const phone: [string, string | null][] = [
+    // Another language that has no name of its own for the game takes the one of the file without a language.
+    ['name', l === 'en' || name !== 'Diufang' ? name : null],
+    ['save', say(l, own, SYSTEM.save)],
+    ...Object.entries<Text>(NOTICES).map(([id, t]): [string, string | null] => [id, say(l, own, t)]),
+  ];
+  // The signs that Android's files give a meaning of their own.
+  const plain = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/['"]/g, '\\$&').replace(/\{(\w+)\}/g, (_, value: string) => VALUES[value.toLowerCase()]);
   return [
     [`apple/App/${appleTag(l)}.lproj/InfoPlist.strings`, strings.map(([key, s]) => (s ? `${key} = ${JSON.stringify(s)};\n` : '')).join('')],
     [
       `android/res/values${ANDROID[l] ?? `-${l}`}/strings.xml`,
-      `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${named ? `  <string name="name">${plain(name)}</string>\n` : ''}${save ? `  <string name="save">${plain(save)}</string>\n` : ''}</resources>\n`,
+      `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${phone.map(([id, s]) => (s ? `  <string name="${id}">${plain(s)}</string>\n` : '')).join('')}</resources>\n`,
     ],
   ];
 }

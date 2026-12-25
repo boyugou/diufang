@@ -26,7 +26,7 @@
     android:allowBackup="true"
     android:dataExtractionRules="@xml/backup"
     android:fullBackupContent="@xml/backup_before_12"
-    android:supportsRtl="false">
+    android:supportsRtl="true">
 
     <!-- The page comes out of this package, so nobody has to be asked whether it is safe. -->
     <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />

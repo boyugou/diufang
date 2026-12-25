@@ -1,20 +1,10 @@
 import * as THREE from 'three';
-import { tableHalf } from './ground/table';
-import { brick } from './props/brick';
+import type { Place } from './places';
 import { Glide } from './props/glide';
-import { kang } from './props/kang';
-import { Kit, type Part } from './props/kit';
-import { lamp } from './props/lamp';
-import { lantern } from './props/lantern';
+import { Kit } from './props/kit';
 import { Layout } from './props/layout';
-import { loess } from './props/loess';
-import { rain } from './props/rain';
-import { shore } from './props/shore';
 import type { Sight } from './props/sight';
-import { slate } from './props/slate';
-import { snow } from './props/snow';
-import { wheat } from './props/wheat';
-import type { Clear, Quality, SceneId } from './types';
+import type { Clear, Quality } from './types';
 
 /** Things lying around the board and drifting through the air. Purely for looks. */
 export interface Props {
@@ -36,15 +26,11 @@ export interface Props {
   dispose(): void;
 }
 
-const SCENES: Record<Exclude<SceneId, 'lamp'>, (kit: Kit) => Part[]> = { loess, snow, slate, brick, wheat, kang, shore, rain, lantern };
-/** Where the board is on a table, and all else lies on it, too. */
-const TABLES: SceneId[] = ['slate', 'kang'];
-
-export function createProps(scene: SceneId, q: Quality, o: { still: boolean }): Props {
+export function createProps({ props, table }: Place, q: Quality, o: { still: boolean }): Props {
   const kit = new Kit(q, o.still);
-  const layout = new Layout(kit, TABLES.includes(scene) ? tableHalf : undefined);
-  const light = scene === 'lamp' ? lamp(kit) : null;
-  const parts = scene === 'lamp' ? light!.parts : SCENES[scene](kit);
+  const layout = new Layout(kit, table?.half);
+  const things = props(kit);
+  const [light, parts] = Array.isArray(things) ? [null, things] : [things, things.parts];
   const objects = [layout.contacts, ...parts.map((p) => p.object)];
   const group = new THREE.Group();
   group.name = 'props';
@@ -74,7 +60,7 @@ export function createProps(scene: SceneId, q: Quality, o: { still: boolean }): 
     setClear(c) {
       clear = { ...c };
       // A table changes size in an instant, and what lies on it has to come along.
-      settle(TABLES.includes(scene));
+      settle(!!table);
     },
     setSight(sight, atOnce) {
       layout.sight = sight;
