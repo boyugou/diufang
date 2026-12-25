@@ -753,7 +753,7 @@ function More({ w, id }: { w: Walk; id: string }) {
       <Cell onClick={run(() => void copyText(game))}>{L('拷成文字', 'Copy as text')}</Cell>
       {canFile && <Cell onClick={run(() => save(game))}>{L('存成文件', 'Save as a file')}</Cell>}
       {canShare() && <Cell onClick={run(() => void send(game))}>{L('发给朋友', 'Send to a friend')}</Cell>}
-      <Cell onClick={run(() => rework(game))}>{L('改摆法', 'Change this position')}</Cell>
+      <Cell onClick={run(() => rework(game))}>{L('改摆法', 'Edit this position')}</Cell>
       <Cell onClick={() => consult(game.setup)}>{L('看规矩', 'Rules of this game')}</Cell>
     </Pop>
   );

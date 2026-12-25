@@ -111,4 +111,9 @@
 /* In one column it would be taller than the screen. */
 .page [data-flat] .menu-pop:not(.form) { display: grid; grid-template-columns: 1fr 1fr; }
 .page [data-flat] .menu-pop:not(.form) p { grid-column: 1 / -1; }
-.page [data-flat] .menu-pop:not(.form) .cell { min-height: 46px; padding: 0 10px; font-size: 16px; white-space: nowrap; }
+.page [data-flat] .menu-pop:not(.form) .cell { min-height: 46px; padding: 0 10px; font-size: 16px; line-height: 1.15; }
+[data-words='spaced'] .page [data-flat] .menu-pop:not(.form) .cell { padding-right: 6px; font-size: 15.5px; letter-spacing: 0; }
+@media (max-height: 345px) {
+  .page [data-flat] .menu-pop:not(.form) p { display: flex; align-items: baseline; gap: 10px; padding: 0 14px 3px; }
+  .page [data-flat] .menu-pop:not(.form) .cell { min-height: 40px; }
+}

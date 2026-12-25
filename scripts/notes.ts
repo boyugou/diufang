@@ -373,7 +373,7 @@ export const NOTES: Record<string, string> = {
   '下这盘 / Play it': 'the big button: plays on from this position',
   '问机器 / Ask': 'a button: the computer says who is ahead here, and what it would do',
   '改一改 / Change': 'a button: goes back to laying out, to change this position',
-  '改摆法 / Change this position': 'a button in the menu of a game that began from a position: goes back to laying it out',
+  '改摆法 / Edit this position': 'a button in the menu of a game that one looks through: takes the stones as they lie at this moment to the page for laying out a position. There is little room',
   '谁来下？ / Who plays?': 'the heading over the choice of a side and of how strong the computer is',
   '考考别人 / For somebody else to solve': 'a heading on the page of the puzzles, over the way to positions that one lays out oneself',
   '摆出来 / Set it up': 'the big button, once a position has been pasted in as text: shows it on the board',

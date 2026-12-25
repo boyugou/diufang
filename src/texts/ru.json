@@ -1455,7 +1455,7 @@
     "19yjcu8": { "zh": "收进棋谱了", "en": "It is in the book now", "ru": "Теперь она в «Партиях»" },
     "1ksm2ss": { "zh": "收进棋谱", "en": "Put in the book", "ru": "Записать в «Партии»" },
     "12zhgrg": { "zh": "存成文件", "en": "Save as a file", "ru": "Сохранить файлом" },
-    "9phr0u": { "zh": "改摆法", "en": "Change this position", "ru": "Изменить позицию" }
+    "4z3yxm": { "zh": "改摆法", "en": "Edit this position", "ru": "Изменить позицию" }
   },
   "src/ui/rubbing.tsx": {
     "5ce7is": { "zh": "{who}与{foe}对局，未终局", "en": "{Who} and {foe}, unfinished", "ru": "{Who} и {foe}, не доиграно" },
