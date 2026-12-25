@@ -270,7 +270,7 @@ export class Match {
   }
   /** Offers the engine a draw. It agrees as soon as the stones are placed, unless it has the better of it. */
   async offer(): Promise<'yes' | 'no' | 'early' | null> {
-    if (this.canAsk && this.table.view.value.phase !== Phase.Move) return 'early';
+    if (this.canAsk && this.table.view.value.phase === Phase.Place) return 'early';
     const t = await this.consult(700);
     if (!t) return null;
     // Where there is only one way to go on, the engine does not weigh the game.

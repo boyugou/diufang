@@ -254,6 +254,20 @@ it('asks the engine again until it answers', async () => {
   expect(m.thinking.value).toBeNull();
 });
 
+it('hears an offer of a draw as soon as all stones are placed', async () => {
+  const fair = { ...ai, analyse: async () => ({ moves: [0, 1].map((action) => ({ action, score: 0, depth: 1 })) }) } as unknown as Ai;
+  const m = new Match(sit(), { ...setup, clock: null, seats: [{ kind: 'human' }, { kind: 'ai', level: 1 }] }, fair);
+  m.begin();
+  const turn = (phase: Phase) => m.table.view.value.phase === phase && m.table.view.value.side === 0;
+  await until(m, () => turn(Phase.Place) && m.table.length.value > 9);
+  expect(await m.offer()).toBe('early');
+  // The exchange that comes next is not too early. There are no stones left to place.
+  await until(m, () => turn(Phase.Press));
+  expect(await m.offer()).toBe('yes');
+  await m.settled;
+  expect(m.result.value).toEqual({ winner: 2, how: 'agreed' });
+});
+
 it('does not count the time the page was away', async () => {
   const m = begin();
   await until(m, () => m.table.length.value === 4);
