@@ -1100,8 +1100,8 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   /* What stands in a line of text does not hold on to what comes below it. */
   .asks .slip, .voices .slip { display: block; width: max-content; }
 
-  /* An address runs from left to right, in Arabic too. */
-  .sources a::after { content: attr(href); margin-left: 5px; font-size: 12px; word-break: break-all; direction: ltr; unicode-bidi: isolate; }
+  /* An address runs from left to right, in Arabic too. Two signs that nobody sees say so, for the space before it belongs to the words. */
+  .sources a::after { content: ' \2066' attr(href) '\2069'; font-size: 12px; word-break: break-all; }
   .foot { padding: 40px 0 0; }
   .foot .last::after { content: attr(data-at); display: block; margin: 6px 0 14px; font: 400 17px/1.5 var(--text); direction: ltr; text-align: left; }
 }
