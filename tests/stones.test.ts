@@ -8,6 +8,8 @@ import { type BoardState, type Pointer, Stones } from '../src/scene/stones';
 import { Timeline } from '../src/scene/timeline';
 
 const FRAME = 1 / 60;
+/** how much dust lies on a dead stone */
+const CAKED = 0.8;
 const pieces = createPieces('stone', 'low');
 const lying = (cells: Record<number, number> = {}, hand: [number, number] = [12, 12]): BoardState => ({ cells: Array.from({ length: 25 }, (_, p) => cells[p] ?? 0), hand, lost: [0, 0] });
 
@@ -125,6 +127,36 @@ describe('a stone goes its way without a leap', () => {
     expect(g.leap).toBeLessThan(0.2);
     expect(g.on(9).position.distanceTo(g.layout.point(9))).toBeLessThan(0.06);
   });
+});
+
+it('has the dust fall off a dead stone little by little on its way', () => {
+  const ways = [
+    // cleared away, taken back where it lies, thrown on its heap, alive again
+    (g: ReturnType<typeof ground>) => g.stones.arrange(lying(), 0.6),
+    (g: ReturnType<typeof ground>) => g.stones.arrange(lying({ 12: 1 }, [11, 12]), 0.4),
+    (g: ReturnType<typeof ground>) => g.stones.play([{ t: 'back', at: [12] }]),
+    (g: ReturnType<typeof ground>) => g.stones.play([{ t: 'wake', at: 12 }]),
+  ];
+  for (const [i, go] of ways.entries())
+    for (const caught of [false, true]) {
+      const g = ground();
+      g.stones.arrange(lying({ 12: 3 }, [11, 12]), 0.4);
+      g.run(0.6);
+      const { userData } = g.on(12);
+      const { dust } = userData;
+      let now = CAKED;
+      const seen: number[] = [];
+      userData.dust = (k: number, c: THREE.Color) => dust((now = k), c);
+      void go(g);
+      g.run(0.2, () => seen.push(now));
+      // A hand may take it on the way.
+      if (caught) g.stones.carry(i % 2 ? { point: 12 } : { side: 0 }, 'rise');
+      g.run(1, () => seen.push(now));
+      const steps = seen.map((k, j) => (j ? seen[j - 1] : CAKED) - k);
+      expect(Math.min(...steps), `way ${i}`).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...steps), `way ${i}`).toBeLessThan(0.2);
+      expect(seen.pop()).toBe(0);
+    }
 });
 
 it('takes no stone from its place before it is its turn to be taken', () => {

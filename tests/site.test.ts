@@ -79,6 +79,12 @@ describe('the website', () => {
     }
     const titles = [...site.values()].map((p) => /<title>([^<]+)</.exec(p.html)![1]);
     expect(new Set(titles).size).toBe(titles.length);
+    // In a chat or among search results the title is all there is to say which game a page is about.
+    for (const l of LANGUAGES) for (const page of of(l.path)) expect(/<title>([^<]+)</.exec(text(l.path + page))![1].toLowerCase().replace(/\u00a0/g, ' '), page).toContain(l.texts.name.toLowerCase().replace(/\u00a0/g, ' '));
+  });
+
+  it('stays light where a browser would darken it, because its paper is a picture', () => {
+    for (const [name, { html }] of site) expect(html, name).toContain('<meta name="color-scheme" content="only light">');
   });
 
   it('has texts of the same shape in every language', () => {
@@ -154,6 +160,27 @@ describe('the website', () => {
     for (const l of LANGUAGES) {
       const links = [...text(`${l.path}index.html`).matchAll(/<a [^>]*href="[./]*play\/" lang="([^"]+)" data-tongue="([^"]+)">([^<]+)</g)].map(([, tag, id, name]) => ({ tag, id, name }));
       expect(links).toEqual(more.map(({ tag, id, name }) => ({ tag, id, name })));
+    }
+  });
+
+  it('opens the game in the language of the page, in whatever way a link is opened', () => {
+    const script = String(files.get([...files.keys()].find((f) => /client.*\.js$/.test(f))!));
+    /** What the game finds as its language after a link of the English pages, or the name of a language on them, has been pressed. */
+    const after = (pressed: string, chosen?: string, tongue?: string) => {
+      const kept = new Map(chosen ? [['diufang.lang', chosen]] : []);
+      const heard = new Map<string, () => void>();
+      const link = { dataset: { tongue }, addEventListener: (what: string, f: () => void) => heard.set(what, f) };
+      const found = (what: string) => (what.includes('play/') ? [link] : what.includes('hreflang') ? LANGUAGES.map((l) => ({ hreflang: l.tag })) : []);
+      new Function('document', 'localStorage', script)({ documentElement: { dataset: { lang: 'en' } }, querySelector: () => null, querySelectorAll: found }, { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+      heard.get(pressed)?.();
+      return kept.get('diufang.lang');
+    };
+    for (const pressed of ['click', 'auxclick', 'contextmenu']) {
+      expect(after(pressed), pressed).toBe('en');
+      expect(after(pressed, 'zh'), pressed).toBe('en');
+      // A language that has no pages here is kept, until another one is asked for by its name.
+      expect(after(pressed, 'de'), pressed).toBe('de');
+      expect(after(pressed, 'de', 'ja'), pressed).toBe('ja');
     }
   });
 

@@ -155,14 +155,17 @@ fn theme(g: &Game, start: &Pos, line: &[Act], ask: usize) -> &'static str {
         let mine = p.side == me;
         let asked = i < ask;
         let made = p.completes(g, a);
+        // A shape that the rules deny as a repeat is nothing to build on.
+        let good = made.iter().filter(|x| !x.2).count();
+        let square = |i: u8| g.patterns[i as usize].shape == Shape::Square;
         let own = p.bb[me as usize];
         if mine && a & KIND != TAKE {
-            long |= asked && made.iter().any(|x| g.patterns[x.0 as usize].shape != Shape::Square);
-            double |= made.len() >= 2;
+            long |= asked && made.iter().any(|x| !square(x.0));
+            double |= good >= 2;
             if a & KIND == MOVE {
                 let f = from_of(a);
-                let opens = g.gain_at(own & !bit(f), f) > 0;
-                mill |= !made.is_empty() && (opens || (holes & bit(to_of(a))).any());
+                let opens = g.patterns_at(f).iter().any(|&i| square(i) && own & g.patterns[i as usize].mask == g.patterns[i as usize].mask);
+                mill |= good > 0 && good == made.len() && (opens || (holes & bit(to_of(a))).any());
                 if opens && asked {
                     holes |= bit(f);
                 }

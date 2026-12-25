@@ -193,6 +193,14 @@ it('ends only once, and not at all if the last turn is taken back at once', asyn
   expect(records.value.map((r) => r.result)).toEqual([m.result.value]);
 });
 
+it('begins with the stones of the last game going back from where they lie', () => {
+  const table = sit();
+  const given: number[] = [];
+  Object.assign(table.stage, { arrange: (_: unknown, seconds: number) => given.push(seconds) });
+  for (let k = 0; k < 2; k++) new Match(table, setup, ai).begin();
+  expect(given).toEqual([0, 0.6]);
+});
+
 it('has nobody hold a stone any more once the game is over, however it ended', async () => {
   let held = false;
   for (const end of ['resign', 'agree', 'time'] as const)

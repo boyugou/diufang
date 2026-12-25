@@ -29,8 +29,10 @@
   --gap: 20px;
   /* How much the Android app enlarges all text, for people who read large type. What has to stay in one row divides by it. */
   --zoom: 1;
-  /* How much larger than drawn everything is on a large screen: see grown.ts. */
+  /* How much larger than drawn everything is on a large screen, or smaller in a very narrow window: see grown.ts. */
   --grown: 1;
+  /* The width of the window, in pixels of the interface. */
+  --wide: calc(100vw / var(--grown));
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -344,11 +346,11 @@ a.cell { color: inherit; }
 .speech { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--one), auto); }
 .speech .cell { min-height: 46px; padding: 6px 16px; font-size: 17px; }
 /* Which of two unfinished games to go on with, in the place of the menu. */
-.two-games { position: relative; z-index: 3; width: 340px; max-width: calc(100vw - 40px); }
+.two-games { position: relative; z-index: 3; width: 340px; max-width: calc(var(--wide) - 40px); }
 .two-games header { display: flex; align-items: center; gap: 12px; padding-right: 14px; }
 .two-games h1 { font: 400 min(23px, 6.2vw)/1.2 var(--display); }
 .two-games .item { border: 0; border-top: 1px solid var(--rule); }
-.tongues > .menu-pop { top: 52px; right: 0; display: block; width: max-content; min-width: 190px; max-width: calc(100vw - 20px); }
+.tongues > .menu-pop { top: 52px; right: 0; display: block; width: max-content; min-width: 190px; max-width: calc(var(--wide) - 20px); }
 .tongues .speech.many { grid-template-rows: repeat(var(--three), auto); }
 .tongues .speech .cell { border: 0; white-space: nowrap; }
 @media (max-width: 540px) {
@@ -500,14 +502,14 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
   :root { --gap: 12px; }
-  .panel { top: auto; left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); bottom: calc(8px + var(--safe-b)); --page: min(640px, 100vw - 16px); width: auto; max-height: 64vh; max-height: 64dvh; max-width: 640px; margin: 0 auto; animation: rise 0.36s var(--out) backwards; }
+  .panel { top: auto; left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); bottom: calc(8px + var(--safe-b)); --page: min(640px, var(--wide) - 16px); width: auto; max-height: 64vh; max-height: 64dvh; max-width: 640px; margin: 0 auto; animation: rise 0.36s var(--out) backwards; }
   @keyframes rise { from { transform: translateY(40%); opacity: 0; } }
   .menu { left: 0; right: 0; bottom: calc(26px + var(--safe-b)); display: flex; justify-content: center; }
   .page[data-page='home'] ~ .toasts { top: calc(58px + var(--safe-t)); }
   [data-words='dense'] .stele .cell { padding: 20px 5px 16px; font-size: 26px; min-width: 0; min-height: 150px; }
   [data-words='dense'] .stele .first { padding-left: 8px; padding-right: 8px; font-size: 31px; }
   [data-words='dense'] .colophon { padding: 20px 3px 0 4px; font-size: 13px; line-height: 1.55; }
-  [data-words='spaced'] .stele { display: grid; grid-template-columns: 1fr 1fr; width: min(340px, calc(100vw - 44px)); }
+  [data-words='spaced'] .stele { display: grid; grid-template-columns: 1fr 1fr; width: min(340px, var(--wide) - 44px); }
   [data-words='spaced'] .stele h1, [data-words='spaced'] .colophon { grid-column: 1 / -1; }
   [data-words='spaced'] .stele .cell { font-size: 22px; }
   [data-words='spaced'] .stele .first { grid-column: 1 / -1; }
@@ -536,7 +538,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .hud-bottom .over { padding: 8px 10px 4px; gap: 6px; }
   .over .prompt { padding: 0 38px; }
   .over .next { flex-wrap: wrap; }
-  .over .next .cell { flex: 1 1 auto; padding: 0 7px; font-size: clamp(14px, (100vw - 2 * var(--gap) - 96px) / (var(--all, 1) * var(--em) * 1.1), 19px); }
+  .over .next .cell { flex: 1 1 auto; padding: 0 7px; font-size: clamp(14px, (var(--wide) - 2 * var(--gap) - 96px) / (var(--all, 1) * var(--em) * 1.1), 19px); }
   [data-words='spaced'] .over .next .cell { letter-spacing: 0; }
   .over .shut { position: absolute; top: 0; right: 0; width: 48px; height: 48px; margin: 0; border: 0; }
 }
@@ -585,8 +587,20 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   [data-words='spaced'] .stele .cell:not(.first) { padding: 8px 14px; font-size: 20px; }
   [data-words='spaced'] .colophon { padding: 11px 14px; font-size: 11.5px; }
 }
+/* In low and in narrow windows that are wider than high, the menu still has to be seen whole. */
+@media (max-height: 680px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
+  [data-words='spaced'] .stele .resume ~ .colophon { display: none; }
+}
 @media (max-height: 640px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   [data-words='spaced'] .colophon { display: none; }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
+  [data-words='spaced'] .stele { display: grid; grid-template-columns: 1fr 1fr; }
+  [data-words='spaced'] .stele .resume ~ .cell:last-of-type { grid-column: 1 / -1; }
+}
+@media (max-width: 740px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
+  [data-words='dense'] .stele .cell { padding-left: 10px; padding-right: 10px; }
+  .stele .resume ~ .colophon { display: none; }
 }
 @media (max-width: 400px) {
   .tag[data-timed] { gap: 7px; }
@@ -641,7 +655,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 }
 /* Half the screen of a phone, with another app in the other half: both players and the menu in one row. */
 @media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
-  :root { --half: calc(50vw - var(--gap) - 36px); }
+  :root { --half: calc(var(--wide) / 2 - var(--gap) - 36px); }
   .panel { --high: 100vh; max-height: min(var(--high) - 60px, var(--high) - 16px - var(--safe-t) - var(--safe-b)); }
   @supports (height: 1dvh) {
     .panel { --high: 100dvh; }
@@ -692,8 +706,6 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .prompt span { font-size: 12.5px; line-height: 1.35; }
   .acts .cell { height: 52px; }
   [data-words='dense'] .stele .cell { min-height: 140px; padding: 16px 12px; font-size: 26px; }
-  [data-words='spaced'] .stele { display: grid; grid-template-columns: 1fr 1fr; }
-  [data-words='spaced'] .stele .resume ~ .cell:last-of-type { grid-column: 1 / -1; }
   .stele .colophon { display: none; }
 }
 /* A small phone lying on its side, between the bars of its browser: the menu is wide instead of high. */

@@ -161,12 +161,21 @@ export class Laying implements StageInput {
   }
   /** Puts everything where it is remembered to lie. */
   draw(seconds: number) {
+    const { cols, rows } = this.rule;
+    const was = this.shown?.rule;
+    if (was?.cols !== cols || was.rows !== rows) {
+      // On another board the same number is another point.
+      this.lit = -1;
+      this.done = this.cursor.value = null;
+    } else if (this.aimed.value !== null) this.lit = -1;
     this.shown = current.value;
-    this.done = this.falling = null;
+    this.falling = null;
     this.out.value = null;
     this.wait(null);
     this.stage.arrange(this.board, seconds);
-    this.refresh();
+    // A hand over the board has its stone again.
+    if (this.lit < 0) this.refresh();
+    else this.aim(this.lit);
   }
 
   // ---- what is asked beside the board ----
