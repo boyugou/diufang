@@ -168,7 +168,27 @@ const wheat: Mood = {
   look: { dust: '#d8c3a0', dustAmount: 0.8, mark: '#4a3018', markLight: false, dark: false },
 };
 
-const kang: Mood = { ...slate, ground: 'kang' };
+/** Indoors, on a clear morning in the depth of winter. There is no tree: the light comes through the window in the wall. */
+const kang: Mood = {
+  ground: 'kang',
+  sun: [-0.454, 0.515, -0.727],
+  room: 3,
+  sunlight: '#ffedcf',
+  power: 5.6,
+  above: '#dcd6cc',
+  below: '#9a7c5e',
+  ambient: 1.2,
+  open: [-0.2, 1, -0.7],
+  exposure: 1.95,
+  crown: [1 / 26, 0.92],
+  branch: [1 / 26, 0.45],
+  shade: [1e3, 1e4],
+  haze: '#8a7358',
+  air: [40, 120, 0.6],
+  form: [0.07, 0.22, 0, 0],
+  sky: { zenith: '#5d5145', horizon: '#8d7a63', ground: '#6e5436', glow: '#fff0d2', tree: 0, leaf: '#000000', level: 0.8 },
+  look: { dust: '#d9cbb2', dustAmount: 0.3, mark: '#f1e6d0', markLight: true, dark: false },
+};
 
 const shore: Mood = { ...loess, ground: 'shore' };
 
