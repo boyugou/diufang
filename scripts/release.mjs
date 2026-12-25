@@ -101,9 +101,9 @@ if (github) {
 // The Notepad of older Windows versions needs the mark in front and both line ends.
 else writeFileSync(join(to, '怎么玩.txt'), '\ufeff' + text.replaceAll('\n', '\r\n'));
 
-// A text that a language does not have is shown in English, so nothing breaks, but whoever publishes should know.
+// A text that a language does not have is shown in English, so nothing breaks, but whoever publishes should know. A language without a file is not offered, and no news.
 const texts = spawnSync(process.execPath, [join(root, 'scripts/texts.mjs')], { encoding: 'utf8' }).stdout ?? '';
-const unfinished = texts.split('\n').filter((line) => /, \d+ (missing|wrong)|no file yet|fonts lack/.test(line));
+const unfinished = texts.split('\n').filter((line) => /, \d+ (missing|wrong)|fonts lack/.test(line));
 
 console.log('release/');
 for (const f of readdirSync(to)) console.log(`  ${f}  ${(statSync(join(to, f)).size / 1024 / 1024).toFixed(2)} MB`);
