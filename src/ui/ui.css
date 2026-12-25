@@ -166,6 +166,7 @@ a.cell { color: inherit; }
 .pick .cell[aria-checked='true'] { z-index: 1; }
 .pick.tight .cell { font-size: calc(min(17px, var(--fit)) / var(--zoom)); letter-spacing: 0; padding: 6px 2px; }
 [data-words='spaced'] .pick .cell { font-size: calc(min(17px, var(--fit)) / var(--zoom)); letter-spacing: 0; }
+[data-words='spaced'] .pick:not(.tight) .cell { padding-left: 4px; padding-right: 4px; overflow-wrap: normal; }
 [data-words='spaced'] .pick.tight .cell { font-size: calc(min(14.5px, var(--fit)) / var(--zoom)); line-height: 1.12; }
 .pieces .cell { min-height: 72px; }
 .pair { position: relative; display: block; width: 66px; height: 54px; }
@@ -428,7 +429,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 .acts .cell { border-left: 1px solid var(--rule); height: 72px; width: 60px; }
 /* A long word below its sign takes a little room from the sentence, so as not to touch the lines beside it. */
 .acts .act { flex-direction: column; justify-content: center; gap: 3px; width: auto; min-width: 60px; padding: 0 5px; }
-.act span { font: 400 min(12px, 58px / (var(--long) * var(--em) * 1.02))/1.3 var(--text); letter-spacing: 0; color: var(--soft); white-space: nowrap; }
+.act span { font: 400 clamp(11px, 58px / (var(--long) * var(--em) * 1.02), 12px)/1.3 var(--text); letter-spacing: 0; color: var(--soft); white-space: nowrap; }
 .acts [data-busy] .icon { animation: breathe 0.5s ease-in-out infinite alternate; color: var(--red-lit); }
 
 .thread { position: absolute; left: 0; right: 0; top: -22px; height: 22px; }
@@ -496,7 +497,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .prompt span { font-size: 13px; line-height: 1.35; }
   .acts .cell { width: 52px; }
   .acts .act { width: auto; min-width: 52px; }
-  .act span { font-size: min(12px, 51px / (var(--long) * var(--em) * 1.02)); }
+  .act span { font-size: clamp(11px, 51px / (var(--long) * var(--em) * 1.02), 12px); }
   .thread { top: -20px; }
   .hud-bottom .ending { flex-direction: column; align-items: stretch; padding: 10px 10px 8px; }
   .ending .prompt { flex: none; text-align: center; }
@@ -507,6 +508,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .over .prompt { padding: 0 38px; }
   .over .next { flex-wrap: wrap; }
   .over .next .cell { flex: 1 1 auto; padding: 0 7px; }
+  [data-words='spaced'] .over .next .cell { font-size: clamp(14px, (100vw - 2 * var(--gap) - 84px) / (var(--all, 1) * var(--em) * 1.04), 19px); }
   .over .shut { position: absolute; top: 0; right: 0; width: 48px; height: 48px; margin: 0; border: 0; }
 }
 /* Where an upright screen is short, as it is between the bars of a browser, the board gets the room. */
@@ -532,6 +534,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 }
 @media (max-width: 352px) {
   .acts .act { padding: 0 1px; }
+  .act span { font-size: min(12px, 51px / (var(--long) * var(--em) * 1.02)); }
 }
 /* The smallest phones, and larger letters on others. */
 @media (max-width: 352px) {
