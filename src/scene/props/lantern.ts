@@ -94,7 +94,9 @@ function whole(o: THREE.Object3D) {
       if (!tall || !sight) return s;
       m.makeRotationY(turn).setPosition(s.x, 0, s.z);
       const seen = (points ??= outline(o)).map((p) => p.clone().applyMatrix4(m));
-      return sight.share(seen, false) > 0.7 ? s : { x: s.x, z: s.z - AWAY };
+      // The upper bar of a tablet does not span the window, but it covers all that is to the left above the board.
+      const under = sight.eye.aspect > 0.6 && s.x < 0;
+      return !under && sight.share(seen, false) > 0.7 ? s : { x: s.x, z: s.z - AWAY };
     },
   });
 }
@@ -117,7 +119,7 @@ function eaten(kit: Kit): Part[] {
       },
     };
   };
-  const near = (l: Layout) => [l.tall ? (l.words ? -6 : -2.1) : 2.25, 0.38];
+  const near = (l: Layout) => [l.tall ? (l.words ? -3.7 : -2.1) : 2.25, 0.38];
   return [part(dish, 1.1, (l) => (l.tall ? [-5, l.words ? 1.05 : AWAY] : [0.1, 1.05])), part(shells, 0.5, near), part(cup, 0.5, near)];
 }
 
