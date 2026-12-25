@@ -316,6 +316,8 @@ export class Stage {
       this.stones.soil();
       await this.dress();
       unseen?.();
+      // Nothing is still on its way from the last place.
+      this.time.finish();
       this.slow.clear();
       await this.settleIn();
       this.awake = 3;

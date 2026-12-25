@@ -45,3 +45,10 @@ it('leaves a change of pieces to those who arrange the heaps for them, when the 
   await pieces;
   expect(lying()).toBe('date');
 });
+
+it('shows another place only when everything lies still there', async () => {
+  const { stage, style } = unseen('loess', 'stone');
+  let there = false;
+  await stage.setScene('brick', 'stone', () => stage.time.add(0, 0.6, () => {}, { end: () => (there = style.opacity === '0') }));
+  expect([there, stage.time.busy, style.opacity]).toEqual([true, false, '1']);
+});
