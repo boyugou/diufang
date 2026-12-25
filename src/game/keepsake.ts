@@ -1,9 +1,9 @@
 // What stays in this browser of a game with someone on another device, so that it can go on after
 // a reload, or on another day.
-import type { Ticket } from '../net/link';
+import type { Sent, Ticket } from '../net/link';
 import { readPlayer, readState, type Player, type State } from '../net/protocol';
 import type { Name } from '../net/sdp';
-import { number, orNull, record, string, yes } from '../readers';
+import { list, number, orNull, record, string, yes } from '../readers';
 import { SCRAP } from './store';
 
 export interface Kept {
@@ -20,12 +20,16 @@ export interface Kept {
   /** The two were connected when it was written. Versions up to 1.1 do not say. */
   open?: boolean;
 }
+const readName = record<Name>({ user: string, pass: string });
 const readKept = record<Kept>(
   {
     id: string,
     at: number(0, Infinity),
     ticket: orNull(
-      record<Ticket>({ id: string, stun: yes, hosting: yes, name: record<Name>({ user: string, pass: string }), theirs: string, code: orNull(string) }),
+      record<Ticket>(
+        { id: string, stun: yes, hosting: yes, name: readName, theirs: string, code: orNull(string) },
+        { earlier: list(record<Sent>({ name: readName, invite: string }), 0, 10) },
+      ),
     ),
     state: readState,
     them: orNull(readPlayer),
@@ -83,6 +87,7 @@ export function whenKept(run: () => void): () => void {
   };
 }
 
+export const isRecent = ({ at }: Kept, now = Date.now()) => now - at < STALE;
 /** Whether the two are at the board on the page that wrote this. */
 export const isBusy = ({ open = true, at }: Kept, now = Date.now()) => open && now - at < SILENT;
 
@@ -103,7 +108,7 @@ export function isAhead(k: Kept, mine: Kept): boolean {
  */
 export function leftOf(k: Kept, now = Date.now()): Kept | null {
   // A code that is out may still be answered.
-  if (now - k.at < STALE || k.ticket?.code) return k;
+  if (isRecent(k, now) || k.ticket?.code) return k;
   const log = k.them && k.state?.log;
   return log && !log.over && log.actions.length >= SCRAP ? { ...k, ticket: null, sent: false } : null;
 }

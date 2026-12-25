@@ -1,4 +1,4 @@
-import { fromCode } from './code';
+import { fits, markOf } from './code';
 
 /** Where anyone can open the game: "homepage" in package.json, empty as long as it has no address of its own. */
 declare const __HOMEPAGE__: string;
@@ -36,19 +36,20 @@ export async function handOver(reply: string): Promise<boolean> {
   return false;
 }
 
-/** Calls `take` with a reply to `invite` that was opened in another tab. Returns how to stop waiting. */
-export function awaitReply(invite: string, take: (reply: string) => void): () => void {
+/** Calls `take` with a reply to one of `invites` that was opened in another tab. Returns how to stop waiting. */
+export function awaitReply(invites: string[], take: (reply: string) => void): () => void {
   const check = () => {
     try {
       const reply = localStorage.getItem(KEY);
-      if (!reply) return;
-      fromCode(reply, 'reply', invite);
+      // Another one may belong to another tab.
+      if (!reply || !invites.some((i) => fits(reply, markOf(i)))) return;
       localStorage.removeItem(KEY);
       take(reply);
     } catch {
-      // no storage, or a reply that another tab is waiting for
+      // no storage here
     }
   };
+  if (!invites.length) return () => {};
   window.addEventListener('storage', check);
   document.addEventListener('visibilitychange', check);
   return () => {

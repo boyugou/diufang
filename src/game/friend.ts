@@ -9,7 +9,7 @@ import { Engine, type Side } from '../engine/engine';
 import { encodeRule, netFor, type RuleSpec } from '../engine/rules';
 import { L, lang, named, type Text } from '../i18n';
 import { findCode, fits, fromCode, kindOf, markOf, noteIn, toCode } from '../net/code';
-import { Link } from '../net/link';
+import { Link, type Ticket } from '../net/link';
 import { cleanName, codec, hasBoard, PHRASES, type Ask, type Log, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
 import { Session } from '../net/session';
 import { awaitReply, handOver } from '../net/share';
@@ -19,7 +19,7 @@ import { go, route } from '../ui/route';
 import { toast } from '../ui/toast';
 import { FRIEND } from '../ui/words';
 import { closes } from '../wechat';
-import { BEAT, forget, isAhead, isBusy, keep, lastKept, leftOf, ownKept, whenKept, type Kept } from './keepsake';
+import { BEAT, forget, isAhead, isBusy, isRecent, keep, lastKept, leftOf, ownKept, whenKept, type Kept } from './keepsake';
 import { late, type Far, type Match } from './match';
 import { ruling } from './notation';
 import { choice, kept, myName, records, remember, SCRAP, type Result, type Saved, type Seat, type Setup } from './store';
@@ -64,8 +64,8 @@ export class Friend implements Far {
   readonly trouble = computed(() => this.session.trouble.value ?? this.link.trouble.value);
   /** What has to be handed over: the invitation, signed, or the reply to one. */
   readonly code = computed(() => {
-    // The one before is void as soon as a new one is being made.
-    if (this.link.state.value === 'preparing') return null;
+    // It is still being made.
+    if (/idle|preparing/.test(this.link.state.value)) return null;
     const { code = null, hosting } = this.link.ticket.value ?? {};
     const state = this.session.state.value;
     if (!code || !hosting || !state) return code;
@@ -81,7 +81,7 @@ export class Friend implements Far {
     ticket: this.link.ticket.value,
     state: this.session.state.value,
     them: this.session.opponent.value,
-    sent: this.sent.value,
+    sent: this.sent.value || this.link.lapsed.value,
     by: this.by.value,
     open: this.here.value && this.link.isLive,
   }));
@@ -94,7 +94,9 @@ export class Friend implements Far {
   constructor(
     readonly link: Link<Message>,
     readonly session: Session,
+    sent = false,
   ) {
+    this.sent.value = sent;
     let foe = this.name.value;
     const beat = setInterval(() => link.isLive && put({ ...this.keepsake.value, at: Date.now() }), BEAT);
     session.onBegin = (before) => {
@@ -120,6 +122,15 @@ export class Friend implements Far {
       claim(link.id, () => this.vanish()),
       link.ticket.subscribe((t) => {
         if (t?.code) this.by.value = markOf(t.hosting ? t.code : t.theirs);
+        // A reply that is opened as a link arrives in another tab.
+        this.stopWaiting();
+        this.stopWaiting = awaitReply(link.invitations, (reply) => void this.complete(reply));
+      }),
+      () => this.stopWaiting(),
+      link.lapsed.subscribe((l) => {
+        // What has not gone out cannot lapse.
+        if (l && !this.sent.value) link.lapsed.value = false;
+        this.sent.value &&= !l;
       }),
       // This page may have slept, and then it hears of another one only when it loses the friend.
       this.keepsake.subscribe((k) => link.state.value !== 'closed' && (this.stops && this.isReplaced ? this.vanish() : put(k))),
@@ -138,12 +149,6 @@ export class Friend implements Far {
         audio.play('open');
         if (!this.watched) this.call(wish(this, a.ask));
       }),
-      // A reply that is opened as a link arrives in another tab.
-      this.code.subscribe((code) => {
-        this.stopWaiting();
-        this.stopWaiting = code && link.ticket.value?.hosting ? awaitReply(code, (reply) => void this.complete(reply)) : () => {};
-      }),
-      () => this.stopWaiting(),
       () => clearInterval(beat),
     ];
   }
@@ -228,6 +233,11 @@ export class Friend implements Far {
     return m?.far === this && m.id === this.id && m.me === side && !!m.result.value === this.isDone && `${m.table.actions}` === `${log.actions}`;
   }
 
+  /** The player has passed on the code, or says that the other one has it. */
+  handedOver() {
+    this.sent.value = true;
+    this.link.lapsed.value = false;
+  }
   /** Takes the reply, in whatever text it came. Returns what is wrong with it, if anything. */
   async complete(text: string): Promise<Trouble | null> {
     try {
@@ -396,6 +406,9 @@ export function wish(f: Friend, ask: Ask): string {
 
 // ---- meeting ----
 
+/** The invitations that somebody may still answer, the last one first. */
+const outOf = (t?: Ticket | null): string[] => (t?.hosting && t.code ? [t.code, ...(t.earlier ?? []).map((e) => e.invite)] : []);
+
 let latest = 0;
 
 /** Sets up a connection and the talk over it. Null if the player has started over meanwhile. */
@@ -413,10 +426,9 @@ async function connect(o: Partial<Kept>): Promise<Friend | null> {
   const session = new Session(link, engine, me);
   if (o.state) session.restore(o.state);
   session.opponent.value = o.them ?? null;
-  const f = new Friend(link, session);
+  const f = new Friend(link, session, o.sent);
   const { hosting, theirs, code } = o.ticket ?? {};
   if (!hosting && theirs && code) f.note.value = noteIn(theirs);
-  f.sent.value = !!o.sent;
   f.by.value ||= o.by ?? 0;
   return (friend.value = f);
 }
@@ -446,17 +458,28 @@ function chosen(): Terms {
   return { rule, clock, side: seats[0].kind === 'human' ? 0 : 1 };
 }
 
-/** An invitation from a page that is gone, if nobody has answered it. The next one goes by its name, so that the reply to it still fits. */
+/** What is left of an invitation from a page that is gone, if nobody has answered it. */
 async function unanswered(): Promise<Partial<Kept>> {
-  const { id, ticket, them, by } = lastKept() ?? {};
-  const out = !!ticket?.hosting && !!ticket.code && !ticket.theirs && !them;
-  return out && (await isFree(id!)) ? { ticket, by } : {};
+  const k = lastKept();
+  const { ticket = null, them, sent } = k ?? {};
+  const isOut = outOf(ticket).length && !ticket!.theirs && !them;
+  return k && isOut && isRecent(k) && (await isFree(k.id)) ? { ticket, sent } : {};
+}
+
+/** This page has come back with an invitation that is out, and has not said yet where it is now. */
+const isBack = (f: Friend) => f.link.state.value === 'idle' && !!f.link.ticket.value?.hosting;
+
+function write(f: Friend) {
+  // Nobody has to hear of this device for an invitation that cannot be sent from here.
+  f.link.stun = distant.value && !closes;
+  return f.link.host();
 }
 
 /** Writes an invitation, to a new game or back to one that was interrupted. */
 export const invite = () =>
   step(async () => {
-    const f = friend.value ?? (await connect(await unanswered()));
+    const now = friend.value;
+    const f = now ?? (await connect(await unanswered()));
     if (!f) return;
     if (!f.session.state.value) {
       f.session.start(chosen());
@@ -464,9 +487,8 @@ export const invite = () =>
     }
     f.note.value = null;
     f.sent.value = false;
-    // Nobody has to hear of this device for an invitation that cannot be sent from here.
-    f.link.stun = distant.value && !closes;
-    await f.link.host();
+    if (now) f.link.lapsed.value = false;
+    await write(f);
   });
 
 /** From the setup page: asks the friend who is here for a game like this, or goes to invite one. */
@@ -501,7 +523,10 @@ export async function open(text?: string) {
   const f = friend.value;
   if (f?.here.value && f.session.state.value) return f.show();
   if (f) spread(f);
-  if (!f?.code.value && !refused.value) await invite();
+  if (refused.value) return;
+  if (f && isBack(f)) return step(() => write(f));
+  // A code is out, or on its way.
+  if (!f?.link.ticket.value?.code) await invite();
 }
 
 /** To where the two are: at the board, or with one of them waiting for the other. */
@@ -514,32 +539,27 @@ function resume(f: Friend) {
 async function accept(invitation: string) {
   const { routes } = fromCode(invitation, 'invite');
   const mark = markOf(invitation);
-  const waits = (f: Friend) => !f.met.value && !!f.link.ticket.value?.code;
-  // The reply is out, and now the invitation has come again from another address, or for another board.
-  const isNews = (f: Friend) => f.by.value === mark && waits(f) && !f.link.ticket.value!.hosting && f.link.ticket.value!.theirs !== invitation;
-  let now = friend.value;
+  const isIt = (by: number | undefined, t: Ticket | null) => by === mark || outOf(t).some((i) => markOf(i) === mark);
+  const now = friend.value;
   // The same one again, from the chat or after a reload, or one's own.
-  if (now?.by.value === mark && (now.met.value || waits(now)) && !isNews(now)) return resume(now);
+  if (now && isIt(now.by.value, now.link.ticket.value) && (now.met.value || now.link.ticket.value?.code)) return resume(now);
   const k = now ? null : lastKept();
-  if (k?.by === mark) {
+  if (k && isIt(k.by, k.ticket)) {
     // Another tab has it open. It stays there unless the player wants it here: a way out to another network belongs to that tab.
     if (!(await isFree(k.id))) throw new LinkError('there');
-    now = await connect(k);
-    if (!now) return;
-    if (now.playing || (waits(now) && !isNews(now))) return resume(now);
-    if (!isNews(now)) {
-      now.leave();
-      now = null;
-    }
+    const f = await connect(k);
+    if (!f) return;
+    if (f.playing || (!f.met.value && f.link.ticket.value?.code)) return resume(f);
+    f.leave();
   }
   if (now?.playing && now.here.value) throw new LinkError('busy');
   if (used.value.includes(mark)) throw new LinkError('used');
   // The two may have lost each other in the middle of a game. That goes on, whoever invites.
-  const f = now && (isNews(now) || (now.met.value && !now.here.value)) ? now : await connect({});
+  const f = now?.met.value && !now.here.value ? now : await connect({});
   if (!f) return;
   f.session.meetAgain();
   f.note.value = noteIn(invitation);
-  f.sent.value = false;
+  f.sent.value = f.link.lapsed.value = false;
   f.link.stun = routes.some((r) => r.outer);
   // A public server is to hear of this device only if the player says so.
   f.offer.value = f.link.stun ? invitation : null;
@@ -557,29 +577,28 @@ export const agree = (f: Friend) =>
 /** A reply that was opened as a link. The invitation waits in another tab, or in one that is gone. */
 async function receive(reply: string) {
   fromCode(reply, 'reply');
+  const isFor = (t?: Ticket | null) => outOf(t).some((i) => fits(reply, markOf(i)));
   const now = friend.value;
-  if (now && (await now.complete(reply)) === null) return void (now.here.value && now.show());
+  if (now) {
+    const trouble = await now.complete(reply);
+    if (!trouble) return void (now.here.value && now.show());
+    if (isFor(now.link.ticket.value)) throw new LinkError(trouble);
+  }
   const k = lastKept();
-  const ours = !!k?.ticket?.hosting && !!k.ticket.code && answers(reply, k.ticket.code);
-  // This page can take over, which spares the player the search for the other one. But
-  // between two networks, only the way that was opened from there leads out.
-  if ((!ours || k.ticket!.stun) && (await handOver(reply))) return void (refused.value = 'done');
+  const ours = !!k && isFor(k.ticket);
+  // This page can take over, which spares the player the search for the other one. But between two networks, only the
+  // one that wrote the invitation leads out. If it sleeps, it takes the reply as soon as somebody looks at it.
+  if (ours && (!k.ticket!.stun || (await isFree(k.id)))) {
+    const f = await connect(k);
+    if (!f) return;
+    spread(f);
+    return f.link.complete(reply);
+  }
+  if (await handOver(reply)) return void (refused.value = 'done');
   // The same reply again, or somebody else's to the same invitation, when it has done its work.
   if (!ours && k?.them && k.by && fits(reply, k.by)) throw new LinkError('there');
   if (!ours && used.value.length && fits(reply, used.value[0])) throw new LinkError('used');
-  if (!ours) throw new LinkError('elsewhere');
-  const f = await connect(k);
-  if (!f) return;
-  spread(f);
-  await f.link.complete(reply);
-}
-
-function answers(reply: string, invitation: string) {
-  try {
-    return !!fromCode(reply, 'reply', invitation);
-  } catch {
-    return false;
-  }
+  throw new LinkError('elsewhere');
 }
 
 /** Goes on here with what has moved to another page. */
@@ -588,8 +607,9 @@ export const takeBack = () =>
     const k = lastKept();
     const f = k && (await connect(k));
     if (!f) return invite();
-    if (f.met.value) f.show();
-    else spread(f);
+    if (f.met.value) return f.show();
+    spread(f);
+    if (isBack(f)) await write(f);
   });
 
 let back: Promise<void> | null = null;

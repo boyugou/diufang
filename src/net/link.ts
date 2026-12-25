@@ -15,11 +15,16 @@
 // and certificate. It makes new ones under the same name (`resume`), and calls from there.
 // This works as long as the other side has stayed where it was. If both have moved, the two
 // exchange codes again, by the same three calls and in either direction.
+//
+// Nobody can take back an invitation that has gone out by a chat. So those that no one has
+// answered stay good when another one is written, and even when the page that wrote them is
+// gone. Only between two networks that is the end of them: a router lets in nobody but those
+// whom the one behind it has written to, and the new page calls from another door.
 
 import { signal } from '@preact/signals';
 import { keepAwake } from './awake';
 import { newCertificate, storedCertificate } from './certificate';
-import { findCode, fromCode, markOf, noteIn, toCode } from './code';
+import { alike, findCode, fits, fromCode, markOf, toCode } from './code';
 import type { Note } from './protocol';
 import { leadsOut, type Name, type Peer } from './sdp';
 import { LinkError, type Trouble } from './trouble';
@@ -52,6 +57,13 @@ export interface Ticket {
   theirs: string;
   /** the code that is out, until the two have met by it */
   code: string | null;
+  /** The invitations before it, the latest first, as long as nobody has answered. */
+  earlier?: Sent[];
+}
+/** An invitation, and the name that it gives. */
+export interface Sent {
+  name: Name;
+  invite: string;
 }
 
 /** A connection that is being set up by hand. */
@@ -62,6 +74,10 @@ interface Attempt {
   invite: string;
   reply: string;
 }
+/** An invitation that another one has followed. Its connection may have gone with the page that wrote it. */
+type Earlier = Sent & Partial<Attempt>;
+/** On the same network it will do without one. */
+const isGood = ({ wire, invite }: Earlier) => !!wire || !fromCode(invite, 'invite').routes.some((r) => r.outer);
 
 const BEAT = 2000;
 /** no sign of life for this long, and the other side counts as lost */
@@ -74,6 +90,8 @@ const SLOW = 20_000;
 const STEADY = 10_000;
 /** how long a device that waits for the other one keeps its screen on */
 const TIRED = 600_000;
+/** So many invitations can be answered besides the last one. */
+const BACK = 3;
 
 /** iPhones and iPads take the connections of a sleeping page away. Elsewhere they survive, and it is best to stay where the other side expects one. */
 const forgetful = () => 'GestureEvent' in window && navigator.maxTouchPoints > 1;
@@ -93,6 +111,8 @@ export class Link<M> {
   readonly trouble = signal<Trouble | null>(null);
   /** Changes several times during a game. The last one is what `resume` takes. */
   readonly ticket = signal<Ticket | null>(null);
+  /** The code that was handed over leads to a door that is no longer there. The one that takes its place has to be handed over as well. */
+  readonly lapsed = signal(false);
   /** true on the side that made the invitation */
   hosting = false;
   /**
@@ -104,6 +124,8 @@ export class Link<M> {
 
   private wire: Wire | null = null;
   private next: Attempt | null = null;
+  /** the invitations before the last one that nobody has answered, the latest first */
+  private earlier: Earlier[] = [];
   private spare: Wire | null = null;
   private spareName: Name | null = null;
   private theirSpare = '';
@@ -140,14 +162,23 @@ export class Link<M> {
 
   /**
    * Comes back after a reload: to a code that is out, or to a game, looking for the other side
-   * if that still waits. Null if this page cannot be that peer any more.
+   * if that still waits. If it was an invitation and nobody has answered it, the next thing to
+   * do is to write another one, which says where this page is now. Null if this page cannot be
+   * that peer any more.
    */
   static async resume<M>(codec: Codec<M>, ticket: Ticket): Promise<Link<M> | null> {
     const certificate = canLink() ? await storedCertificate(ticket.id) : null;
     if (!certificate) return null;
-    const { stun, id, hosting, name, theirs, code } = ticket;
+    const { stun, id, hosting, name, theirs, code, earlier = [] } = ticket;
     const link = new Link(codec, stun, certificate, id);
     link.hosting = hosting;
+    link.earlier = earlier;
+    if (hosting && code && !theirs) {
+      link.earlier = [{ name, invite: code }, ...earlier].slice(0, BACK);
+      link.lapsed.value = stun;
+      link.ticket.value = ticket;
+      return link;
+    }
     link.watch();
     if (code === null) {
       link.spareName = name;
@@ -156,64 +187,76 @@ export class Link<M> {
       link.replaceSpare();
     } else {
       const [invite, reply] = hosting ? [code, theirs] : [theirs, code];
+      if (hosting) link.go('connecting');
       link.replaceAttempt({ hosting, name, invite, reply });
-      link.go(hosting && reply ? 'connecting' : 'waiting');
-      if (hosting && !reply) void link.readdress();
     }
     link.keepTicket();
     return link;
   }
 
-  /** Makes an invitation. While nobody has answered, another one goes by the same name, so that the reply to either fits. */
+  /** Makes an invitation. Those before it stay good as long as nobody has answered. */
   async host(note: Note | null = null): Promise<string> {
-    const { next } = this;
-    const as = next?.hosting && !next.reply ? next.name : null;
     const attempt = this.begin(true);
     const { wire } = attempt;
-    const me = await this.current(attempt, wire.offer(as ?? undefined).then(() => wire.describe()));
+    const me = await this.current(attempt, wire.offer().then(() => wire.describe()));
     if (!me.routes.length) throw this.drop('offline');
-    if (this.stun && !me.routes.some(leadsOut)) throw this.drop('hidden');
-    attempt.invite = toCode(me, undefined, note);
+    if (!this.canBeFound(wire, me)) throw this.drop('hidden');
+    const invite = toCode(me, undefined, note);
+    // A reply has to show which one it is for.
+    if (this.earlier.some((e) => alike(e.invite, invite))) return this.host(note);
+    attempt.invite = invite;
     return this.handOut(attempt, me);
   }
 
-  /** Takes an invitation, in any text around it, and makes the reply. To the same one with other addresses, it goes by the same name. */
+  /** Takes an invitation, in any text around it, and makes the reply. */
   async join(text: string): Promise<string> {
     const invite = read(text);
     const host = fromCode(invite, 'invite');
-    const { next } = this;
-    const as = next && !next.hosting && next.invite && markOf(next.invite) === markOf(invite) ? next.name : null;
     const attempt = this.begin(false);
     const { wire } = attempt;
-    const me = await this.current(attempt, wire.answer(host, false, as ?? undefined).then(() => wire.describe()));
+    const me = await this.current(attempt, wire.answer(host, false).then(() => wire.describe()));
     if (!me.routes.length && !host.routes.length) throw this.drop('offline');
-    if (this.stun && !me.routes.some(leadsOut)) throw this.drop('hidden');
+    if (!this.canBeFound(wire, me)) throw this.drop('hidden');
     attempt.invite = invite;
     attempt.reply = toCode(me, invite);
     return this.handOut(attempt, me);
   }
 
-  /** Takes the reply to the last invitation. The link opens when the two have found each other. */
+  /** Takes the reply to the last invitation, or to one before it. The link opens when the two have found each other. */
   async complete(text: string): Promise<void> {
     const reply = read(text);
-    const { next } = this;
-    const guest = fromCode(reply, 'reply', next?.hosting ? next.invite : undefined);
+    const { next, out } = this;
+    const it = out.find((e) => fits(reply, markOf(e.invite)));
+    const guest = fromCode(reply, 'reply', (it ?? out[0])?.invite);
     // It may come twice, by different ways.
     if (reply === next?.reply || this.state.value === 'open') return;
-    // An invitation is good for one reply, and void once this side has joined someone else's.
-    if (!next?.hosting || !next.invite || next.reply) throw new LinkError('expired');
-    next.reply = reply;
+    // They are all void once this side has joined someone else's.
+    if (!it) throw new LinkError('expired');
+    if (!isGood(it)) throw new LinkError('stale');
+    const { name, invite, wire } = it;
+    const before = it.reply && fromCode(it.reply, 'reply');
+    this.earlier = this.earlier.filter((e) => e !== it);
+    if (it !== next) this.putBack();
+    // Until the two have met, the last one who answers is the one to look for. But a connection takes only one.
+    const isNew = !wire || (before && before.pass !== guest.pass) || (this.shaken && forgetful() && !this.stun);
+    if (isNew) wire?.close();
+    if (isNew) this.replaceAttempt({ hosting: true, name, invite, reply });
+    else this.next = Object.assign(it as Attempt, { reply });
+    this.watch();
     this.go('connecting');
+    this.since = Date.now();
     this.keepTicket();
-    if (this.shaken && forgetful()) return this.renew();
-    await next.wire.accept(guest, true).catch(() => {
-      if (this.next === next) throw this.drop('expired');
+    if (isNew) return void (this.shaken = false);
+    // They have come back to another place, and this is where.
+    if (before) return wire.call(guest);
+    await wire.accept(guest, true).catch(() => {
+      if (this.next === it) throw this.drop('expired');
     });
   }
 
-  /** Gives up on the codes that are out. An interrupted game goes on looking for its other half. */
-  cancel() {
-    if (this.next) this.drop(null);
+  /** The invitations that can still be answered, the last one first. */
+  get invitations(): string[] {
+    return this.out.filter(isGood).map((e) => e.invite);
   }
 
   /** The other side was heard a moment ago. A device that wakes up takes a few seconds to notice that a line is dead. */
@@ -238,11 +281,33 @@ export class Link<M> {
 
   private begin(hosting: boolean): Attempt {
     if (this.state.value === 'open') this.close();
-    this.next?.wire.close();
-    this.next = this.attempt({ hosting, name: null, invite: '', reply: '' });
+    this.putBack();
+    if (!hosting) this.letGo();
+    const next = (this.next = this.attempt({ hosting, name: null, invite: '', reply: '' }));
     this.watch();
     this.go('preparing');
-    return this.next;
+    return next;
+  }
+
+  /** All invitations that are out, the last one first. */
+  private get out(): Earlier[] {
+    const { next, earlier } = this;
+    return next?.hosting && next.name ? [next as Earlier, ...earlier] : earlier;
+  }
+
+  /** Makes room for another code. An invitation that nobody has answered stays good. */
+  private putBack() {
+    const { next, out } = this;
+    this.next = null;
+    if (!next?.hosting || !next.name || next.reply) return next?.wire.close();
+    for (const { wire } of out.splice(BACK)) wire?.close();
+    this.earlier = out;
+  }
+
+  /** They have done their work, or it is this side that answers. */
+  private letGo() {
+    for (const { wire } of this.earlier) wire?.close();
+    this.earlier = [];
   }
 
   private attempt(a: Omit<Attempt, 'wire'>): Attempt {
@@ -253,27 +318,34 @@ export class Link<M> {
       this.spare?.retire();
       this.adopt(attempt.wire);
     };
-    attempt.wire.onDead = () => this.drop(this.state.value === 'connecting' ? this.nowhere : 'expired');
+    attempt.wire.onDead = () => this.next === attempt && this.drop(this.state.value === 'connecting' ? this.nowhere : 'expired');
     return attempt;
   }
 
+  /** Browsers look no further once two devices have reached each other, as they do at once in the same house. */
+  private canBeFound = (wire: Wire, me: Peer) => !this.stun || wire.found || me.routes.some(leadsOut);
+
   /** Puts a new connection in the place of the one the codes were made for. */
-  private replaceAttempt(a: Omit<Attempt, 'wire'>) {
+  private replaceAttempt({ hosting, name, invite, reply }: Omit<Attempt, 'wire'>) {
     this.next?.wire.close();
-    const attempt = (this.next = this.attempt(a));
+    const attempt = (this.next = this.attempt({ hosting, name, invite, reply }));
     const { wire } = attempt;
-    const meeting = a.hosting
-      ? wire.offer(a.name!).then(() => (a.reply ? wire.accept(fromCode(a.reply, 'reply'), true) : undefined))
-      : wire.answer(fromCode(a.invite, 'invite'), false, a.name!);
+    const meeting = hosting
+      ? wire.offer(name!).then(() => (reply ? wire.accept(fromCode(reply, 'reply'), true) : undefined))
+      : this.answerAgain(attempt);
     meeting.catch(() => this.next === attempt && this.drop('expired'));
   }
 
-  /** The addresses in an invitation are gone with the page that wrote it. This one writes its own into it, and the name stays. */
-  private async readdress() {
-    const { next } = this;
-    const me = await next!.wire.describe().catch(() => null);
-    if (this.next !== next || next!.reply || !me?.routes.length || (this.stun && !me.routes.some(leadsOut))) return;
-    next!.invite = toCode(me, undefined, noteIn(next!.invite));
+  /** Calls the host from here, and writes a reply that says where here is. On the same network the one that is out will do as well. */
+  private async answerAgain(attempt: Attempt) {
+    const { wire, invite, name } = attempt;
+    this.lapsed.value = this.stun;
+    this.go(this.stun ? 'preparing' : 'waiting');
+    await wire.answer(fromCode(invite, 'invite'), false, name!);
+    const me = await wire.describe();
+    if (this.next !== attempt) return;
+    if (me.routes.length && this.canBeFound(wire, me)) attempt.reply = toCode(me, invite);
+    this.go('waiting');
     this.keepTicket();
   }
 
@@ -292,7 +364,7 @@ export class Link<M> {
     return attempt.hosting ? attempt.invite : attempt.reply;
   }
 
-  private drop(trouble: Trouble | null) {
+  private drop(trouble: Trouble) {
     this.next?.wire.close();
     this.next = null;
     const interrupted = this.wire !== null || this.spare !== null;
@@ -302,7 +374,7 @@ export class Link<M> {
       this.rest();
     }
     this.keepTicket();
-    return new LinkError(trouble ?? 'expired');
+    return new LinkError(trouble);
   }
 
   // ---- the line ----
@@ -321,6 +393,7 @@ export class Link<M> {
 
   private reopen() {
     this.go('open');
+    this.letGo();
     // Codes that were being exchanged meanwhile are no longer needed. They get a moment,
     // because the other side may have connected by them at this very instant.
     const late = this.next;
@@ -375,7 +448,8 @@ export class Link<M> {
     const { id, stun, hosting, next, spareName, theirSpare } = this;
     if (next?.name && this.state.value !== 'open') {
       const [code, theirs] = next.hosting ? [next.invite, next.reply] : [next.reply, next.invite];
-      this.ticket.value = { id, stun, hosting: next.hosting, name: next.name, theirs, code };
+      const earlier = this.earlier.map(({ name, invite }) => ({ name, invite }));
+      this.ticket.value = { id, stun, hosting: next.hosting, name: next.name, theirs, code, ...(earlier.length && { earlier }) };
     } else if (spareName && theirSpare) {
       this.ticket.value = { id, stun, hosting, name: spareName, theirs: theirSpare, code: null };
     }
@@ -416,7 +490,9 @@ export class Link<M> {
       return;
     }
     const looking = this.state.value === 'lost' || this.state.value === 'connecting';
-    if (this.shaken && now - this.since > RETRY && (looking || this.next?.hosting === false)) this.renew();
+    // Between two networks a new connection is hard to find, so the one they look for gets more time.
+    const patience = looking && this.stun ? STEADY : RETRY;
+    if (this.shaken && now - this.since > patience && (looking || this.next?.hosting === false)) this.renew();
     if (looking && now - this.since > SLOW) this.trouble.value = this.nowhere;
     if (now - this.since > TIRED) keepAwake(false);
   }
@@ -475,6 +551,7 @@ export class Link<M> {
 
   private end(trouble: Trouble | null) {
     this.rest();
+    this.letGo();
     this.wire?.retire();
     this.next?.wire.close();
     this.spare?.close();

@@ -71,6 +71,11 @@ export class Wire {
     this.call(answer);
   }
 
+  /** It has reached the other side already, though that may not know it yet. */
+  get found() {
+    return /connected|completed/.test(this.pc.iceConnectionState);
+  }
+
   /** How the other side can find this one. */
   async describe(): Promise<Peer> {
     await this.gathered();
@@ -103,7 +108,7 @@ export class Wire {
    * announced as new ones, which also repeats lookups of hidden names that went unanswered,
    * with one more that leads nowhere, because Firefox sees through the repeats.
    */
-  private call(peer: Peer) {
+  call(peer: Peer) {
     let again = 0;
     const announce = () => {
       again++;
@@ -120,6 +125,8 @@ export class Wire {
     return new Promise((done) => {
       const check = () => this.pc.iceGatheringState === 'complete' && done();
       this.pc.onicegatheringstatechange = check;
+      // Some browsers look no further as soon as they have found the other side.
+      this.pc.oniceconnectionstatechange = () => this.found && setTimeout(done, ENOUGH);
       // Safari sometimes hangs on the last address. One is nearly always enough: the one that a server saw, if it was asked.
       const found = this.stun ? / typ srflx/ : / typ /;
       this.pc.onicecandidate = (e) => found.test(e.candidate?.candidate ?? '') && setTimeout(done, ENOUGH);

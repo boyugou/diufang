@@ -89,6 +89,9 @@ const Elsewhere = ({ page }: { page: string }) => (
   <Seal onClick={() => void copy(linkTo(page)!, L('拷好了，到浏览器里粘上，打开', 'Copied. Paste it into your browser and open it'))}>{L('拷网址', 'Copy the address')}</Seal>
 );
 
+/** Between two networks a page that comes back is found by nobody who has its earlier code. */
+const again = () => L('页面断过，先头发的那张不算数了。把这张发给他。', 'This page was closed or interrupted, so what you sent before no longer counts. Send this one.');
+
 const hosting = (f: Friend): View =>
   distant.value && closes
     ? [
@@ -115,7 +118,7 @@ const hosting = (f: Friend): View =>
           />
           {distant.value ? (
             <ol class="way">
-              <li>{L('把请帖发给他。', 'Send your friend the invitation.')}</li>
+              <li>{f.link.lapsed.value ? again() : L('把请帖发给他。', 'Send your friend the invitation.')}</li>
               <li>{linked ? L('他打开，会出来一张回帖，发回给你。', 'When they open it, they get a reply to send back.') : L('他在丢方里点“有人请我”，粘上，会出来一张回帖，发回给你。', 'In their game they choose “I was invited” and paste it. They get a reply to send back.')}</li>
               <li>{returns ? L('你点开回帖，就开局。', 'Open the reply, and the game begins.') : L('你粘上回帖，就开局。', 'Paste the reply, and the game begins.')}</li>
             </ol>
@@ -130,11 +133,11 @@ const hosting = (f: Friend): View =>
           </p>
         </>,
         closes ? (
-          <Seal onClick={() => (f.sent.value = true)}>{L('收回帖', 'Get the reply')}</Seal>
+          <Seal onClick={() => f.handedOver()}>{L('收回帖', 'Get the reply')}</Seal>
         ) : (
           <>
             <Send f={f} />
-            <Cell onClick={() => (f.sent.value = true)}>{L('收回帖', 'Get the reply')}</Cell>
+            <Cell onClick={() => f.handedOver()}>{L('收回帖', 'Get the reply')}</Cell>
           </>
         ),
       ];
@@ -165,8 +168,7 @@ const taking = (f: Friend | null): View => {
   if (!handheld()) ways.reverse();
   const [first, second] = ways;
   // The reply was to an earlier invitation. Then the next thing to do is to send the new one.
-  const again = wrong.value === 'stale';
-  const [Take, See] = again ? [Cell, Seal] : [Seal, Cell];
+  const [Take, See] = wrong.value === 'stale' ? [Cell, Seal] : [Seal, Cell];
   const see = () => {
     f!.sent.value = false;
     received.value = '';
@@ -290,11 +292,13 @@ const guest = (f: Friend): View => {
             'They are somewhere else. Tap ··· at the top right, open the page in your browser, and accept there: in WeChat it closes as soon as you go back to your chats.',
           )
         : L('你应下来，就写张回帖发给他。写回帖要先问小米和 Cloudflare 的公共服务器，你在网上的地址是啥。它们看得见地址，看不见棋。', 'If you accept, you get a reply to send back. For that, public servers run by Xiaomi and Cloudflare are asked for your address on the internet. They see that address, and nothing of the game.')
-      : f.link.stun
-        ? L('把回帖发给他，他打开就开局。', 'Send them your reply. The game begins when they open it.')
-        : closes
-          ? L('叫他点“收回帖”，扫这个，就开局。别关这一页。', 'Let them choose “Get the reply” and scan this, and the game begins. Keep this page open.')
-          : L('叫他点“收回帖”，扫这个，就开局。或者把回帖发给他。', 'They choose “Get the reply” and scan this, and the game begins. Or send it to them.');
+      : f.link.lapsed.value
+        ? again()
+        : f.link.stun
+          ? L('把回帖发给他，他打开就开局。', 'Send them your reply. The game begins when they open it.')
+          : closes
+            ? L('叫他点“收回帖”，扫这个，就开局。别关这一页。', 'Let them choose “Get the reply” and scan this, and the game begins. Keep this page open.')
+            : L('叫他点“收回帖”，扫这个，就开局。或者把回帖发给他。', 'They choose “Get the reply” and scan this, and the game begins. Or send it to them.');
   return [
     <>
       <div class="invited">
@@ -381,7 +385,7 @@ const refusal = (why: Trouble | 'done', id?: string): View => {
     ) : why === 'offline' || why === 'hidden' ? (
       again
     ) : (
-      why !== 'unsupported' && <Seal onClick={() => startOver(id)}>{L('写张请帖', 'Write an invitation')}</Seal>
+      why !== 'unsupported' && <Seal onClick={() => startOver(id)}>{why === 'stale' ? L('看请帖', 'Invitation') : L('写张请帖', 'Write an invitation')}</Seal>
     ),
   ];
 };
@@ -411,7 +415,7 @@ function Send({ f }: { f: Friend }) {
         // They closed the sheet again, so nothing was sent.
         return;
       }
-    f.sent.value = true;
+    f.handedOver();
   };
   return (
     <Seal disabled={!code} onClick={() => void send()}>

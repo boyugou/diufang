@@ -63,8 +63,8 @@ export const TROUBLES = {
     en: 'Still looking for the other device. Both need the same Wi-Fi, this page open, and the screen on. If that does not help, try the hotspot of one of the phones.',
   },
   apart: {
-    zh: '还没找到对方。两边都得开着这一页。有的网不让这么连，换个网再试，比如把手机流量换成 Wi-Fi。',
-    en: 'Still looking for the other device. Both of you have to keep this page open. Some networks do not allow this. Try another one, for example Wi-Fi instead of mobile data.',
+    zh: '还没找到对方。两边都得开着这一页。先重新请一回。还不行，就是网不让这么连，换个网再试，比如把手机流量换成 Wi-Fi。',
+    en: 'Still looking for the other device. Both of you have to keep this page open. Invite again first. If that does not help, the network may not allow this. Try another one, for example Wi-Fi instead of mobile data.',
   },
   silent: {
     zh: '对方没有回音，正在重新找。',

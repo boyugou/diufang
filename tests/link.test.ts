@@ -1,11 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { presetById } from '../src/engine/rules';
-import type { Note } from '../src/net/protocol';
 import type { Name, Peer } from '../src/net/sdp';
 
 /** Connections that know by what name they go, where they are and whom they look for, and nothing else. */
 const net = vi.hoisted(() => {
-  const now = { at: 10, names: 0 };
+  const now = { at: 10, names: 0, found: false };
   const wires: Wire[] = [];
   const fresh = (): Name => {
     const n = String(++now.names).padStart(4, '0');
@@ -16,9 +14,11 @@ const net = vi.hoisted(() => {
     onText = () => {};
     onDead = () => {};
     name!: Name;
-    seeks: string | null = null;
+    seeks: Peer | null = null;
+    closed = false;
+    found = now.found;
     private at = now.at;
-    constructor() {
+    constructor(private stun: boolean) {
       wires.push(this);
     }
     async offer(as?: Name) {
@@ -26,16 +26,25 @@ const net = vi.hoisted(() => {
     }
     async answer(offer: Peer, _first: boolean, as?: Name) {
       this.name = as ?? fresh();
-      this.seeks = offer.pass;
+      this.seeks = offer;
     }
     async accept(answer: Peer) {
-      this.seeks = answer.pass;
+      if (this.seeks) throw new Error('A connection takes one answer');
+      this.seeks = answer;
+    }
+    call(answer: Peer) {
+      if (this.seeks?.pass !== answer.pass) throw new Error('Somebody else');
+      this.seeks = answer;
     }
     async describe(): Promise<Peer> {
-      return { ...this.name, print: 'ab'.repeat(32), routes: [{ address: `192.168.1.${this.at}`, port: 40000, outer: false }] };
+      await new Promise((done) => setTimeout(done));
+      const outer = this.stun && !this.found ? [{ address: `9.9.9.${this.at}`, port: 50000, outer: true }] : [];
+      return { ...this.name, print: 'ab'.repeat(32), routes: [{ address: `192.168.1.${this.at}`, port: 40000, outer: false }, ...outer] };
     }
     send() {}
-    close() {}
+    close() {
+      this.closed = true;
+    }
     retire() {}
   }
   return { now, wires, Wire };
@@ -45,78 +54,142 @@ vi.mock('../src/net/certificate', () => ({ newCertificate: async () => ({}), sto
 vi.mock('../src/net/awake', () => ({ keepAwake() {} }));
 for (const name of ['window', 'document']) vi.stubGlobal(name, { addEventListener() {}, removeEventListener() {} });
 
-const { fromCode, markOf, noteIn } = await import('../src/net/code');
+type Wire = InstanceType<typeof net.Wire>;
+const { fromCode, markOf } = await import('../src/net/code');
 const { Link } = await import('../src/net/link');
 const codec = { encode: String, decode: (text: string) => text };
-const device = () => Link.create(codec);
-/** The connection that a device has made last. */
+const device = (stun = false) => Link.create(codec, stun);
+type Device = Awaited<ReturnType<typeof device>>;
+/** What is left of a page when it is gone, and somewhere else is opened again. */
+const again = async (page: Device) => {
+  net.now.at += 10;
+  return (await Link.resume(codec, JSON.parse(JSON.stringify(page.ticket.value))))!;
+};
+/** The connection that has been made last. */
 const last = () => net.wires[net.wires.length - 1];
-const meet = (a: InstanceType<typeof net.Wire>, b: InstanceType<typeof net.Wire>) => a.seeks === b.name.pass && b.seeks === a.name.pass;
-const whereTo = (code: string) => fromCode(code, 'invite').routes.map((r) => r.address);
+const whereTo = (peer: Peer) => peer.routes.map((r) => r.address);
+/** They look for each other by the right names, and each where the other one is. */
+const meet = async (a: Wire, b: Wire) => {
+  expect([a.closed, b.closed]).toEqual([false, false]);
+  expect([a.seeks?.pass, b.seeks?.pass]).toEqual([b.name.pass, a.name.pass]);
+  const isKnown = async (to: Wire, by: Wire) => whereTo(await to.describe()).some((r) => whereTo(by.seeks!).includes(r));
+  return [await isKnown(a, b), await isKnown(b, a)];
+};
 
 beforeEach(() => {
-  net.now.at = 10;
+  Object.assign(net.now, { at: 10, found: false });
   net.wires.length = 0;
 });
 
-it('takes the reply to any of the invitations that went out before somebody answered', async () => {
-  for (const which of [0, 1, 2]) {
-    const [host, guest] = [await device(), await device()];
-    const out = [await host.host(), await host.host(), await host.host()];
-    const here = last();
-    const reply = await guest.join(out[which]);
-    await host.complete(reply);
-    expect(meet(here, last()), `number ${which + 1}`).toBe(true);
-    host.close();
-    guest.close();
+it('takes the reply to any of the last four invitations, by the connection that each was made for', async () => {
+  for (const stun of [false, true]) {
+    for (const which of [0, 1, 2, 3]) {
+      const [host, guest] = [await device(stun), await device(stun)];
+      const out: [string, Wire][] = [];
+      for (let i = 0; i < 4; i++) out.push([await host.host(), last()]);
+      expect(new Set(out.map(([invite]) => markOf(invite))).size).toBe(4);
+      const [invite, wire] = out[which];
+      await host.complete(await guest.join(invite));
+      expect(await meet(wire, last()), `number ${which + 1}`).toEqual([true, true]);
+      expect(host.ticket.value).toMatchObject({ hosting: true, code: invite });
+      last().onOpen();
+      wire.onOpen();
+      expect(out.map(([, w]) => w.closed)).toEqual(out.map(([, w]) => w !== wire));
+    }
   }
 });
 
-it('gives an invitation the addresses of the page that has come back with it, and leaves the rest', async () => {
-  const note: Note = { name: '建国', terms: { rule: presetById('wufang')!.engine, clock: null, side: 1 } };
-  const before = await device();
-  const invitation = await before.host(note);
-  const guest = await device();
-  const reply = await guest.join(invitation);
-  const there = last();
-
-  net.now.at = 20;
-  const after = (await Link.resume(codec, before.ticket.value!))!;
-  const here = last();
-  await vi.waitFor(() => expect(after.ticket.value!.code).not.toBe(invitation));
-  const again = after.ticket.value!.code!;
-  expect([whereTo(invitation), whereTo(again)]).toEqual([['192.168.1.10'], ['192.168.1.20']]);
-  expect(markOf(again)).toBe(markOf(invitation));
-  expect(noteIn(again)).toEqual(noteIn(invitation));
-  await after.complete(reply);
-  expect(meet(here, there)).toBe(true);
-});
-
-it('answers by one name whoever invites again from another place, so that either reply fits', async () => {
-  for (const which of [0, 1]) {
-    net.now.at = 10;
-    const [host, guest] = [await device(), await device()];
-    const first = await host.host();
-    const replies = [await guest.join(first)];
-    net.now.at = 30;
-    const second = await host.host();
-    const here = last();
-    replies.push(await guest.join(second));
-    await host.complete(replies[which]);
-    expect(replies[0]).not.toBe(replies[1]);
-    expect(meet(here, last()), `reply ${which + 1}`).toBe(true);
-  }
-});
-
-it('invites under a new name once somebody has answered, and answers everybody by another', async () => {
+it('forgets the oldest one', async () => {
   const [host, guest] = [await device(), await device()];
   const first = await host.host();
-  await host.complete(await guest.join(first));
-  const next = await host.host();
-  expect(markOf(next)).not.toBe(markOf(first));
-  const one = last().name;
-  await guest.join(next);
-  await guest.join(await (await device()).host());
-  expect(new Set([one, ...net.wires.map((w) => w.name)].map((n) => n.pass)).size).toBeGreaterThan(4);
+  const wire = last();
+  for (let i = 0; i < 4; i++) await host.host();
+  expect(wire.closed).toBe(true);
   await expect(host.complete(await guest.join(first))).rejects.toMatchObject({ trouble: 'stale' });
+});
+
+it('comes back with an invitation that is out, takes the reply to it, and writes one that says where it is now', async () => {
+  const [before, guest, other] = [await device(), await device(), await device()];
+  const first = await before.host();
+  const reply = await guest.join(first);
+  const there = last();
+
+  const after = await again(before);
+  expect(after.state.value).toBe('idle');
+  expect(after.invitations).toEqual([first]);
+  const second = await after.host();
+  const here = last();
+  expect([first, second].map((c) => whereTo(fromCode(c, 'invite')))).toEqual([['192.168.1.10'], ['192.168.1.20']]);
+  // Whoever has seen the first one, in whatever version, must not take the second for the same.
+  expect(markOf(second)).not.toBe(markOf(first));
+  expect(after.invitations).toEqual([second, first]);
+
+  await after.complete(reply);
+  // The host finds the guest, and that is enough where no router is in between.
+  expect(await meet(last(), there)).toEqual([false, true]);
+  // The guest has closed the page as well, and answers the second one.
+  await after.complete(await other.join(second));
+  expect(await meet(here, last())).toEqual([true, true]);
+});
+
+it('says at once that a page which is gone cannot be found from another network', async () => {
+  const [before, guest] = [await device(true), await device(true)];
+  const first = await before.host();
+  const reply = await guest.join(first);
+  const after = await again(before);
+  expect([after.lapsed.value, after.invitations]).toEqual([true, []]);
+  await expect(after.complete(reply)).rejects.toMatchObject({ trouble: 'stale' });
+  const second = await after.host();
+  await expect(after.complete(reply)).rejects.toMatchObject({ trouble: 'stale' });
+  expect(after.state.value).toBe('waiting');
+  const wire = last();
+  await after.complete(await guest.join(second));
+  expect(await meet(wire, last())).toEqual([true, true]);
+});
+
+it('answers under the same name after a reload, and the host finds the guest where that is now', async () => {
+  for (const stun of [false, true]) {
+    // The host has taken the first reply already, or gets both, or only the second.
+    for (const taken of [true, false]) {
+      const [host, before] = [await device(stun), await device(stun)];
+      const invite = await host.host();
+      const wire = last();
+      const first = await before.join(invite);
+      if (taken) await host.complete(first);
+      const after = await again(before);
+      expect(after.lapsed.value).toBe(stun);
+      if (stun) expect(after.state.value).toBe('preparing');
+      await vi.waitFor(() => expect(after.ticket.value!.code).not.toBe(first));
+      expect(after.state.value).toBe('waiting');
+      await host.complete(after.ticket.value!.code!);
+      expect(await meet(wire, last())).toEqual([true, true]);
+    }
+  }
+});
+
+it('looks for the last one who has answered', async () => {
+  const [host, one, two] = [await device(), await device(), await device()];
+  const invite = await host.host();
+  await host.complete(await one.join(invite));
+  await host.complete(await two.join(invite));
+  const there = net.wires[net.wires.length - 2];
+  expect(await meet(last(), there)).toEqual([true, true]);
+});
+
+it('answers a host whom it has reached already, though no server has told it its address', async () => {
+  const [host, guest] = [await device(true), await device(true)];
+  const invite = await host.host();
+  const wire = last();
+  net.now.found = true;
+  await host.complete(await guest.join(invite));
+  expect(wire.seeks!.pass).toBe(last().name.pass);
+});
+
+it('is no longer the host once it answers somebody', async () => {
+  const [host, guest, third] = [await device(), await device(), await device()];
+  const mine = await host.host();
+  const reply = await guest.join(mine);
+  await host.join(await third.host());
+  expect(host.invitations).toEqual([]);
+  await expect(host.complete(reply)).rejects.toMatchObject({ trouble: 'expired' });
 });

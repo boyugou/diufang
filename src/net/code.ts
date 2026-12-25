@@ -121,6 +121,8 @@ export const markOf = (invite: string) => hash(unpack(invite, 'invite').peer.pas
 const tagOf = (invite: string) => markOf(invite) % DIGITS.length;
 /** Whether a reply may answer the invitation with this mark. One in 62 of all others passes as well. */
 export const fits = (reply: string, mark: number) => unpack(reply, 'reply').tag === mark % DIGITS.length;
+/** Whether replies could not tell these two invitations apart. */
+export const alike = (a: string, b: string) => tagOf(a) === tagOf(b);
 
 /** Packs a description: as the reply to `invite`, or else as an invitation, with a note if there is one. */
 export function toCode(peer: Peer, invite?: string, note: Note | null = null): string {
