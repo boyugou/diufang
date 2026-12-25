@@ -48,6 +48,7 @@
   .kinds .pick { grid-auto-columns: auto; }
   .kinds img { width: 50px; height: 50px; }
   .kinds b { min-width: 2ch; text-align: center; }
+  .kinds[data-hundreds] img { width: 42px; height: 42px; }
   .kinds[data-hundreds] b { min-width: 3ch; }
   .turns > span { padding: 0 8px 0 12px; }
   .turns .pick .cell { padding: 0 8px; }
