@@ -4,6 +4,7 @@
 //
 //   node scripts/levels.mjs [id]             how often each level beats the one below
 //   node scripts/levels.mjs [id] --search    finds the numbers that make the steps even, and prints the row
+//   … --from 4                               leaves the levels below as they are, which no network changes
 //
 // Without an id it goes through all presets. With 6 threads that takes about 8 minutes, and 9 for a
 // search; a single preset takes between 20 seconds and 2 minutes. --games 200 gives a rough idea in a
@@ -34,7 +35,7 @@ else await serve();
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { search: { type: 'boolean' }, games: { type: 'string', default: '2000' } },
+    options: { search: { type: 'boolean' }, games: { type: 'string', default: '2000' }, from: { type: 'string', default: '2' } },
   });
   const known = presets.map((p) => p.id);
   const unknown = positionals.find((id) => !known.includes(id));
@@ -44,6 +45,8 @@ async function main() {
   }
   const ids = positionals.length ? positionals : known;
   const games = Number(values.games);
+  const from = Number(values.from);
+  const levels = [2, 3, 4, 5].filter((level) => level >= from);
   const code = await bundle();
   const threads = Array.from({ length: Number(process.env.THREADS ?? availableParallelism()) }, () => new Worker(new URL(import.meta.url), { workerData: code }));
 
@@ -80,17 +83,18 @@ async function main() {
   };
 
   if (values.search) {
+    const { WHIMS } = await import(code);
     for (const id of ids) {
-      let row = START;
-      for (const level of [2, 3, 4, 5]) row = row.with(level - 1, await search(id, level, row));
+      let row = from > 2 ? WHIMS[id] : START;
+      for (const level of levels) row = row.with(level - 1, await search(id, level, row));
       console.log(`  ${id}: [${row.join(', ')}],`);
     }
   } else {
     console.log(`Points of the higher level in ${games} games, in percent, give or take ${(200 * Math.sqrt((TARGET * (1 - TARGET)) / games)).toFixed(1)}\n`);
-    console.log('           2 : 1   3 : 2   4 : 3   5 : 4');
+    console.log(' '.repeat(8) + levels.map((level) => `${level} : ${level - 1}`.padStart(8)).join(''));
     for (const id of ids) {
       const steps = [];
-      for (const level of [2, 3, 4, 5]) steps.push(await play(id, level, games));
+      for (const level of levels) steps.push(await play(id, level, games));
       console.log(id.padEnd(8) + steps.map((share) => (100 * share).toFixed(1).padStart(8)).join(''));
     }
   }
@@ -100,7 +104,7 @@ async function main() {
 /** The engine and the levels are TypeScript. This makes one script of them, as an address any thread can import. */
 async function bundle() {
   const { build } = await import('vite');
-  const entry = "export { Engine, Phase } from '/src/engine/engine'; export { Player } from '/src/engine/levels';";
+  const entry = "export { Engine, Phase } from '/src/engine/engine'; export { Player, WHIMS } from '/src/engine/levels';";
   const { output } = await build({
     root,
     configFile: false,

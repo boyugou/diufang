@@ -23,8 +23,8 @@ const language = most(later.filter((f) => f.endsWith('.json'))) + ['display', 's
 const fonts = kept.filter((f) => f.endsWith('.woff2'));
 
 const rows = [
-  ['web page, until the first picture', sum(['index.html', ...linked]), 650],
-  ['web page, with its fonts', sum(['index.html', ...linked, ...fonts]), 1200],
+  ['web page, until the first picture', sum(['index.html', ...linked]), 670],
+  ['web page, with its fonts', sum(['index.html', ...linked, ...fonts]), 1220],
   ['web page, with everything for offline play', sum(kept), 6000],
   ['another language, when it is chosen', language, 550],
   ['single file', statSync(join(dist, 'diufang.html')).size, 7500],

@@ -4,16 +4,26 @@
 
 - 来历进了游戏，首页上就有。一层一层往下挖，读到哪一条，地上就换成那一条里说的盘和子；还有二十个叫法，会下的人说过的话，和至今没人说得清的事。
 - 关中的志书翻了八十来本，四十四本写到这种棋。各套规矩的出处照着原书重新对过，补了页码。
+- 能自己摆残局了，在“残局”里头。摆好了跟机器下，问机器咋走，或者发给朋友考考他。
 - 大盘上，两根指头一撑就能拉近了看，按“看全盘”就回来。上一手从哪搭来、掐了谁，盘上都留着印子，下一手才抹掉。
 - 棋谱里能给一盘棋写上一句，比如在谁家下的。写了的那一页一直留着，复盘的时候也看得见。
+- 十五方的机器又练了一茬，比先头还难赢，跟它一般大的盘也一样。
 - 哪里不对，“设置”里能直接跟我们说。
+- 手机上下大盘，子悬着的时候点回原处，或者点旁边自家的另一个子，先头会给走出去。如今是放回去，或者换一个走。
+- 手机横过来拿，上头的名字不再压住棋盘的角。把屏幕分给两个应用用，字也不再压在盘上。
+- 朋友的丢方还是 1.0，下不了十五方，会给你说清楚。机器里存不下了，也会给你说。
 - 手机上复盘，英文的名字不再给截掉。
 
 - The history of the game is in the app now, on the title page. You dig down layer by layer, and the ground shows the board and the pieces of the record you are reading. There are twenty names for the game, what the players say themselves, and what nobody has found yet.
 - We went through some eighty gazetteers of Guanzhong; forty-four mention the game. The sources of every rule set have been compared with the books again, with page numbers.
+- You can set up a position of your own, under Puzzles. Then play it against the computer, ask what it would do, or send it to a friend to solve.
 - On large boards, spread two fingers to look closer, and press “Whole board” to come back. The board now shows where the last stone came from and what was taken, until the next one moves.
 - You can write a line about a game in the game book, such as where it was played. A game with a note always stays in the book, and the note is shown in the review too.
+- The computer has been trained again for Great Fifteen and other large boards, and is harder to beat there.
 - If something is wrong, you can tell us from the Settings.
+- On a phone, with a stone held over its point on a large board, a tap on the place it came from, or on another of your stones beside it, played the move. Now it puts the stone back, or takes up the other one.
+- With the phone held sideways, the name at the top no longer covers a corner of the board, and with the screen shared by two apps the words no longer lie over it.
+- If a friend still has Diufang 1.0, which has no board for Great Fifteen, you are told so. You are also told when there is no room left to store your games.
 - On a phone, the names at the top of a review are no longer cut off.
 
 ## 1.1.0

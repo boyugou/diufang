@@ -37,10 +37,10 @@ const EYES: Eye[] = [
  * would be worth far more on a large board, where a game is long and leaves the weaker side more
  * chances to go wrong.
  */
-const WHIMS: Record<string, number[]> = {
+export const WHIMS: Record<string, number[]> = {
   qifang: [155, 145, 124, 378, 270],
   wufang: [155, 120, 92, 400, 242],
-  shiwufang: [155, 123, 113, 142, 94],
+  shiwufang: [155, 123, 113, 152, 95],
   qiafang: [155, 131, 110, 179, 112],
   ningxia: [155, 107, 88, 304, 212],
   xinjiang: [155, 94, 65, 303, 208],
