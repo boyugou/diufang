@@ -373,6 +373,7 @@ describe('a language as a whole', () => {
       'To go on, press “Rejoin”: 重新接 Rejoin is called “Reconectar” where it stands, and here it has another name',
       'Resign: “Dejarlo” is also what you have for 不下了 Stop here. Can one tell them apart where they stand?',
     ]);
+    expect(odd(with_('Conectar', 'Para seguir, pulsa «Otra vez conectar»', 'Dejarlo', 'Rendirse'), some)).toEqual(['To go on, press “Rejoin”: 重新接 Rejoin is called “Conectar” where it stands, and here “otra vez conectar”']);
   });
 
   it('has the same quotation marks everywhere', () => {

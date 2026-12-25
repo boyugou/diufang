@@ -400,13 +400,17 @@ export function review(entries: Entry[], own: Owns, l: Lang) {
   const plain = (s: string) => s.replace(/[\u00ad\u200b\u2060]/g, '').replace(/\s/g, ' ').toLowerCase();
   // A name that has quotation marks itself gets others when it stands in some.
   const bareName = (s: string) => plain(s).replace(/[«»„“”‚‘’「」『』]/g, '');
+  const inQuotes = (s: string) => plain(s).split(/[«»„“”「」『』]/).filter((_, i) => i % 2).map((part) => part.trim());
   const labels = new Map<string, Entry>();
   for (const e of there) {
     const text = own.get(e.key)!.text;
     for (const key of e.calls) {
       const name = own.get(key)?.text;
       const other = byKey.get(key)!;
-      if (name && !bareName(text).includes(bareName(name))) note(odd, e, `${other.zh} ${other.en} is called “${name}” where it stands, and here it has another name`);
+      if (!name) continue;
+      const quoted = inQuotes(text);
+      const more = quoted.includes(plain(name)) ? undefined : quoted.find((part) => part.includes(plain(name)));
+      if (more || !bareName(text).includes(bareName(name))) note(odd, e, `${other.zh} ${other.en} is called “${name}” where it stands, and here ${more ? `“${more}”` : 'it has another name'}`);
     }
     if (e.en.length > SHORT || e.kinds.includes('word')) continue;
     const place = `${e.at[0].replace(/:[^:]*$/, '')} ${plain(text)}`;
