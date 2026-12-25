@@ -846,6 +846,7 @@ export class Stage {
     let moving = this.time.busy || this.travel.k < 1;
     if (moving && !this.o.quality && this.watch.add(this.since, 1000 / Math.min(this.beat.hz, this.o.rate === 'full' ? 60 : this.o.rate))) this.unsure = true;
     this.since = 0;
+    this.fingers.pull();
     this.time.update(dt);
     const drawing = [this.marks, this.names].map((x) => x.update(dt)).some(Boolean);
     const dusty = this.dust.update(dt);
@@ -915,8 +916,9 @@ export class Stage {
     crop(0, 0, w, h, share);
     r.render(this.scene, camera);
     if (loupe.shown) {
-      const { top, right, bottom, left } = this.insets;
-      const { x, y, side, times } = loupe.open(r, h, { x0: left, y0: top, x1: w - right, y1: h - bottom }, this.apart);
+      const { top, right, bottom, left, corners } = this.insets;
+      const upper = corners?.map((c, k) => ({ x: k ? w - c.w : c.w, y: c.h }));
+      const { x, y, side, times } = loupe.open(r, h, { x0: left, y0: top, x1: w - right, y1: h - bottom, upper }, this.apart);
       crop(x, y, side, side, share / times);
       r.render(this.scene, camera);
       crop(0, 0, w, h, share);

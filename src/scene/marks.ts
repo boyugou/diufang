@@ -107,10 +107,11 @@ float collar(vec2 p, float seed){
   float r = length(p)+.045*(noise(p*7.+seed)-.5)+.020*(noise(p*38.)-.5);
   return smoothstep(.40,.45,r)*(1.-smoothstep(.52+.06*uFirm,.58+.07*uFirm,r));
 }
-// Where a stone has lain: how far from the middle of that, 1 at its edge.
-float bed(vec2 p, float seed){ return (length(p*vec2(1.,1.1)) + .11*(noise(p*3.4+seed*5.)-.5) + .020*(noise(p*38.)-.5))/mix(.36,.46,uFirm); }
+// Where a stone has lain: how far from the middle of that, 1 at its edge. Only the edge is strong: seen from afar, a spot as large as a stone is a stone.
+float bed(vec2 p, float seed){ return (length(p*vec2(1.,1.1)) + .11*(noise(p*3.4+seed*5.)-.5) + .020*(noise(p*38.)-.5))/mix(.36,.40,uFirm); }
+float brink(float r){ return smoothstep(.56,.84,r)*(1.-smoothstep(.92,1.05,r)); }
 float height(vec2 p, float kind, float k, float seed){
-  if(kind>9.5){ float r = bed(p,seed); return k*mix(.62,1.,uFirm)*(-mix(.66,.90,max(uSnow,uNight))*(1.-smoothstep(.74,1.,r))+(.26+.36*noise(p*34.+seed))*bell((r-1.12)/.10)); }
+  if(kind>9.5){ float r = bed(p,seed); return k*mix(.62,1.,uFirm)*(-mix(.66,.90,max(uSnow,uNight))*max(brink(r),.3-.3*smoothstep(.74,1.,r))+(.26+.36*noise(p*34.+seed))*bell((r-1.12)/.10)); }
   if(kind>4.5) return k*(-mix(.58,.86,uFirm)*collar(p,seed)+(.14+.30*noise(p*34.+seed)+.24*uFirm)*bell((length(p)-.60-.065*uFirm)/.035));
   if(kind>.5&&kind<1.5) return dent(p,k,seed);
   return groove(p,kind,k,seed);
@@ -138,7 +139,7 @@ void main(){
   vec2 g = mat2(.8,.6,-.6,.8)*vP, fine = 1.-smoothstep(.7, 1.9, vec2(47.,93.)*pixel);
   float tooth = .5+dot(vec2(.45,.55)*fine, vec2(noise(g*47.+seed*3.), noise(g*93.+seed))-.5);
   if(kind>9.5&&kind<10.5){
-    gl_FragColor = vec4(uLight, (1.-smoothstep(.72,1.04,bed(vP,seed)))*(.20+.62*tooth)*k);
+    gl_FragColor = vec4(uLight, brink(bed(vP,seed))*(.20+.62*tooth)*mix(.62,1.,uFirm)*k);
   } else if(kind>4.5&&kind<5.5){
     gl_FragColor = vec4(uLight, collar(vP,seed)*(.16+.60*tooth+.18*uFirm)*k);
   } else if(kind>7.5&&kind<9.5){

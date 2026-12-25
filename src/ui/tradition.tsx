@@ -72,7 +72,8 @@ export function StoryPage() {
             </h3>
             <ol class="legends">
               {DIG.legends.map((l) => (
-                <Layer key={l.id} {...l} ink={0.42} />
+                // One after the other they are read over the same bare ground.
+                <Layer key={l.id} {...l} id="legends" ink={0.42} />
               ))}
             </ol>
             <p>{linked(tr(DIG.rest))}</p>
