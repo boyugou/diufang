@@ -1,6 +1,7 @@
 import { CALLED, recorded } from '../src/content/tradition';
 import { tr } from '../src/i18n';
 import { pebble } from './board';
+import { halves, wide } from './parts';
 
 /**
  * Shaanxi as a board: a stone for every county and district, on a grid with a hundred li from one line to the next. So
@@ -109,6 +110,24 @@ const BOX = 40;
 const PEBBLES = Array.from({ length: 8 }, (_, i) => pebble(0, 0, i * 7, 0.165));
 const range = (n: number) => Array.from({ length: n + 1 }, (_, i) => i);
 
+/** The name of a land, in two lines if one has no room for it: that of `.shaanxi b` is six em wide. */
+function Land({ at: i, children: name }: { at: number; children: string }) {
+  const even = wide(name) > 6 && halves(name);
+  return (
+    <b class={`d land-${i}`}>
+      {even ? (
+        <>
+          {even[0]}
+          <br />
+          {even[1]}
+        </>
+      ) : (
+        name
+      )}
+    </b>
+  );
+}
+
 /** The lists beside it say all of this in words. */
 export const Shaanxi = () => (
   <div class="shaanxi" aria-hidden="true">
@@ -139,7 +158,7 @@ export const Shaanxi = () => (
       })}
     </svg>
     {CALLED.lands.slice(0, 3).map(({ land }, i) => (
-      <b class={`d land-${i}`}>{tr(land)}</b>
+      <Land at={i}>{tr(land)}</Land>
     ))}
   </div>
 );

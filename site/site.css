@@ -628,8 +628,8 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .shaanxi .ridge { fill: none; stroke: currentColor; stroke-width: 0.04; stroke-linejoin: round; stroke-linecap: round; opacity: 0.6; }
 .shaanxi .open { fill: var(--ink); stroke: currentColor; stroke-width: 0.045; }
 .shaanxi text { font-size: 21px; text-anchor: middle; paint-order: stroke; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-/* A map has the west at its left in every language, so this is not mirrored. */
-.shaanxi b { --size: 21px; --room: calc((var(--all) - 28px) * 0.33); position: absolute; left: 5%; max-width: 33%; line-height: max(1.2, var(--lines)); }
+/* The names of the lands are as large in every map, or in a small one they would lie on its stones: --room is two fifths of its width. It has the west at its left in every language, so this is not mirrored. */
+.shaanxi b { --room: calc((var(--all) - 28px) * 0.4); --size: calc(var(--room) / 6); position: absolute; left: 5%; line-height: max(1.2, var(--lines)); white-space: nowrap; }
 .shaanxi .land-1 { top: 6%; }
 .shaanxi .land-0 { top: 48.6%; }
 .shaanxi .land-2 { bottom: 4%; }
@@ -746,7 +746,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   .lands { display: grid; grid-template-columns: 5fr 4fr; column-gap: 36px; }
   .lands .lead { grid-column: 1 / -1; }
   .lands figure { align-self: start; position: -webkit-sticky; position: sticky; top: 24px; }
-  .shaanxi b { --room: calc((var(--all) * 4 / 9 - 44px) * 0.33); }
+  .shaanxi b { --room: calc((var(--all) * 5 / 9 - 48px) * 0.4); }
 }
 @media (min-width: 600px) {
   :root { --all: calc(100vw - 17px - var(--gutter) * 2); }
@@ -881,7 +881,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   .lands .lead { --room: calc(var(--all) * 7 / 12 - 19px); grid-column: 1 / 8; }
   .lands .lead p { font-size: 20px; }
   .lands figure { grid-column: 8 / -1; grid-row: 1 / 3; align-self: start; position: -webkit-sticky; position: sticky; top: 32px; margin: 0; }
-  .shaanxi b { --size: 25px; --room: calc((var(--all) * 5 / 12 - 54px) * 0.33); }
+  .shaanxi b { --room: calc((var(--all) * 5 / 12 - 54px) * 0.4); }
   .called { grid-column: 1 / 8; columns: 2; column-gap: 44px; padding-top: 28px; }
   .called > section { padding-top: 32px; break-inside: avoid; }
 
@@ -1031,7 +1031,6 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   body { font-size: 20px; }
   .wrap { max-width: 1440px; }
   .lead > p, .lands .lead p { font-size: 22px; }
-  .shaanxi b { --size: 31px; }
   .called span, .lands figcaption { font-size: 17px; }
   .called b { font-size: 27px; }
 }

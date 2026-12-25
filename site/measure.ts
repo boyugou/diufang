@@ -57,7 +57,7 @@ export function thai(text: string): string[] {
 /** The widest piece of a heading that no line can part, or all of it if it stands in `one` line. It is given as it stands on the page. */
 export function longest(html: string, script?: Script, one = false): number {
   const text = html
-    .replace(/<wbr>/g, '\u200b')
+    .replace(/<w?br>/g, '\u200b')
     .replace(/<span class="word">([^<]+)<\/span>/g, (_, word: string) => word.replace(/-/g, '\u2011'))
     .replace(/<[^>]+>/g, '')
     .replace(/&(?:amp|lt|gt);/g, '&');

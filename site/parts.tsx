@@ -242,7 +242,7 @@ export function Opening({ name, alt, title, children }: { name: 'brick' | 'slate
  * if it is a single word. One without spaces is divided at its hyphen, or between two words of Thai. What stands between
  * the lines comes last.
  */
-function halves(name: string): [first: string, second: string, between: string] | undefined {
+export function halves(name: string): [first: string, second: string, between: string] | undefined {
   const [words, within, between] = name.includes(' ') ? [name.split(' '), '\u00a0', ' '] : /\p{Script=Thai}/u.test(name) ? [thai(name), '\u2060', '\u200b'] : [name.split(/(?<=-)(?!\u2060)/), '', ''];
   const half = (some: string[]) => some.join(within).replace(/-(?=\p{L})/gu, '-\u2060');
   const all = words.slice(0, -1).flatMap((word, i): [string, string, string][] => (lengthOf(word) > 2 ? [[half(words.slice(0, i + 1)), half(words.slice(i + 1)), between]] : []));
