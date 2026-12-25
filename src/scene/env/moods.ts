@@ -163,7 +163,7 @@ const lantern: Mood = {
   room: 3,
   sunlight: '#95a1b8',
   power: 0.22,
-  above: '#677085',
+  above: '#6a7080',
   below: '#3f353c',
   ambient: 0.85,
   open: [0.2, 1, 0.35],
@@ -171,7 +171,7 @@ const lantern: Mood = {
   crown: [1, 0],
   branch: [1, 0],
   shade: [1e3, 1e4],
-  haze: '#2a2f3a',
+  haze: '#2c2f38',
   air: [11, 36, 1],
   form: [0.6, 0.9, 0, 0.6],
   lanterns: {
@@ -182,7 +182,7 @@ const lantern: Mood = {
       { at: [11.5, 8.2, -3], pool: [1.2, 0.6, 7], colour: '#ffcfa4', power: 3.2, aim: [3.8, -0.8] },
     ],
   },
-  sky: { zenith: '#222b3e', horizon: '#465068', ground: '#1a1512', glow: '#66718c', tree: 0.5, leaf: '#0a0d16', level: 0.5 },
+  sky: { zenith: '#252b39', horizon: '#495063', ground: '#1a1512', glow: '#697186', tree: 0.5, leaf: '#0a0d16', level: 0.5 },
   look: { dust: '#cfc8bd', dustAmount: 0.5, mark: '#f2ede2', markLight: true, dark: false },
 };
 

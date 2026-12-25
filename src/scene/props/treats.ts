@@ -6,7 +6,6 @@ import { huskMaterial, peanutMaterial, peanutShells, sunflowerHusks } from './nu
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** The dish stands at the origin. Round it lie tangerines, a cup, and the shells of what has been eaten. */
 const DISH: [number, number][] = [
   [0, 0.05], [0.42, 0.045], [0.44, 0], [0.44, 0], [0.5, 0], [0.5, 0], [0.52, 0.055], [0.74, 0.12], [0.92, 0.23], [1, 0.335], [1.012, 0.352],
   [1.004, 0.366], [0.985, 0.36], [0.9, 0.262], [0.72, 0.162], [0.5, 0.112], [0, 0.1],
@@ -15,18 +14,25 @@ const CUP: [number, number][] = [
   [0, 0.03], [0.15, 0.028], [0.155, 0], [0.155, 0], [0.18, 0], [0.18, 0], [0.19, 0.04], [0.27, 0.13], [0.31, 0.28], [0.33, 0.4], [0.334, 0.41],
   [0.326, 0.417], [0.316, 0.4], [0.295, 0.28], [0.25, 0.15], [0.16, 0.085], [0, 0.075],
 ];
-const CUP_AT = V(-1.32, 0, 0.52);
-const FRUIT = [
-  { x: 1.42, z: 0.42, size: 0.43, tip: 0.35, turn: 0.4, leaf: true },
-  { x: 2.24, z: 0.12, size: 0.4, tip: -1.15, turn: 2.1, leaf: false },
-  { x: 1.5, z: -0.52, size: 0.41, tip: 0.6, turn: 4, leaf: false },
-];
-
-const NUTS = [{ x: 3.0, z: 0.74, turn: 0.5 }, { x: -2.1, z: 0.2, turn: 2.0 }];
-const SHELLS = [
-  { x: 2.36, z: 0.76, turn: 2.6 }, { x: 3.52, z: 0.4, turn: 1.2 }, { x: -2.2, z: 0.78, turn: 0.2 }, { x: 3.62, z: 0.88, turn: 5.3 },
-  { x: -2.86, z: 0.66, turn: 4.1 }, { x: 0.86, z: 0.9, turn: 3.3 }, { x: 2.98, z: 0.22, turn: 6 },
-];
+interface Fruit { x: number; z: number; size: number; tip: number; turn: number; leaf: boolean }
+interface Bit { x: number; z: number; turn: number }
+/** What lies together: whole nuts, the shells of eaten ones, how many husks and where, and tangerines. */
+interface Lot { nuts: Bit[]; shells: Bit[]; husks: { x: number; z: number; many: number }; fruit: Fruit[] }
+/** Round the dish, which stands at the origin. */
+const BY_DISH: Lot = {
+  nuts: [{ x: -1.42, z: 0.42, turn: 2 }],
+  shells: [{ x: -1.5, z: 0.86, turn: 0.2 }, { x: -2.1, z: 0.62, turn: 4.1 }, { x: 0.86, z: 0.9, turn: 3.3 }],
+  husks: { x: -1.6, z: 0.55, many: 11 },
+  fruit: [{ x: 1.38, z: -0.5, size: 0.41, tip: 0.6, turn: 4, leaf: false }],
+};
+/** And round a cup, close to the board. */
+const BY_CUP: Lot = {
+  nuts: [{ x: 1.42, z: 0.06, turn: 0.5 }],
+  shells: [{ x: 1.3, z: 0.24, turn: 2.6 }, { x: 2.02, z: -0.2, turn: 1.2 }, { x: 2, z: 0.18, turn: 5.3 }],
+  husks: { x: 1.65, z: 0.1, many: 14 },
+  fruit: [{ x: -0.06, z: 0, size: 0.43, tip: 0.35, turn: 0.4, leaf: true }, { x: 0.76, z: -0.14, size: 0.4, tip: -1.15, turn: 2.1, leaf: false }],
+};
+const CUP_AT = V(-1.02, 0, 0.08);
 
 /** Gives a copy of a shape from `nuts` the four numbers that its material reads. */
 function kind(g: THREE.BufferGeometry, k: [number, number, number, number]) {
@@ -55,9 +61,8 @@ const seed = (t: number) => 0.07 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.78)
 const heaped = (x: number, z: number) => 0.14 + 0.26 * Math.max(0, 1 - (x * x + z * z) / 0.62) * (0.8 + 0.4 * field(x * 2 + 5, z * 2)) + 0.9 * Math.max(0, Math.hypot(x, z) - 0.5) ** 2;
 
 function china(kit: Kit) {
-  const sides = kit.fine(72, 30);
-  const parts = [part(lathe(DISH, sides), 0), part(lathe(CUP, kit.fine(40, 18)).translate(CUP_AT.x, 0, CUP_AT.z), 1), part(new THREE.CircleGeometry(0.303, kit.fine(36, 16)).rotateX(-Math.PI / 2).translate(CUP_AT.x, 0.32, CUP_AT.z), 2)];
-  const mesh = kit.mesh(kit.keep(join(parts)), kit.surface({
+  const cup = [part(lathe(CUP, kit.fine(40, 18)).translate(CUP_AT.x, 0, CUP_AT.z), 1), part(new THREE.CircleGeometry(0.303, kit.fine(36, 16)).rotateX(-Math.PI / 2).translate(CUP_AT.x, 0.32, CUP_AT.z), 2)];
+  const glaze = kit.surface({
     name: 'china',
     vertexPars: 'attribute vec4 aWhat; varying vec4 vWhat;',
     vertex: 'vWhat = aWhat;',
@@ -85,71 +90,68 @@ function china(kit: Kit) {
         s.colour = c; s.rough = mix(.12+.10*n, .9, bare);
         s.open = mix(.55, 1., smoothstep(0., .25, q.y));
       }`,
-  }));
-  return mesh;
+  });
+  return { dish: kit.mesh(kit.keep(part(lathe(DISH, kit.fine(72, 30)), 0)), glaze), cup: kit.mesh(kit.keep(join(cup)), glaze) };
 }
 
-function nuts(kit: Kit, r: Rand) {
+/** Peanuts and their shells. So many as are `onDish` lie at one side of the seeds, where hands reach in. */
+function nuts(kit: Kit, r: Rand, material: THREE.Material, { nuts, shells }: Lot, onDish: number) {
   const parts: THREE.BufferGeometry[] = [];
   const own = () => [r.next(), r.next(), 0, 0] as [number, number, number, number];
   const one = whole(0.74, nut, 0.94, [kit.fine(18, 9), kit.fine(18, 8)]);
-  // On the dish they lie at one side of the seeds, where hands reach in.
   const lie: { x: number; z: number }[] = [];
-  for (let tries = 0; lie.length < 11 && tries < 400; tries++) {
+  for (let tries = 0; lie.length < onDish && tries < 400; tries++) {
     const [a, d] = [2.5 + r.near(0, 1.7), 0.1 + 0.6 * Math.sqrt(r.next())];
     const p = { x: Math.cos(a) * d, z: Math.sin(a) * d };
     if (lie.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 0.25)) continue;
     lie.push(p);
     parts.push(kind(one.clone().rotateZ(r.near(0, 0.3)).rotateY(r.next() * 6.28).scale(0.9, 0.9, 0.9).translate(p.x, heaped(p.x, p.z) + 0.1 + 0.05 * (lie.length % 3), p.z), own()));
   }
-  for (const { x, z, turn } of NUTS) parts.push(kind(one.clone().rotateY(turn).translate(x, 0.13, z), own()));
+  for (const { x, z, turn } of nuts) parts.push(kind(one.clone().rotateY(turn).translate(x, 0.13, z), own()));
   one.dispose();
   const broken = peanutShells(kit);
-  const shells = broken.slice(0, Math.min(4, broken.length));
-  SHELLS.forEach(({ x, z, turn }, i) => parts.push(kind(shells[i % shells.length].clone().rotateY(turn).translate(x, 0.003, z), own())));
+  const halves = broken.slice(0, Math.min(4, broken.length));
+  shells.forEach(({ x, z, turn }, i) => parts.push(kind(halves[(i + nuts.length) % halves.length].clone().rotateY(turn).translate(x, 0.003, z), own())));
   for (const g of broken) g.dispose();
-  return kit.mesh(kit.keep(join(parts)), peanutMaterial(kit));
+  return kit.mesh(kit.keep(join(parts)), material);
 }
 
-function seeds(kit: Kit, r: Rand) {
+/** Sunflower seeds on the dish, and the husks of those that have been cracked. */
+function seeds(kit: Kit, r: Rand, material: THREE.Material, { husks: { x, z, many } }: Lot, full: boolean) {
   const parts: THREE.BufferGeometry[] = [];
   const own = () => [r.next(), 0, 0, 0] as [number, number, number, number];
-  const one = whole(0.3, seed, 0.6, [kit.fine(7, 4), kit.fine(9, 5)]);
-  const [m, e, at] = [new THREE.Matrix4(), new THREE.Euler(), V(0, 0, 0)];
-  const many = kit.fine(300, 130);
-  for (let i = 0; i < many; i++) {
-    const [a, d] = [r.next() * 6.28, 0.8 * Math.sqrt(r.next())];
-    at.set(Math.cos(a) * d, 0, Math.sin(a) * d);
-    at.y = heaped(at.x, at.z) + 0.03 * r.next();
-    m.makeRotationFromEuler(e.set(r.near(0, 0.5), r.next() * 6.28, r.near(0, 0.4))).scale(V(1, 1, 1).multiplyScalar(300 / many > 1.5 ? 1.25 : 1)).setPosition(at);
-    parts.push(kind(one.clone().applyMatrix4(m), own()));
+  if (full) {
+    const one = whole(0.3, seed, 0.6, [kit.fine(7, 4), kit.fine(9, 5)]);
+    const [m, e, at] = [new THREE.Matrix4(), new THREE.Euler(), V(0, 0, 0)];
+    const all = kit.fine(300, 130);
+    for (let i = 0; i < all; i++) {
+      const [a, d] = [r.next() * 6.28, 0.8 * Math.sqrt(r.next())];
+      at.set(Math.cos(a) * d, 0, Math.sin(a) * d);
+      at.y = heaped(at.x, at.z) + 0.03 * r.next();
+      m.makeRotationFromEuler(e.set(r.near(0, 0.5), r.next() * 6.28, r.near(0, 0.4))).scale(V(1, 1, 1).multiplyScalar(300 / all > 1.5 ? 1.25 : 1)).setPosition(at);
+      parts.push(kind(one.clone().applyMatrix4(m), own()));
+    }
+    one.dispose();
+    // what lies under the uppermost ones
+    const under = net(kit.fine(6, 4), kit.fine(30, 14), (u, v, p) => {
+      const [d, a] = [0.8 * (1 - v), u * Math.PI * 2];
+      p.set(Math.cos(a) * d, 0, Math.sin(a) * d);
+      p.y = heaped(p.x, p.z) - 0.02;
+    }, true);
+    under.deleteAttribute('aRound');
+    parts.push(kind(under.setAttribute('aShell', new THREE.BufferAttribute(new Float32Array(under.attributes.position.count * 3).fill(0.4), 3)), [0, 1, 0, 0]));
   }
-  // what lies under the uppermost ones
-  const under = net(kit.fine(6, 4), kit.fine(30, 14), (u, v, p) => {
-    const [d, a] = [0.8 * (1 - v), u * Math.PI * 2];
-    p.set(Math.cos(a) * d, 0, Math.sin(a) * d);
-    p.y = heaped(p.x, p.z) - 0.02;
-  }, true);
-  const n = under.attributes.position.count;
-  const dark = new Float32Array(n * 3).fill(0.4);
-  under.deleteAttribute('aRound');
-  parts.push(kind(under.setAttribute('aShell', new THREE.BufferAttribute(dark, 3)), [0, 1, 0, 0]));
-  one.dispose();
-  const husks = sunflowerHusks(kit);
-  for (let i = 0; i < 26; i++) {
-    const side = i % 3 ? 1 : -1;
-    const [x, z] = [side > 0 ? r.near(2.95, 1.1) : r.near(-2.1, 0.9), r.range(0.1, 0.96)];
-    parts.push(kind(husks[i % husks.length].clone().rotateY(r.next() * 6.28).translate(x, 0.002, z), own()));
-  }
-  for (const g of husks) g.dispose();
-  const mesh = kit.mesh(kit.keep(join(parts)), huskMaterial(kit));
+  const halves = sunflowerHusks(kit);
+  for (let i = 0; i < many; i++) parts.push(kind(halves[i % halves.length].clone().rotateY(r.next() * 6.28).translate(x + r.near(0, 0.95), 0.002, z + r.near(0, 0.4)), own()));
+  for (const g of halves) g.dispose();
+  const mesh = kit.mesh(kit.keep(join(parts)), material);
   mesh.castShadow = false;
   return mesh;
 }
 
-function tangerines(kit: Kit, r: Rand) {
+function tangerines(kit: Kit, r: Rand, material: THREE.Material, { fruit }: Lot) {
   const parts: THREE.BufferGeometry[] = [];
-  for (const f of FRUIT) {
+  for (const f of fruit) {
     const seedling = r.next() * 30;
     const skin = net(kit.fine(24, 12), kit.fine(36, 16), (u, v, p) => {
       const [t, a] = [v * Math.PI, u * Math.PI * 2];
@@ -166,7 +168,11 @@ function tangerines(kit: Kit, r: Rand) {
     }).rotateY(1), 2));
     for (const g of pieces) parts.push(g.rotateX(f.tip).rotateY(f.turn).translate(f.x, f.size * 0.86, f.z));
   }
-  return kit.mesh(kit.keep(join(parts)), kit.surface({
+  return kit.mesh(kit.keep(join(parts)), material);
+}
+
+const peel = (kit: Kit) =>
+  kit.surface({
     name: 'tangerine',
     relief: true,
     crisp: true,
@@ -190,17 +196,30 @@ function tangerines(kit: Kit, r: Rand) {
           s.colour = mix(vec3(.045,.105,.022), vec3(.12,.19,.05), .6*rib+.3*n); s.rough = .38;
         }
       }`,
-  }, { side: THREE.DoubleSide }));
+  }, { side: THREE.DoubleSide });
+
+/** Some of it, and where that touches the ground: x, z, half the width and the strength of the dark patch. */
+interface Treats {
+  object: THREE.Group;
+  feet: number[][];
 }
 
-/** What stands ready for whoever drops in: a dish of sunflower seeds and peanuts, a few tangerines, a small cup. */
-export function treats(kit: Kit) {
+/**
+ * What stands ready for whoever drops in: a dish of sunflower seeds and peanuts, and, nearer, a small cup and tangerines.
+ * The shells beside the cup are by themselves, for they are low and show where there is no room for the cup.
+ */
+export function treats(kit: Kit): { dish: Treats; shells: Treats; cup: Treats } {
   const r = new Rand(419);
-  const object = new THREE.Group();
-  object.add(china(kit), nuts(kit, r), seeds(kit, r), tangerines(kit, r));
+  const { dish, cup } = china(kit);
+  const [nut, husk, skin] = [peanutMaterial(kit), huskMaterial(kit), peel(kit)];
+  const bits = (lot: Lot, onDish: number) => [nuts(kit, r, nut, lot, onDish), seeds(kit, r, husk, lot, onDish > 0)];
+  const group = (lot: Lot, more: THREE.Mesh[], foot: number[]) => ({
+    object: new THREE.Group().add(...more, tangerines(kit, r, skin, lot)),
+    feet: [foot, ...lot.fruit.map((f) => [f.x, f.z, f.size * 0.85, 0.7])],
+  });
   return {
-    object,
-    /** Where it touches the ground: x, z, half the width and the strength of the dark patch. */
-    feet: [[0, 0, 0.78, 0.75], [CUP_AT.x, CUP_AT.z, 0.32, 0.65], ...FRUIT.map((f) => [f.x, f.z, f.size * 0.85, 0.7])],
+    dish: group(BY_DISH, [dish, ...bits(BY_DISH, 11)], [0, 0, 0.78, 0.75]),
+    shells: { object: new THREE.Group().add(...bits(BY_CUP, 0)), feet: [] },
+    cup: group(BY_CUP, [cup], [CUP_AT.x, CUP_AT.z, 0.32, 0.65]),
   };
 }

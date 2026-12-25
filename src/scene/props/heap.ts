@@ -72,7 +72,7 @@ export function heap(kit: Kit): THREE.Mesh {
 
   const up = V(0, 1, 0);
   const q = new THREE.Quaternion();
-  for (const [x, z, dx, dz, fruits] of [[-0.3, 0.26, -0.78, 0.4, 6], [-0.42, -0.14, -0.42, -0.1, 5]]) {
+  for (const [x, z, dx, dz, fruits] of [[-0.3, 0.26, -0.6, 0.34, 6], [-0.36, -0.14, -0.26, -0.12, 5]]) {
     q.setFromUnitVectors(up, V(dx, 1, dz).normalize());
     for (const g of skewer(kit, r, fruits)) parts.push(g.applyQuaternion(q).translate(x, -0.18, z));
   }
