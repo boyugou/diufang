@@ -5,6 +5,7 @@ import { settings } from '../game/store';
 import { naming, setVolume, stage } from '../game/world';
 import { L, lang } from '../i18n';
 import { languageOf } from '../languages';
+import type { Reach } from '../scene/camera';
 import type { View } from '../scene/stage';
 import { title } from './card';
 import { GamePage } from './game';
@@ -160,7 +161,8 @@ const UPRIGHT = matchMedia('(max-aspect-ratio: 21/20)');
  * Points the camera so that what this page is about stays clear of its panels. Any
  * element with data-inset="top|right|bottom|left" is counted as covering that side; "corner"
  * is the lower left. On an upright screen the last three are all at the bottom, and so is
- * the corner wherever there is more room above it than beside it.
+ * the corner wherever there is more room above it than beside it. "upper" lies in one of the
+ * upper corners: the board stays beside it, and on an upright screen below, like below all of the top.
  */
 export function useView(view: View, seconds = 1.5) {
   const first = useRef(true);
@@ -170,9 +172,16 @@ export function useView(view: View, seconds = 1.5) {
     const measure = () => {
       const gap = innerWidth < 700 ? 8 : 20 * grown;
       const i = { top: gap, right: gap, bottom: gap, left: gap };
+      const corners: [Reach, Reach] = [{ w: 0, h: 0 }, { w: 0, h: 0 }];
       for (const el of parts) {
         const b = box(el);
         const { inset } = el.dataset;
+        if (inset === 'upper') {
+          const k = b.left < b.right ? 0 : 1;
+          // In steps, so that the board does not move with every figure that is counted there.
+          if (!UPRIGHT.matches) corners[k] = { w: Math.ceil((innerWidth - (k ? b.left : b.right) + gap / 2) / 16) * 16, h: innerHeight - b.bottom + gap / 2 };
+          continue;
+        }
         const narrow = UPRIGHT.matches || (inset === 'corner' && b.right < innerWidth * 0.42 && b.top > innerHeight * 0.42);
         const side = inset === 'top' ? 'top' : narrow ? 'bottom' : inset === 'corner' ? 'left' : (inset as keyof typeof i);
         const far = { top: innerHeight - b.bottom, bottom: innerHeight - b.top, left: innerWidth - b.right, right: innerWidth - b.left }[side];
@@ -182,7 +191,7 @@ export function useView(view: View, seconds = 1.5) {
       tell('gap', gap);
       for (const [side, px] of Object.entries(i)) tell(side[0], px);
       if (first.current) stage.whole();
-      stage.setView(view, i, first.current ? seconds : 0.5);
+      stage.setView(view, { ...i, corners }, first.current ? seconds : 0.5);
       first.current = false;
     };
     const ro = new ResizeObserver(measure);

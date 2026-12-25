@@ -53,10 +53,10 @@ export class Closer {
   private pitch = 1;
 
   /** Says how large the window is, what the interface covers of it, and which part of the ground is the board. */
-  fit(w: number, h: number, { left, top, right, bottom }: Insets, corner: { w: number; h: number }, board: THREE.Vector3[], pitch: number) {
+  fit(w: number, h: number, { left, top, right, bottom, corners }: Insets, corner: { w: number; h: number }, board: THREE.Vector3[], pitch: number) {
     this.window = { w, h };
     this.corner = corner;
-    this.free = { x0: left, y0: top, x1: Math.max(left + 1, w - right), y1: Math.max(top + 1, h - bottom) };
+    this.free = { x0: left, y0: Math.max(top, ...(corners ?? []).map((c) => c.h)), x1: Math.max(left + 1, w - right), y1: Math.max(top + 1, h - bottom) };
     this.board = board;
     this.pitch = pitch;
   }

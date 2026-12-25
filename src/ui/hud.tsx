@@ -28,7 +28,7 @@ export function Hud({ top, children }: { top: ComponentChildren; children: Compo
 export function TitleTag({ onBack, narrow, ...rest }: Parameters<typeof Heading>[0] & { onBack: () => void; narrow?: boolean }) {
   useWayOut(onBack);
   return (
-    <Plaque class="tag title-tag" data-side="far" data-narrow={narrow || undefined}>
+    <Plaque class="tag title-tag" data-inset="upper" data-side="far" data-narrow={narrow || undefined}>
       <IconCell icon="back" label={L('返回', 'Back')} onClick={onBack} />
       <Heading {...rest} />
     </Plaque>

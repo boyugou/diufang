@@ -517,6 +517,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 @media (max-width: 1080px) and (min-aspect-ratio: 21/20) {
   .hud-bottom { justify-content: flex-start; }
   .bar { width: min(520px, calc(100% - 232px)); }
+  .tag[data-side='far']:not(.title-tag) { max-width: max(262px, 40%); }
   .tag[data-side='near'] { max-width: max(222px, 100% - 530px); }
   .tag[data-side='near'][data-timed]:not([data-over]) { max-width: max(262px, 100% - 530px); }
   .tag[data-timed]:not([data-over]) ~ .bar { width: min(520px, calc(100% - 272px)); }

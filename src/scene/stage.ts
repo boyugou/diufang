@@ -531,7 +531,8 @@ export class Stage {
 
   /** On a large screen the plaques are drawn larger, and so is the gap at its edge. */
   private get grown() {
-    return Math.max(1, Math.min(...Object.values(this.insets)) / 20);
+    const { top, right, bottom, left } = this.insets;
+    return Math.max(1, Math.min(top, right, bottom, left) / 20);
   }
 
   /** Decides where the heaps lie in this window. True if that is not where they were. */
@@ -610,7 +611,9 @@ export class Stage {
       // From farther away there would be little to see but bare ground, and the end of it.
       return fit([...title, ...more], from, w, h, this.insets, { low: true, nearest: from.distance, farthest: 1.75 * from.distance });
     }
-    return fit(this.layout.extent(), this.layout.portrait ? GAME.tall : GAME.wide, w, h, this.insets);
+    const points = this.layout.extent();
+    // The board comes first in these: its left side, then its right one.
+    return fit(points, this.layout.portrait ? GAME.tall : GAME.wide, w, h, this.insets, { sides: [points.slice(0, 2), points.slice(2, 4)] });
   }
   private now() {
     return this.travel.k < 1 ? blend(this.from, this.to, inOut(this.travel.k)) : this.to;

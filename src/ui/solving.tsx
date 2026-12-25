@@ -178,7 +178,7 @@ function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null;
               sub={day === null ? tr(EFFORT[p.level]) : late ? ruleName(p.rule) : `${dateOf(day)} · ${ruleName(p.rule)}`}
               onBack={back}
             />
-            <Plaque class="corner">
+            <Plaque class="corner" data-inset="upper">
               <IconCell icon="more" label={L('更多', 'More')} aria-expanded={menu.value} onClick={() => (menu.value = !menu.value)} />
             </Plaque>
             {menu.value && <More s={s} />}

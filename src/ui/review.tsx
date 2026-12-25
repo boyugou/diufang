@@ -657,7 +657,7 @@ function Talk({ w, id, flat }: { w: Walk; id: string; flat: boolean }) {
           top={
             <>
               <TitleTag {...heading} narrow={game.setup.rule.cols > game.setup.rule.rows} onBack={back} />
-              <Plaque class="corner">{more}</Plaque>
+              <Plaque class="corner" data-inset="upper">{more}</Plaque>
               {pop}
             </>
           }

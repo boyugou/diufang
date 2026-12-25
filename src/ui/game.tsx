@@ -92,7 +92,7 @@ function Board({ m }: { m: Match }) {
         top={
           <>
             <Tag m={m} side={far} />
-            <Plaque class="corner">
+            <Plaque class="corner" data-inset="upper">
               <IconCell icon="more" label={L('更多', 'More')} aria-expanded={menu.value} onClick={() => (menu.value = !menu.value)} />
             </Plaque>
             {menu.value && <More m={m} />}
@@ -131,7 +131,15 @@ function Tag({ m, side }: { m: Match; side: Side }) {
   const f = side === m.me ? null : friendIn(m);
   const name = seatName(seats, side);
   return (
-    <Plaque class="tag" data-on={active || undefined} data-side={side === m.me ? 'near' : 'far'} data-timed={!!clock || undefined} data-over={!!m.result.value || undefined} data-away={(f && !f.here.value) || undefined}>
+    <Plaque
+      class="tag"
+      data-side={side === m.me ? 'near' : 'far'}
+      data-inset={side === m.me ? undefined : 'upper'}
+      data-on={active || undefined}
+      data-timed={!!clock || undefined}
+      data-over={!!m.result.value || undefined}
+      data-away={(f && !f.here.value) || undefined}
+    >
       <img src={portrait(settings.value.pieces, side)} alt="" />
       <span class="two">
         {f ? (

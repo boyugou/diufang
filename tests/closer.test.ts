@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apply, fit, pose } from '../src/scene/camera';
+import { apply, fit, pose, type Reach } from '../src/scene/camera';
 import { Closer } from '../src/scene/closer';
 import { Fingers, type Hands } from '../src/scene/fingers';
 import { Layout } from '../src/scene/layout';
@@ -46,6 +46,49 @@ function look() {
     },
   };
 }
+
+describe('a board in a window that is wider than high', () => {
+  const [w, h] = [844, 390];
+  const free = { top: 10, right: 10, bottom: 96, left: 10 };
+  const layout = Object.assign(new Layout(), { board: { cols: 15, rows: 15 }, portrait: false });
+  const points = layout.extent();
+  const sides = [points.slice(0, 2), points.slice(2, 4)];
+  const from = pose(0, 0, 14, 0, 58, 30);
+  /** Where the sides of the board pass the lower ends of what lies in the upper corners, and where its middle is. */
+  const placed = (corners: [Reach, Reach]) => {
+    const camera = new THREE.PerspectiveCamera(from.fov, w / h, 0.1, 500);
+    const goal = fit(points, from, w, h, { ...free, corners }, { sides });
+    apply(camera, goal);
+    const seen = (q: THREE.Vector3) => {
+      const v = q.clone().project(camera);
+      return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
+    };
+    const [left, right] = sides.map((side, k) => {
+      const [a, b] = side.map(seen);
+      return a.x + ((b.x - a.x) * (corners[k].h - a.y)) / (b.y - a.y);
+    });
+    return { left, right, middle: seen(new THREE.Vector3()).x, far: goal.distance };
+  };
+  const nothing = { w: 0, h: 0 };
+
+  it('stays in the middle while nothing is in its way, and moves only as far as it has to', () => {
+    const alone = placed([nothing, nothing]);
+    expect(alone.middle).toBeCloseTo(w / 2, 0);
+    const beside = placed([{ w: 200, h: 73 }, { w: 80, h: 73 }]);
+    expect([beside.middle, beside.far]).toEqual([alone.middle, alone.far].map((x) => expect.closeTo(x, 0)));
+    const long = placed([{ w: 344, h: 73 }, { w: 80, h: 73 }]);
+    expect(long.left).toBeCloseTo(344, 0);
+    expect(long.middle).toBeGreaterThan(alone.middle + 50);
+    expect(long.far).toBeCloseTo(alone.far, 0);
+  });
+
+  it('gets smaller where there is too little room between the two corners', () => {
+    const { left, right, far } = placed([{ w: 420, h: 73 }, { w: 200, h: 73 }]);
+    expect(left).toBeGreaterThan(419);
+    expect(right).toBeLessThan(w - 199);
+    expect(far).toBeGreaterThan(placed([nothing, nothing]).far * 1.2);
+  });
+});
 
 describe('a closer look', () => {
   it('keeps the ground under two fingers, wherever they go', () => {
