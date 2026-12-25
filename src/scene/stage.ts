@@ -304,6 +304,10 @@ export class Stage {
   get place() {
     return this.o.scene;
   }
+  /** What lies there, or will as soon as it has come. */
+  get pieces() {
+    return this.o.pieces;
+  }
 
   /** The place that is being made, until all of it is on the screen. */
   readonly coming = signal<SceneId | null>(null);

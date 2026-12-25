@@ -49,10 +49,10 @@ export async function moveTo(scene: SceneId) {
 
 /** The same with other pieces. */
 export async function take(pieces: PieceId) {
-  const before = settings.value.pieces;
   change({ pieces });
   if ((await stage.setPieces(pieces)) || settings.value.pieces !== pieces) return;
-  change({ pieces: before });
+  // What was chosen just before may never have been laid down. The shards of the history lie nowhere that one can choose.
+  change({ pieces: stage.pieces as PieceId });
   missing();
 }
 
