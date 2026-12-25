@@ -23,10 +23,12 @@ const fold = (a: number) => (Math.cos(a) + SHARP * Math.cos(2 * a)) / (1 + SHARP
 /** How far out, how high and how deeply folded, in parts of the above: from the middle of the face down to the teeth, and back up on the inside. */
 type Row = readonly [out: number, high: number, folded: number];
 const OUTSIDE: readonly Row[] = [[0, 1, 0], [0.36, 0.994, 0], [0.66, 0.98, 0], [0.77, 0.95, 0], [0.816, 0.88, 0], [0.843, 0.76, 0.1], [0.864, 0.58, 0.5], [0.887, 0.36, 0.87], [0.914, 0.15, 1], [0.948, 0, 1]];
-const INSIDE: readonly Row[] = [[0.918, 0.01, 1], [0.884, 0.18, 1], [0.858, 0.38, 0.85], [0.836, 0.6, 0.45], [0.812, 0.78, 0.08], [0.76, 0.87, 0], [0.4, 0.905, 0], [0, 0.915, 0]];
+const INSIDE: readonly Row[] = [[0.918, 0.01, 1], [0.884, 0.18, 1], [0.858, 0.38, 0.85], [0.836, 0.57, 0.45], [0.809, 0.71, 0.08], [0.755, 0.8, 0], [0.4, 0.822, 0], [0, 0.828, 0]];
 
 /** Where the inside begins if the sheet has no thickness. */
 const TIPS = OUTSIDE[OUTSIDE.length - 1];
+/** How far above the tips the lid of a cup is. */
+const LID = 0.085;
 
 interface Cut {
   /** where round a tooth there are corners. 0 is its tip. */
@@ -39,7 +41,7 @@ const cuts = (q: Quality, up: boolean): Cut =>
   ({
     low: up
       ? { tooth: [0, 0.5], outside: some(OUTSIDE, 0, 3, 5, 7, 9), inside: [TIPS, ...some(INSIDE, 5, 7)] }
-      : { tooth: [0, 0.5], outside: some(OUTSIDE, 0, 4, 7, 9), inside: [TIPS, ...some(INSIDE, 3, 5, 7)] },
+      : { tooth: [0, 0.5], outside: some(OUTSIDE, 0, 3, 7, 9), inside: [TIPS, ...some(INSIDE, 3, 5, 7)] },
     mid: { tooth: [-0.13, 0.13, 0.5], outside: some(OUTSIDE, 0, 2, 4, 5, 7, 9), inside: some(INSIDE, 0, 2, 5, 7) },
     high: { tooth: [-0.12, 0.12, 0.35, 0.65], outside: OUTSIDE, inside: some(INSIDE, 0, 1, 2, 3, 5, 7) },
   })[q];
@@ -88,6 +90,9 @@ function crown(r: Rng, { tooth, outside, inside }: Cut, up: boolean) {
     });
   };
   const rows = [...hoops(outside, 0), ...hoops(inside, 1)];
+  // Over a cup there is a lid that is never drawn. A heap knows how high it is at a few points only, and between those a rim as thin
+  // as this would come up through the floor of the next cup. It lies a little higher than the rim, since pieces press into each other.
+  const [lid] = up ? [[]] : hoops([[TIPS[0], -LID, 1]], 0);
   const n = rays.length;
   for (let i = 0; i + 1 < rows.length; i++) {
     if (i + 1 === outside.length && inside[0] === TIPS) continue;
@@ -102,6 +107,11 @@ function crown(r: Rng, { tooth, outside, inside }: Cut, up: boolean) {
   const lean = r() * TAU;
   const g = up ? form.build(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(lean), 0, Math.sin(lean)), between(r, 0.01, 0.07))) : form.settle();
   g.userData.dent = new THREE.Vector4(dent.cos, dent.sin, dent.off / 0.8, dent.by);
+  if (up) return g;
+  const drawn = g.index!.array;
+  g.setIndex([...drawn, ...lid.slice(2).flatMap((c, k) => [lid[0], lid[k + 1], c])]);
+  g.setDrawRange(0, drawn.length);
+  g.userData.height -= LID * HIGH;
   return g;
 }
 
