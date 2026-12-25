@@ -58,7 +58,7 @@ Generated files are committed together with what they come from.
 | the networks, trained again | `node scripts/levels.mjs <set>` measures how far apart the levels are. If they have drifted, add `--search` and put the line it prints into `WHIMS` in `levels.ts`. After long training the puzzles have to be made again as well |
 | the parameters of a rule set | networks, levels and puzzles, all of them; then `docs/rules-research.md`, the written rules and the lessons that speak of it. A game written as a code carries a fingerprint of its rules, so the examples in `docs/notation.md` and `tests/notation.test.ts` and the games in `scripts/pictures.mjs` and `scripts/store.mjs` have to be written again if they use that set |
 
-`portraits`, `icons` and `pictures` use the Chrome of this machine and a real graphics card.
+`portraits`, `places`, `icons` and `pictures` use the Chrome of this machine and a real graphics card.
 
 ## Where things are
 
@@ -110,6 +110,7 @@ The rules exist only in Rust. The interface asks the engine what is allowed. **N
 - Large text is set in ZCOOL XiaoWei. Its 一 is as thin as a thread, so large lines avoid it.
 - A whole game can be played with the keyboard, and listened to with a screen reader (`src/ui/grid.tsx`). If the system asks for less motion, camera and shadows stand still.
 - **The oldest browsers are Chromium 86, Firefox 101 and Safari 15**, because browsers and phones in China often carry old engines. Styles may not use `:has()`, `:is()` or a `translate:` of its own, and write `vh` before `dvh`. (Where the value has a `var()` in it, that does not help: such a declaration is only found to be wrong when the one before it is forgotten already. There it takes `@supports`.) Scripts may not use lookbehind in regular expressions, `findLast`, `toSorted` or `structuredClone`.
+- **Where one plays and with what** is chosen on a page of its own, `#/scenery` (`src/ui/scenery.tsx`), with the place itself behind it. It leads back to where one was, into a running game as well. While a place is fetched and made, its photograph fills the window, out of focus (`src/ui/veil.ts`). What does not arrive leaves everything as it was, and a line says so.
 - **A position laid out by hand** (`src/ui/laying.tsx`, `src/game/laying.ts`) lies on the same ground as everything else. While stones go down and come up, no rule is asked. Once somebody is done, `Engine.lay` takes the position or says what is wrong with it, and from then on it is a game without moves (`isUnplayed`), whole in its address, `#/position/P…`. What is passed on is `#/review/P…`, which leads here as well: versions without this page show the stones there, and would open their home page for the other. Games that begin from one are in the book like any other, but count neither as won nor as lost: whoever lays out the stones could decide that as well.
 - Review, rubbing, puzzle, position and invitation show an address that opens them on another device, so that a browser, or WeChat, can pass on what is there. The page keeps its own address in `history.state` (`passable` in `src/ui/route.ts`). To know which page this is, ask `route`, never `location.hash`. Our own apps find their way back by the address alone, so there it stays the page's own.
 - A panel says with `data-inset` which side it covers, and the camera makes room (`useView` in `src/ui/app.tsx`).

@@ -23,7 +23,12 @@ const Pair = ({ of }: { of: PieceId }) => (
     <img src={portrait(of, 1)} alt="" />
   </span>
 );
-const both = (set: PieceId) => capital(L('{a}对{b}', '{a} and {b}', { a: PIECES[set][0], b: PIECES[set][1] }));
+/** What the two sides play with. Where words stand without spaces, a long one goes on in a second line only before the second of them. */
+function both(set: PieceId): string {
+  const [a, b] = PIECES[set];
+  const name = capital(L('{a}对{b}', '{a} and {b}', { a, b }));
+  return dense() && name.length > 6 ? name.replace(tr(b), '\u200b$&') : name;
+}
 
 const pen = document.createElement('canvas').getContext('2d')!;
 /** How wide a line is, in ems. */
@@ -31,10 +36,16 @@ function wide(line: string): number {
   pen.font = `100px ${getComputedStyle(document.documentElement).getPropertyValue('--display')}`;
   return (pen.measureText(line.trim()).width / 100) * (dense() ? 1.03 : 1);
 }
-/** The same for a name that goes on in a second line where that comes out best. Where there are no words that have to stay whole, a few characters do. */
+/** The same for a name that goes on in a second line where that comes out best. */
 function half(name: string): number {
-  const parts = !dense() ? wordsOf(name) : name.length > 6 ? [...name] : [name];
+  const parts = wordsOf(name);
   return Math.min(...parts.map((_, i) => Math.max(wide(parts.slice(0, i).join('')), wide(parts.slice(i).join('')))));
+}
+/** Whoever opens such a page first of all does not have our letters yet. When they have come, the names are measured again. */
+function useLetters() {
+  const sample = () => wide(tr(SCENES.wheat));
+  const [, again] = useState(sample);
+  useEffect(() => void document.fonts.ready.then(() => again(sample)), []);
 }
 
 /** Where people sit now, and where they will go from here in the months to come. */
@@ -52,6 +63,7 @@ export function Scenery() {
   const { scene, season, pieces } = settings.value;
   const box = useRef<HTMLDivElement>(null);
   const page = () => box.current!.closest('.scroll')!;
+  useLetters();
   useLayoutEffect(() => {
     if (from && on(from.page)) {
       page().scrollTop = from.top;
@@ -101,13 +113,14 @@ export function SceneryPage({ id }: { id?: string }) {
   useView(second ? 'game' : 'place', 1.2);
   useEscape(back);
   useEffect(furnish, []);
+  useLetters();
   // Whoever goes on to some other page than the one he came from begins at the top of it.
   useEffect(() => effect(() => void (!on('scenery') && from && !on(from.page) && (from = null))), []);
   const flat = useMedia(FLAT);
   const parts = [L('在哪搭下', 'Where'), L('拿啥当子', 'Pieces')];
   return (
     <section class="plaque scenery" aria-label={parts[+second]} data-inset={flat ? 'right' : 'bottom'}>
-      <nav style={{ '--wide': wide(parts[0]) + wide(parts[1]) }}>
+      <nav style={{ '--ems': wide(parts[0]) + wide(parts[1]) }}>
         {parts.map((part, i) => (
           <Cell key={i} aria-current={i === +second || undefined} onClick={() => go('scenery', i ? 'pieces' : undefined, true)}>
             {part}
@@ -125,11 +138,13 @@ const SEASON = 'season';
 function Places() {
   const { scene, season } = settings.value;
   const [now, ...later] = ahead();
+  const follows = L('跟着时令换', 'Follow the season');
   const told = L('六月上麦场，冬天在雪地，天黑了点灯。这会儿是“{place}”。', 'The threshing floor in June, snow in winter, a lamp after dark. Right now: {place}.', { place: SCENES[now] });
   return (
     <Film<SceneId | typeof SEASON>
       label={L('在哪搭下', 'Where')}
-      most={Math.max(...Object.values(SCENES).map((name) => wide(tr(name))))}
+      // The season has twice the room.
+      most={Math.max(wide(follows) / 2, ...Object.values(SCENES).map((name) => wide(tr(name))))}
       value={season ? SEASON : scene}
       onPick={(v) => {
         change({ season: v === SEASON });
@@ -147,7 +162,7 @@ function Places() {
                   <Photograph key={p} of={p} />
                 ))}
               </span>
-              <b>{L('跟着时令换', 'Follow the season')}</b>
+              <b>{follows}</b>
             </>
           ),
           about: told,
@@ -208,9 +223,10 @@ function Film<T extends string>({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState('');
-  // They lie in a row, or in several where the page is narrow and high.
+  // They lie in a row, or in several where the page is narrow and high. While they still move the page may have gone.
   const look = () => {
-    const b = box.current!;
+    const b = box.current;
+    if (!b) return;
     const [at, seen, all] = b.scrollHeight > b.clientHeight + 4 ? [b.scrollTop, b.clientHeight, b.scrollHeight] : [Math.abs(b.scrollLeft), b.clientWidth, b.scrollWidth];
     setMore((at > 4 ? 'before ' : '') + (at + seen < all - 4 ? 'after' : ''));
   };
@@ -247,7 +263,7 @@ function Film<T extends string>({
       </p>
       <div
         class={`film ${c}`}
-        style={{ '--wide': most }}
+        style={{ '--ems': most }}
         ref={box}
         data-more={more || undefined}
         onScroll={look}

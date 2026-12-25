@@ -73,6 +73,11 @@ it('stays where it is, with the pieces that lie there, when others could not be 
   vi.spyOn(sets, 'bring').mockResolvedValueOnce(false);
   expect(await stage.setPieces('date')).toBe(false);
   expect(lying()).toBe('stone');
+  // Two were chosen one right after the other, and only the first one came.
+  const first = stage.setPieces('yunzi');
+  vi.spyOn(sets, 'bring').mockResolvedValueOnce(false);
+  expect([await stage.setPieces('cap'), await first]).toEqual([false, true]);
+  expect([stage.pieces, lying()]).toEqual(['stone', 'stone']);
   // The next time the connection is there again.
   expect(await stage.setScene('brick', 'date')).toBe(true);
   expect([stage.place, lying()]).toEqual(['brick', 'date']);

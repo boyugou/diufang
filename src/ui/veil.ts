@@ -16,8 +16,6 @@ export function veil() {
     await picture.decode();
     if (mine !== turn) return;
     const sheet = blurred(picture);
-    // The first one is there at once, for the canvas still covers it. Any other comes over the one before.
-    if (canvas.previousElementSibling) sheet.classList.add('over');
     canvas.before(sheet);
     sheet.addEventListener('animationend', () => {
       while (sheet.previousSibling) sheet.previousSibling.remove();
