@@ -44,7 +44,7 @@ function onStick(kit: Kit): Part {
   return {
     object,
     place(l) {
-      const [x, z, turn] = l.tall ? [3.25, -l.clear.z - (l.words ? 0.85 : AWAY), -0.25] : [-4.9, -l.clear.z - 2.2, -0.42];
+      const [x, z, turn] = l.tall ? [3.25, -l.clear.z - (l.words ? 0.85 : AWAY), -0.25] : [-4.6, -l.clear.z - 2.2, -0.42];
       // what counts is whether the lantern itself is seen
       ball.castShadow = true;
       const at = l.stand(object, x, z, turn, 0.9);

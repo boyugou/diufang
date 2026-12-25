@@ -8,8 +8,8 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 enum Of { Body, Head, Ear, Fur, Red, Wood, Cord }
 
-/** Where the candle stands in it, and how far it reaches. It looks along +x. */
-export const RABBIT = { flame: V(-0.05, 0.9, 0), long: 1.35 };
+/** Where the candle burns in it. It looks along +x. */
+export const RABBIT = { flame: V(-0.05, 0.9, 0) };
 
 /** A hoop of split bamboo: how far along, how high its middle, half its width and half its height. */
 type Hoop = [number, number, number, number];

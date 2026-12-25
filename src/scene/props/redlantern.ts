@@ -10,7 +10,7 @@ const RIBS = 24;
 /** The paper: how wide, and from where to where below the tip of the stick. */
 const [WIDE, TOP, BOTTOM] = [0.88, -0.46, -1.68];
 const NECK = 0.37;
-export const RED = { wide: WIDE, middle: (TOP + BOTTOM) / 2, flame: V(0, -1.16, 0), low: -2.1 };
+export const RED = { wide: WIDE, middle: (TOP + BOTTOM) / 2, flame: V(0, -1.16, 0) };
 
 enum Of { Paper, Gold, Fringe, Cord, Inside }
 
