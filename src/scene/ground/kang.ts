@@ -112,14 +112,14 @@ void ground(vec2 p, inout Spot o) {
   o.h -= .018 * o.seam + .004 * exp(-gap * 16.);
 }
 
-// Chalk catches where the wood stands up and skips over the rest.
+// Chalk catches where the wood stands up and skips over the rest. Lines leave a thin film there too, or they would be lost in the shade.
 void dig(vec2 p, float q, vec2 way, float depth, float press, float bank, float heap, inout Spot o) {
   if (q > 1.4 || uFine < .5) return;
   float again = smoothstep(1., 1.5, depth / DEPTH);         // words are gone over more often than lines
   float streak = gn(vec2(way.x * 62., way.y * .9), 0, 150) + .5 * gn(vec2(way.x * 130., way.y * 2.2), 0, 151);
   float tooth = .50 * noise(p, 58., 152) + .34 * noise(p, 21., 153) + .34 * gn(vec2(p.x * 7., p.y * 54.), 0, 154);
   float body = 1. - smoothstep(.62, 1.10, q + .22 * noise(p, 17., 155) + .14 * noise(p, 46., 156));
-  float on = body * smoothstep(-.50, .42, tooth + .55 * streak + 1.0 * (press - .74) + .30 * again);
+  float on = body * mix(.32 * (1. - again), 1., smoothstep(-.50, .42, tooth + .55 * streak + 1.0 * (press - .74) + .30 * again));
   // what crumbles off lies close beside it, here and there
   float dust = .26 * smoothstep(1.36, .9, q) * smoothstep(.05, .60, noise(p, 3.1, 157) + .9 * tooth) * step(.0, bank);
   o.cut = max(o.cut, clamp(on + dust * (1. - on), 0., 1.));
