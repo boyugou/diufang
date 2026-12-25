@@ -422,8 +422,8 @@ export class Coach {
     if (n === this.seen || (s?.side === 1 && table.moving.value)) return;
     const forward = n > this.seen;
     this.seen = n;
-    if (!forward || !s) return;
-    if (s.view.phase === Phase.Over) this.said.value = null;
+    // What he said was about a move that has been taken back, or about the end.
+    if (!forward || !s || s.view.phase === Phase.Over) this.said.value = null;
     else if (s.side === 0) this.afterYou(s);
     else this.afterHim(s);
   }
@@ -493,6 +493,7 @@ export class Coach {
     this.asking.value = this.open = false;
     this.match.undo();
     this.match.paused.value = false;
+    this.seen = this.match.table.at.value;
     this.said.value = 'again';
     this.point(this.danger);
   }

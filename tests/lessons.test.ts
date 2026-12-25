@@ -515,6 +515,24 @@ describe('beside the first game', () => {
     expect(coach.said.value).toBe('first');
   });
 
+  it('says no more about a move that you have taken back', async () => {
+    const { match, coach, mine } = game('a5 e5 e1 a4 d5');
+    const quiet = async () => {
+      for (let i = 0; i < 50; i++) await Promise.resolve();
+    };
+    for (const move of ['c3', 'c2', 'b3']) await mine(move);
+    await settle(() => coach.said.value === 'chance');
+    await mine('b2');
+    expect(coach.said.value).toBe('first');
+    // The square is open again, and there is nothing to choose from.
+    match.undo();
+    await quiet();
+    expect(coach.said.value).toBeNull();
+    match.undo();
+    await quiet();
+    expect(coach.said.value).toBeNull();
+  });
+
   it('tells you to break up three of his that are about to close', async () => {
     const { table, coach, mine } = game('a5 b5 a4 e5');
     for (const move of ['c3', 'c2', 'b3']) await mine(move);
