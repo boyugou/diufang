@@ -213,8 +213,8 @@ export class Stage {
   private async go(step: number) {
     const { tier } = STEPS[step];
     if (tier !== this.tier) {
-      // What the other tier needs is built while the picture goes on.
-      const set = createPieces(this.o.pieces, tier);
+      // What the other tier needs is built while the picture goes on. Other pieces that have been chosen come by themselves.
+      const set = createPieces(this.stones.set.id, tier);
       await this.env.prepare(tier, samples(set, this.stones.many));
       this.busy++;
       this.step = step;
@@ -301,7 +301,8 @@ export class Stage {
    */
   async setScene(id: SceneId, pieces = this.o.pieces, unseen?: () => void) {
     if (id === this.o.scene) return;
-    this.o.scene = id;
+    // Known from now on, so that pieces which are chosen before the place is there come after these.
+    Object.assign(this.o, { scene: id, pieces });
     const { style } = this.canvas;
     style.transition = 'opacity .3s ease';
     style.opacity = '0';
@@ -313,7 +314,6 @@ export class Stage {
       if (this.titled) void this.setTitle(this.titled);
       this.relight();
       this.stones.soil();
-      this.o.pieces = pieces;
       await this.dress();
       unseen?.();
       this.slow.clear();
