@@ -70,6 +70,7 @@ h1, h2, h3, h4, blockquote, .shapes b, .pick { text-wrap: balance; }
 .s { font-family: var(--text); }
 /* Chinese words on the pages of other languages look as they do on the Chinese ones. */
 .d[lang='zh-CN'] { font-family: Display, 'Songti SC', 'Noto Serif SC', STSong, serif; }
+[data-words='spaced'] [lang='zh-CN'] { word-break: keep-all; }
 .s[lang='zh-CN'] { font-family: Sans, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif; }
 .earth { font-family: Earth, var(--display); }
 b, strong, i, em, cite { font-weight: 400; font-style: normal; }
@@ -604,7 +605,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .years h3 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; padding-bottom: 8px; --size: 24px; line-height: max(1.2, var(--lines)); }
 .years .year { --size: 60px; line-height: 1; }
 .dig small { display: block; padding-top: 6px; color: var(--pale); font-size: 14.5px; line-height: 1.6; }
-.then { --size: 30px; padding-top: 52px; line-height: max(1.35, var(--lines)); }
+.then { --size: 30px; padding-top: 52px; line-height: max(1.35, var(--lines)); word-break: var(--keep); }
 .legends { margin: 18px 0 30px; border-top: 1px solid var(--line); }
 .legends li { padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
 .legends h4 { --size: 24px; padding-bottom: 4px; line-height: max(1.35, var(--lines)); }
@@ -1056,10 +1057,10 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   .now.low { --room: calc(var(--all) / 2 - 20px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 40px; }
   .now.low > .seal { --size: 36px; --room: calc(var(--all) - 90px); grid-row: 2; grid-column: 1 / -1; justify-self: center; }
 }
-/* In narrow columns words of many letters are divided, by browsers that know where and leave the short ones alone. */
-@supports (hyphenate-limit-chars: 11 4 4) {
+/* In narrow columns words of many letters are divided, by browsers that know where and leave the short ones alone. Chrome counts as letters what is bound to a word, too, so there have to be six behind the hyphen, or now and then a single one began a line. */
+@supports (hyphenate-limit-chars: 11 4 6) {
   @media (max-width: 599px) {
-    [data-words='spaced'] p, [data-words='spaced'] small, [data-words='spaced'] dt, [data-words='spaced'] dd, [data-words='spaced'] figcaption { hyphens: auto; hyphenate-limit-chars: 11 4 4; }
+    [data-words='spaced'] p, [data-words='spaced'] small, [data-words='spaced'] dt, [data-words='spaced'] dd, [data-words='spaced'] figcaption { hyphens: auto; hyphenate-limit-chars: 11 4 6; }
     .colophon, .d { hyphens: manual !important; }
   }
 }

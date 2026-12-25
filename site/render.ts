@@ -121,15 +121,17 @@ export const close = (text: string, tongue: string) => [...EVERYWHERE, ...(CLOSE
 /** Where Chrome looks for the end of a phrase in Japanese it now and then finds one before a small letter, and in large type everybody sees it. */
 const SMALL = /(?<=\p{L})(?=[っゃゅょッャュョー])/gu;
 /**
- * Words that no line parts at their hyphen: where the texts say so with a sign that nobody sees (U+2060), and where one
- * or two letters would be left alone, кто-то, по-своему, 1870-х. That sign does the same without a hyphen, inside of a
- * name in Thai and between a bracket and an ending in Korean. There it stays: what it holds together is no word that
- * could be marked.
+ * Words that no line parts: at their hyphen, where the texts say so with a sign that nobody sees (U+2060), and where one
+ * or two letters would be left alone, кто-то, по-своему, 1870-х. And those that a browser would divide before their
+ * apostrophe, Цзін’юань and ottant’anni. That sign does the same without a hyphen, inside of a name in Thai and between a
+ * bracket and an ending in Korean. There it stays: what it holds together is no word that could be marked.
  */
-const WHOLE = /(?<![\p{L}\p{M}\p{N}’ʼ-])(?:\p{L}{1,2}-[\p{L}\p{M}-]+|[\p{L}\p{M}\p{N}-]+-\p{L}{1,2}|[^\s\u00a0<>]*[-‑]\u2060[^\s\u00a0<>]*)(?![\p{L}\p{M}\p{N}’ʼ-])/gu;
+const WHOLE = /(?<![\p{L}\p{M}\p{N}’ʼ-])(?:\p{L}{1,2}-[\p{L}\p{M}-]+|[\p{L}\p{M}\p{N}-]+-\p{L}{1,2}|[^\s\u00a0<>]*[-‑]\u2060[^\s\u00a0<>]*|(?:\p{Script=Cyrillic}{2,}|\p{L}+nt)’\p{L}{1,9})(?![\p{L}\p{M}\p{N}’ʼ-])/gu;
 const whole = (html: string) =>
   html
     .replace(WHOLE, (word) => `<span class="word">${word.replace(/\u2060/g, '')}</span>`)
+    // One that stays with it is part of it, or Chrome would take both for one long word and divide the first.
+    .replace(/(?<![\p{L}\p{M}\p{N}’ʼ-])(\p{L}{5,10}\u00a0)<span class="word">/gu, '<span class="word">$1')
     // A place where a long word may be broken after all.
     .replace(/\u200b/g, '<wbr>');
 /** Nobody sees these, so no font has to have them. */
