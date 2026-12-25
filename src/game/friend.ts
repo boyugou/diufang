@@ -83,20 +83,20 @@ export class Friend implements Far {
     them: this.session.opponent.value,
     sent: this.sent.value,
     by: this.by.value,
-    open: this.here.value,
+    open: this.here.value && this.link.isLive,
   }));
 
   private begun = false;
   private queue: Promise<unknown> = Promise.resolve();
   private stopWaiting = () => {};
-  private stops: (() => void)[];
+  private stops?: (() => void)[];
 
   constructor(
     readonly link: Link<Message>,
     readonly session: Session,
   ) {
     let foe = this.name.value;
-    const beat = setInterval(() => this.here.value && put({ ...this.keepsake.value, at: Date.now() }), BEAT);
+    const beat = setInterval(() => link.isLive && put({ ...this.keepsake.value, at: Date.now() }), BEAT);
     session.onBegin = (before) => {
       this.begun = true;
       // It may have been with somebody else.
@@ -121,9 +121,9 @@ export class Friend implements Far {
       link.ticket.subscribe((t) => {
         if (t?.code) this.by.value = markOf(t.hosting ? t.code : t.theirs);
       }),
-      this.keepsake.subscribe((k) => link.state.value !== 'closed' && put(k)),
-      // Another page has found the friend again by another invitation, or was opened later, and goes on with this game.
-      whenKept((k) => !this.here.value && k.id !== link.id && isAhead(k, this.keepsake.value) && this.vanish()),
+      // This page may have slept, and then it hears of another one only when it loses the friend.
+      this.keepsake.subscribe((k) => link.state.value !== 'closed' && (this.stops && this.isReplaced ? this.vanish() : put(k))),
+      whenKept(() => this.isReplaced && this.vanish()),
       onLeaving(() => link.state.value !== 'closed' && put({ ...this.keepsake.value, open: false })),
       this.here.subscribe((here) => {
         const by = this.by.value;
@@ -322,6 +322,12 @@ export class Friend implements Far {
     toast(gone);
   }
 
+  /** Another page has found the friend again by another invitation, or was opened later, and goes on with this game. */
+  private get isReplaced() {
+    const k = lastKept();
+    return !this.here.value && !!k && k.id !== this.link.id && isAhead(k, this.keepsake.value);
+  }
+
   /** Another page of this browser goes on as this player. */
   private vanish() {
     const { watched } = this;
@@ -334,7 +340,7 @@ export class Friend implements Far {
   }
 
   private stop() {
-    this.stops.forEach((stop) => stop());
+    this.stops?.forEach((stop) => stop());
     if (friend.value === this) friend.value = null;
   }
 }
@@ -584,7 +590,8 @@ export const comeBack = () =>
     const [own, last] = [ownKept(), lastKept()];
     const mine = own && !(last && last.id !== own.id && isAhead(last, own)) ? own : null;
     const k = mine ?? (last?.them && ((await isFree(last.id)) || !isBusy(last)) ? last : null);
-    const left = k && leftOf(k);
+    // Where this page comes back, the other one may have stayed all the time, and they find each other as they are.
+    const left = mine ?? (k && leftOf(k));
     if (!left || friend.value) return;
     const f = await connect(left);
     if (f && !(mine && left === mine) && !f.playing) f.leave();

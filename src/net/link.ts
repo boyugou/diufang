@@ -133,6 +133,7 @@ export class Link<M> {
 
   static async create<M>(codec: Codec<M>, stun = false): Promise<Link<M>> {
     if (!canLink()) throw new LinkError('unsupported');
+    // It begins with the time, so that one can tell which of two links is younger.
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     return new Link(codec, stun, await newCertificate(id), id);
   }
@@ -208,6 +209,11 @@ export class Link<M> {
   /** Gives up on the codes that are out. An interrupted game goes on looking for its other half. */
   cancel() {
     if (this.next) this.drop(null);
+  }
+
+  /** The other side was heard a moment ago. A device that wakes up takes a few seconds to notice that a line is dead. */
+  get isLive(): boolean {
+    return this.state.value === 'open' && this.heard > this.woken && Date.now() - this.heard < SILENCE;
   }
 
   /** False if there is no one to send it to right now. */

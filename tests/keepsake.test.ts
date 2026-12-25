@@ -66,6 +66,16 @@ it('knows which of two pages has got further with a game', () => {
   expect(behind.map((k) => isAhead(k, game))).toEqual([false, false, false]);
 });
 
+it('leaves a game that stands where it stood to the page that has the friend, or else to the younger one', () => {
+  const [old, young] = [{ ...game, id: 'mp1a-old', open: false }, { ...game, id: 'mp2b-new', open: false }];
+  expect([isAhead(young, old), isAhead(old, young)]).toEqual([true, false]);
+  const found = { ...old, open: true };
+  expect([isAhead(young, found), isAhead(found, young)]).toEqual([false, true]);
+  // Whoever has got further goes on in any case.
+  const further = { ...old, state: { ...game.state!, log: { ...log, actions: [...log.actions, 99] } } };
+  expect([isAhead({ ...young, open: true }, further), isAhead(further, { ...young, open: true })]).toEqual([false, true]);
+});
+
 it('takes a page for busy as long as the two are at the board there and it is awake', () => {
   const busy = (k: Partial<Kept>, minutes: number) => isBusy({ ...game, ...k }, NOW + minutes * 60_000);
   expect([busy({ open: true }, 2), busy({ open: false }, 0), busy({ open: true }, 10)]).toEqual([true, false, false]);

@@ -70,12 +70,10 @@ export function forget(id: string) {
   for (const store of [here, everywhere]) if (read(store)?.id === id) store().removeItem(KEY);
 }
 
-/** Calls `run` with what another page has written, also with what it wrote while this one slept. */
-export function whenKept(run: (k: Kept) => void): () => void {
+/** Calls `run` when another page has written something, also if that was while this one slept. */
+export function whenKept(run: () => void): () => void {
   const look = (e: Event) => {
-    if (e instanceof StorageEvent && e.key !== KEY) return;
-    const k = lastKept();
-    if (k) run(k);
+    if (!(e instanceof StorageEvent) || e.key === KEY) run();
   };
   window.addEventListener('storage', look);
   document.addEventListener('visibilitychange', look);
@@ -88,12 +86,15 @@ export function whenKept(run: (k: Kept) => void): () => void {
 /** Whether the two are at the board on the page that wrote this. */
 export const isBusy = ({ open = true, at }: Kept, now = Date.now()) => open && now - at < SILENT;
 
-/** Whether `k` is about the same two as `mine`, and has got as far with their game or further. */
+/**
+ * Whether it is for the page that wrote `k` to go on with the game of `mine`: it has got further. Of two that are
+ * equally far, it is the one where the two are at the board, or else the one whose link is younger.
+ */
 export function isAhead(k: Kept, mine: Kept): boolean {
   const [a, b] = [k.state?.log, mine.state?.log];
   if (!a || !b || a.match !== b.match) return false;
-  const by = [a.game - b.game, a.cuts - b.cuts, a.actions.length - b.actions.length].find((n) => n);
-  return (by ?? 0) >= 0;
+  const by = [a.game - b.game, a.cuts - b.cuts, a.actions.length - b.actions.length, +!!k.open - +!!mine.open].find((n) => n);
+  return by ? by > 0 : k.id > mine.id;
 }
 
 /**
