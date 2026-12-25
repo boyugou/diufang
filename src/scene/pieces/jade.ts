@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Quality } from '../types';
 import { axis, drift, pick, spin, tint } from './dress';
 import { Form, type Corner } from './form';
+import { THROUGH } from './light';
 import { between, random, type Rng } from './random';
 import { soft, type Solid } from './solid';
 import type { Kind } from './surface';
@@ -124,7 +125,7 @@ const JADE = /* glsl */ `
 uniform mat3 uFrame;
 uniform vec3 uBody, uPale, uDeep, uLet;   // of the stone, of its lighter and darker clouds, and of light that has come through it
 uniform vec4 uVein;                       // a plane that a vein or a crack runs along
-vec3 let_;                                // what the stone here makes of that light
+vec3 own, let_;                           // the stone's colour here, and what it makes of that light
 // What one sees of the inside lies some way behind the surface, and shifts as one looks at it from elsewhere.
 vec3 behind(vec3 p, vec3 n, float deep){ return uFrame*(p - deep*(.62*(normalize(vViewPosition)*normalMatrix) + .5*n)) + uShift; }
 // Broad clouds, and in them wisps that are drawn out and bent by the clouds: value of both, and the slope of a surface polished by hand.
@@ -147,45 +148,40 @@ vec3 steady(vec3 light, float by){
 float way(vec3 e);
 // Light goes in, spreads, and comes out again a little way off: it reaches round every edge, and where the stone is thin right
 // through it. Then it is paler than the face, never greener.
-vec3 within(vec3 l, vec3 light, vec3 plain, vec3 fine, vec3 body){
-  float wrap = max(0., (dot(normalize(plain + .6*fine), l) + .35)/1.35);
+vec3 seep(vec3 l, vec3 n){
+  vec3 plain = normalize(normalMatrix*vFacing);
+  float wrap = max(0., (dot(normalize(plain + .6*n), l) + .35)/1.35);
   float out_ = smoothstep(.62, .0, dot(plain, l))*(1. - smoothstep(.8, .98, abs(vFacing.y)));
-  return steady(light, SUNNY)*(RECIPROCAL_PI*(1. - uDust))*(body*(.45*wrap) + let_*out_*exp(-SWALLOW*way(l*normalMatrix)));
+  return RECIPROCAL_PI*(1. - uDust)*(own*(.45*wrap) + let_*out_*exp(-SWALLOW*way(l*normalMatrix)));
 }`;
 
-// The large bias in the shadows leaves out the stone's own and keeps those of other things.
+// `THROUGH` knows the sun and a flame. Lanterns hang behind the board, so that without this the walls one sees would be as dull as
+// concrete by their light. The small bias is as much for them as the large ones in `THROUGH` are for the others.
 const LIGHT = /* glsl */ `
+reflectedLight.directDiffuse *= mix(.6, 1., uDust);
+${THROUGH}
+#if NUM_SPOT_LIGHTS > 0
+#pragma unroll_loop_start
+for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
+  lanternInfo(spotLights[ i ], shPool[ i ], shAt, geometryPosition, directLight);
+  #if defined(USE_SHADOWMAP) && !defined(SHADE_PLAIN)
+  if (receiveShadow) directLight.color *= getShadow(spotShadowMap[ i ], spotLightShadows[ i ].shadowMapSize, spotLightShadows[ i ].shadowIntensity, -.006, spotLightShadows[ i ].shadowRadius, vSpotLightCoord[ i ]);
+  #endif
+  reflectedLight.directDiffuse += directLight.color*seep(directLight.direction, normal);
+}
+#pragma unroll_loop_end
+#endif
 {
   vec3 body = max(diffuseColor.rgb, vec3(.004));
-  reflectedLight.directDiffuse = steady(reflectedLight.directDiffuse/body, SUNNY)*body*mix(.6, 1., uDust);
+  reflectedLight.directDiffuse = steady(reflectedLight.directDiffuse/body, SUNNY)*body;
   reflectedLight.indirectDiffuse = steady(reflectedLight.indirectDiffuse/body, SHADY)*body;
   // The shine of wax comes from a little way in, and has something of the stone's own colour. Edges and grains have it in full,
   // but a level face would mirror the lamp all over and look as pale as the other side.
   float level_ = smoothstep(.90, .99, dot(normal, normalize(normalMatrix[1])));
-  reflectedLight.directSpecular = steady(reflectedLight.directSpecular, SUNNY)*mix(vec3(1.), body/bright(body), .6)*mix(1.4, LEVEL, level_);
-}
-#if NUM_DIR_LIGHTS > 0
-{
-  DirectionalLight sun = directionalLights[0];
-  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-  DirectionalLightShadow s = directionalLightShadows[0];
-  if (receiveShadow) sun.color *= getShadow(directionalShadowMap[0], s.shadowMapSize, s.shadowIntensity, -.04, s.shadowRadius, vDirectionalShadowCoord[0]);
-  #endif
-  reflectedLight.directDiffuse += within(sun.direction, sun.color*shLeaves, nonPerturbedNormal, normal, diffuseColor.rgb);
-}
-#endif
-#if NUM_POINT_LIGHTS > 0
-{
-  IncidentLight flame;
-  getPointLightInfo(pointLights[0], geometryPosition, flame);
-  #if defined(USE_SHADOWMAP) && NUM_POINT_LIGHT_SHADOWS > 0
-  PointLightShadow s = pointLightShadows[0];
-  if (receiveShadow) flame.color *= getPointShadow(pointShadowMap[0], s.shadowMapSize, s.shadowIntensity, -.03, s.shadowRadius, vPointShadowCoord[0], s.shadowCameraNear, s.shadowCameraFar);
-  #endif
-  reflectedLight.directDiffuse += within(flame.direction, flame.color, nonPerturbedNormal, normal, diffuseColor.rgb);
-}
-#endif
-`;
+  vec3 waxen = mix(vec3(1.), body/bright(body), .6);
+  reflectedLight.directSpecular = steady(reflectedLight.directSpecular, SUNNY)*waxen*mix(1.4, LEVEL, level_);
+  reflectedLight.indirectSpecular = steady(reflectedLight.indirectSpecular, SHADY)*waxen;
+}`;
 
 const DISC = /* glsl */ `
 #define SWALLOW vec3(15., 14.6, 15.8)
@@ -249,7 +245,7 @@ void skin(inout Skin s, vec3 p, vec3 n){
   float sharp = 4.*n.y*n.y*(1. - n.y*n.y);
   float rub = smoothstep(.0, .10, .26*sharp + 1.5*c.y + .30*f.w + uWork.w - .50)*smoothstep(.0, .5, sharp);
   col = mix(col, uPale*vec3(1.16, 1.12, 1.02), .7*rub);
-  s.colour = mix(col, uLet, .25*thin*(1. - rub));
+  s.colour = own = mix(col, uLet, .25*thin*(1. - rub));
   let_ = uLet*(.5 + .5*col/uBody);
   s.hollow = clamp(.35*low*flat_ + .6*smoothstep(.02, -.01, across)*(1. - vTraits.y), 0., 1.);
   s.rough = .42 + .14*c.y + .10*low + .3*rub;
@@ -317,9 +313,9 @@ void skin(inout Skin s, vec3 p, vec3 n){
   float red = far - uStain.w + .22*c.x + .30*c.y + .07*f.w - .08*exp(-30.*abs(off))*smoothstep(.45, .1, far);
   // Darkest where it came in, it thins out to honey, and is nowhere of one tone.
   float soaked = -red - .40*c.y - .14*f.w + .16*mottled.x;
-  vec3 russet = mix(vec3(.47, .29, .15), vec3(.17, .080, .040), smoothstep(-.02, .24, soaked + .25*mottled.y));
+  vec3 russet = mix(vec3(.50, .31, .16), vec3(.12, .052, .026), smoothstep(-.04, .42, soaked + .30*mottled.y))*(1. + .9*f.w + .5*mottled.x);
   col = mix(col, vec3(.58, .45, .28), .7*smoothstep(-.20, .06, -red));
-  col = mix(col, russet, .9*smoothstep(-.10, .15, soaked));
+  col = mix(col, russet, .9*smoothstep(-.10, .17, soaked));
   col = mix(col, vec3(.13, .064, .036), .6*split);
   col *= 1. + .08*f.w;
   // Fine lines are cut round the corners, two and two.
@@ -331,7 +327,7 @@ void skin(inout Skin s, vec3 p, vec3 n){
   s.slope.y += wall*step(abs(x), .999)*sign(x)*sign(y)*sign(abs(y) - .24)*(.030/wide)*.5;
   float foot = smoothstep(.040, .0, abs(length(p.xz) - uCut.y - .004))*smoothstep(.03, .0, abs(p.y - uCut.w - .006));
   col *= mix(vec3(1.), vec3(.74, .66, .56), cut);
-  s.colour = col;
+  s.colour = own = col;
   let_ = uLet*(.35 + .65*col/uBody);
   s.hollow = clamp(.7*smoothstep(.02, .0, length(p.xz) - uCut.z)*(1. - p.y/uBulk.y) + .7*foot + .5*cut + .4*split, 0., 1.);
   s.rough = .40 + .12*c.y + .2*cut;
