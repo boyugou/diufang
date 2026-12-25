@@ -160,7 +160,7 @@ export const CALLED = {
   title: T('叫法', 'Names'),
   lead: T('棋是一样的棋，一个县一个叫法。查得到凭据的，都在这里。', 'One game, and a name of its own in every county. These are the ones on record.'),
   reach: T(
-    '关中五十三个区县，三十六个的志书写到它。往北一直到府谷，榆林一带多叫下方。翻过秦岭到陕南，十处地方就有七个叫法。',
+    '关中五十三个区县，有三十六个的志书写到它。往北一直到府谷，榆林一带多叫下方。翻过秦岭到陕南，十处地方就有七个叫法。',
     'Of the 53 counties and districts of Guanzhong, 36 have the game in their gazetteers. To the north it goes as far as Fugu, and around Yulin it is mostly called xiafang. South of the Qinling Mountains ten places have seven names for it.',
   ),
   lands: [
@@ -247,8 +247,8 @@ export const VOICES: { title: Text; quotes: Saying[] }[] = [
     quotes: [
       { text: T('田间地头，随便一“蹲”，“八百里秦川”任你玩', 'At the edge of a field you just squat down, and the eight hundred li of the Qin plain are yours to play on'), from: T('关中。[康老三](@kang)，2006年', 'Guanzhong. [Kang Laosan](@kang), 2006') },
       { text: T('村庄的拐角啊，特别是冬天，都到一块就下方了', 'At the corners of the village, in winter above all, we would get together and play'), from: T('海原，一位农民。[国际在线](@cri)，2010年', 'Haiyuan, a farmer. [China Radio International](@cri), 2010') },
-      { text: T('饭后茶余，|村口树下，房檐园边，|三五成群进行丢方活动', 'When the meal and the tea are over, people get together in small groups to play diufang, under the trees where the village begins, under the eaves and by the gardens'), from: T('安康。[《安康县志》](@ankangxian)，1989年，699页', 'Ankang. [Ankang county gazetteer](@ankangxian), 1989, p. 699') },
-      { text: T('县城街巷亦常有多摊|聚群下方取乐，|多为年老者', 'In the lanes of the county town, too, several crowds are often enjoying a game, mostly old people'), from: T('宜川。[《宜川县志》](@yichuan)，2000年，851页', 'Yichuan. [Yichuan county gazetteer](@yichuan), 2000, p. 851') },
+      { text: T('饭后茶余，|村口树下，房檐园边，|三五成群进行丢方活动', 'After the meal and the tea, small groups get together to play diufang, under the trees where the village begins, under the eaves and by the gardens'), from: T('安康。[《安康县志》](@ankangxian)，1989年，699页', 'Ankang. [Ankang county gazetteer](@ankangxian), 1989, p. 699') },
+      { text: T('县城街巷亦常有多摊|聚群下方取乐，|多为年老者', 'In the lanes of the county town, too, there are often several groups enjoying the game, most of them old people'), from: T('宜川。[《宜川县志》](@yichuan)，2000年，851页', 'Yichuan. [Yichuan county gazetteer](@yichuan), 2000, p. 851') },
       { text: T('夏天，在家门口的树荫下，|冬日，在向阳的墙根下', 'In summer under the tree by the door, in winter at the foot of a sunny wall'), from: T('乾县。[徐应社](@qianxian)，2026年', 'Qianxian. [Xu Yingshe](@qianxian), 2026') },
       { text: T('村村无不有，小伙无不会', 'Not a village without it, not a young man who could not play'), from: T('白水，民国到建国初。[《白水县志》](@baishui)，1989年', 'Baishui, up to the 1950s. [Baishui county gazetteer](@baishui), 1989') },
       { text: T('夏日黄昏、|雨后农闲，|瓦舍屋檐之下，|青年簇聚顶方', 'On summer evenings, and when rain has stopped the work, the young crowd together under the eaves to play'), from: T('还是白水。[《白水县志》](@baishui)', 'Baishui again. [Baishui county gazetteer](@baishui)'), more: true },
