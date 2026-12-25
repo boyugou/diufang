@@ -17,26 +17,28 @@
 
 /* It goes on below the edge of the stone, where the pictures fade into the black. A field is as wide as its name needs, with
    one line for a place and two for the pieces: --wide is how many ems that is. */
-.film { --size: 17px; --card: max(108px, var(--wide) * 17px + 14px); --to: 90deg; --before: 0px; --after: 0px; position: relative; grid-area: film; margin: 0 -6px; padding: 0 12px 5px; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(var(--to), transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); mask-image: linear-gradient(var(--to), transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
+.film { --size: 17px; --slim: 100px; --card: max(var(--slim), var(--wide) * 17px + 14px); --to: 90deg; --fade: clamp(34px, 6vw, 84px); --before: 0px; --after: 0px; position: relative; grid-area: film; margin: 0 -6px; padding: 0 12px 5px; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(var(--to), transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); mask-image: linear-gradient(var(--to), transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
 [dir='rtl'] .film { --to: -90deg; }
-.film[data-more~='before'] { --before: 34px; }
-.film[data-more~='after'] { --after: 34px; }
+.film[data-more~='before'] { --before: var(--fade); }
+.film[data-more~='after'] { --after: var(--fade); }
 .film::-webkit-scrollbar { display: none; }
 .film .pick { display: flex; align-items: flex-start; width: max-content; min-width: 100%; padding: 0; }
 .scenery .film .pick .cell { flex: 1 0 auto; flex-direction: column; justify-content: flex-start; gap: 6px; width: var(--card); min-width: 0; padding: 5px 5px 7px; border: 0; margin: 0; font-size: var(--size); line-height: max(1.15, var(--lines)); }
 .film b, .now b { text-wrap: balance; }
-.scenery .film .pick .season { flex-grow: 1.5; width: calc(var(--card) * 1.5); }
+[data-words='dense'] .film b, [data-words='dense'] .now b { word-break: keep-all; }
+.scenery .film .pick .season { flex-grow: 1.5; width: max-content; min-width: calc(var(--card) * 1.5); }
+.season b { margin: 0 4px; }
 .film img { display: block; }
 /* Photographs with a narrow margin of paper, as in an album. The chosen one lies on a sheet of it. */
 .film .cell > img, .year { width: 100%; height: var(--high); border: 1.5px solid var(--paper); }
 .film .cell > img { object-fit: cover; }
-.year { display: flex; gap: 1.5px; background: var(--paper); }
+.year { display: flex; gap: 1.5px; width: 0; min-width: 100%; background: var(--paper); }
 .year img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }
 .year img:first-child { flex-grow: 3; }
 
 .film.sets { --size: 16px; --card: max(134px, var(--wide) * 16px + 14px); }
 .film .pair { display: flex; justify-content: center; width: 100%; height: var(--high); }
-.film .pair img { width: 82px; height: 82px; margin: auto -13px; }
+.film .pair img { width: min(82px, var(--high) * 1.25); height: min(82px, var(--high) * 1.25); margin: auto -13px; }
 
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
   .scenery { right: calc(8px + var(--safe-r)); bottom: calc(8px + var(--safe-b)); left: calc(8px + var(--safe-l)); }
@@ -45,24 +47,25 @@
 @media (max-width: 699px), (max-height: 520px) {
   .scenery { --page: calc(100vw - 16px); grid-template: 'parts shut' auto 'film film' auto 'tale tale' auto / minmax(0, 1fr) auto; }
   .scenery .tale { align-items: start; padding: 5px 14px 7px; line-height: max(1.45, var(--lines)); }
+  .film { --slim: 108px; }
 }
 @media (max-width: 359px) {
   .scenery { --side: 11px; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
-  .scenery { --high: 70px; --page: min(400px, max(42vw, 330px)); top: calc(var(--gap) + var(--safe-t)); left: auto; width: var(--page); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .scenery { --high: min(70px, 18vh); --page: min(400px, max(42vw, 330px)); top: calc(var(--gap) + var(--safe-t)); left: auto; width: var(--page); grid-template-rows: auto minmax(0, 1fr) auto; }
   [dir='rtl'] .scenery { left: calc(var(--gap) + var(--safe-l)); right: auto; }
   .scenery nav { --large: 19px; padding: 1px 6px; }
   [data-words='spaced'] .scenery nav { --large: 17px; }
   .scenery nav .cell { min-height: 44px; }
   .scenery .tale { padding: 6px 12px 4px; font-size: 13.5px; line-height: max(1.42, var(--lines)); }
   .film, [dir='rtl'] .film { --to: 180deg; }
-  .film { --size: min(16px, (var(--page) - 66px) / 3 / var(--wide)); align-self: stretch; margin: 0; padding: 0 6px; overflow-x: hidden; overflow-y: auto; }
+  .film { --size: min(16px, (var(--page) - 66px) / 3 / var(--wide)); --fade: min(34px, 14%); align-self: stretch; margin: 0; padding: 0 6px; overflow-x: hidden; overflow-y: auto; }
   .film .pick { display: grid; width: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .scenery .film .pick .cell { width: auto; }
-  .film.sets { --size: min(16px, (var(--page) - 30px) / 2 / var(--wide) - 1px); }
+  .film.sets { --size: min(16px, (var(--page) - 58px) / 2 / var(--wide)); }
   .film.sets .pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .film .pick .season { grid-column: span 2; }
+  .scenery .film .pick .season { grid-column: span 2; min-width: 0; }
 }
 
 /* What is chosen now, in the settings and where a game is set up: two fields of one height, side by side if the names allow it */
