@@ -5,6 +5,7 @@ import { turnsOf } from '../game/notation';
 import type { Table } from '../game/table';
 import { settings } from '../game/store';
 import { joint, L, tr } from '../i18n';
+import { byKey } from './keys';
 import { called, num, PIECES, pointName, sideOf, twoHere, type Told } from './words';
 
 const stoneName = (side: Side) => tr(PIECES[settings.value.pieces][side]);
@@ -84,7 +85,8 @@ export function BoardGrid({ table: t }: { table: Ground }) {
                 tabIndex={p === here ? 0 : -1}
                 aria-selected={t.picked?.value === p}
                 onFocus={(e) => {
-                  if (!e.currentTarget.matches(':focus-visible') || t.cursor.value === p) return;
+                  // After a press of the mouse, WebKit does not call it visible that a key has brought the focus here.
+                  if (!(byKey() || e.currentTarget.matches(':focus-visible')) || t.cursor.value === p) return;
                   t.cursor.value = p;
                   t.refresh();
                 }}
