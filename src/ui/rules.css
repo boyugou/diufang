@@ -143,7 +143,7 @@
   .rules h1 .item { padding-left: 16px; }
   .rules h1 .item b { font-size: 26px; }
   [data-words='spaced'] .rules h1 .item b { font-size: 24px; }
-  .rules .chapters { --fit: calc((var(--page) - 32px - 7 * 5px) / (var(--long) * var(--em))); padding: 2px 6px; }
+  .rules .chapters { --fit: calc((var(--page) - 32px - 7 * 6px) / (var(--long) * var(--em))); padding: 2px 6px; }
   .rules .chapters .cell { font-size: calc(min(17px, var(--fit)) / var(--zoom)); padding: 4px 2px; }
   [data-words='spaced'] .rules .chapters .cell { font-size: calc(min(14.5px, var(--fit)) / var(--zoom)); }
   .rules .book { padding: 0 16px 36px; }
@@ -186,7 +186,9 @@
 }
 @media (max-width: 352px) {
   .panel.rules > footer .seal { padding: 0 8px; font-size: calc(20px / var(--zoom)); }
-  .rules.read > footer .cell { min-width: 80px; padding: 8px 4px; font-size: calc(17px / var(--zoom)); }
+  .rules.read > footer .cell { padding: 8px 4px; font-size: calc(17px / var(--zoom)); }
+  .rules.read > footer .cell, [data-words='spaced'] .rules.read > footer .cell { min-width: 64px; }
+  .rules .chapters { --fit: calc((var(--page) - 26px - 7 * 6px) / (var(--long) * var(--em))); padding: 2px 3px; }
   .rules .chapters .cell { padding: 4px 1px; font-size: calc(min(15px, var(--fit)) / var(--zoom)); }
   [data-words='spaced'] .rules .chapters .cell { font-size: calc(min(12.5px, var(--fit)) / var(--zoom)); }
 }
