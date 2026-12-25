@@ -36,7 +36,6 @@ export const lettersOf = (languages: Lang[]): string[] => [
   ),
 ];
 
-// (© comes from these files. It stands here so that scripts/fonts.py finds it.)
 const by = (licence: string) => /^Copyright.*$/m.exec(licence)![0];
 /** The three libraries are under the same licence, whose text begins after the line that says whose it is. */
 const text = three.slice(three.indexOf('Permission is hereby')).trim();

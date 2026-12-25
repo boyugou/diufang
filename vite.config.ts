@@ -19,8 +19,9 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: ['chrome86', 'firefox101', 'safari15'],
     chunkSizeWarningLimit: Infinity,
-    // Small pictures travel in the program, but those of other pieces than the first can wait until somebody wants to see them.
-    assetsInlineLimit: (file) => (/\/pieces\/(?!stone)\w+\.webp$/.test(file) ? false : undefined),
+    // Small pictures travel in the program, but those of other pieces than the first can wait until somebody wants to see
+    // them, and the letters of two names until somebody opens the list of languages.
+    assetsInlineLimit: (file) => (/\/pieces\/(?!stone)\w+\.webp$|\/names\.\w+\.woff2$/.test(file) ? false : undefined),
   },
   worker: { format: 'iife' },
   // The limit is there for a test that hangs, not for a machine that is slow.
