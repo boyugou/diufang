@@ -51,10 +51,10 @@ describe('the language that a visitor most likely wants', () => {
   });
 
   it('is another one that people there read, as long as theirs is not here', () => {
-    for (const tag of ['kk-KZ', 'ky', 'be-BY', 'ru-KG']) expect(theirs([tag, 'en-US'], more), tag).toBe('ru');
+    for (const [tag, l] of [['be-BY', 'ru'], ['ru-KG', 'ru'], ['ca-ES', 'es'], ['gl', 'es']]) expect(theirs([tag, 'en-US'], more), tag).toBe(l);
     // Some browsers name Russian here without having been told to.
-    expect(theirs(['uk-UA', 'uk', 'ru', 'en-US'], more)).toBe('en');
-    expect(theirs(['kk-KZ', 'kk', 'en'], few)).toBe('en');
+    expect(theirs(['uk-UA', 'uk', 'ru', 'en-US'], ['ru', 'uk'])).toBe('uk');
+    expect(theirs(['be-BY', 'be', 'en'], few)).toBe('en');
   });
 });
 

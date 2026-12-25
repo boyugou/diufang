@@ -4,6 +4,8 @@
 /* What the names of the languages need beyond that. For texts it has three letters of Dungan words and no others, so that
    a name that somebody has typed is not made up of two fonts. */
 @font-face { font-family: Names; src: url(../assets/fonts/names.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Names; src: url(../assets/fonts/names.arabic.woff2) format('woff2'); font-display: swap; unicode-range: U+600-6FF; }
+@font-face { font-family: Names; src: url(../assets/fonts/names.devanagari.woff2) format('woff2'); font-display: swap; unicode-range: U+900-97F; }
 @font-face { font-family: Dungan; src: url(../assets/fonts/names.woff2) format('woff2'); font-display: swap; unicode-range: U+497, U+4AF, U+4D9; }
 
 /*
