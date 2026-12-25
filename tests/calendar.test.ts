@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { beforeLast, byHand } from '../src/calendar';
 import { dateText, fill, joint, lang, type Lang } from '../src/i18n';
 import { LANGUAGES } from '../src/languages';
+import { weekdays } from '../src/ui/puzzle-words';
 
 afterEach(() => void (lang.value = 'zh'));
 /** Every way in which the game writes a date. */
@@ -20,6 +21,16 @@ describe('a date', () => {
           const d = new Date(Date.UTC(2026, i, i + 8));
           expect(words(byHand(l, d, { ...way, timeZone: 'UTC' })!), `${l} ${JSON.stringify(way)}`).toBe(words(new Intl.DateTimeFormat(l, { ...way, timeZone: 'UTC' }).format(d)));
         }
+  });
+
+  it('stands below a short name, seven of which fit beside each other on a small phone', () => {
+    for (const l of all) {
+      lang.value = l;
+      expect(new Set(weekdays()).size, l).toBe(7);
+      expect(weekdays().filter((d) => [...d].length > 6), l).toEqual([]);
+    }
+    lang.value = 'ar';
+    expect(weekdays().join(' ')).toBe('ن ث ر خ ج س ح');
   });
 
   it('stands in the order of the language', () => {

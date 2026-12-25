@@ -54,6 +54,8 @@ export function choose(l: Lang) {
 const chosen = chosenLang() ?? 'zh';
 /** The language that is on. Chinese until the visitor chooses otherwise, whatever the browser speaks; any but these two is English until its words are there. */
 export const lang = signal<Lang>(isSource(chosen) ? chosen : 'en');
+/** What there is in Chinese and in English only is in Chinese for whoever reads it in traditional characters, too. */
+export const chinese = (): boolean => lang.value === 'zh' || lang.value === 'hant';
 
 /**
  * Every visible string goes through here, with both languages side by side, so a missing translation is a

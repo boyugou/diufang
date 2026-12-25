@@ -10,7 +10,7 @@ import { isUnplayed, NotationError, pack, replay, turnsOf, unpack, write, type G
 import { Review, type Knot } from '../game/review';
 import { choice, newId, records, remark, remarkOn, remember, settings, type Draft, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, furnish, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
-import { joint, L, lang, listed, percent, same, tr, type Text } from '../i18n';
+import { chinese, joint, L, listed, percent, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
 import { canFile, canShare } from '../wechat';
 import { useNames, useView } from './app';
@@ -61,7 +61,7 @@ export const useGameCard = (page: 'position' | 'review' | 'rubbing', id: string,
 /** Opens on any device. Null in a file and in the Android app, whose addresses mean nothing elsewhere. */
 export const gameLink = (g: Game) => linkTo(pageOf(g));
 /** The notation has words of its own, in Chinese and English, by which any copy of the game can read it. */
-const textOf = (g: Game | GameRecord) => write(desk, 'id' in g ? { ...g, remark: remarkOn(g.id) } : g, lang.value === 'zh' ? 'zh' : 'en');
+const textOf = (g: Game | GameRecord) => write(desk, 'id' in g ? { ...g, remark: remarkOn(g.id) } : g, chinese() ? 'zh' : 'en');
 
 export const copyText = (g: Game) => copy(textOf(g));
 

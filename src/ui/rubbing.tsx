@@ -7,7 +7,7 @@ import { meIn } from '../game/book';
 import { layout, replay, turnsOf } from '../game/notation';
 import { records, settings, type GameRecord } from '../game/store';
 import { desk, still } from '../game/world';
-import { dateText, joint, L, lang, type Text } from '../i18n';
+import { chinese, dateText, joint, L, lang, type Text } from '../i18n';
 import { languageOf } from '../languages';
 import { wechat } from '../wechat';
 import { useView } from './app';
@@ -85,7 +85,7 @@ function subject(g: GameRecord): Subject {
       said,
       L('盘上剩{a}比{b}，走了{n}手', '{a, plural, one {# stone} other {# stones}} to {b} after {n, plural, one {# turn} other {# turns}}', { a: many(left[0]), b: many(left[1]), n: many(turns) }),
       // The heading is in Chinese, so that this is where others learn what the game is called.
-      [lang.value !== 'zh' && lang.value !== 'hant' && (languageOf(lang.value).game ?? 'Diufang'), ruleName(g.setup.ruleId), dated(new Date(g.date))].filter(Boolean).join(' · '),
+      [!chinese() && (languageOf(lang.value).game ?? 'Diufang'), ruleName(g.setup.ruleId), dated(new Date(g.date))].filter(Boolean).join(' · '),
     ],
   };
 }

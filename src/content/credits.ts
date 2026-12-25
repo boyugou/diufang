@@ -8,7 +8,9 @@ import { languageOf, type Lang, type Script } from '../languages';
 
 export { version };
 export const SOURCE = 'https://github.com/boyugou/diufang';
+/** Two pages in one: it begins in Chinese, and `IN_ENGLISH` leads to where it goes on in English. */
 export const PRIVACY = `${SOURCE}/blob/main/PRIVACY.md`;
+export const IN_ENGLISH = '#diufang-collects-nothing';
 export const SITE = 'https://boyugou.github.io/diufang/';
 
 const PHILOSOPHER = ['Philosopher', 'Source Sans 3'];
