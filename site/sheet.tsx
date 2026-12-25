@@ -1,6 +1,7 @@
 import { qr } from '../src/net/qr';
 import { presetById } from '../src/engine/rules';
 import { Drawing, around, pebble } from './board';
+import { thai } from './measure';
 import { ASKED } from './pages/yours';
 import { page, t } from './site';
 
@@ -99,6 +100,20 @@ export function Asking() {
   );
 }
 
+/** What a shape is worth, below its drawing. The first line ends at the sign in the middle, in Thai at the space, or wherever both are even. */
+const Worth = ({ children: said }: { children: string }) => (
+  <figcaption>
+    <div class="d">
+      {/\p{Script=Thai}/u.test(said)
+        ? said
+            .split(' ')
+            .map((part) => thai(part).join('\u2060'))
+            .join(' ')
+        : said.replace(/ (?=[^:,]*[:,])/g, '\u00a0')}
+    </div>
+  </figcaption>
+);
+
 /** A sheet of A4 to lay on the table: a board large enough to play on, and under it everything one has to know. */
 export function Sheet() {
   const { name, how } = t();
@@ -117,11 +132,11 @@ export function Sheet() {
         </header>
         <figure>
           <Shape cells={[5, 6, 9, 10]} />
-          <figcaption class="d">{sheet.one}</figcaption>
+          <Worth>{sheet.one}</Worth>
         </figure>
         <figure>
           <Shape cells={[4, 5, 6, 8, 9, 10]} />
-          <figcaption class="d">{sheet.two}</figcaption>
+          <Worth>{sheet.two}</Worth>
         </figure>
       </div>
       <div class="rules">
