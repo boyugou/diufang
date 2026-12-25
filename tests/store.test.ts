@@ -29,6 +29,7 @@ it('finds everything as it was left', async () => {
     settings: { scene: 'snow', season: true, pieces: 'date', effects: 0, ambience: 0.3, mute: true, help: false, aim: false, names: true, balance: true, haptics: false, still: false, quality: 'low', sharp: 'full', rate: 'full', effort: 'light' },
     choice: { ruleId: 'own', own: far.setup.rule, opponent: 'watch', level: 6, first: 'lot', clock: 'match', watch: [1, 6], speed: 'slow', names: ['王二', ''] },
     records: [game, far, home],
+    remarks: { a1: '正月初二，在舅家下的', b2: 'c3!' },
     game: { ...game, date: undefined, result: undefined, kept: undefined, turn: 12_000.5 },
     past: { 'far 王二': { won: 3, lost: 1, drawn: 0, at: 1_790_000_000_000 }, 'here ': { won: 0, lost: 0, drawn: 1, at: 0 } },
     tally: { 'wufang.2': [3, 1, 0], 'own.6': [0, 9, 1] },
@@ -40,7 +41,7 @@ it('finds everything as it was left', async () => {
   };
   for (const [k, v] of Object.entries(all)) put(k, v);
   const s = await wake();
-  const now = { settings: s.settings, choice: s.choice, records: s.records, game: s.saved, past: s.past, tally: s.tally, streak: s.streak, learned: s.learned, solved: s.solved, tried: s.tried, daily: s.daily };
+  const now = { settings: s.settings, choice: s.choice, records: s.records, remarks: s.remarks, game: s.saved, past: s.past, tally: s.tally, streak: s.streak, learned: s.learned, solved: s.solved, tried: s.tried, daily: s.daily };
   for (const [k, v] of Object.entries(all)) expect(now[k as keyof typeof now].value, k).toEqual(JSON.parse(JSON.stringify(v)));
 });
 
@@ -66,6 +67,7 @@ it('leaves what only another version understands where it is', async () => {
   put('records', [newer[0], old, newer[1], late]);
   put('tally', { 'wufang.1': [1, 2], 'wufang.2': [1, 2, 3] });
   put('game', { ...game, mode: 'blindfold', setup: { ...setup, ruleId: 'nine-lines' } });
+  put('remarks', { a0: '好', n1: { drawn: [3, 5] } });
   const before = new Map(shelf);
   const s = await wake();
   // Another window changes something, and says so.
@@ -80,6 +82,8 @@ it('leaves what only another version understands where it is', async () => {
   expect(lies('settings')).toMatchObject({ scene: 'loess' });
   s.countUp('wufang', 2, 0);
   expect(lies('tally')).toEqual({ 'wufang.1': [1, 2], 'wufang.2': [2, 2, 3] });
+  s.remark('a0', '');
+  expect(lies('remarks')).toEqual({ n1: { drawn: [3, 5] } });
 
   const ids = () => (lies('records') as GameRecord[]).map((r) => r.id);
   s.remember({ ...game, id: 'a1' });
@@ -107,6 +111,40 @@ it('knows how it went with others after the games have dropped out of the book',
   expect(lies('past')).toEqual(s.past.value);
 });
 
+it('keeps what was written about a game for as long as the game itself', async () => {
+  const book = ['a', 'b', 'c'].map((id): GameRecord => ({ ...game, id, kept: undefined }));
+  put('records', book);
+  const s = await wake();
+  const now = () => s.records.value.map((r) => [r.id, !!r.kept, s.remarkOn(r.id)]);
+  s.remark('b', ' 头一回\n赢他\u202e ');
+  // A page with writing on it is one to keep.
+  expect(now()).toEqual([['a', false, ''], ['b', true, '头一回 赢他'], ['c', false, '']]);
+  expect(lies('remarks')).toEqual({ b: '头一回 赢他' });
+  s.remark('c', '长'.repeat(99));
+  expect(s.remarkOn('c')).toBe('长'.repeat(s.LONGEST_REMARK));
+  for (const id of ['constructor', '__proto__', 'x']) expect(s.remarkOn(id)).toBe('');
+
+  // It is torn out with the page, and comes back with it, where it was.
+  const before = now();
+  const back = s.tearOut('b');
+  expect(now()).toEqual([before[0], before[2]]);
+  expect(lies('remarks')).toEqual({ c: s.remarkOn('c') });
+  s.remember({ ...game, id: 'new' });
+  back();
+  back();
+  expect(now()).toEqual([['new', true, ''], ...before]);
+
+  // It is rubbed out alone, and goes with a game that drops out because nobody wanted to keep it.
+  s.remark('c', '  ');
+  s.records.value = s.records.value.map((r) => (r.id === 'b' ? { ...r, kept: false } : r));
+  const undone = s.tearOut('b');
+  undone();
+  expect(now().slice(2)).toEqual([['b', false, '头一回 赢他'], ['c', true, '']]);
+  for (let i = 0; i < s.KEEP; i++) s.remember({ ...game, id: `x${i}`, kept: undefined });
+  expect(s.records.value.some((r) => r.id === 'b')).toBe(false);
+  expect(lies('remarks')).toEqual({});
+});
+
 it('takes over what another window has written', async () => {
   const s = await wake();
   put('records', [game]);
@@ -122,12 +160,12 @@ it('takes over what another window has written', async () => {
 
 it('starts whatever lies there', async () => {
   const fresh = await wake();
-  const usual = JSON.stringify([fresh.settings, fresh.choice, fresh.records, fresh.saved, fresh.past, fresh.tally, fresh.streak, fresh.daily].map((x) => x.value));
+  const usual = JSON.stringify([fresh.settings, fresh.choice, fresh.records, fresh.remarks, fresh.saved, fresh.past, fresh.tally, fresh.streak, fresh.daily].map((x) => x.value));
   const junk = [null, 5, true, 'x', [], [null], [{}], {}, { a: null }, { actions: [1] }, { setup: {}, actions: [], result: {} }];
   for (const j of junk) {
-    for (const k of ['settings', 'choice', 'records', 'game', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily']) put(k, j);
+    for (const k of ['settings', 'choice', 'records', 'remarks', 'game', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily']) put(k, j);
     const s = await wake();
-    expect(JSON.stringify([s.settings, s.choice, s.records, s.saved, s.past, s.tally, s.streak, s.daily].map((x) => x.value)), JSON.stringify(j)).toBe(usual);
+    expect(JSON.stringify([s.settings, s.choice, s.records, s.remarks, s.saved, s.past, s.tally, s.streak, s.daily].map((x) => x.value)), JSON.stringify(j)).toBe(usual);
   }
   shelf.set('diufang.1.records', '[{"id":');
   expect((await wake()).records.value).toEqual([]);

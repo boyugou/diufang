@@ -215,6 +215,9 @@ export function Slider({ label, ...track }: { label: string; value: number; onCh
   );
 }
 
+/** What the player has written about something, in red ink. Between two lines, phrases of up to ten characters stay whole. */
+export const Written = ({ text }: { text: string }) => <q data-short={!/[^\s\p{P}]{11}/u.test(text) || undefined}>{text}</q>;
+
 /** Something to write on: a line carved under the text. With `lines` it is a sheet for longer text. */
 export function Field({
   label,
@@ -250,7 +253,13 @@ export function Field({
           maxLength={maxLength}
           readOnly={readOnly}
           onInput={(e) => onChange?.(e.currentTarget.value)}
-          onKeyDown={(e) => e.key === 'Enter' && onEnter?.()}
+          // While a Chinese word is being spelled, the key only ends the spelling. Safari says so by the number of the key alone.
+          onKeyDown={(e) => {
+            if (!onEnter || e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+            // Or else it would also press whatever the focus goes to.
+            e.preventDefault();
+            onEnter();
+          }}
         />
       )}
     </label>

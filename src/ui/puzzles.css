@@ -138,7 +138,9 @@
   .solving .acts { height: 42px; }
   .solving .acts .cell { flex-direction: row; gap: 8px; min-height: 0; }
   .solving .seal { min-height: 38px; font-size: 19px; }
-  [data-page='puzzles'] .title-tag small span { display: none; }
+  /* Of the day and the rules, the day is the shorter one. */
+  [data-page='puzzles'] .title-tag .parts i:first-child { display: block; }
+  [data-page='puzzles'] .title-tag .parts i + i { display: none; }
 }
 @media (max-width: 380px) {
   .today strong { font-size: calc(28px / var(--zoom)); }

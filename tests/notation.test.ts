@@ -185,6 +185,73 @@ describe('two at one device', () => {
   });
 });
 
+describe('a remark', () => {
+  const said = (remark: string): Game => ({ ...sample(), remark });
+  const line = (remark: string, lang: 'zh' | 'en') => write(engine, said(remark), lang).split('\n').find((l) => /^(备注|Note)/.test(l));
+  /** What was written, and what comes back where it cannot be the same. */
+  const ODD: [string, string?][] = [
+    ['正月初二，在舅家下的'],
+    ['New Year’s Day, at my uncle’s'],
+    ['c3'],
+    ['xb3'],
+    ['Ｃ３ 丢得好'],
+    ['12. b2'],
+    ['3、那天下雨'],
+    ['d4-d7xc3，把他看傻了'],
+    ['晚上 8:30 下的'],
+    ['结果：和棋'],
+    ['备注：b2'],
+    ['（笑）'],
+    ['(笑) 真的（哭）'],
+    ['（一（二）三）'],
+    ['()'],
+    ['c3 那一子丢得好（他自己也认了）', 'c3 那一子丢得好〔他自己也认了〕'],
+    ['(c3) 也行 [d4]，｛妙｝', '〔c3〕 也行 〔d4〕，〔妙〕'],
+    ['c3 后头半个（', 'c3 后头半个〔'],
+    ['c3 ⑴ ⒜', 'c3 〔1〕 〔a〕'],
+    ['* 好'],
+    ['*c3*'],
+    ['> 好'],
+    ['# 1'],
+    ['—'],
+    ['b'],
+    ['😀👨\u200d👩\u200d👧 e\u0302'.normalize('NFC')],
+    ['مرحبا'],
+    ['我'],
+    ['字'.repeat(60)],
+    [`c3${'字'.repeat(58)}`],
+  ];
+
+  it('stands below the result, in brackets if it speaks of points', () => {
+    expect(line('正月初二，在舅家下的', 'zh')).toBe('备注：正月初二，在舅家下的');
+    expect(line('正月初二，在舅家下的', 'en')).toBe('Note: 正月初二，在舅家下的');
+    expect(line('c3 那一子丢得好（他自己也认了）', 'zh')).toBe('备注：（c3 那一子丢得好〔他自己也认了〕）');
+    expect(line('c3 was the one', 'en')).toBe('Note: (c3 was the one)');
+    expect(write(engine, said('好'), 'zh').split('\n').slice(6, 8)).toEqual(['结果：先手赢（对家子不够了）', '备注：好']);
+  });
+
+  it('comes back from the text, whatever it says', () => {
+    for (const [remark, back = remark] of ODD) for (const lang of ['zh', 'en'] as const) expect(read(engine, write(engine, said(remark), lang)), remark).toEqual(said(back));
+  });
+
+  it('does not keep an older version from reading the game', () => {
+    // To that one it is a line with a name that it does not know.
+    for (const [remark] of ODD) for (const lang of ['zh', 'en'] as const) expect(read(engine, write(engine, said(remark), lang).replace(/^(备注|Note)(?=[:：])/m, 'Weather')), remark).toEqual(sample());
+  });
+
+  it('does not travel in a link', () => {
+    for (const [remark] of ODD) expect(pack(engine, said(remark))).toBe(KEPT);
+  });
+
+  it('may be typed by hand, and is cut where it gets too long', () => {
+    const remark = (text: string) => read(engine, `${text}\nb3 b2`).remark;
+    for (const text of ['备注：好棋', '注: 好棋', 'Note：（好棋）', '**Remark:** 好棋', '> note: (好棋)', '备注：好棋\n备注：再说一句', '备注： \t好棋\u200b ']) expect(remark(text), text).toBe('好棋');
+    for (const text of ['', '备注：', '备注：（）', '备注：（ ）', 'Notes: 好棋']) expect(remark(text), text).toBeUndefined();
+    expect(remark(`备注：（${'c3，'.repeat(400)}）`)).toBe('c3，'.repeat(20));
+    expect(remark(`备注：a${'\u202e长'.repeat(400)}`)).toBe(`a${' 长'.repeat(29)}`);
+  });
+});
+
 describe('a game typed by hand', () => {
   it('looks the way docs/notation.md says', () => {
     expect(write(engine, sample(), 'zh')).toBe(CHINESE);
@@ -276,7 +343,7 @@ describe('a game typed by hand', () => {
     const from = performance.now();
     for (const s of ['a', ' ', ':', ' :', '* ', '(', '( ', '(a1 ', '1', '1 ', '第 ', 'a1-', 'a1 b2 ', '1. a1 b2\n', 'P1a', '#/review/', 'hello ']) {
       // What stands above a game is read only if there is a move below it.
-      const above = ['Rules: ', 'Rules: 5x5 = ', 'Rules: Little Five\nPosition: '].map((t) => `${t}${long(s, LONGEST - 50)}\n1. a1`);
+      const above = ['Rules: ', 'Rules: 5x5 = ', 'Rules: Little Five\nPosition: ', 'Note: ', 'Note: ('].map((t) => `${t}${long(s, LONGEST - 50)}\n1. a1`);
       for (const text of [long(s), `a1${long(s).slice(2)}`, `Rules: ${long(s).slice(7)}`, ...above]) {
         try {
           read(engine, text);

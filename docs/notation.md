@@ -73,7 +73,10 @@ An English summary follows the Chinese text.
 | 先手 后手 | First Second | 谁下的：`我`、名字，机器写成 `庄稼汉（机器）`。两行都是名字，就是两个人坐在一搭下的，里头没留名字的写成 `?` |
 | 日期 | Date | `2026-12-24 18:40` |
 | 结果 | Result | 谁赢了，怎么赢的。按规矩分出输赢的，以引擎算出来的为准；认输、说和、超时、没下完，以这一行为准 |
+| 备注 | Note | 给这盘棋写的一句话，最多六十个字。说到哪个点的，写在括号里，像 `备注：（c3 那一子丢得好）` |
 | 摆法 | Position | 不是从空盘下起的才有，里头是编过码的局面 |
+
+备注加括号，是为了不认得这一行的老版本：括号里的它跳过去，棋照样读得了。这句话自己带的括号，那时候写成 `〔〕`。
 
 哪一行没有都行。没写规矩，就挑头一套每一步都说得通的，能正好下完的优先。
 
@@ -119,7 +122,7 @@ An English summary follows the Chinese text.
 
 `#/review/P34k8JPWKgdqg7CVcdGQE2vIRzY2she`
 
-上面那盘棋全在这 31 个字母里，不用服务器。文字里的时分不带，只带日期。
+上面那盘棋全在这 31 个字母里，不用服务器。文字里的备注和时分不带，日期带着。
 
 `P` 开头，末两位是校验，中间是一个 62 进制的大数，数字、大写、小写依次当 0 到 61。读的时候一样一样往外取，取一样就除一回：
 
@@ -185,9 +188,11 @@ The first player sits at the near side. Columns are letters from the left, rows 
 
 `First` and `Second` say who played: `Me`, a name, or a level of the engine, as in `Farmer (engine)`. Where both are names, two people played at one board, and `?` is whoever of them gave none.
 
+`Note` is a line that somebody wrote about the game, of up to 60 characters. Where it speaks of points it stands in brackets, as in `Note: (c3 was the one)`, and brackets of its own turn into `〔〕`. Versions that do not know this line skip what is in brackets, so they can still read the game. Links leave the note out.
+
 Every header line may be missing. Without `Rules`, the game belongs to the first shipped rule set under which each turn is legal, and preferably to one under which it ends where the text does. If the rules decided the game, the engine says who won. Otherwise the `Result` line does. `Position` appears only if a game did not begin on an empty board.
 
-Capitals, full-width letters, line breaks, commas and other dashes or crosses do not matter. Remarks in brackets, lines without a move, `!`, `?` and a leading `>` are skipped. Anything else that cannot be read, and any turn that breaks a rule, is reported with its line.
+Capitals, full-width letters, line breaks, commas and other dashes or crosses do not matter. Whatever stands in brackets, lines without a move, `!`, `?` and a leading `>` are skipped. Anything else that cannot be read, and any turn that breaks a rule, is reported with its line.
 
 House rules are spelled out in the `Rules` line: columns by rows, from 3 to 15 each, both hands, and every field that differs from the usual value in the table above.
 

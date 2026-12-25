@@ -17,10 +17,10 @@ import { cleanName, MAX_ACTIONS } from '../net/protocol';
 import { scored, whoIn, type Scores } from './book';
 import { digits, undigits } from './notation';
 import { better, dayOf } from './solve';
-import { choice, daily, learned, myName, past, person, records, saved, SCRAP, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
+import { choice, cleanRemark, daily, learned, myName, past, person, records, remarks, saved, SCRAP, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
 
 /** What goes along, by its name in the store. What was only for this device or for the moment stays: how far a lesson has got, a game with a friend. */
-const SHELF = { settings, choice, records, game: saved, past, tally, streak, learned, solved, tried, daily, name: myName };
+const SHELF = { settings, choice, records, remarks, game: saved, past, tally, streak, learned, solved, tried, daily, name: myName };
 type Book = { [K in keyof typeof SHELF]: (typeof SHELF)[K]['usual'] };
 const PARTS = Object.keys(SHELF) as (keyof Book)[];
 
@@ -124,6 +124,7 @@ const clean = <T extends Saved>(g: T): T => ({
 
 function read(x: Record<string, unknown>): Archive {
   const games = part(records, x.records).filter(isSane).slice(0, MOST_GAMES).map(clean);
+  const said = part(remarks, x.remarks);
   const waiting = part(saved, x.game);
   const days = part(daily, x.daily);
   const chosen = part(choice, x.choice);
@@ -131,6 +132,7 @@ function read(x: Record<string, unknown>): Archive {
     settings: part(settings, x.settings),
     choice: { ...chosen, names: chosen.names.map(cleanName) as Choice['names'] },
     records: games,
+    remarks: Object.fromEntries(games.filter(({ id }) => Object.hasOwn(said, id) && cleanRemark(said[id])).map(({ id }) => [id, cleanRemark(said[id])])),
     // Between two devices a game goes on by other ways.
     game: waiting && isSane(waiting) && waiting.setup.seats.every((s) => s.kind !== 'remote') ? clean(waiting) : null,
     past: Object.fromEntries(Object.entries(part(past, x.past)).filter(([k]) => /^(far|here) /.test(k) && cleanName(whoIn(k).name) === whoIn(k).name)),
@@ -260,6 +262,8 @@ export function merge({ at, lang: tongue, book: b }: Archive): Came | 'full' {
   const both: Book = {
     ...book,
     past: older(a, b, book.records),
+    // Two people may write something else on the same page. What was written here stays.
+    remarks: union(a.remarks, b.remarks, (x) => x),
     settings: settle(a.settings, b.settings),
     choice: choose(a.choice, b.choice),
     // Which games were counted on both sides nobody knows.

@@ -23,7 +23,7 @@ vi.stubGlobal('localStorage', {
     shelf.delete(k);
   },
 });
-const NAMES = ['settings', 'choice', 'records', 'game', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily', 'name'];
+const NAMES = ['settings', 'choice', 'records', 'remarks', 'game', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily', 'name'];
 type Things = Record<string, unknown>;
 
 /** Opens the game on a device where all this lies in the store. */
@@ -93,6 +93,7 @@ const full = {
   settings: { scene: 'snow', season: false, pieces: 'date', effects: 0.2, ambience: 0.3, mute: true, help: false, aim: false, names: true, balance: true, haptics: false, still: true, quality: 'low', sharp: 'full', rate: 30, effort: 'light' },
   choice: { ruleId: 'own', own, opponent: 'human', level: 5, first: 'lot', clock: 'match', watch: [2, 6], speed: 'slow', names: ['王二', '李四'] },
   records: [game('c', 1, { kept: true }), game('b', 2, { setup: { ...setup, ruleId: null, rule: own, seats: [{ kind: 'remote', name: '王二' }, { kind: 'human' }], clock: { game: 300_000, turn: 0, byStones: false } }, foreign: true, start: [0, 2, 255], left: [299_123.4, 0] }), game('a', 9, { setup: { ...setup, seats: [{ kind: 'human', name: '王二' }, { kind: 'human' }] } })],
+  remarks: { c: '正月初二，在舅家下的', b: 'c3!' },
   game: saved('d', [0, 6, 12, 18, 24], { turn: 12_000.5 }),
   past: { 'far 王二': { won: 1, lost: 2, drawn: 0, at: NOW - 400 * DAY } },
   tally: { 'wufang.2': [3, 1, 0], 'own.6': [0, 9, 1] },
@@ -178,7 +179,7 @@ describe('on a new device', () => {
   });
 
   it('is written in one go, however much it is, because our own apps write a file each time', async () => {
-    const code = await (await device({ ...full, records: Array.from({ length: 200 }, (_, i) => game(`g${i}`, i)) }, 'en')).pack();
+    const code = await (await device({ ...full, records: Array.from({ length: 200 }, (_, i) => game(`g${i}`, i)), remarks: { g7: '好' } }, 'en')).pack();
     const { open, merge } = await device({});
     const there = whole(open(code));
     const orderly = (change: () => void) => {
@@ -239,6 +240,20 @@ describe('on a device with things of its own', () => {
       ['same', 4, 'resign', true],
       ['corner', 4, 'resign', true],
     ]);
+  });
+
+  it('brings along what was written about a game, and writes over nothing', async () => {
+    const there = { records: [game('x', 1), game('both', 2, { kept: true }), game('ours', 3), game('theirs', 4, { kept: true })], remarks: { x: '那搭的', both: '那搭写的', theirs: '也是那搭写的', gone: '这盘早没了' } };
+    const here = { records: [game('both', 2), game('ours', 3), game('theirs', 4)], remarks: { both: '这搭写的', ours: '只有这搭有' } };
+    const { store, open, merge, pack, came } = await move(there, here);
+    expect(store.remarks.value).toEqual({ x: '那搭的', both: '这搭写的', ours: '只有这搭有', theirs: '也是那搭写的' });
+    expect(came).toMatchObject({ games: 1, any: true });
+    for (const text of [await pack(), made({ at: NOW, ...there })]) expect(come(merge(whole(open(text)))).any).toBe(false);
+    came.undo();
+    expect(lies()).toMatchObject(here);
+    // A version that knows of no remarks has none in its text.
+    expect((await move({ records: there.records }, here)).store.remarks.value).toEqual(here.remarks);
+    expect((await move({ records: here.records, remarks: { both: '补写一句' } }, { records: here.records })).came).toMatchObject({ games: 0, any: true });
   });
 
   it('never makes the book thinner', async () => {
@@ -416,6 +431,7 @@ describe('a text from anybody', () => {
             crowd({ setup: { ...setup, seats: [{ kind: 'remote', name: `王\u202e二\n${'长'.repeat(99)}` }, { kind: 'human' }] } }),
             crowd({ id: 'home', setup: { ...setup, seats: [{ kind: 'human', name: `李\t${'四'.repeat(99)}` }, { kind: 'human', name: ' \u200b\n' }] } }),
           ],
+          remarks: { ok: `好\u202e棋\n${'长'.repeat(99)}`, home: 5, 'a/b': '好', nowhere: '好', __proto__: '好' },
           choice: { ...full.choice, names: ['妈\n', '爸'.repeat(99)] },
           past: Object.fromEntries(['far ', 'here 爸', 'near 爸', '爸', 'here 爸\n', `far ${'长'.repeat(17)}`, 'far \u202e'].map((k) => [k, { won: 1, lost: 0, drawn: 0, at: 0 }])),
           game: { ...saved('g', [0, 6, 12, 18]), setup: { ...setup, seats: [{ kind: 'remote', name: '' }, { kind: 'human' }] } },
@@ -430,6 +446,7 @@ describe('a text from anybody', () => {
     expect(store.records.value).toHaveLength(2);
     expect(store.records.value[0].setup.seats[0]).toEqual({ kind: 'remote', name: `王 二 ${'长'.repeat(12)}` });
     expect(store.records.value[1].setup.seats).toEqual([{ kind: 'human', name: `李 ${'四'.repeat(14)}` }, { kind: 'human' }]);
+    expect(store.remarks.value).toEqual({ ok: `好 棋 ${'长'.repeat(56)}` });
     expect(store.choice.value.names).toEqual(['妈', '爸'.repeat(16)]);
     expect(store.saved.value).toBeNull();
     expect(store.tally.value).toEqual({ 'own.3': [2, 0, 0] });

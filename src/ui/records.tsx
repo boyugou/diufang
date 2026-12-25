@@ -7,7 +7,7 @@ import { PRESETS } from '../engine/rules';
 import { isArchive } from '../game/archive';
 import { meIn } from '../game/book';
 import { findCode, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
-import { KEEP, past, records, streak, tally, type Ending, type GameRecord } from '../game/store';
+import { KEEP, LONGEST_REMARK, past, records, remark, remarkOn, streak, tally, tearOut, type Ending, type GameRecord } from '../game/store';
 import { desk, lay, stage, still, table, takeUp, waits } from '../game/world';
 import { dense, joint, L, locale, tr, type Text } from '../i18n';
 import { canFile, canPaste, canShare } from '../wechat';
@@ -16,7 +16,7 @@ import { MiniBoard } from './board';
 import { useLot } from './browse';
 import { copy } from './copy';
 import { Icon, type IconName } from './icons';
-import { Cell, Group, Item, Panel, Pick, Seal, Switch } from './kit';
+import { Cell, Field, Group, Item, Panel, Pick, Seal, Switch, Written } from './kit';
 import { bring } from './moving';
 import './records.css';
 import { copyText, gameLink, pairing, save, send, setupOf, take } from './review';
@@ -52,8 +52,13 @@ const HOW: Record<Ending, Text> = {
 };
 const facts = (g: Game) => {
   const n = look(g).turns;
-  return [ruleName(g.setup.ruleId), L('{n} 手', '{n, plural, one {# turn} other {# turns}}', { n }), tr(HOW[g.result.how])].join(joint(' · ', ', '));
+  const all = [ruleName(g.setup.ruleId), L('{n} 手', '{n, plural, one {# turn} other {# turns}}', { n }), tr(HOW[g.result.how])];
+  // If they need two lines, each stays whole.
+  return all.map((s) => s.replace(/ /g, '\u00a0')).join(joint(' · ', ', '));
 };
+
+/** What there is to say about a game below its title: the facts, and what somebody wrote about it. */
+const about = (g: Game, written = '') => [facts(g), written && <Written text={written} />];
 
 /** Who beat whom, in one sentence. */
 function story(g: Game): string {
@@ -91,7 +96,7 @@ const byAge = (all: GameRecord[]) => AGES.map(([days, name], i) => ({ name, game
 const inOrder = (all: GameRecord[]) => byAge(all).flatMap(({ games }) => games);
 
 /** A leaf that has just been turned up is read from the top. */
-const turnUp = (el: Element) => (el.closest('.scroll')!.scrollTop = 0);
+const turnUp = (el: Element) => void (el.closest('.scroll')!.scrollTop = 0);
 
 // ---- the page ----
 
@@ -136,7 +141,7 @@ export function RecordsPage() {
   // A game may be pasted or dropped anywhere on the page.
   useEffect(() => {
     const paste = (e: ClipboardEvent) => {
-      if ((e.target as Element).closest?.('textarea')) return;
+      if ((e.target as Element).closest?.('textarea, input')) return;
       e.preventDefault();
       begin(e.clipboardData?.getData('text/plain') ?? '');
     };
@@ -214,11 +219,9 @@ function Games({ all, open }: { all: GameRecord[]; open: GameRecord }) {
     return () => watch.disconnect();
   }, [whole, listed.length]);
   const now = () => box.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-  // The one that lies open is in sight when one comes back to the book.
-  useLayoutEffect(() => {
-    turnUp(box.current!);
-    now()?.scrollIntoView({ block: 'nearest' });
-  }, []);
+  // The one that lies open is in sight when one comes back to the book, and with all that was written about it.
+  useLayoutEffect(() => turnUp(box.current!), []);
+  useLayoutEffect(() => now()?.scrollIntoView({ block: 'nearest' }), [open.id]);
   const step = (e: KeyboardEvent) => {
     const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (!by) return;
@@ -245,7 +248,7 @@ function Games({ all, open }: { all: GameRecord[]; open: GameRecord }) {
                   data-kept={r.kept || undefined}
                   image={<Picture g={r} />}
                   title={story(r)}
-                  sub={facts(r)}
+                  sub={about(r, remarkOn(r.id))}
                   end={when(r.date)}
                   onClick={() => (r === open ? go('review', r.id) : (chosen.value = r.id))}
                 />
@@ -263,27 +266,60 @@ function Games({ all, open }: { all: GameRecord[]; open: GameRecord }) {
   );
 }
 
+/** One line about a game. It is in the book as soon as it is typed. */
+function Writing({ r, onEnter }: { r: GameRecord; onEnter: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [typed, setTyped] = useState(remarkOn(r.id));
+  const before = useRef(!!r.kept);
+  useLayoutEffect(() => box.current!.querySelector('input')!.focus(), []);
+  const write = (text: string) => {
+    setTyped(text);
+    remark(r.id, text);
+    // Whoever writes nothing after all leaves the corner as it was.
+    if (!before.current && !remarkOn(r.id)) records.value = records.value.map((x) => (x.id === r.id ? { ...x, kept: false } : x));
+  };
+  return (
+    <div class="writing" ref={box}>
+      <Field
+        label={L('给这盘棋写一句，写了就一直留着', 'A line about this game, which then stays in the book')}
+        placeholder={L('正月初二，在舅家下的', 'New Year’s Day, at my uncle’s')}
+        maxLength={LONGEST_REMARK}
+        value={typed}
+        onChange={write}
+        onEnter={onEnter}
+      />
+    </div>
+  );
+}
+
 /** What can be done with the game that lies open. */
 function Tools({ r, among }: { r: GameRecord; among: GameRecord[] }) {
-  const [passing, setPassing] = useState(false);
-  useEffect(() => setPassing(false), [r.id]);
+  const [at, setAt] = useState<'pass' | 'write' | null>(null);
+  const turn = (to: typeof at) => setAt(at === to ? null : to);
+  const [passing, writing] = [at === 'pass', at === 'write'];
+  useEffect(() => setAt(null), [r.id]);
   // More at the bottom leaves less for the list. The game it is about stays in sight.
-  useLayoutEffect(() => void (passing && document.querySelector('.records [aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })), [passing]);
+  useLayoutEffect(() => void (at && document.querySelector('.records [aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })), [at]);
+  const box = useRef<HTMLDivElement>(null);
+  /** The key that ends the line leaves the focus where the line was begun. */
+  const written = () => {
+    box.current!.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
+    setAt(null);
+  };
   const link = passing && gameLink(r);
   const keep = () => {
     records.value = records.value.map((x) => (x === r ? { ...r, kept: !r.kept } : x));
     if (!r.kept) toast(L('折了个角，本子再满也不会丢', 'Corner turned down: it stays, however full the book gets'));
   };
   const remove = () => {
-    const before = records.value;
     const listed = inOrder(among);
     const i = listed.indexOf(r);
-    records.value = before.filter((x) => x !== r);
+    const undo = tearOut(r.id);
     chosen.value = (listed[i + 1] ?? listed[i - 1])?.id ?? null;
     toast(L('撕掉了这一页', 'Page torn out'), {
       label: L('粘回去', 'Put it back'),
       run: () => {
-        records.value = [...records.value, r].sort((a, b) => before.indexOf(a) - before.indexOf(b));
+        undo();
         chosen.value = r.id;
       },
     });
@@ -299,25 +335,27 @@ function Tools({ r, among }: { r: GameRecord; among: GameRecord[] }) {
           {canShare() && <Cell onClick={() => void send(r)}>{L('发给朋友', 'Send')}</Cell>}
         </div>
       )}
-      <div class="tools" data-many={waits(r) || undefined}>
+      {writing && <Writing r={r} onEnter={written} />}
+      <div class="tools" ref={box}>
         {waits(r) ? (
-          <>
-            <Seal
-              onClick={() => {
-                takeUp(r);
-                go('game');
-              }}
-            >
-              {goOn(r.setup.seats)}
-            </Seal>
-            <Tool icon="answer" name={L('复盘', 'Review')} onClick={() => go('review', r.id)} />
-          </>
+          <Seal
+            onClick={() => {
+              takeUp(r);
+              go('game');
+            }}
+          >
+            {goOn(r.setup.seats)}
+          </Seal>
         ) : (
           <Seal onClick={() => go('review', r.id)}>{L('复盘', 'Review')}</Seal>
         )}
-        <Tool icon="keep" name={L('留着', 'Keep')} title={L('折个角，本子满了也不丢', 'Turn down the corner: it stays, however full the book gets')} aria-pressed={!!r.kept} onClick={keep} />
-        <Tool icon="share" name={L('给人', 'Pass on')} aria-expanded={passing} onClick={() => setPassing(!passing)} />
-        <Tool icon="bin" name={L('撕掉', 'Tear out')} onClick={remove} />
+        <div>
+          {waits(r) && <Tool icon="answer" name={L('复盘', 'Review')} onClick={() => go('review', r.id)} />}
+          <Tool icon="write" name={L('写一句', 'Note')} title={L('给这盘棋写一句', 'Write a line about this game')} aria-expanded={writing} onClick={() => turn('write')} />
+          <Tool icon="keep" name={L('留着', 'Keep')} title={L('折个角，本子满了也不丢', 'Turn down the corner: it stays, however full the book gets')} aria-pressed={!!r.kept} onClick={keep} />
+          <Tool icon="share" name={L('给人', 'Pass on')} aria-expanded={passing} onClick={() => turn('pass')} />
+          <Tool icon="bin" name={L('撕掉', 'Tear out')} onClick={remove} />
+        </div>
       </div>
     </>
   );
@@ -373,15 +411,15 @@ function parse(text: string): Game | NotationError {
 const played = (g: Game) => String([g.setup.ruleId, g.start, g.actions]);
 
 function add(g: Game) {
-  const before = records.value;
-  const same = before.find((r) => played(r) === played(g));
+  const same = records.value.find((r) => played(r) === played(g));
   const r = same ?? take(g, mine.value && meIn(g) !== null);
+  if (g.remark && !remarkOn(r.id)) remark(r.id, g.remark);
   leaf.value = 'games';
   draft.value = '';
   mine.value = false;
   chosen.value = r.id;
   if (same) toast(L('这盘本子里已经有了', 'This one is in the book already'));
-  else toast(L('抄好了', 'Copied in'), { label: L('不要了', 'Undo'), run: () => (records.value = records.value.filter((x) => x.id !== r.id)) });
+  else toast(L('抄好了', 'Copied in'), { label: L('不要了', 'Undo'), run: () => void tearOut(r.id) });
 }
 
 function Copying({ got }: { got: Game | NotationError | null }) {
@@ -433,7 +471,7 @@ function Copying({ got }: { got: Game | NotationError | null }) {
               <Picture g={game} />
               <span class="two">
                 <b>{story({ ...game, foreign: !(one && mine.value) })}</b>
-                <small>{facts(game)}</small>
+                <small>{about(game, game.remark)}</small>
               </span>
             </div>
             {one && <Switch label={L('谱上的“我”就是我', 'The “me” in it is me')} value={mine.value} onChange={(v) => (mine.value = v)} />}

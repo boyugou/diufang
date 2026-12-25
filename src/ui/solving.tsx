@@ -175,7 +175,7 @@ function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null;
           <>
             <TitleTag
               title={day === null ? ruleName(p.rule) : late ? L('{date}的残局', 'Puzzle of {date}', { date: dateOf(day) }) : L('今天的残局', 'Today’s puzzle')}
-              sub={day === null ? tr(EFFORT[p.level]) : late ? ruleName(p.rule) : [dateOf(day), <span> · {ruleName(p.rule)}</span>]}
+              sub={day === null ? tr(EFFORT[p.level]) : late ? ruleName(p.rule) : `${dateOf(day)} · ${ruleName(p.rule)}`}
               onBack={back}
             />
             <Plaque class="corner">

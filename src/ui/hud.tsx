@@ -5,7 +5,7 @@ import { audio } from '../audio';
 import { still, table } from '../game/world';
 import { L } from '../i18n';
 import { useWayOut } from './keys';
-import { IconCell, Plaque } from './kit';
+import { IconCell, Plaque, Written } from './kit';
 
 /**
  * The frame of every page that happens on the board: plaques along the top, and the
@@ -24,19 +24,24 @@ export function Hud({ top, children }: { top: ComponentChildren; children: Compo
   );
 }
 
-/** What this is and how to leave it, at the top left. */
-export function TitleTag({ title, sub, onBack }: { title: string; sub?: ComponentChildren; onBack: () => void }) {
+/** What this is and how to leave it, at the top left. `narrow`: a broad board leaves little room beside it. */
+export function TitleTag({ onBack, narrow, ...rest }: Parameters<typeof Heading>[0] & { onBack: () => void; narrow?: boolean }) {
   useWayOut(onBack);
   return (
-    <Plaque class="tag title-tag" data-side="far">
+    <Plaque class="tag title-tag" data-side="far" data-narrow={narrow || undefined}>
       <IconCell icon="back" label={L('返回', 'Back')} onClick={onBack} />
-      <span class="two">
-        <h1>{title}</h1>
-        {sub && <small>{sub}</small>}
-      </span>
+      <Heading {...rest} />
     </Plaque>
   );
 }
+/** `written`: what the player has written about it, which stands there in red ink. */
+export const Heading = ({ title, sub, written }: { title: string; sub?: ComponentChildren; written?: string }) => (
+  <span class="two">
+    <h1>{title}</h1>
+    {sub && <small>{typeof sub === 'string' && sub.includes(DOT) ? <Parts of={sub.split(DOT)} /> : sub}</small>}
+    {written && <Written text={written} />}
+  </span>
+);
 
 /**
  * The big line. It gives way a little when there is no room, so that no single character lands on

@@ -345,9 +345,14 @@ a.seal, a.cell { text-decoration: none; }
 .tag[data-on] .clock { border-color: rgb(21 18 15 / 0.2); }
 .clock[data-low] { color: var(--red-lit); }
 .tag[data-on] .clock[data-low] { color: var(--red); }
-.title-tag { gap: 4px; padding: 0 16px 0 0; min-width: 0; }
-.title-tag .icon-cell { width: 48px; height: 48px; border-right: 1px solid var(--rule); margin-right: 10px; }
+.title-tag { gap: 4px; padding: 0 16px 0 0; min-width: 0; max-width: 440px; }
+.title-tag .icon-cell { align-self: stretch; width: 48px; height: auto; min-height: 48px; border-right: 1px solid var(--rule); margin-right: 10px; }
 .title-tag h1 { font: 400 21px/1.2 var(--display); letter-spacing: 0.04em; }
+.title-tag .two { padding: 4px 0; }
+.two > small { max-width: 100%; }
+/* What somebody wrote stands there in red ink, as in the margin of an old book. */
+q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quotes: none; word-break: normal; overflow-wrap: anywhere; text-wrap: balance; }
+.two > q { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
 .dots::before { content: '…'; display: inline-block; margin-left: 5px; animation: breathe 1.1s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: 0.25; } }
 
@@ -371,14 +376,14 @@ a.seal, a.cell { text-decoration: none; }
 .small > * { grid-area: 1 / 1; min-width: 0; }
 .room { visibility: hidden; }
 /* Chinese sentences break after a comma, not in the middle of a phrase. */
-[data-lang='zh'] .prompt span { word-break: keep-all; overflow-wrap: anywhere; }
+[data-lang='zh'] .prompt span, q[data-short] { word-break: keep-all; overflow-wrap: anywhere; }
 /* Safari does not, and would cut them where the line is full, even before the last character. */
-@supports (font: -apple-system-body) { [data-lang='zh'] .prompt span { word-break: normal; } }
+@supports (font: -apple-system-body) { [data-lang='zh'] .prompt span, q[data-short] { word-break: normal; } }
 /* Every part has its dot on its left; that of the first in a line lies outside the frame. */
-.prompt .parts { overflow: hidden; }
-.prompt .parts span { display: flex; flex-wrap: wrap; margin-left: -1.1em; }
-.prompt .parts i { position: relative; padding-left: 1.1em; font-style: normal; }
-.prompt .parts i::before { content: '·'; position: absolute; left: 0; width: 1.1em; text-align: center; }
+.parts { display: block; overflow: hidden; }
+.parts span { display: flex; flex-wrap: wrap; margin-left: -1.1em; }
+.parts i { position: relative; padding-left: 1.1em; font-style: normal; }
+.parts i::before { content: '·'; position: absolute; left: 0; width: 1.1em; text-align: center; }
 .prompt[data-warn] strong { font-size: 24px; color: #ffd5e3; }
 /* A stone hangs over the board until one taps again, and these words can be tapped as well. */
 .prompt[data-waits] { position: relative; }
@@ -470,6 +475,7 @@ a.seal, a.cell { text-decoration: none; }
 @media (max-aspect-ratio: 21/20) and (max-height: 740px) {
   :root { --gap: 10px; }
   .hud-bottom { gap: 13px; }
+  .two > q { font-size: 13px; -webkit-line-clamp: 2; }
   .tag:not(.title-tag) .two { flex: 1; min-width: 0; flex-flow: row wrap; align-items: baseline; column-gap: 9px; white-space: nowrap; }
   .tag:not(.title-tag) img { width: 38px; height: 38px; margin: 0 -2px 0 2px; }
   .tag:not([data-timed]) .count { flex-direction: row; align-items: baseline; gap: 6px; }
@@ -559,6 +565,8 @@ a.seal, a.cell { text-decoration: none; }
   .title-tag .two { flex: 1; flex-flow: row; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
   .title-tag h1 { font-size: 19px; letter-spacing: 0; }
   .title-tag small { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  .title-tag .parts i { overflow: hidden; text-overflow: ellipsis; }
+  .title-tag .parts i:not(:last-child), .title-tag q { display: none; }
   [data-page='game'] .tag { flex: none; width: var(--half); min-width: 0; height: 50px; gap: 6px; padding-right: 3px; }
   [data-page='game'] .tag img { width: 32px; height: 32px; margin: 0; }
   [data-page='game'] .tag[data-side='near'] { position: fixed; bottom: auto; align-self: flex-start; top: calc(var(--gap) + var(--safe-t)); left: calc(var(--gap) + var(--safe-l) + var(--half) + 8px); }

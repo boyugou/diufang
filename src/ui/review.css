@@ -1,6 +1,6 @@
 /* The plaque under the board: the thread on top, below it what there is to say and to do. */
-.talk { position: relative; display: grid; grid-template: 'strand strand strand' auto 'words ways steps' 92px / 1fr auto auto; width: min(1000px, 100%); }
-.talk > .prompt { grid-area: words; align-self: center; padding: 10px 14px 2px 18px; }
+.talk { position: relative; display: grid; grid-template: 'strand strand strand' auto 'words ways steps' minmax(92px, auto) / 1fr auto auto; width: min(1000px, 100%); }
+.talk > .prompt { grid-area: words; align-self: center; padding: 16px 14px 8px 18px; }
 .talk .prompt strong { font-size: 31px; line-height: 1.15; }
 [data-lang='en'] .talk .prompt strong { font-size: 27px; }
 .talk .prompt span { font-size: 14px; line-height: 1.42; }
@@ -13,7 +13,17 @@
 .talk .ways .seal { min-height: 52px; margin: 10px 14px 0 0; padding: 0 16px; font-size: 21px; letter-spacing: 0.08em; text-indent: 0.08em; white-space: nowrap; }
 .talk .ways .seal + .cell { border-left: 0; }
 .steps-row .cell { width: 52px; }
-.page[data-page='review'] .title-tag small, .talk header small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* On a wide screen the board stands in the middle, as high as the screen lets it. This much is free beside the number of its farthest line. */
+@media (min-aspect-ratio: 21/20) {
+  [data-page='review'] .title-tag { max-width: max(198px, (50vw - 60vh) / var(--grown) + 127px); }
+  [data-page='review'] .title-tag[data-narrow] { max-width: 198px; }
+  [data-page='review'] .title-tag q { -webkit-line-clamp: 9; }
+}
+@media (min-aspect-ratio: 21/20) and (max-aspect-ratio: 7/5) {
+  [data-page='review'] .title-tag { padding-right: 8px; }
+  [data-page='review'] .title-tag .icon-cell { width: 44px; margin-right: 4px; }
+  [data-page='review'] .title-tag q { word-break: normal; }
+}
 
 /* ---- the thread ---- */
 
@@ -90,9 +100,10 @@
 
 .talk[data-flat] { position: absolute; top: calc(var(--gap) + var(--safe-t)); right: calc(var(--gap) + var(--safe-r)); bottom: calc(var(--gap) + var(--safe-b)); width: 320px; grid-template: 'head' auto 'strand' 1fr 'words' auto 'steps' auto 'ways' auto / 100%; }
 [data-flat] header { grid-area: head; display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
-[data-flat] header .two { flex: 1; padding-left: 8px; }
+[data-flat] header .two { flex: 1; padding: 3px 0 4px 8px; }
 [data-flat] header h1 { font: 400 19px/1.15 var(--display); }
-[data-flat] header small { font-size: 12px; }
+[data-flat] header small, [data-flat] header q { font-size: 12px; line-height: 1.35; }
+[data-flat] header q { -webkit-line-clamp: 2; }
 [data-flat] header .icon-cell { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 [data-flat] .strand { height: auto; min-height: 84px; max-height: 122px; }
 [data-flat] .strand > img { left: 2px; width: 38px; height: 38px; margin: -19px 0; }

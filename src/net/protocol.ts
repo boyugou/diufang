@@ -153,10 +153,9 @@ const MAX_TEXT = 48 * 1024;
 const DAY = 86_400_000;
 
 /** One line, without control characters or marks that turn text around, no longer than fits. */
-export const cleanName = (s: string) =>
-  [...s.normalize('NFC').replace(/(?:(?!\u200d)[\p{C}\p{Z}])+/gu, ' ').replace(/(\p{M}{2})\p{M}+/gu, '$1').trim()]
-    .slice(0, MAX_NAME)
-    .join('');
+export const oneLine = (s: string, most: number) =>
+  [...s.normalize('NFC').replace(/(?:(?!\u200d)[\p{C}\p{Z}])+/gu, ' ').replace(/(\p{M}{2})\p{M}+/gu, '$1').trim()].slice(0, most).join('');
+export const cleanName = (s: string) => oneLine(s, MAX_NAME);
 
 const side = whole<Side>(0, 1);
 const time = whole(0, DAY);

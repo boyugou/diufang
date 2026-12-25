@@ -8,7 +8,7 @@ import { meIn } from '../game/book';
 import { suggestion } from '../game/match';
 import { NotationError, pack, replay, turnsOf, unpack, write, type Game, type Turn } from '../game/notation';
 import { Review, type Knot } from '../game/review';
-import { choice, newId, records, remember, settings, type GameRecord, type Setup } from '../game/store';
+import { choice, newId, records, remark, remarkOn, remember, settings, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
 import { dense, joint, L, lang, percent, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
@@ -17,7 +17,7 @@ import { useNames, useView } from './app';
 import { useCard } from './card';
 import { copy } from './copy';
 import { BoardGrid } from './grid';
-import { Big, Hud, TitleTag } from './hud';
+import { Big, Heading, Hud, TitleTag } from './hud';
 import { grown } from './grown';
 import { useWayOut } from './keys';
 import { Cell, IconCell, Pick, Plaque, Pop, Seal } from './kit';
@@ -55,7 +55,7 @@ export const useGameCard = (page: 'review' | 'rubbing', id: string, g: Game | un
 /** Opens on any device. Null in a file and in the Android app, whose addresses mean nothing elsewhere. */
 export const gameLink = (g: Game) => linkTo(pageOf(g));
 /** The notation has words of its own, in Chinese and English, by which any copy of the game can read it. */
-const textOf = (g: Game) => write(desk, g, lang.value === 'zh' ? 'zh' : 'en');
+const textOf = (g: Game | GameRecord) => write(desk, 'id' in g ? { ...g, remark: remarkOn(g.id) } : g, lang.value === 'zh' ? 'zh' : 'en');
 
 export const copyText = (g: Game) => copy(textOf(g));
 
@@ -95,9 +95,10 @@ export async function send(g: Game) {
 }
 
 /** Puts a game from outside into the book. `mine`: the player in it is whoever sits here. */
-export function take(g: Game, mine = false): GameRecord {
+export function take({ remark: written = '', ...g }: Game, mine = false): GameRecord {
   const r: GameRecord = { left: [0, 0], hints: 0, undos: 0, ...g, id: newId(), date: g.date || Date.now(), foreign: !mine };
   remember(r);
+  remark(r.id, written);
   return r;
 }
 
@@ -638,17 +639,14 @@ function Talk({ w, id, flat }: { w: Walk; id: string; flat: boolean }) {
     </>
   );
   const pop = menu.value && <More w={w} id={id} />;
-  const sub = `${ruleName(game.setup.ruleId)} · ${pairing(game)}`;
+  const heading = { title: L('复盘', 'Review'), sub: `${ruleName(game.setup.ruleId)} · ${pairing(game)}`, written: remarkOn(id) };
   return (
     <>
       {flat ? (
         <Plaque class="talk" data-flat data-inset="right">
           <header>
             <IconCell icon="back" label={L('返回', 'Back')} onClick={back} />
-            <span class="two">
-              <h1>{L('复盘', 'Review')}</h1>
-              <small>{sub}</small>
-            </span>
+            <Heading {...heading} />
             {more}
           </header>
           {body}
@@ -658,7 +656,7 @@ function Talk({ w, id, flat }: { w: Walk; id: string; flat: boolean }) {
         <Hud
           top={
             <>
-              <TitleTag title={L('复盘', 'Review')} sub={sub} onBack={back} />
+              <TitleTag {...heading} narrow={game.setup.rule.cols > game.setup.rule.rows} onBack={back} />
               <Plaque class="corner">{more}</Plaque>
               {pop}
             </>

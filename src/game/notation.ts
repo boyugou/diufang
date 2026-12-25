@@ -7,7 +7,7 @@ import { T, type Text } from '../i18n';
 import { fingerprint } from '../net/fingerprint';
 import { cleanName, MAX_ACTIONS } from '../net/protocol';
 import { LEVELS, notate, pointName } from '../ui/words';
-import { person, type Ending, type Result, type Seat, type Setup } from './store';
+import { cleanRemark, person, type Ending, type Result, type Seat, type Setup } from './store';
 
 /** A game that is over or was broken off, wherever it came from. A `GameRecord` is one. */
 export interface Game {
@@ -20,6 +20,8 @@ export interface Game {
   start?: number[];
   /** somebody else's: the human in it is not the person looking at this screen */
   foreign?: boolean;
+  /** what somebody wrote about it. In the book that has a place of its own, see store.ts, and links leave it out */
+  remark?: string;
 }
 
 /** A placement or a move with the captures it earned, or one side's part of the exchange. */
@@ -206,9 +208,27 @@ const HEAD = {
   second: [{ zh: '后手', en: 'Second' }, { zh: '后', en: 'Second player' }],
   date: [{ zh: '日期', en: 'Date' }, { zh: '时间', en: 'Time' }],
   result: [{ zh: '结果', en: 'Result' }, { zh: '胜负', en: 'Outcome' }],
+  remark: [{ zh: '备注', en: 'Note' }, { zh: '注', en: 'Remark' }],
   start: [{ zh: '摆法', en: 'Position' }],
 } satisfies Record<string, Text[]>;
 type Head = keyof typeof HEAD;
+
+/** Whether a line could hold moves. One with neither a point nor a turn number on it is a heading or a comment. */
+const isMoves = (plain: string) => /[a-z]\d/.test(plain) || /^\s*\d+\s*[.)、]\s*\S/.test(plain);
+/** A remark may stand in brackets, which are not a part of it. */
+const remarkIn = (typed: string) => cleanRemark(/^[(（](?![^(（]*[)）].)(.*)[)）]$/u.exec(typed.trim())?.[1] ?? typed);
+/**
+ * It does so where it speaks of points: versions that do not know this line skip whatever is in brackets, and would
+ * take the rest for moves. They know no brackets inside of brackets, so those give way to others. And it does so where
+ * its beginning or its end would not be taken for a part of it.
+ */
+function bracketed(remark: string, lang: 'zh' | 'en'): string {
+  const moves = isMoves(plain(remark));
+  if (!moves && !remark.startsWith('*') && remarkIn(remark) === remark) return remark;
+  const others = (c: string) => c.normalize('NFKC').replace(/[([{]/g, '〔').replace(/[)\]}]/g, '〕');
+  const text = moves ? Array.from(remark, (c) => (/[()[\]{}]/.test(c.normalize('NFKC')) ? others(c) : c)).join('') : remark;
+  return lang === 'zh' ? `（${text}）` : `(${text})`;
+}
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -233,6 +253,7 @@ export function write(e: Engine, g: Game, lang: 'zh' | 'en'): string {
   }
   const why = ENDINGS[g.result.how][lang];
   put('result', g.result.how === 'open' ? why : WINNERS[g.result.winner][lang] + aside(why));
+  if (g.remark) put('remark', bracketed(g.remark, lang));
   if (g.start) put('start', digits(code((t) => position(t, rule, g.start))));
 
   const turns = turnsOf(replay(e, g));
@@ -441,14 +462,13 @@ export function read(e: Engine, source: string): Game {
     const named = label !== '' && !/\d/.test(label);
     const key = (Object.keys(HEAD) as Head[]).find((k) => HEAD[k].some((t) => t.zh === label || t.en.toLowerCase() === label.toLowerCase()));
     if (key) {
-      // The longest that `write` makes has fewer than 300 letters.
-      if (value.length > 999) throw onLine(line, T('这太长了，不像是棋谱', 'this is too long to be a game'));
+      // The longest that `write` makes has fewer than 300 letters. A remark is cut where it gets too long.
+      if (value.length > 999 && key !== 'remark') throw onLine(line, T('这太长了，不像是棋谱', 'this is too long to be a game'));
       head[key] ??= { text: value, typed: raw.slice(raw.search(/[:：﹕︓]/) + 1).replace(/^[\s*]+/, ''), line };
       return;
     }
-    // A line with neither a point nor a turn number on it is a heading or a remark.
     const text = plain(named && value ? value : s);
-    if (/[a-z]\d/.test(text) || /^\s*\d+\s*[.)、]\s*\S/.test(text)) body.push({ text, line });
+    if (isMoves(text)) body.push({ text, line });
   });
 
   const entries = readTurns(body);
@@ -466,12 +486,14 @@ export function read(e: Engine, source: string): Game {
   const good = tries.filter((t) => !t.error);
   const best = good.find((t) => t.end) ?? good[0];
   if (!best) throw tries.reduce((a, b) => (b.actions.length > a.actions.length ? b : a)).error!;
+  const remark = head.remark && remarkIn(head.remark.typed);
   return {
     setup: { ...best.setup, seats: together([readSeat(head.first), readSeat(head.second)]), clock: null },
     actions: best.actions,
     result: best.end ?? readResult(head.result?.text),
     date: readDate(head.date?.text),
     start: best.start,
+    ...(remark && { remark }),
   };
 }
 

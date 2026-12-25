@@ -2,7 +2,7 @@ import { effect, signal, type Signal } from '@preact/signals';
 import type { Effort, Level } from '../engine/ai';
 import { LAST_ACTION, type Side } from '../engine/engine';
 import { PRESETS, readRule, RULE_RANGES, type RuleSpec } from '../engine/rules';
-import { cleanName } from '../net/protocol';
+import { cleanName, oneLine } from '../net/protocol';
 import { byName, list, mended, number, oneOf, orNull, record, sifted, string, tagged, whole, yes, type Read } from '../readers';
 import type { Rate, Sharp } from '../scene/pace';
 import type { PieceId, Quality, SceneId } from '../scene/types';
@@ -225,6 +225,23 @@ export const records = kept<GameRecord[]>(
 );
 /** What came of the games with other people that the book no longer holds: see `scored`. */
 export const past = kept('past', {}, byName(record<Score>({ won: count, lost: count, drawn: count, at: number(-LATEST, LATEST) })));
+/**
+ * What somebody wrote about a game in the book, by the id of the game. It is not a part of the game, because an
+ * older version drops whatever it does not know about a game as soon as it writes the book.
+ */
+export const remarks = kept('remarks', {}, byName(string));
+export const LONGEST_REMARK = 60;
+export const cleanRemark = (s: string) => oneLine(s, LONGEST_REMARK).trim();
+export const remarkOn = (id: string) => (Object.hasOwn(remarks.value, id) ? remarks.value[id] : '');
+/** Writes a remark, or rubs it out. A page with writing on it is one to keep. */
+export const remark = (id: string, typed: string) => {
+  const { [id]: _, ...others } = remarks.value;
+  const text = cleanRemark(typed);
+  if (text === remarkOn(id)) return;
+  remarks.value = text ? { ...others, [id]: text } : others;
+  if (text && records.value.some((r) => r.id === id && !r.kept)) records.value = records.value.map((r) => (r.id === id ? { ...r, kept: true } : r));
+};
+
 /** How many games the book holds besides those the player wants to keep, or more, if two books were put together. */
 export const KEEP = 300;
 export const remember = (r: GameRecord) => {
@@ -232,8 +249,21 @@ export const remember = (r: GameRecord) => {
   const known = records.value.find((x) => x.id === r.id);
   const all = [{ ...known, ...r }, ...records.value.filter((x) => x !== known)];
   const stays = new Set(all.filter((x) => x.kept || room-- > 0));
+  const gone = all.filter((x) => !stays.has(x));
   records.value = [...stays];
-  if (stays.size < all.length) past.value = scored(all.filter((x) => !stays.has(x)), past.value);
+  if (gone.length) past.value = scored(gone, past.value);
+  for (const { id } of gone) remark(id, '');
+};
+/** Tears a page out of the book, with whatever was written on it. The function that comes back puts it in again. */
+export const tearOut = (id: string) => {
+  const book = records.value;
+  const written = remarkOn(id);
+  records.value = book.filter((r) => r.id !== id);
+  remark(id, '');
+  return () => {
+    remark(id, written);
+    records.value = [...records.value.filter((r) => r.id !== id), ...book.filter((r) => r.id === id)].sort((a, b) => book.indexOf(a) - book.indexOf(b));
+  };
 };
 
 let latest = 0;
