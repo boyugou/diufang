@@ -1,7 +1,7 @@
 import { Fragment, h, type ComponentChildren, type VNode } from 'preact';
 
 const VOID = new Set(['area', 'br', 'col', 'hr', 'img', 'input', 'link', 'meta', 'source']);
-/** What is written in the display face: headings, and whatever has the class `d`. Nothing else may ask for it. */
+/** What is written in the display face: headings, and whatever has the class `d` and not `s`. Nothing else may ask for it. */
 const DISPLAY = /^h[1-4]$/;
 const PARAGRAPH = /^(p|figcaption|li|dt|dd|small)$/;
 
@@ -66,7 +66,8 @@ export function together(children: ComponentChildren): ComponentChildren {
 
 /** Chinese words in another language: with their reading, which goes into one line with them and is no matter for the display face, or alone. */
 const WORD = /(\([\u4e00-\u9fff]+[ \u00a0][a-z\u00e0-\u01dc \u00a0]+\)|[\u4e00-\u9fff]+(?:[ \u00a0]\([a-z\u00e0-\u01dc \u00a0]+\))?)/;
-const chinese = (words: string) => words.split(/([\u4e00-\u9fff]+)/).map((part, i) => (i % 2 ? h('span', { lang: 'zh-CN' }, part) : part));
+const CHINA = 'zh-CN';
+const chinese = (words: string) => words.split(/([\u4e00-\u9fff]+)/).map((part, i) => (i % 2 ? h('span', { lang: CHINA }, part) : part));
 const foreign = (text: string) => text.split(WORD).map((part, i) => (i % 2 ? (/[a-z]/.test(part) ? h('span', { class: 's gloss' }, chinese(part)) : chinese(part)) : part));
 
 /** Where a printed book does not end a line, by the language of the text. The texts are written without a thought of it. */
@@ -88,11 +89,15 @@ const whole = (html: string, tongue: string) => (WHOLE[tongue] ? html.replace(WH
 
 const dashed = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
+/** What a text is written in: one of the two faces, the letters of the language menu, or as if carved into the ground. */
+type Hand = 'display' | 'sans' | 'names' | 'earth';
+const HANDS: Record<string, Hand> = { d: 'display', s: 'sans', 'own-name': 'names', earth: 'earth' };
+
 export interface Page {
   html: string;
   /**
-   * The characters that stand in each of the two faces, `display` and `sans`. What has a `data-script` is in the faces of that script: `cyrillic-sans`.
-   * The names of the game's languages are in `names`, a font of the game.
+   * The characters that stand in each of the two faces, `display` and `sans`. What has a `data-script` is in the faces of that script, `cyrillic-sans`,
+   * apart from what is Chinese in it. `names` is a font of the game, and `earth` has two characters.
    */
   faces: Record<string, Set<string>>;
 }
@@ -103,37 +108,42 @@ export interface Page {
  */
 export function render(root: VNode): Page {
   const page: Page = { html: '', faces: {} };
-  const note = (s: string, display: boolean, script: string) => {
-    const face = (page.faces[script === 'names' ? script : script + (display ? 'display' : 'sans')] ??= new Set());
+  const note = (s: string, hand: Hand, script: string) => {
+    const face = (page.faces[hand === 'names' || hand === 'earth' ? hand : script + hand] ??= new Set());
     for (const c of s) face.add(c);
   };
-  const write = (x: ComponentChildren, display: boolean, tongue: string, script: string): string => {
+  const write = (x: ComponentChildren, before: Hand, tongue: string, script: string): string => {
     if (x === null || x === undefined || typeof x === 'boolean') return '';
-    if (Array.isArray(x)) return x.map((y) => write(y, display, tongue, script)).join('');
+    if (Array.isArray(x)) return x.map((y) => write(y, before, tongue, script)).join('');
     if (typeof x !== 'object') {
       const text = close(String(x), tongue);
-      if (!/^(?:zh|ja)/.test(tongue) && WORD.test(text)) return write(foreign(text), display, tongue, script);
-      note(text, display, script);
+      if (!/^(?:zh|ja)/.test(tongue) && WORD.test(text)) return write(foreign(text), before, tongue, script);
+      note(text, before, script);
       return whole(safe(text), tongue);
     }
     const { type, props } = x as VNode<Record<string, unknown>>;
-    if (type === Fragment) return write(props.children as ComponentChildren, display, tongue, script);
-    if (typeof type === 'function') return write((type as (p: unknown) => ComponentChildren)(props), display, tongue, script);
+    if (type === Fragment) return write(props.children as ComponentChildren, before, tongue, script);
+    if (typeof type === 'function') return write((type as (p: unknown) => ComponentChildren)(props), before, tongue, script);
     const { children, dangerouslySetInnerHTML: raw, ...rest } = props;
-    const shown = DISPLAY.test(type) || String(rest.class ?? '').split(' ').includes('d') || (display && !String(rest.class ?? '').split(' ').includes('s'));
-    const own = rest['data-script'] ? `${rest['data-script']}-` : rest.class === 'own-name' ? 'names' : script;
+    const classes = String(rest.class ?? '').split(' ');
+    const said = classes.find((c) => c in HANDS);
+    const hand = said ? HANDS[said] : DISPLAY.test(type) ? 'display' : before;
+    // Chinese words come from the fonts of the Chinese pages, and the styles have to know from which of the two.
+    const abroad = rest.lang === CHINA && tongue !== CHINA && type !== 'html';
+    if (abroad && !said && (hand === 'display' || hand === 'sans')) rest.class = `${rest.class ? `${rest.class} ` : ''}${hand[0]}`;
+    const own = abroad ? '' : rest['data-script'] ? `${rest['data-script']}-` : script;
     let out = `<${type}`;
     for (const [name, value] of Object.entries(rest)) {
       if (value === false || value === null || value === undefined || name === 'key') continue;
       // What the browser writes there, and what site/client.ts does.
-      if (/^(?:placeholder|data-(?:resume|copied|hand|long|sure))$/.test(name)) note(String(value), shown, own);
+      if (/^(?:placeholder|data-(?:resume|copied|hand|long|sure))$/.test(name)) note(String(value), hand, own);
       const text = name === 'style' && typeof value === 'object' ? Object.entries(value).map(([k, v]) => `${k.startsWith('--') ? k : dashed(k)}:${v}`).join(';') : value;
       out += text === true ? ` ${name}` : ` ${name}="${quoted(String(text))}"`;
     }
     if (VOID.has(type)) return `${out}>`;
-    const inner = raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children)) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), shown, String(rest.lang ?? tongue), own);
+    const inner = raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children)) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), hand, String(rest.lang ?? tongue), own);
     return `${out}>${inner}</${type}>`;
   };
-  page.html = `<!doctype html>\n${write(root, false, 'zh-CN', '')}\n`;
+  page.html = `<!doctype html>\n${write(root, 'sans', CHINA, '')}\n`;
   return page;
 }

@@ -119,7 +119,7 @@ export function Way({ id }: { id: WayId }) {
           <div>
             <p class="tag">
               <b class="d">{tag}</b>
-              {page().language.code !== 'zh' && (
+              {page().language.id !== 'zh' && (
                 <b class="d" lang="zh-CN">
                   {p.zh.name}
                 </b>

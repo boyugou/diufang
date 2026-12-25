@@ -1,4 +1,11 @@
 // The little that moves or remembers. Every page is complete without it.
+/** The languages in which there are pages, as the game calls them. */
+declare const OURS: string[];
+/** What a browser may ask for, by language and script, with the tag of the language that there is for it, the line that offers it, and its word for “close”. */
+declare const OFFERS: Record<string, [tag: string, line: string, close: string]>;
+/** The drawing of a cross. */
+declare const CROSS: string;
+
 const all = <E extends HTMLElement>(what: string, inside: ParentNode = document) => Array.from(inside.querySelectorAll<E>(what));
 /** What the page says of itself: its language as the game calls it, and how that is written. */
 const page = document.documentElement.dataset;
@@ -11,19 +18,76 @@ const kept = (key: string) => {
     return null;
   }
 };
+const remember = (key: string, value: string) => {
+  try {
+    localStorage.setItem(`diufang.${key}`, value);
+  } catch {
+    // it is not allowed to remember anything
+  }
+};
+
+// ---- languages ----
+
+const tongues = document.querySelector<HTMLDetailsElement>('.tongues')!;
+const summary = tongues.querySelector('summary')!;
+document.addEventListener('pointerdown', (e) => {
+  if (!tongues.contains(e.target as Node)) tongues.open = false;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !tongues.open) return;
+  tongues.open = false;
+  summary.focus();
+});
+// Whoever goes on with the keyboard leaves it behind.
+tongues.addEventListener('focusout', (e) => {
+  if (e.relatedTarget && !tongues.contains(e.relatedTarget as Node)) tongues.open = false;
+});
+for (const a of all<HTMLAnchorElement>('a[hreflang]')) {
+  a.addEventListener('click', () => {
+    // The place on the page is called the same in every language. Whoever has chosen one is not asked again.
+    a.hash = location.hash;
+    remember('offer', 'no');
+  });
+}
+/** The language that the browser asks for before all others that there are, unless the page is in it: said once, in that language, until somebody does not want to hear it. */
+const wanted = kept('offer') !== 'no' && (navigator.languages ?? []).map((asked) => {
+  try {
+    const { language, script } = new Intl.Locale(asked).maximize();
+    return OFFERS[`${language} ${script}`];
+  } catch {
+    return undefined;
+  }
+}).find((x) => x);
+const there = wanted && !('lost' in page) && tongues.querySelector<HTMLAnchorElement>(`a[lang="${wanted[0]}"]`);
+if (there) {
+  const slip = document.createElement('div');
+  slip.className = 'offer';
+  slip.lang = there.lang;
+  slip.dir = there.dir || 'ltr';
+  // It is no part of what the page is about.
+  slip.dataset.nosnippet = '';
+  const a = slip.appendChild(document.createElement('a'));
+  a.href = there.href;
+  a.textContent = wanted[1];
+  a.addEventListener('click', () => (a.hash = location.hash));
+  const close = slip.appendChild(document.createElement('button'));
+  close.type = 'button';
+  close.setAttribute('aria-label', wanted[2]);
+  close.innerHTML = CROSS;
+  close.addEventListener('click', () => {
+    remember('offer', 'no');
+    slip.remove();
+  });
+  tongues.parentElement!.after(slip);
+}
 
 // The game speaks the language of the page that one comes from, or the one whose name was tapped. It has more of them than there are pages: whoever has chosen one of the others keeps it.
-const ours = all<HTMLLinkElement>('link[hreflang]').map((l) => l.hreflang.slice(0, 2));
 for (const a of all<HTMLAnchorElement>('a[href*="play/"]')) {
   a.addEventListener('click', () => {
     const { tongue } = a.dataset;
     const chosen = kept('lang');
-    if (!tongue && chosen && !ours.includes(chosen)) return;
-    try {
-      localStorage.setItem('diufang.lang', tongue ?? page.lang!);
-    } catch {
-      // it is not allowed to remember anything, and starts in Chinese
-    }
+    if (!tongue && chosen && !OURS.includes(chosen)) return;
+    remember('lang', tongue ?? page.lang!);
   });
 }
 // A game that was left halfway goes on.
@@ -102,8 +166,9 @@ if (asks) {
   const plain = (e: Element) => e.textContent!.replace(/\u00a0/g, ' ');
   const ask = (l: HTMLElement) => plain(asks.querySelector(`label[for="${l.id}"]`)!);
   const answered = () => lines.filter((l) => l.value.trim());
+  const COMMA = '[，、；,;،؛]';
   /** One of the answers offered, where it stands by itself between commas. */
-  const stands = (answer: string) => new RegExp(`(^|[，、；,;]\\s*)${answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[，、；。,;.])`);
+  const stands = (answer: string) => new RegExp(`(^|${COMMA}\\s*)${answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|${COMMA}|[。.])`);
   /** What is copied: it has to make sense to somebody who sees it in a chat, and says where it belongs. */
   const text = () => [said.dataset.head, '', ...answered().map((l) => ask(l) + (page.words === 'dense' ? '' : ' ') + l.value.trim()), '', said.dataset.foot, `${asks.action}?template=local.yml`].join('\n');
 
@@ -157,7 +222,7 @@ if (asks) {
     const either = Array.from(group.children, plain).slice(0, Number(group.dataset.one));
     const before = line.value.trim();
     const other = either.includes(answer) && either.find((a) => stands(a).test(before));
-    if (stands(answer).test(before)) line.value = before.replace(stands(answer), '').replace(/^[，、；,;]\s*/, '');
+    if (stands(answer).test(before)) line.value = before.replace(stands(answer), '').replace(new RegExp(`^${COMMA}\\s*`), '');
     else if (other) line.value = before.replace(stands(other), (_, comma: string) => comma + answer);
     else line.value = (either.includes(answer) ? [answer, before] : [before, answer]).filter(Boolean).join(group.dataset.and);
     keep(line);

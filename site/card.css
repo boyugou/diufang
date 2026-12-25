@@ -1,0 +1,11 @@
+/* The card that a chat shows for a link, 1200 by 630 points and mostly seen in a quarter of that. */
+body { width: 1200px; height: 630px; overflow: hidden; }
+.link { height: 630px; }
+.link .layers { left: 0; bottom: auto; top: 0; width: 1204px; height: 630px; }
+.link .plaque { position: absolute; right: 46px; bottom: 46px; width: 404px; padding: 18px 26px 24px; }
+.link h1 { font-size: calc(76px * var(--fit, 1)); line-height: 1.15; }
+.link p { margin-top: 8px; color: var(--soft); font-size: calc(33px * var(--fit, 1)); line-height: 1.34; text-wrap: balance; }
+[data-words='dense'] .link .plaque { width: auto; padding: 30px 16px 22px; }
+[data-words='dense'] .link .words { writing-mode: vertical-rl; }
+[data-words='dense'] .link p { margin: 0; font-size: calc(43px * var(--fit, 1)); line-height: 1.52; letter-spacing: 0.1em; white-space: nowrap; }
+[data-words='dense'] .link p:first-child { color: inherit; }

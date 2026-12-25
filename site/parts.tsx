@@ -1,7 +1,10 @@
 import type { ComponentChildren } from 'preact';
-import { fill, lang } from '../src/i18n';
+import { lettersOf } from '../src/content/credits';
+import { fill, L } from '../src/i18n';
+import { Icon } from '../src/ui/icons';
+import { inOrder } from './languages';
 import { together } from './render';
-import { LANGUAGES, Photo, file, page, play, say, spoken, t, to, up, type ShotName } from './site';
+import { LANGUAGES, Photo, file, page, play, say, spoken, styles, t, to, up, type ShotName } from './site';
 
 /** The pages that the menu names, in its order. */
 const MENU = [
@@ -24,45 +27,54 @@ interface Head {
   children: ComponentChildren;
 }
 
+/** What every page says of itself, whatever it is about. */
+export const Common = () => (
+  <>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" type="image/svg+xml" href={`${up()}play/icons/favicon.svg`} />
+    <link rel="icon" type="image/png" sizes="32x32" href={`${up()}play/icons/favicon-32.png`} />
+    <link rel="apple-touch-icon" href={`${up()}play/icons/icon-180.png`} />
+    <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+    <script type="module" src={file('client.js')} />
+  </>
+);
+
 /** A page of the site with everything around it. */
 export function Shell({ title, about, open, early, data, css, children }: Head) {
-  const { site, language, path, lost } = page();
+  const { site, language, path } = page();
   const address = (l = language) => site.home + l.path + path;
-  const others = LANGUAGES.filter((l) => l !== language);
+  /** For those who read none of the languages: most of them know some English. */
+  const others = LANGUAGES.find((l) => l.id === 'en')!;
   return (
     <html {...spoken(language)}>
       <head>
-        <meta charset="utf-8" />
+        <Common />
         <title>{title}</title>
         <meta name="description" content={about} />
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content={open ? '#8d7455' : '#15120f'} />
-        <meta name="format-detection" content="telephone=no" />
-        {lost && <meta name="robots" content="noindex" />}
-        {!lost && <link rel="canonical" href={address()} />}
-        {!lost && LANGUAGES.map((l) => <link rel="alternate" hreflang={l.tag} href={address(l)} />)}
-        {!lost && <link rel="alternate" hreflang="x-default" href={address(LANGUAGES[0])} />}
+        <link rel="canonical" href={address()} />
+        {LANGUAGES.map((l) => (
+          <link rel="alternate" hreflang={l.readers} href={address(l)} />
+        ))}
+        <link rel="alternate" hreflang="x-default" href={address(others)} />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={LANGUAGES[0].texts.name} />
         <meta property="og:locale" content={language.locale} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={about} />
-        {!lost && <meta property="og:url" content={address()} />}
-        <meta property="og:image" content={site.home + site.files['pictures/preview.jpg']} />
+        <meta property="og:url" content={address()} />
+        <meta property="og:image" content={`${site.home + language.path}card.jpg`} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <link rel="icon" type="image/svg+xml" href={`${up()}play/icons/favicon.svg`} />
-        <link rel="icon" type="image/png" sizes="32x32" href={`${up()}play/icons/favicon-32.png`} />
-        <link rel="apple-touch-icon" href={`${up()}play/icons/icon-180.png`} />
         {early}
-        <link rel="stylesheet" href={file('site.css')} />
+        <link rel="stylesheet" href={file(styles(language))} />
         {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
-        <script type="module" src={file('client.js')} />
         {data && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />}
       </head>
-      <body data-page={path.split('/')[0] || 'front'}>
+      <body>
         {/* WeChat takes the first picture of a page that is large enough for its card. */}
         <div class="card" aria-hidden="true">
           <img src={file('pictures/card.jpg')} width="320" height="320" alt="" />
@@ -71,33 +83,20 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
           {t().skip}
         </a>
         <header class={open ? 'top open' : 'top'}>
-          {path || lost ? (
-            <a class="plaque home" href={to('')} aria-label={t().name}>
-              <span>丢方</span>
-            </a>
-          ) : null}
-          <nav class="plaque strip" aria-label={t().menu}>
-            {MENU.map(([where, name]) => (
-              <a class="cell wide d" href={to(where)} aria-current={path === where ? 'page' : path.startsWith(where) ? 'true' : undefined}>
-                <span>{t().pages[name]}</span>
-              </a>
-            ))}
-            <a class="cell narrow d" href="#menu">
-              <span>{t().menu}</span>
-            </a>
-            {/* More than two would be too many for the top of a telephone. */}
-            {others.length > 2 ? (
-              <a class="cell d" href="#languages">
-                <span>{language.name}</span>
-              </a>
-            ) : (
-              others.map((l) => (
-                <a class="cell d" href={to(lost ? '' : path, l)} lang={l.tag} hreflang={l.tag}>
-                  <span>{l.name}</span>
+          {path ? <Home /> : null}
+          <div class="plaque strip">
+            <nav aria-label={t().menu}>
+              {MENU.map(([where, name]) => (
+                <a class="cell wide d" href={to(where)} aria-current={path === where ? 'page' : path.startsWith(where) ? 'true' : undefined}>
+                  <span>{t().pages[name]}</span>
                 </a>
-              ))
-            )}
-          </nav>
+              ))}
+              <a class="cell narrow d" href="#menu">
+                <span>{t().menu}</span>
+              </a>
+            </nav>
+            <Tongues />
+          </div>
         </header>
         <main id="text" tabindex={-1}>
           {children}
@@ -108,10 +107,56 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
   );
 }
 
+export const Home = () => (
+  <a class="plaque home" href={to('')} aria-label={t().name}>
+    <span class="earth">丢方</span>
+  </a>
+);
+
+/** This page in all its languages, each by its own name and in its own letters. */
+function Languages() {
+  const { language, path, lost } = page();
+  return (
+    <>
+      {inOrder(LANGUAGES).map((l) => (
+        <li>
+          {l === language && !lost ? (
+            <span class="cell own-name" aria-current="true" lang={l.tag}>
+              {l.name}
+            </span>
+          ) : (
+            <a class="cell own-name" href={to(lost ? '' : path, l)} lang={l.tag} dir={l.rtl && 'rtl'} hreflang={l.tag}>
+              {l.name}
+            </a>
+          )}
+        </li>
+      ))}
+    </>
+  );
+}
+/** The way to another language. It opens without a program, and says in every one that it is the one for languages. */
+export function Tongues() {
+  const { language, lost } = page();
+  const all = LANGUAGES.length;
+  return (
+    <details class="tongues">
+      <summary class="cell" aria-label={lost ? '语言 / Language' : `${L('语言', 'Language')}: ${language.name}`}>
+        <span>
+          <Icon name="tongues" size={22} />
+          {!lost && <b class="own-name">{language.name}</b>}
+        </span>
+      </summary>
+      <ul class="plaque" style={Object.fromEntries([2, 3, 4, 5].map((columns) => [`--in-${columns}`, Math.ceil(all / columns)]))}>
+        <Languages />
+      </ul>
+    </details>
+  );
+}
+
 /** All of them are under the SIL Open Font License. */
-const FONTS = ['ZCOOL XiaoWei', 'Ma Shan Zheng', 'Noto Sans SC', 'Philosopher', 'Source Sans 3'];
+const FONTS = ['ZCOOL XiaoWei', 'Ma Shan Zheng', 'Noto Sans SC'];
 function Foot() {
-  const { site, language, path, lost } = page();
+  const { site, language, path } = page();
   const { footer, pages, play: start, menu } = t();
   return (
     <footer class="foot" id="menu">
@@ -129,7 +174,7 @@ function Foot() {
               {pages[name]}
             </a>
           ))}
-          <a class="d" href={path || lost ? `${to('')}#take` : '#take'}>
+          <a class="d" href={path ? `${to('')}#take` : '#take'}>
             {pages.take}
           </a>
           <a class="d" href={play()} data-play>
@@ -138,21 +183,11 @@ function Foot() {
         </nav>
         <div class="small">
           <p>{say(footer.tell)}</p>
-          <p>{say(fill(footer.source, { fonts: FONTS }, lang.value))}</p>
+          <p>{say(fill(footer.source, { fonts: [...FONTS, ...lettersOf([language.id])] }, language.id))}</p>
           <p>{footer.pictures}</p>
         </div>
-        <ul class="d" id="languages">
-          {LANGUAGES.map((l) => (
-            <li>
-              {l === language ? (
-                <span aria-current="true">{l.name}</span>
-              ) : (
-                <a href={to(lost ? '' : path, l)} lang={l.tag} hreflang={l.tag}>
-                  {l.name}
-                </a>
-              )}
-            </li>
-          ))}
+        <ul id="languages">
+          <Languages />
         </ul>
       </div>
     </footer>
@@ -193,8 +228,7 @@ export function Slip({ on: Tag = 'h3', id, children: name }: { on?: 'b' | 'h2' |
   );
 }
 
-/** A sheet of A4 that site/boards.mjs has made, to be printed or kept as a picture. */
-
+/** A sheet of A4, to be printed or kept as a picture. */
 export const Printed = ({ name, words }: { name: 'board' | 'ask'; words: Record<'title' | 'lead' | 'link' | 'save' | 'file' | 'picture', string> }) => (
   <section class="black printed" id="sheet">
     <div class="wrap">

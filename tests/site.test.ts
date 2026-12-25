@@ -2,24 +2,27 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LORE } from '../src/content/lore';
 import { PRESETS } from '../src/engine/rules';
-import { LANGUAGES as SPOKEN } from '../src/languages';
-import { LANGUAGES } from '../site/languages';
+import { LANGUAGES as ALL } from '../src/languages';
+import { theirs } from '../src/speak';
+import { covered, filesOf, type Kind } from '../site/faces';
+import { inOrder, LANGUAGES, SPOKEN, whoAsks } from '../site/languages';
+import { mirror } from '../site/mirror';
 import { ASKED } from '../site/pages/yours';
 import { charactersOf } from '../scripts/letters';
-import { assets, boards, covered, HOME, lists, mark, pages, sheets } from '../site/make';
+import { assets, drawn, HOME, lists, pages, printed } from '../site/make';
 
 const { files, names } = await assets();
 const site = pages(names, { html: 5.6e6, apk: null });
 const withApp = pages(names, { html: 5.6e6, apk: 3e6 });
 /** What `npm run site` puts next to the pages. */
-const taken = ['diufang.html', 'diufang.apk', ...boards().keys()];
+const taken = ['diufang.html', 'diufang.apk', ...printed().values()];
 const text = (name: string) => site.get(name)!.html;
 const every = (html: string, what: RegExp) => [...html.matchAll(what)].map((m) => m[1]);
 /** The pages that carry the text of a language, without the one for lost visitors, which all of them share. */
 const of = (path: string) => [...site.keys()].filter((n) => n !== '404.html' && (path ? n.startsWith(path) : !LANGUAGES.some((l) => l.path && n.startsWith(l.path)))).map((n) => n.slice(path.length));
 
-/** A size as the pages of a language write it: 5.6 MB, 5,6 МБ. */
-const megabytes = (n: number, { tag }: { tag: string }) => `${new Intl.NumberFormat(tag).format(n).replace('.', '\\.')}\u00a0(?:MB|МБ)`;
+/** A size as the pages of a language write it: 5.6 MB, 5,6 МБ, 5,6 Mo. */
+const megabytes = (n: number, { tag }: { tag: string }) => new RegExp(`(?<!\\d)${new Intl.NumberFormat(tag, { numberingSystem: 'latn' }).format(n).replace('.', '\\.')}[\u00a0 ]?\\p{L}`, 'u');
 /** What a visitor reads on a page, without a mark of where one element ends and the next one begins. */
 const words = (html: string) => html.slice(html.indexOf('<body')).replace(/<(script|style)[\s\S]*?<\/\1>|<[^>]+>/g, '');
 
@@ -72,13 +75,59 @@ describe('the website', () => {
         const here = HOME + l.path + page.replace(/index\.html$/, '');
         expect(html).toContain(`<html lang="${l.tag}"`);
         expect(html).toContain(`<link rel="canonical" href="${here}">`);
-        for (const other of LANGUAGES) expect(html).toContain(`hreflang="${other.tag}" href="${HOME}${other.path}${page.replace(/index\.html$/, '')}"`);
+        for (const other of LANGUAGES) expect(html).toContain(`hreflang="${other.readers}" href="${HOME}${other.path}${page.replace(/index\.html$/, '')}"`);
+        expect(every(html, / hreflang="([^"]+)" href="https/g)).toHaveLength(LANGUAGES.length + 1);
+        expect(html).toContain(`<meta property="og:image" content="${HOME}${l.path}card.jpg">`);
         expect(every(html, /(<h1)/g)).toHaveLength(1);
         expect(lists()['sitemap.xml']).toContain(`<loc>${here}</loc>`);
       }
+      const titles = of(l.path).map((page) => /<title>([^<]+)</.exec(text(l.path + page))![1]);
+      expect(new Set(titles).size).toBe(titles.length);
     }
-    const titles = [...site.values()].map((p) => /<title>([^<]+)</.exec(p.html)![1]);
-    expect(new Set(titles).size).toBe(titles.length);
+    expect(new Set(LANGUAGES.map((l) => l.readers)).size).toBe(LANGUAGES.length);
+    // What search engines and chats know a language by.
+    for (const l of LANGUAGES) expect(l.locale).toMatch(/^[a-z]{2}_[A-Z]{2}$/);
+  });
+
+  it('has every language in its menu, each by its own name, and stays on the page', () => {
+    const all = inOrder(LANGUAGES);
+    for (const l of LANGUAGES) {
+      for (const page of of(l.path)) {
+        const html = text(l.path + page);
+        for (const menu of [html.slice(html.indexOf('<details'), html.indexOf('</details>')), html.slice(html.indexOf('<ul id="languages"'))]) {
+          const entries = [...menu.matchAll(/<li>(?:<a [^>]*href="([^"]+)" lang="([^"]+)"[^>]*>|<span [^>]*aria-current="true" lang="([^"]+)">)([^<]+)</g)];
+          expect(entries.map((e) => e[4])).toEqual(all.map((x) => x.name));
+          entries.forEach(([, href, tag, own], i) => {
+            expect(tag ?? own).toBe(all[i].tag);
+            if (all[i] === l) expect(href).toBeUndefined();
+            else expect(follow(l.path + page, href).file).toBe(all[i].path + page);
+          });
+        }
+      }
+    }
+  });
+
+  it('offers a visitor the language that the game would choose', () => {
+    const has = LANGUAGES.map((l) => l.id);
+    const asked = whoAsks((l) => l.id);
+    const of = (tag: string) => {
+      const { language, script } = new Intl.Locale(tag).maximize();
+      return asked[`${language} ${script}`];
+    };
+    for (const tag of ['zh-CN', 'zh-HK', 'zh-TW', 'zh', 'en-US', 'pt-PT', 'sr', 'xx', ...ALL.flatMap((l) => [l.tag, ...((l as { also?: readonly string[] }).also ?? [])])]) expect(of(tag), tag).toBe(theirs([tag], has));
+    for (const l of LANGUAGES) expect(String(files.get(names['client.js']))).toContain(l.texts.offer);
+  });
+
+  it('is laid out the other way round for a language that is written from right to left', () => {
+    for (const f of ['site', 'sheet', 'card']) {
+      const css = readFileSync(`site/${f}.css`, 'utf8');
+      const turned = mirror(css);
+      expect(turned).not.toBe(css);
+      expect(mirror(turned)).toBe(css);
+    }
+    expect(mirror('.a { margin: 1px 2px calc(3px + (4px * 2)) 5px; left: 0; text-align: left; transform: translateX(6px); }')).toBe('.a { margin: 1px 5px calc(3px + (4px * 2)) 2px; right: 0; text-align: right; transform: translateX(-6px); }');
+    expect(mirror('/* not mirrored */ .a { left: 1px; } .b { left: 1px; }')).toBe('/* not mirrored */ .a { left: 1px; } .b { right: 1px; }');
+    expect(mirror('@media (min-width: 9px) { /* not mirrored */ .a { left: 1px; } .b { border-left: 0; } }')).toBe('@media (min-width: 9px) { /* not mirrored */ .a { left: 1px; } .b { border-right: 0; } }');
   });
 
   it('has texts of the same shape in every language', () => {
@@ -95,7 +144,7 @@ describe('the website', () => {
     for (const l of LANGUAGES) {
       const { html } = withApp.get(`${l.path}index.html`)!;
       expect(html).toMatch(/href="[^"]*diufang\.apk"/);
-      expect(html).toMatch(new RegExp(megabytes(3, l)));
+      expect(html).toMatch(megabytes(3, l));
     }
   });
 
@@ -103,22 +152,31 @@ describe('the website', () => {
     for (const l of LANGUAGES) {
       const files = [...withApp.get(`${l.path}index.html`)!.html.matchAll(/ download="([^"]+)"[^>]*>([^<]+)</g)];
       expect(files).toHaveLength(2);
-      for (const [, name, button] of files) expect(button.split(/\s/).pop()).toBe(name);
+      for (const [, name, button] of files) {
+        expect(name).toMatch(/^[^\s\u2060]+\.(?:html|apk)$/);
+        expect(button).toContain(name);
+      }
     }
   });
 
   it('says how large the file is that one takes home', () => {
-    for (const l of LANGUAGES) expect(text(`${l.path}index.html`)).toMatch(new RegExp(megabytes(5.6, l)));
+    for (const l of LANGUAGES) expect(text(`${l.path}index.html`)).toMatch(megabytes(5.6, l));
   });
 
-  it('has two sheets to print in every language, made from their present texts', () => {
-    for (const [address, file] of boards()) {
-      expect(existsSync(file), file).toBe(true);
-      const page = address.replace(/board\..+/, 'how/index.html').replace(/ask\..+/, 'yours/index.html');
-      expect(every(text(page), /(?:href|src)="(\.[^"]+)"/g).map((link) => follow(page, link).file)).toContain(address);
+  it('has two sheets to print in every language, and a card for chats', () => {
+    const wanted = LANGUAGES.flatMap((l) => ['board.pdf', 'board.png', 'ask.pdf', 'ask.png', 'card.jpg'].map((f) => l.path + f));
+    expect([...printed().values()].sort()).toEqual(wanted.sort());
+    for (const l of LANGUAGES) {
+      for (const [name, page] of [['board', 'how'], ['ask', 'yours']]) {
+        const at = `${l.path + page}/index.html`;
+        const links = every(text(at), /(?:href|src)="(\.[^"]+)"/g).map((link) => follow(at, link).file);
+        expect(links).toContain(`${l.path + name}.pdf`);
+        expect(links).toContain(`${l.path + name}.png`);
+      }
     }
-    const made = JSON.parse(readFileSync('site/boards/boards.json', 'utf8'));
-    for (const [name, { html }] of sheets(names)) expect(made[name], `${name}: run node site/boards.mjs`).toBe(mark(html));
+    // Each comes from a page of its own.
+    const pages = drawn(names);
+    for (const file of printed().keys()) expect(pages.get(file.split('.')[0])!.kinds).toContain(file.split('.')[1]);
   });
 
   it('has a page for every set of rules, which opens that set in the game and says where it comes from', () => {
@@ -138,7 +196,7 @@ describe('the website', () => {
     const fields = [...form.matchAll(/- type: (?:input|textarea)\n    id: (\w+)\n    attributes:\n      label: (.+)/g)].map(([, id, label]) => [id, label]);
     const groups = Object.values(ASKED) as Record<string, number>[];
     const questions = LANGUAGES.map((l) => l.texts.yours.questions as Record<string, { ask: string; answers: string[] }>);
-    expect(fields).toEqual(groups.flatMap((g) => Object.keys(g)).map((id) => [id, ['zh', 'en'].map((code) => questions[LANGUAGES.findIndex((l) => l.code === code)][id].ask).join(' / ')]));
+    expect(fields).toEqual(groups.flatMap((g) => Object.keys(g)).map((id) => [id, ['zh', 'en'].map((code) => questions[LANGUAGES.findIndex((l) => l.id === code)][id].ask).join(' / ')]));
     // The answers that rule each other out are among those that are offered.
     for (const q of questions) for (const g of groups) for (const [id, either] of Object.entries(g)) expect(q[id].answers.length, id).toBeGreaterThanOrEqual(either);
     for (const l of LANGUAGES) for (const [id] of fields) expect(text(`${l.path}yours/index.html`)).toMatch(new RegExp(`<textarea id="${id}" name="${id}"`));
@@ -149,8 +207,7 @@ describe('the website', () => {
   });
 
   it('leads into the game in the languages that it does not speak itself', () => {
-    const more = SPOKEN.filter(({ id }) => !LANGUAGES.some((l) => l.code === id));
-    expect(more.length).toBeGreaterThan(0);
+    const more = SPOKEN.filter(({ id }) => !LANGUAGES.some((l) => l.id === id));
     for (const l of LANGUAGES) {
       const links = [...text(`${l.path}index.html`).matchAll(/<a [^>]*href="[./]*play\/" lang="([^"]+)" data-tongue="([^"]+)">([^<]+)</g)].map(([, tag, id, name]) => ({ tag, id, name }));
       expect(links).toEqual(more.map(({ tag, id, name }) => ({ tag, id, name })));
@@ -158,38 +215,51 @@ describe('the website', () => {
   });
 
   it('has every character in its fonts', () => {
-    const has = { ...covered(), names: [...charactersOf('src/assets/fonts/names.woff2')].map((c) => String.fromCodePoint(c)).join('') };
-    const all = [...withApp.values(), ...site.values(), ...sheets(names).values()];
-    const faces = new Set(all.flatMap((p) => Object.keys(p.faces)));
-    expect([...faces].sort()).toEqual(['cyrillic-display', 'cyrillic-sans', 'display', 'names', 'sans']);
-    for (const face of faces) {
-      // The two that a script has for itself hold whole words of it. What is Chinese is always in the first two, and so are the names of the languages.
-      const [script, own] = face.includes('-') ? face.split('-') : [face === 'names' ? face : null, face];
-      const first = Object.keys(has).filter((file) => file.startsWith(`${own}-`) || (own === 'display' && file.endsWith('-name')));
-      const missing = new Set(all.flatMap((p) => [...(p.faces[face] ?? [])]).filter((c) => c > ' ' && !(script && (own === 'names' || !/[\u2e80-\uffef]/.test(c)) ? [face] : first).some((file) => has[file as 'names'].includes(c))));
+    const has: Record<string, string> = { ...covered(), names: [...charactersOf('src/assets/fonts/names.woff2')].map((c) => String.fromCodePoint(c)).join('') };
+    const all = [...withApp.values(), ...site.values(), ...drawn(names).values()];
+    for (const face of new Set(all.flatMap((p) => Object.keys(p.faces)))) {
+      // The two that a script has for itself hold whole words of it. A sign that they do not have comes from the first two, like what is Chinese.
+      const own = /^(?:(\w+)-)?(display|sans)$/.exec(face);
+      const from = own ? [...(own[1] ? filesOf(own[2] as Kind, own[1] as 'latin') : []), ...filesOf(own[2] as Kind).filter((f) => !own[1] || /-(?:letters|quoted)$/.test(f))] : [face];
+      expect(from.length, face).toBeGreaterThan(0);
+      const missing = new Set(all.flatMap((p) => [...(p.faces[face] ?? [])]).filter((c) => c > ' ' && c !== '\u00a0' && !from.some((file) => has[file].includes(c))));
       expect([...missing].join(''), `${face}: run npm run site:fonts`).toBe('');
+    }
+    // And they are really in there.
+    for (const file of Object.keys(covered())) {
+      const inside = charactersOf(`site/fonts/${file}.woff2`);
+      expect([...covered()[file]].filter((c) => !inside.has(c.codePointAt(0)!)).join(''), file).toBe('');
     }
   });
 
   it('asks for the letters of a script only where something is written in it', () => {
     for (const l of LANGUAGES) {
+      const sheet = String(files.get(names[l.script ? `site-${l.script}.css` : 'site.css']));
+      expect(/@font-face\{font-family:\s*["']?Own /.test(sheet)).toBe(!!l.script);
       for (const page of of(l.path)) {
         const { html, faces } = site.get(l.path + page)!;
-        expect(html).toContain(`<html lang="${l.tag}" data-lang="${l.code}" data-words="${l.dense ? 'dense' : 'spaced'}"${l.script ? ` data-script="${l.script}"` : ''}>`);
+        expect(html).toContain(`<html lang="${l.tag}"${l.rtl ? ' dir="rtl"' : ''} data-lang="${l.id}" data-words="${l.dense ? 'dense' : 'spaced'}"${l.script ? ` data-script="${l.script}"` : ''}>`);
         expect(every(html, /(data-script)/g)).toHaveLength(l.script ? 1 : 0);
-        expect(Object.keys(faces).filter((f) => f !== 'names').sort(), page).toEqual(l.script ? [`${l.script}-display`, `${l.script}-sans`] : ['display', 'sans']);
+        const others = Object.keys(faces).filter((f) => f.includes('-') && !f.startsWith(`${l.script}-`));
+        expect(others, page).toEqual([]);
+        for (const [, asked] of sheet.matchAll(/url\(([^)]+)\)/g)) if (/woff2$/.test(asked)) expect(files.has(`assets/${asked}`), asked).toBe(true);
       }
     }
     // Styles go by how a language is written, never by which one it is.
-    for (const f of ['site', 'sheet']) expect(readFileSync(`site/${f}.css`, 'utf8')).not.toContain('[data-lang');
+    for (const f of ['site', 'sheet', 'card']) expect(readFileSync(`site/${f}.css`, 'utf8')).not.toContain('[data-lang');
   });
 
   it('leaves nothing in English in another language', () => {
-    for (const l of LANGUAGES) if (l.words) for (const page of of(l.path)) expect(words(text(l.path + page)).match(/\b(?:the|and|of|to|is|are|you|your|with|this|that)\b/gi) ?? [], page).toEqual([]);
+    // Three words in a row that stand on the English page as well were forgotten, unless they are what a font or a source is called.
+    const said = (html: string) => every(html.slice(html.indexOf('<body')).replace(/<(script|style|noscript)[\s\S]*?<\/\1>|<a href="https?:[^>]*>[^<]*<\/a>/g, ''), />([^<]+)</g).map((x) => x.replace(/[\u00a0\s]+/g, ' ').trim()).filter((x) => /[a-z]+ [a-z]+ [a-z]+/i.test(x));
+    for (const page of of('')) {
+      const english = new Set(said(text(`en/${page}`)));
+      for (const l of LANGUAGES) if (l.words) expect(said(text(l.path + page)).filter((x) => english.has(x) && !/^(?:SIL |Noto |ZCOOL )/.test(x)), l.path + page).toEqual([]);
+    }
   });
 
   it('finds the same rules by the same answers in every language', () => {
-    const found = LANGUAGES.map((l) => every(text(`${l.path}rules/index.html`).split('id="key"')[1], /href="[./]*(?:[a-z]{2}\/)?rules\/(\w+)\/"/g));
+    const found = LANGUAGES.map((l) => every(text(`${l.path}rules/index.html`).split('id="key"')[1], /href="[./]*(?:[a-z]+\/)?rules\/(\w+)\/"/g));
     expect(found[0].length).toBeGreaterThan(60);
     for (const f of found) expect(f).toEqual(found[0]);
   });

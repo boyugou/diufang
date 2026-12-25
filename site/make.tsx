@@ -6,9 +6,13 @@ import type { VNode } from 'preact';
 import { transformWithEsbuild } from 'vite';
 import { homepage, version } from '../package.json';
 import { PRESETS } from '../src/engine/rules';
-import { lang, learn } from '../src/i18n';
-import { LANGUAGES } from './languages';
-import { Front } from './pages/front';
+import { L, lang, learn } from '../src/i18n';
+import type { Lang } from '../src/languages';
+import { Icon } from '../src/ui/icons';
+import { facesFor, range } from './faces';
+import { LANGUAGES, whoAsks, type Language } from './languages';
+import { mirror } from './mirror';
+import { Card, Front } from './pages/front';
 import { How } from './pages/how';
 import { Lost } from './pages/lost';
 import { Rules, Way } from './pages/rules';
@@ -16,7 +20,7 @@ import { Story } from './pages/story';
 import { Yours } from './pages/yours';
 import { render, type Page } from './render';
 import { Asking, Sheet } from './sheet';
-import { enter, spoken, type Site } from './site';
+import { enter, file as fileOf, spoken, styles, type Site } from './site';
 import type { WayId } from './ways';
 
 /** Every page of the site, by the folder it stands in. Each language has all of them. */
@@ -30,32 +34,11 @@ const PAGES: [path: string, page: () => VNode][] = [
 ];
 const TARGET = ['chrome86', 'firefox101', 'safari15'];
 
-for (const { code, words } of LANGUAGES) if (words) learn(code, words);
+for (const { id, words } of LANGUAGES) if (words) learn(id, words);
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 /** The address of the site: one folder above that of the game, which is `homepage` in package.json. */
 export const HOME = String(new URL('..', homepage));
-/**
- * The faces, by the files that hold them. The first of each pair has what the front page needs, the second the rest.
- * Those that a script has for itself are called like their files, but the name of the language is on all pages.
- */
-const FACES: Record<string, string> = { 'display-front': 'Display', 'display-rest': 'Display', 'sans-front': 'Sans', 'sans-rest': 'Sans', earth: 'Earth', 'cyrillic-name': 'Display' };
-
-/** U+4E00-4E02,U+4E09 */
-function range(chars: string) {
-  const codes = [...chars].map((c) => c.codePointAt(0)!).sort((a, b) => a - b);
-  const runs: [number, number][] = [];
-  for (const c of codes) {
-    const last = runs[runs.length - 1];
-    if (last && c === last[1] + 1) last[1] = c;
-    else runs.push([c, c]);
-  }
-  const hex = (n: number) => n.toString(16).toUpperCase();
-  return runs.map(([a, b]) => `U+${hex(a)}${b > a ? `-${hex(b)}` : ''}`).join(',');
-}
-
-/** Which characters are in which file of site/fonts. site/fonts.mjs writes it. */
-export const covered = (): Record<string, string> => JSON.parse(readFileSync(join(root, 'site/fonts/fonts.json'), 'utf8'));
 
 export interface Built {
   /** by its address on the site */
@@ -63,6 +46,12 @@ export interface Built {
   /** what a page may ask for, by the name it has here */
   names: Record<string, string>;
 }
+
+/** What a page says to offer its own language to somebody who has come to another one: the line, and the word for closing it. */
+const offer = (l: Language) => {
+  lang.value = l.id;
+  return [l.tag, l.texts.offer, L('关上', 'Close')];
+};
 
 /** Everything the pages show, under names that change with the content, so that a browser can keep it for good. */
 export async function assets(): Promise<Built> {
@@ -81,13 +70,19 @@ export async function assets(): Promise<Built> {
   folder('src/assets/ui', 'assets', /\.webp$/);
   folder('site/fonts', 'fonts', /\.woff2$/);
   folder('src/assets/fonts', 'fonts', /^names\.woff2$/);
-  const faces = Object.entries(covered()).map(([file, chars]) => `@font-face{font-family:${FACES[file] ?? file};src:url(fonts/${file}.woff2) format('woff2');font-display:swap;unicode-range:${range(chars)}}`);
-  const css = (faces.join('') + readFileSync(join(root, 'site/site.css'), 'utf8')).replace(/url\(([^)]+)\)/g, (_, name: string) => {
-    if (!names[name]) throw new Error(`site.css asks for ${name}`);
-    return `url(${basename(names[name])})`;
-  });
-  add('site.css', (await transformWithEsbuild(css, 'site.css', { loader: 'css', minify: true, target: TARGET, sourcemap: false })).code);
-  add('client.js', (await transformWithEsbuild(readFileSync(join(root, 'site/client.ts'), 'utf8'), 'client.ts', { minify: true, target: TARGET, format: 'esm', sourcemap: false })).code);
+  // The same for everybody, but for the fonts in front of it. Nobody ever fetches those of another script.
+  const css = readFileSync(join(root, 'site/site.css'), 'utf8');
+  for (const l of LANGUAGES) {
+    if (names[styles(l)]) continue;
+    const faces = facesFor(l.script).map(({ file, family, chars }) => `@font-face{font-family:'${family}';src:url(fonts/${file}.woff2) format('woff2');font-display:swap;unicode-range:${range(chars)}}`);
+    const own = (faces.join('') + (l.rtl ? mirror(css) : css)).replace(/url\(([^)]+)\)/g, (_, name: string) => {
+      if (!names[name]) throw new Error(`site.css asks for ${name}`);
+      return `url(${basename(names[name])})`;
+    });
+    add(styles(l), (await transformWithEsbuild(own, 'site.css', { loader: 'css', minify: true, target: TARGET, sourcemap: false })).code);
+  }
+  const define = Object.fromEntries(Object.entries({ OURS: LANGUAGES.map((l) => l.id), OFFERS: whoAsks(offer), CROSS: render(<Icon name="close" size={17} />).html.split('\n')[1] }).map(([name, value]) => [name, JSON.stringify(value)]));
+  add('client.js', (await transformWithEsbuild(readFileSync(join(root, 'site/client.ts'), 'utf8'), 'client.ts', { minify: true, target: TARGET, format: 'esm', charset: 'utf8', sourcemap: false, define })).code);
   return { files, names };
 }
 
@@ -99,64 +94,69 @@ export function downloads() {
 
 const about = (names: Record<string, string>, sizes: { html: number; apk: number | null }): Site => ({ home: HOME, base: new URL(HOME).pathname, version, pages: PAGES.map(([path]) => path), files: Object.assign(Object.create(names), { 'diufang.html': 'diufang.html', 'diufang.apk': 'diufang.apk' }), ...sizes });
 
+/** A page as it was written, and whose it is. */
+export interface Written extends Page {
+  language: Lang;
+  /** the folder of the page, the same in every language */
+  path?: string;
+}
+function write(site: Site, language: Language, path: string, page: () => VNode, lost = false): Page {
+  lang.value = language.id;
+  enter(site, language, path, lost);
+  return render(page());
+}
+
 /** Writes all pages. */
-export function pages(names: Record<string, string>, sizes: { html: number; apk: number | null }): Map<string, Page> {
+export function pages(names: Record<string, string>, sizes: { html: number; apk: number | null }): Map<string, Written> {
   const site = about(names, sizes);
-  const out = new Map<string, Page>();
-  for (const language of LANGUAGES) {
-    lang.value = language.code;
-    for (const [path, page] of PAGES) {
-      enter(site, language, path);
-      out.set(`${language.path + path}index.html`, render(page()));
-    }
-  }
-  lang.value = LANGUAGES[0].code;
-  enter(site, LANGUAGES[0], '', true);
-  out.set('404.html', render(<Lost />));
+  const out = new Map<string, Written>();
+  for (const language of LANGUAGES) for (const [path, page] of PAGES) out.set(`${language.path + path}index.html`, { ...write(site, language, path, page), language: language.id, path });
+  out.set('404.html', { ...write(site, LANGUAGES[0], '', () => <Lost />, true), language: LANGUAGES[0].id });
   return out;
 }
 
-/** The sheets to print: a board with its rules, and the questions for those who know the game. */
-const SHEETS = ['board', 'ask'] as const;
-/** Their addresses on the site, and where they are kept here. */
-export const boards = () => new Map(SHEETS.flatMap((sheet) => LANGUAGES.flatMap((l) => ['pdf', 'png'].map((kind) => [`${l.path + sheet}.${kind}`, `site/boards/${sheet}-${l.code}.${kind}`]))));
+/**
+ * What a browser prints from a page of its own while the site is built, see prints.mjs: the board with its rules, the
+ * questions for those who know the game, and the card that a chat shows for a link.
+ */
+const PRINTS = {
+  board: { kinds: ['pdf', 'png'], css: 'sheet.css', title: (l: Language) => l.texts.how.sheet.file, page: () => <Sheet /> },
+  ask: { kinds: ['pdf', 'png'], css: 'sheet.css', title: (l: Language) => l.texts.yours.sheet.file, page: () => <Asking /> },
+  card: { kinds: ['jpg'], css: 'card.css', title: (l: Language) => l.texts.name, page: () => <Card /> },
+};
+/** Where they are on the site, by the names of their files. */
+export const printed = () => new Map(Object.entries(PRINTS).flatMap(([name, { kinds }]) => LANGUAGES.flatMap((l) => kinds.map((kind) => [`${name}-${l.id}.${kind}`, `${l.path + name}.${kind}`]))));
 
-/** The pages that site/boards.mjs makes them from, by the names of their files. */
-export function sheets(names: Record<string, string>): Map<string, Page> {
-  const site = about(names, { html: 0, apk: null });
+/** The pages that they are printed from. */
+export function drawn(names: Record<string, string>): Map<string, Written & { kinds: string[] }> {
+  // prints.mjs opens them at the root of a server that nobody sees.
+  const site = { ...about(names, { html: 0, apk: null }), base: '/' };
   return new Map(
-    SHEETS.flatMap((sheet) => LANGUAGES.map((language) => ({ sheet, language }))).map(({ sheet, language }) => {
-      enter(site, language, '', true);
-      const { how, yours } = language.texts;
-      const written = render(
-        <html {...spoken(language)}>
-          <head>
-            <meta charset="utf-8" />
-            <title>{(sheet === 'board' ? how : yours).sheet.file}</title>
-            <link rel="stylesheet" href={`/${names['site.css']}`} />
-            <style dangerouslySetInnerHTML={{ __html: readFileSync(join(root, 'site/sheet.css'), 'utf8') }} />
-          </head>
-          <body>{sheet === 'board' ? <Sheet /> : <Asking />}</body>
-        </html>,
-      );
-      return [`${sheet}-${language.code}`, written];
+    Object.entries(PRINTS).flatMap(([name, { kinds, css: file, title, page }]) => {
+      const css = readFileSync(join(root, 'site', file), 'utf8');
+      return LANGUAGES.map((language): [string, Written & { kinds: string[] }] => {
+        const whole = () => (
+          <html {...spoken(language)}>
+            <head>
+              <meta charset="utf-8" />
+              <title>{title(language)}</title>
+              <link rel="stylesheet" href={fileOf(styles(language))} />
+              <style dangerouslySetInnerHTML={{ __html: language.rtl ? mirror(css) : css }} />
+            </head>
+            <body>{page()}</body>
+          </html>
+        );
+        return [`${name}-${language.id}`, { ...write(site, language, '', whole, true), language: language.id, kinds }];
+      });
     }),
   );
 }
 
-/**
- * Tells whether a sheet is still the one that its files were made from. Which words end a line together does not count:
- * that follows the dictionary in Node, and another version of it may know other words.
- */
-export const mark = (html: string) => createHash('sha256').update(html.slice(html.indexOf('<style>')).replace(/<span class="(?:tail|word)">|<\/span>/g, '')).digest('hex').slice(0, 12);
-
-/** What search engines read. They look for robots.txt only where a site has a host to itself. */
+/** What search engines read. Each page says itself in which other languages there is one. They look for robots.txt only where a site has a host to itself. */
 export function lists() {
-  const address = (path: string, l = LANGUAGES[0]) => HOME + l.path + path;
-  const others = (path: string) => [...LANGUAGES.map((l) => [l.tag, address(path, l)]), ['x-default', address(path)]].map(([tag, href]) => `<xhtml:link rel="alternate" hreflang="${tag}" href="${href}"/>`).join('');
-  const urls = LANGUAGES.flatMap((l) => PAGES.map(([path]) => `<url><loc>${address(path, l)}</loc>${others(path)}</url>`));
+  const urls = LANGUAGES.flatMap((l) => PAGES.map(([path]) => `<url><loc>${HOME + l.path + path}</loc></url>`));
   return {
-    'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`,
+    'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`,
     'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${HOME}sitemap.xml\n`,
   };
 }
