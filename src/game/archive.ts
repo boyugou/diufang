@@ -17,7 +17,7 @@ import { cleanName, MAX_ACTIONS } from '../net/protocol';
 import { scored, whoIn, type Scores } from './book';
 import { digits, undigits } from './notation';
 import { better, dayOf } from './solve';
-import { choice, cleanRemark, daily, learned, myName, past, person, records, remarks, saved, SCRAP, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
+import { carriedOver, choice, cleanRemark, daily, learned, myName, past, person, records, remarks, saved, SCRAP, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
 
 /** What goes along, by its name in the store. What was only for this device or for the moment stays: how far a lesson has got, a game with a friend. */
 const SHELF = { settings, choice, records, remarks, game: saved, past, tally, streak, learned, solved, tried, daily, name: myName };
@@ -200,7 +200,7 @@ function entries(book: GameRecord[]): [GameRecord, number][] {
   let at = -Infinity;
   return [...book].reverse().map((r): [GameRecord, number] => [r, (at = Math.max(at, r.date))]).reverse();
 }
-/** Of a game that is in both books the later copy counts. Each book keeps its order. */
+/** Of a game that is in both books the later copy counts, with what only the other one can tell. Each book keeps its order. */
 function bind(a: GameRecord[], b: GameRecord[]): GameRecord[] {
   const [ours, theirs] = [a, b].map((book) => new Map(book.map((r) => [r.id, r])));
   return [
@@ -208,7 +208,10 @@ function bind(a: GameRecord[], b: GameRecord[]): GameRecord[] {
     ...entries([...theirs.values()]).filter(([r]) => !(ours.get(r.id)?.date! >= r.date)),
   ]
     .sort(([, x], [, y]) => y - x)
-    .map(([r]) => (!r.kept && (ours.get(r.id)?.kept || theirs.get(r.id)?.kept) ? { ...r, kept: true } : r));
+    .map(([r]) => {
+      const copies = [ours.get(r.id), theirs.get(r.id)];
+      return copies.reduce(carriedOver, !r.kept && copies.some((x) => x?.kept) ? { ...r, kept: true } : r);
+    });
 }
 
 const isOver = (r: GameRecord) => r.result.how !== 'open';

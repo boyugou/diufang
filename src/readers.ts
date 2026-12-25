@@ -66,7 +66,8 @@ export const tagged =
 // These make the best of what is there, for things that would be a pity to lose. What they leave out may
 // make sense to another version of the game, so it can be put back when the rest has changed.
 
-const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const hasFields = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
+const isObject = (x: unknown): x is Record<string, unknown> => hasFields(x) && !Array.isArray(x);
 
 /** Every field for itself: one that is missing or wrong is as in `usual`. */
 export const mended = <T extends object>(usual: T, fields: { [K in keyof T]-?: Read<T[K]> }): Read<T> => {
@@ -86,11 +87,46 @@ export const mended = <T extends object>(usual: T, fields: { [K in keyof T]-?: R
   };
   return read;
 };
+/** What this version cannot read in a thing, by where it stands there, such as `setup.rule.quick`. */
+export type Unread = Record<string, unknown>;
+/** As JSON. A longer field gets lost. */
+const LONGEST_UNREAD = 2000;
+function unread(x: unknown, value: unknown, where = ''): [where: string, field: unknown][] {
+  // A list of numbers may be long, and there is nothing to find in it.
+  if (!hasFields(x) || !hasFields(value) || (Array.isArray(x) && !x.some(hasFields))) return [];
+  return Object.entries(x).flatMap(([k, v]): [string, unknown][] => {
+    if (Object.hasOwn(value, k)) return unread(v, value[k], `${where}${k}.`);
+    return /^[a-z]\w*$/i.test(k) && JSON.stringify(v).length <= LONGEST_UNREAD ? [[where + k, v]] : [];
+  });
+}
+/**
+ * Reads what `one` reads and has the fields that it passes over in `unread`: apart from the others, so that nothing
+ * here takes them for something else or copies them into another thing. Stored again, they are back in their places.
+ */
+export const carrying = <T extends { unread?: Unread }>(one: Read<Omit<T, 'unread'>>): Read<T> => {
+  const read: Read<T> = (x) => {
+    const value = one(x);
+    const rest = unread(x, value);
+    return (rest.length ? { ...value, unread: Object.fromEntries(rest) } : value) as T | undefined;
+  };
+  read.onto = ({ unread: rest, ...value }) => {
+    if (!rest) return value;
+    const out = JSON.parse(JSON.stringify(value)) as unknown;
+    for (const [where, field] of Object.entries(rest)) {
+      const names = where.split('.');
+      const name = names.pop()!;
+      const into = names.reduce<unknown>((at, k) => (hasFields(at) ? at[k] : undefined), out);
+      if (hasFields(into) && !Object.hasOwn(into, name)) into[name] = field;
+    }
+    return out;
+  };
+  return read;
+};
 /** A list without those that are wrong. */
 export const sifted = <T>(one: Read<T>): Read<T[]> => {
   const read: Read<T[]> = (x) => (Array.isArray(x) ? x.map((v) => one(v)).filter((v): v is Awaited<T> & T => v !== undefined) : undefined);
   read.onto = (value, x) => {
-    const out: unknown[] = [...value];
+    const out: unknown[] = value.map((v) => (one.onto ? one.onto(v, undefined) : v));
     if (Array.isArray(x)) x.forEach((v, i) => one(v) === undefined && out.splice(i, 0, v));
     return out;
   };

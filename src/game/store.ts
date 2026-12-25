@@ -3,7 +3,7 @@ import type { Effort, Level } from '../engine/ai';
 import { LAST_ACTION, type Side } from '../engine/engine';
 import { PRESETS, readRule, RULE_RANGES, type RuleSpec } from '../engine/rules';
 import { cleanName, oneLine } from '../net/protocol';
-import { byName, list, mended, number, oneOf, orNull, record, sifted, string, tagged, whole, yes, type Read } from '../readers';
+import { byName, carrying, list, mended, number, oneOf, orNull, record, sifted, string, tagged, whole, yes, type Read, type Unread } from '../readers';
 import type { Rate, Sharp } from '../scene/pace';
 import type { PieceId, Quality, SceneId } from '../scene/types';
 import { scored, type Score } from './book';
@@ -214,6 +214,8 @@ export interface GameRecord extends Saved {
   kept?: boolean;
   /** it came from outside: the human in it is not whoever sits here */
   foreign?: boolean;
+  /** what only another version knows about it, see `carrying` */
+  unread?: Unread;
 }
 const result = record<Result>({ winner: whole<Side | 2>(0, 2), how: oneOf<Ending>('few', 'stuck', 'quiet', 'resign', 'time', 'slow', 'agreed', 'open') });
 /** ms from 1970 to the last day that a `Date` can hold */
@@ -221,13 +223,13 @@ const LATEST = 8.64e15;
 export const records = kept<GameRecord[]>(
   'records',
   [],
-  sifted(record<GameRecord>({ ...SAVED, id: string, date: number(-LATEST, LATEST), result }, { turn: time, kept: yes, foreign: yes, start })),
+  sifted(carrying<GameRecord>(record({ ...SAVED, id: string, date: number(-LATEST, LATEST), result }, { turn: time, kept: yes, foreign: yes, start }))),
 );
 /** What came of the games with other people that the book no longer holds: see `scored`. */
 export const past = kept('past', {}, byName(record<Score>({ won: count, lost: count, drawn: count, at: number(-LATEST, LATEST) })));
 /**
- * What somebody wrote about a game in the book, by the id of the game. It is not a part of the game, because an
- * older version drops whatever it does not know about a game as soon as it writes the book.
+ * What somebody wrote about a game in the book, by the id of the game. It is not a part of the game, because
+ * versions up to 1.1 drop whatever they do not know about a game as soon as they write the book.
  */
 export const remarks = kept('remarks', {}, byName(string));
 export const LONGEST_REMARK = 60;
@@ -244,10 +246,16 @@ export const remark = (id: string, typed: string) => {
 
 /** How many games the book holds besides those the player wants to keep, or more, if two books were put together. */
 export const KEEP = 300;
+/** `r`, with what only another version knows about this other copy of the game. What that says about the end is true of that end alone. */
+export const carriedOver = (r: GameRecord, copy: GameRecord | undefined): GameRecord => {
+  const rest = Object.entries(copy?.unread ?? {}).filter(([k]) => !Object.hasOwn(r.unread ?? {}, k) && (copy!.date === r.date || !k.startsWith('result.')));
+  return rest.length ? { ...r, unread: { ...r.unread, ...Object.fromEntries(rest) } } : r;
+};
 export const remember = (r: GameRecord) => {
   let room = Math.max(KEEP, records.value.filter((x) => !x.kept).length);
   const known = records.value.find((x) => x.id === r.id);
-  const all = [{ ...known, ...r }, ...records.value.filter((x) => x !== known)];
+  const { unread: _, ...before }: Partial<GameRecord> = known ?? {};
+  const all = [carriedOver({ ...before, ...r }, known), ...records.value.filter((x) => x !== known)];
   const stays = new Set(all.filter((x) => x.kept || room-- > 0));
   const gone = all.filter((x) => !stays.has(x));
   records.value = [...stays];

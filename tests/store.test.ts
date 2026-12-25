@@ -95,6 +95,30 @@ it('leaves what only another version understands where it is', async () => {
   expect(s.records.value).toEqual([]);
 });
 
+it('carries fields of a game that only another version knows, as long as they are short', async () => {
+  const field = (length: number) => 'x'.repeat(length - 2);
+  const odd = { 'a.b': 1, 'setup.rule.cols': 9, '': 1, '7': 1 };
+  put('records', [
+    { ...game, most: field(2000), much: field(2001), many: Array(1000).fill(12), none: null, ...odd },
+    // A field that is known has to be right. If it is not, the whole game waits for the other version, as it is.
+    { ...game, id: 'b2', kept: 'forever', most: 1 },
+    { ...game, id: 'c3', setup: { ...setup, seats: [{ kind: 'human', name: 5, hat: 'straw' }, { kind: 'human' }] } },
+  ]);
+  const s = await wake();
+  expect(s.records.value).toEqual([{ ...game, unread: { most: field(2000), none: null } }]);
+  const [, b, c] = lies('records') as unknown[];
+  s.records.value = [...s.records.value];
+  expect(lies('records')).toEqual([{ ...game, most: field(2000), none: null }, b, c]);
+
+  // Another window with the later version has something else to say about it.
+  put('records', [{ ...game, none: 5 }]);
+  windows.forEach((f) => f({ key: 'diufang.1.records' }));
+  s.remark('a1', '好');
+  expect(lies('records')).toEqual([{ ...game, none: 5 }]);
+  s.records.value = s.records.value.map((r) => ({ ...r, hints: 0 }));
+  expect(lies('records')).toEqual([{ ...game, hints: 0, none: 5 }]);
+});
+
 it('knows how it went with others after the games have dropped out of the book', async () => {
   const against = (id: number, winner: 0 | 1 | 2): GameRecord => ({ ...game, id: `${id}`, date: id, kept: undefined, setup: { ...setup, seats: [{ kind: 'human' }, { kind: 'remote', name: '王二' }] }, result: { winner, how: 'few' } });
   // What an older version has left counts as well.

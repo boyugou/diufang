@@ -385,6 +385,65 @@ describe('the game that waits', () => {
   });
 });
 
+describe('what only a later version knows about a game', () => {
+  const calm = { kind: 'ai', level: 2, mood: 'calm' };
+  const clock = { game: 300_000, turn: 0, byStones: false };
+  /** The game as this version knows it, and with fields of a later one wherever a game has any. */
+  const plain = game('a', 5, { setup: { ...setup, clock }, result: open });
+  const late = {
+    ...plain,
+    place: '西安',
+    weather: { sky: 'rain', wind: [3, 5] },
+    setup: { ...setup, rule: { ...setup.rule, quick: 1 }, seats: [{ kind: 'human', hat: 'straw' }, calm], clock: { ...clock, delay: 5 }, table: null },
+    result: { ...open, margin: 3 },
+  };
+  const book = () => lies().records as Things[];
+
+  it('stays with it through a remark, a rename and the way to another device', async () => {
+    const here = await device({ records: [late, game('b', 6)] });
+    const { records, remark } = here.store;
+    // Whatever is done with a game sees only what is known here, and so does a new game by the same rules.
+    const { unread, ...rest } = records.value[0];
+    expect(rest).toEqual(plain);
+    expect(Object.keys(unread!)).toHaveLength(8);
+    remark('a', '在舅家下的');
+    expect(book()[0]).toEqual({ ...late, kept: true });
+    records.value = records.value.map((r) => (r.id === 'a' ? { ...r, setup: { ...r.setup, seats: [{ kind: 'human', name: '王二' }, r.setup.seats[1]] } } : r));
+    const now = { ...late, kept: true, setup: { ...late.setup, seats: [{ kind: 'human', name: '王二', hat: 'straw' }, calm] } };
+    expect(book()).toEqual([now, game('b', 6)]);
+
+    const text = await here.pack();
+    const there = await device({ records: [game('c', 1)] });
+    come(there.merge(whole(there.open(text))));
+    expect(book()).toEqual([game('c', 1), now, game('b', 6)]);
+    expect(come(there.merge(whole(there.open(text)))).any).toBe(false);
+    there.store.tearOut('a')();
+    expect(book()).toContainEqual(now);
+  });
+
+  it('goes on with a game that is played on, but for what was said about the end', async () => {
+    const { store } = await device({ records: [late] });
+    const end = { actions: [0, 6, 12, 18, 24], date: NOW, result: { winner: 0, how: 'few' } } as const;
+    store.remember({ ...plain, ...end, actions: [...end.actions] });
+    expect(book()).toEqual([{ ...late, ...end }]);
+  });
+
+  it('is put together, if only one of two copies has it', async () => {
+    // An older version has dropped it there, and played on.
+    const longer = { actions: [0, 6, 12, 18, 24, 1], result: { winner: 1, how: 'few' } } as const;
+    const after = game('a', 2, { ...longer, actions: [...longer.actions], setup: plain.setup });
+    await move({ records: [after] }, { records: [late] });
+    expect(book()).toEqual([{ ...late, ...longer, date: after.date }]);
+    // Or it has dropped it here.
+    const { came, open, merge } = await move({ records: [late] }, { records: [plain] });
+    expect(book()).toEqual([late]);
+    expect(came).toMatchObject({ games: 0, any: true });
+    expect(come(merge(whole(open(made({ at: NOW, records: [late] }))))).any).toBe(false);
+    came.undo();
+    expect(book()).toEqual([plain]);
+  });
+});
+
 describe('a text from anybody', () => {
   it('may come from a later version', async () => {
     const { open, merge, store } = await device({ records: [game('z', 1)] });
@@ -405,7 +464,9 @@ describe('a text from anybody', () => {
     expect(store.records.value.map((r) => r.id)).toEqual(['z', 'a', 'd']);
     expect(store.settings.value).toMatchObject({ scene: 'loess', pieces: 'date' });
     expect(store.tally.value).toEqual({ 'wufang.1': [1, 0, 0] });
-    expect(JSON.stringify(lies())).not.toMatch(/weather|mood|lightning|nine-lines/);
+    expect(JSON.stringify(lies())).not.toMatch(/weather|lightning|nine-lines/);
+    // Only what it says about a game that is understood here comes along.
+    expect(lies().records).toMatchObject([{ id: 'z' }, { id: 'a' }, { id: 'd', mood: 'good' }]);
   });
 
   it('carries what only a later version understands to where it is understood', async () => {
@@ -478,6 +539,9 @@ describe('a text from anybody', () => {
     // It may also lie about how much there is in it.
     zeros.writeUInt32LE(100, zeros.length - 4);
     expect(open(wrap(zeros))).toBe('damaged');
+    // Or a field in it may have no bottom.
+    const deep = JSON.stringify({ records: [{ ...game('a', 1), well: 0 }] }).replace('"well":0', `"well":${'['.repeat(1e5)}${']'.repeat(1e5)}`);
+    expect(open(wrap(gzipSync(deep)))).toBe('damaged');
     expect(performance.now() - t).toBeLessThan(1000);
   });
 });
