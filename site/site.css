@@ -191,6 +191,8 @@ main:focus { outline: 0; }
 [data-words='dense'] .slip > span, .slip[lang='zh-CN'] > span { writing-mode: vertical-rl; white-space: nowrap; padding: 9px 5px 5px; }
 /* Where there is no room for a name in one line, the slip closes tightly around two: what it asks for is either far too much or less than nothing, and is held back at both ends. */
 [data-words='spaced'] .two { --one: calc(var(--wide) * 1.02em + 38px); min-width: min-content; width: calc((100% - var(--one)) * 999); max-width: max-content; }
+/* Each half has a width that the browser found for it, and at the end of its line a hyphen may ask for a hair more. */
+.two > span { overflow-wrap: normal; }
 /* On a photograph the second line goes on top of the first: no name hides more of the board than another. */
 [data-words='spaced'] .shot .two, [data-words='spaced'] .try .two { --one: calc(var(--wide) * 1.02em + 66px); margin-top: max(-1em, min(0px, (100% - var(--one)) * 999)); }
 
@@ -919,10 +921,13 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 
   .tag b { font-size: 27px; }
   .ways { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 100px 44px; padding: 92px 0 140px; }
-  .ways li { grid-column: span 4; padding: 0; }
+  /* Here --room is the width of the photograph, and at the end of a name some ground is still to be seen. */
+  [data-words='spaced'] .ways .slip, [data-words='spaced'] .now .slip { font-size: min(var(--size), calc((var(--room) - 58px) / var(--long))); }
+  .ways li { --room: calc(var(--all) / 3 - 29px); grid-column: span 4; padding: 0; }
   .ways li:nth-child(1), .ways li:nth-child(4) { grid-column: span 7; }
-  .ways li:nth-child(n + 8) { grid-column: span 3; }
+  .ways li:nth-child(n + 8) { --room: calc(var(--all) / 4 - 33px); grid-column: span 3; }
   .ways li:nth-child(2), .ways li:nth-child(3) { grid-column: span 5; }
+  .ways li:nth-child(-n + 4) { --room: calc(var(--all) * 5 / 12 - 26px); }
   .ways li:nth-child(2) { align-self: end; }
   .ways li:nth-child(-n + 4) .slip { --size: 32px; }
   /* Upright, a name of five characters would be as long as the smallest photographs are high. */
@@ -980,9 +985,10 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 }
 @media (min-width: 900px) and (max-width: 1160px) {
   [data-words='spaced'] .names, [data-script] .names { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .ways li:nth-child(n + 5) { grid-column: span 6; }
-  .ways li:nth-child(n + 9) { grid-column: span 4; }
+  .ways li:nth-child(n + 5) { --room: calc(var(--all) / 2 - 22px); grid-column: span 6; }
+  .ways li:nth-child(n + 9) { --room: calc(var(--all) / 3 - 29px); grid-column: span 4; }
   [data-words='dense'] .ways li:nth-child(8) .slip { --size: 27px; }
+  [data-words='spaced'] .ways li:nth-child(n + 9) .slip { --size: 24px; }
   [data-words='dense'] .leaf .wrap { grid-template-columns: auto minmax(0, 1fr) 52%; column-gap: 30px; }
   [data-words='dense'] .leaf h1 { --size: 84px; }
   .leaf .seal { --room: calc(var(--all) * 0.43 - 106px); padding: 0 22px; }
@@ -1040,8 +1046,8 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   [data-words='spaced'] .names.few { grid-template-columns: repeat(auto-fill, minmax(95px, 1fr)); }
 }
 @media (min-width: 900px) and (max-width: 1320px) {
-  .ways.roomy li:nth-child(n + 5) { grid-column: span 6; }
-  .ways.roomy li:nth-child(n + 9) { grid-column: span 4; }
+  .ways.roomy li:nth-child(n + 5) { --room: calc(var(--all) / 2 - 22px); grid-column: span 6; }
+  .ways.roomy li:nth-child(n + 9) { --room: calc(var(--all) / 3 - 29px); grid-column: span 4; }
   /* And a button with many words stands below what is beside it elsewhere. */
   .now.low { --room: calc(var(--all) / 2 - 20px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 40px; }
   .now.low > .seal { --size: 36px; --room: calc(var(--all) - 90px); grid-row: 2; grid-column: 1 / -1; justify-self: center; }
