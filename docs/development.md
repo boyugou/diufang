@@ -157,7 +157,7 @@ Chinese and English stand in the source, side by side. Every other language is a
 - **Search on large boards**: hundreds of actions are legal, and nearly all of them are beside the point. Once every one has had a look, the search goes on with the best 24 (`WIDE` in `search.rs`), and near the leaves with fewer than on small boards. At 10,000 nodes a move that is worth 90 Elo.
 - **Several cores**: without SharedArrayBuffer, which needs response headers that neither the single file nor most static hosts can give. Every worker has a table of its own and answers yes-or-no questions of the kind “is this move worth at least that much” (`split.ts`).
 - **The limit of quiet moves**: a game in which nobody takes anything for a while ends by the rules. How far away that limit is changes what a position is worth, so the keys of the transposition table and the table of stone counts take it into account.
-- **Files of the networks**: entries that are symmetrical are kept once, rounded to 4, stored as differences to the phase before, then packed with gzip; 3.7 MB for all eleven. Rounding to 4 costs nothing, rounding to 8 about 30 Elo, leaving out rare patterns more than 20.
+- **Files of the networks**: entries that are symmetrical are kept once, rounded to 4, stored as differences to the phase before, then packed with gzip; 3.8 MB for all eleven. Rounding to 4 costs nothing, rounding to 8 about 30 Elo, leaving out rare patterns more than 20.
 - **Rules of one's own**: `netFor` in `rules.ts` finds a network of the same shape; all large boards have the same. If there is none, the hand-written weights play.
 - **Six levels**: 1 to 5 all “play by eye”. `EYES` in `levels.ts` says how far they look, how much they overlook, how greedy they are and how fond of playing beside the last stone. On top comes some whim, whose size `WHIMS` was measured for every network, so that each level wins about three games in four against the one below (2000 games per level, 75% to 82%; rules of one's own have no network, 64% to 89%). How much they look at is counted in positions, not in time, so they are equally strong on every machine, and the moment they take is only for show. Level 6 is the full search, for 1.4, 2.9 or 4 seconds depending on the settings. It wins 92% to 100% of 40 games against level 5; that step is meant to be there.
 - **Puzzles**: `engine/target/release/lab puzzles <set> models/<set>.bin <puzzles> <games>` adds to `src/content/puzzles.json` until the set has that many. That a solution is the only one holds for the network they were made with, so after long training the old ones have to be taken out of the file and all made again. There are 314: 61 for `qifang`, 58 for `wufang`, 22 to 27 for each of the others. How hard one is depends on how deep the hand-written weights have to search for its hardest move. Three right moves or more make it one level harder, four or more, or three quiet ones in a row, another one.
@@ -170,7 +170,7 @@ scripts/train-all.sh
 
 This takes 188 minutes in all and uses every core; `THREADS=10` in front leaves some free. A `4` behind it trains four times as long. It goes on from the networks in `models/`, or in a fresh clone from those in `src/nets/`, and packs every set into `src/nets/` as soon as it is done. It can be stopped at any time, but then the whole script has to be stopped. A network that does not beat the old one does not replace it.
 
-Score against the hand-written weights with 3000 nodes per move, 200 games: `shiwufang`, `ningxia`, `yanan`, `weifang` and `xinjiang` above 0.99, `qifang` 0.98, `liuzhou` 0.97, `qiafang` 0.93, `wufang` and `dabian` 0.91, `wuhu` 0.86. The last generations scored only 0.49 to 0.55 against their champion, so as much training again would gain little. Not so `shiwufang`: its second 45 minutes made it 207 Elo stronger, and a third 45 are likely to be worth it.
+Score against the hand-written weights with 3000 nodes per move, 200 games: `shiwufang`, `ningxia`, `yanan`, `weifang` and `xinjiang` above 0.99, `qifang` 0.98, `liuzhou` 0.97, `qiafang` 0.93, `wufang` and `dabian` 0.91, `wuhu` 0.86. The last generations scored only 0.49 to 0.55 against their champion, so as much training again would gain little. For `shiwufang` that took three times as long as for the others: the second 45 minutes made it 207 Elo stronger, the third 160.
 
 ### Who has the better start
 
@@ -180,7 +180,7 @@ The final networks against themselves, 10 ms per move, 400 games per set (their 
 |---|---|---|---|---|
 | `qifang` | 0.57 | 53%, 39%, 7% | 110 | 20% |
 | `wufang` | 0.61 | 33%, 10%, 57% | 67 | 65% |
-| `shiwufang` | 0.30 | 30%, 70%, 0 | 578 | 3% |
+| `shiwufang` | 0.34 | 34%, 66%, 0 | 580 | 1% |
 | `qiafang` | 0.73 | 70%, 23%, 7% | 87 | 29% |
 | `ningxia` | 0.45 | 35%, 46%, 19% | 125 | 19% |
 | `xinjiang` | 0.39 | 28%, 50%, 22% | 105 | 22% |

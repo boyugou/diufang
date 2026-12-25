@@ -46,6 +46,28 @@ it('finds everything as it was left', async () => {
   for (const [k, v] of Object.entries(all)) expect(now[k as keyof typeof now].value, k).toEqual(JSON.parse(JSON.stringify(v)));
 });
 
+it('lets no older copy of a game take the place of what became of it', async () => {
+  const s = await wake();
+  const far: Setup = { ...setup, seats: [{ kind: 'human' }, { kind: 'remote', name: '建国' }] };
+  const copy = (n: number, undos = 0, how: 'open' | 'resign' = 'open'): GameRecord => ({ ...game, id: 'far1', kept: undefined, setup: far, undos, actions: [0, 6, 12, 18, 1, 7, 13, 19].slice(0, n), result: { winner: how === 'open' ? 2 : 0, how } });
+  const now = () => s.records.value.map((r) => [r.actions.length, r.undos, r.result.how]);
+  // Another window has got further, and to the end.
+  for (const [c, book] of [
+    [copy(6), [6, 0, 'open']],
+    [copy(4), [6, 0, 'open']],
+    [copy(8, 0, 'resign'), [8, 0, 'resign']],
+    [copy(4), [8, 0, 'resign']],
+    [copy(8), [8, 0, 'resign']],
+    // The two agreed to take back the last turn, and the game goes on.
+    [copy(5, 1), [5, 1, 'open']],
+    [copy(8), [5, 1, 'open']],
+    [copy(7, 1, 'resign'), [7, 1, 'resign']],
+  ] as const) {
+    s.remember(c);
+    expect(now()).toEqual([book]);
+  }
+});
+
 it('forgets no old game, nor counts it twice, when there is no room for a new one', async () => {
   const home = (id: string): GameRecord => ({ ...game, id, kept: undefined, setup: { ...setup, seats: [{ kind: 'human', name: '王二' }, { kind: 'human' }] } });
   put('records', Array.from({ length: 300 }, (_, i) => home(`g${i}`)));

@@ -8,7 +8,7 @@ const shelf = () => {
 const [tab, browser] = [shelf(), shelf()];
 vi.stubGlobal('sessionStorage', tab);
 vi.stubGlobal('localStorage', browser);
-const { forget, keep, lastKept, leftOf, ownKept } = await import('../src/game/keepsake');
+const { forget, isAhead, isBusy, keep, lastKept, leftOf, ownKept } = await import('../src/game/keepsake');
 type Kept = NonNullable<ReturnType<typeof lastKept>>;
 
 const HOUR = 3600_000;
@@ -27,15 +27,14 @@ it('keeps a game with a friend until the two go on with it, whatever becomes of 
   for (const days of [1, 30, 400]) expect(leftOf(game, NOW + days * 24 * HOUR), `${days} days`).toEqual({ ...game, ticket: null, sent: false });
 });
 
-it('leaves a code alone that may still be answered', () => {
+it('leaves a code alone that may still be answered, whether there is a game yet or not', () => {
   const out = { ...game, ticket: { ...ticket, code: 'my invitation', theirs: '' } };
-  expect(leftOf(out, NOW + 20 * HOUR)).toBe(out);
+  for (const k of [out, { ...out, them: null }]) expect(leftOf(k, NOW + 20 * HOUR)).toBe(k);
 });
 
 it('lets go of what nobody comes back for', () => {
   const later = NOW + 13 * HOUR;
   const gone: [string, Partial<Kept>][] = [
-    ['an invitation that nobody has taken', { them: null, ticket: { ...ticket, code: 'my invitation' } }],
     ['a meeting without a game', { state: null }],
     ['a game that was given up', { state: { ...game.state!, log: { ...log, over: { how: 'resign', by: 1 } } } }],
     ['three stones', { state: { ...game.state!, log: { ...log, actions: log.actions.slice(0, 3) } } }],
@@ -57,4 +56,19 @@ it('is there for this tab and for the next one, and goes when it is given back',
   expect(lastKept()).toBeNull();
   browser.setItem('diufang.friend', '{"id":');
   expect(lastKept()).toBeNull();
+});
+
+it('knows which of two pages has got further with a game', () => {
+  const at = (change: Partial<typeof log>): Kept => ({ ...game, id: 'b', state: { ...game.state!, log: { ...log, ...change } } });
+  const further = [at({}), at({ actions: [...log.actions, 99] }), at({ cuts: 1, actions: [112] }), at({ game: 2, actions: [] })];
+  const behind = [at({ actions: log.actions.slice(1) }), { ...game, state: null }, at({ match: 'zyxwvutsrqpo', actions: [...log.actions, 99] })];
+  expect(further.map((k) => isAhead(k, game))).toEqual([true, true, true, true]);
+  expect(behind.map((k) => isAhead(k, game))).toEqual([false, false, false]);
+});
+
+it('takes a page for busy as long as the two are at the board there, but not for ever', () => {
+  const busy = (k: Partial<Kept>, hours: number) => isBusy({ ...game, ...k }, NOW + hours * HOUR);
+  expect([busy({ open: true }, 0.5), busy({ open: false }, 0), busy({ open: true }, 2)]).toEqual([true, false, false]);
+  // Older versions do not say.
+  expect([busy({}, 0.5), busy({}, 2)]).toEqual([true, false]);
 });

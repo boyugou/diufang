@@ -17,6 +17,8 @@ export interface Kept {
   sent: boolean;
   /** the last invitation between the two */
   by?: number;
+  /** The two were connected when it was written. Versions up to 1.1 do not say. */
+  open?: boolean;
 }
 const readKept = record<Kept>(
   {
@@ -29,12 +31,13 @@ const readKept = record<Kept>(
     them: orNull(readPlayer),
     sent: yes,
   },
-  { by: number(0, Infinity) },
+  { by: number(0, Infinity), open: yes },
 );
 
 const KEY = 'diufang.friend';
+const HOUR = 3600_000;
 /** After this long nobody is looking for the other one any more. */
-const STALE = 12 * 3600_000;
+const STALE = 12 * HOUR;
 /** Each tab has its own friend. */
 const here = () => sessionStorage;
 /** The copy for all of them is for when a tab is gone. */
@@ -65,14 +68,39 @@ export function forget(id: string) {
   for (const store of [here, everywhere]) if (read(store)?.id === id) store().removeItem(KEY);
 }
 
+/** Calls `run` with what another page has written, also with what it wrote while this one slept. */
+export function whenKept(run: (k: Kept) => void): () => void {
+  const look = (e: Event) => {
+    if (e instanceof StorageEvent && e.key !== KEY) return;
+    const k = lastKept();
+    if (k) run(k);
+  };
+  window.addEventListener('storage', look);
+  document.addEventListener('visibilitychange', look);
+  return () => {
+    window.removeEventListener('storage', look);
+    document.removeEventListener('visibilitychange', look);
+  };
+}
+
+/** Whether the two are at the board on the page that wrote this. One that was put to sleep cannot say that they no longer are. */
+export const isBusy = ({ open = true, at }: Kept, now = Date.now()) => open && now - at < HOUR;
+
+/** Whether `k` is about the same two as `mine`, and has got as far with their game or further. */
+export function isAhead(k: Kept, mine: Kept): boolean {
+  const [a, b] = [k.state?.log, mine.state?.log];
+  if (!a || !b || a.match !== b.match) return false;
+  const by = [a.game - b.game, a.cuts - b.cuts, a.actions.length - b.actions.length].find((n) => n);
+  return (by ?? 0) >= 0;
+}
+
 /**
  * What is left of it by now. The way to the other side does not last, but the game does: it stays until the two go on
  * with it, by a new invitation, or begin another one.
  */
 export function leftOf(k: Kept, now = Date.now()): Kept | null {
-  if (now - k.at < STALE) return k;
+  // A code that is out may still be answered.
+  if (now - k.at < STALE || k.ticket?.code) return k;
   const log = k.them && k.state?.log;
-  if (!log || log.over || log.actions.length < SCRAP) return null;
-  // Codes that are out may still be answered.
-  return k.ticket?.code ? k : { ...k, ticket: null, sent: false };
+  return log && !log.over && log.actions.length >= SCRAP ? { ...k, ticket: null, sent: false } : null;
 }

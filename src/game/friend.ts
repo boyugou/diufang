@@ -19,7 +19,7 @@ import { go, route } from '../ui/route';
 import { toast } from '../ui/toast';
 import { FRIEND } from '../ui/words';
 import { closes } from '../wechat';
-import { forget, keep, lastKept, leftOf, ownKept, type Kept } from './keepsake';
+import { forget, isAhead, isBusy, keep, lastKept, leftOf, ownKept, whenKept, type Kept } from './keepsake';
 import { late, type Far, type Match } from './match';
 import { ruling } from './notation';
 import { choice, kept, myName, records, remember, SCRAP, type Result, type Saved, type Seat, type Setup } from './store';
@@ -83,6 +83,7 @@ export class Friend implements Far {
     them: this.session.opponent.value,
     sent: this.sent.value,
     by: this.by.value,
+    open: this.here.value,
   }));
 
   private begun = false;
@@ -120,6 +121,9 @@ export class Friend implements Far {
         if (t?.code) this.by.value = markOf(t.hosting ? t.code : t.theirs);
       }),
       this.keepsake.subscribe((k) => link.state.value !== 'closed' && keep(k)),
+      // Another page has found the friend again by another invitation, or was opened later, and goes on with this game.
+      whenKept((k) => !this.here.value && k.id !== link.id && isAhead(k, this.keepsake.value) && this.vanish()),
+      onLeaving(() => link.state.value !== 'closed' && keep({ ...this.keepsake.value, open: false })),
       this.here.subscribe((here) => {
         const by = this.by.value;
         if (here && by && !used.value.includes(by)) used.value = [by, ...used.value.slice(0, 29)];
@@ -160,7 +164,7 @@ export class Friend implements Far {
   }
   /** The game as far as it has got. */
   get sofar() {
-    return this.sheet(this.session.state.value!);
+    return sheet(this.session.state.value!, this.name.value);
   }
   /** Their invitation is back to the game that was interrupted, as far as one can tell from here. */
   get isBack() {
@@ -201,30 +205,18 @@ export class Friend implements Far {
   /** Puts the game on the table, as far as it has got. */
   private layOut() {
     const { log } = this.session.state.value!;
-    const game = this.sheet(this.session.state.value!);
-    const m = startMatch(game.setup, log.actions.length ? game : null, this);
+    const game = this.sofar;
+    const m = startMatch(game.setup, log.actions.length || log.cuts ? game : null, this);
     m.paused.value = !this.here.value;
     this.queue = Promise.resolve();
     if (log.over) this.finish(m, log.over);
     else if (this.gone && !this.session.isOver) m.breakOff();
   }
-  /** A game of the two, in the form in which the table and the book take it. */
-  private sheet({ log, side }: State, name = this.name.value): Saved & { id: string } {
-    const them: Seat = { kind: 'remote', name };
-    const you: Seat = { kind: 'human' };
-    const net = netFor(log.rule);
-    const setup: Setup = { ruleId: net?.exact ? net.id : null, rule: log.rule, seats: side ? [them, you] : [you, them], clock: log.clock };
-    return { id: idOf(log), setup, actions: log.actions, left: log.left, hints: 0, undos: log.cuts };
-  }
-  /** Writes a game into the book that is not on the table. On the table, the match does that itself. */
-  private enter(s: State, result: Result, foe?: string) {
-    if (s.log.actions.length >= SCRAP) remember({ ...this.sheet(s, foe), date: Date.now(), result });
-  }
   /** A game will not go on. If it was not over yet, it goes into the book as far as it got. Returns whether it did. */
-  private breakOff(s: State, foe?: string): boolean {
+  private breakOff(s: State, foe = this.name.value): boolean {
     const m = match.value;
     if (m?.far === this && m.id === idOf(s.log)) m.breakOff();
-    else if (!endOf(s.log)) this.enter(s, BROKEN, foe);
+    else enterOpen(s, foe);
     const { id, result } = records.value[0] ?? {};
     return id === idOf(s.log) && result!.how === 'open';
   }
@@ -279,7 +271,7 @@ export class Friend implements Far {
     if (m?.far !== this) {
       const s = this.session.state.value!;
       const end = endOf(s.log);
-      if (end) this.enter(s, end);
+      if (end) enter(s, this.name.value, end);
       return;
     }
     this.queue = this.queue
@@ -330,9 +322,11 @@ export class Friend implements Far {
 
   /** Another page of this browser goes on as this player. */
   private vanish() {
+    const { watched } = this;
     this.stop();
     this.link.close(true);
     if (match.value?.far === this) leaveMatch();
+    if (!watched) return;
     refused.value = 'moved';
     go('online', undefined, true);
   }
@@ -345,7 +339,23 @@ export class Friend implements Far {
 
 const shelved = () => toast(L('先头那盘没下完，收在棋谱里了', 'Your unfinished game is in the game book'), undefined, 5000);
 const idOf = ({ match, game }: Log) => match + game;
-const BROKEN: Result = { winner: 2, how: 'open' };
+
+/** A game with `foe`, in the form in which the table and the book take it. */
+function sheet({ log, side }: State, foe: string): Saved & { id: string } {
+  const them: Seat = { kind: 'remote', name: foe };
+  const you: Seat = { kind: 'human' };
+  const net = netFor(log.rule);
+  const setup: Setup = { ruleId: net?.exact ? net.id : null, rule: log.rule, seats: side ? [them, you] : [you, them], clock: log.clock };
+  return { id: idOf(log), setup, actions: log.actions, left: log.left, hints: 0, undos: log.cuts };
+}
+/** Writes a game into the book that is not on the table. On the table, the match does that itself. */
+function enter(s: State, foe: string, result: Result) {
+  if (s.log.actions.length >= SCRAP) remember({ ...sheet(s, foe), date: Date.now(), result });
+}
+/** The same for one that nobody goes on with here. */
+function enterOpen(s: State, foe: string) {
+  if (!endOf(s.log)) enter(s, foe, { winner: 2, how: 'open' });
+}
 
 /** How a game has ended, or null if it has not. */
 function endOf({ rule, actions, clock, over }: Log): Result | null {
@@ -385,6 +395,9 @@ async function connect(o: Partial<Kept>): Promise<Friend | null> {
     link.close();
     return null;
   }
+  // There is room for one game. That of a page that is still open somewhere would be written over.
+  const last = lastKept();
+  if (last?.them && last.state && last.state.log.match !== o.state?.log.match) enterOpen(last.state, last.them.name);
   // From here on it may open at any moment, so nothing may wait any more.
   const session = new Session(link, engine, me);
   if (o.state) session.restore(o.state);
@@ -557,19 +570,27 @@ export const takeBack = () =>
 
 let back: Promise<void> | null = null;
 
-/** Picks up what this tab was doing with a friend before it was reloaded, or a game from a tab that is gone. */
+/**
+ * Picks up what this tab was doing with a friend before it was reloaded, or the game of another tab: one that is gone, or
+ * one where nobody is at the board. The player is here.
+ */
 export const comeBack = () =>
   (back ??= (async () => {
-    const own = ownKept();
-    const last = own ? null : lastKept();
-    const k = own ?? (last?.them && (await isFree(last.id)) ? last : null);
+    const [own, last] = [ownKept(), lastKept()];
+    const mine = own && !(last && last.id !== own.id && isAhead(last, own)) ? own : null;
+    const k = mine ?? (last?.them && ((await isFree(last.id)) || !isBusy(last)) ? last : null);
     const left = k && leftOf(k);
     if (!left || friend.value) return;
     const f = await connect(left);
-    if (f && (last || left !== k) && !f.playing) f.leave();
+    if (f && !(mine && left === mine) && !f.playing) f.leave();
   })());
 
 // ---- one page at a time ----
+
+function onLeaving(run: () => void) {
+  window.addEventListener('pagehide', run);
+  return () => window.removeEventListener('pagehide', run);
+}
 
 const lockOf = (id: string) => `diufang.friend.${id}`;
 
