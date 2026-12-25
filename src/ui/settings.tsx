@@ -7,7 +7,7 @@ import { lettersOf, NOTICES, PRIVACY, SOURCE, version } from '../content/credits
 import type { Effort } from '../engine/ai';
 import { friend } from '../game/friend';
 import { change, forget, settings } from '../game/store';
-import { ai, setVolume, stage, still, table } from '../game/world';
+import { ai, furnish, setVolume, stage, still, table } from '../game/world';
 import { joint, L, lang, tr, type Text } from '../i18n';
 import { isSource, languageOf } from '../languages';
 import { byHand, forgetful, install } from '../pwa';
@@ -60,6 +60,7 @@ const SETTLED = 0.12;
 
 export function SettingsPage() {
   useView('game');
+  useEffect(furnish, []);
   useEffect(() => () => void (credits.value = false), []);
   const s = settings.value;
   const fonts = lettersOf(OFFERED);

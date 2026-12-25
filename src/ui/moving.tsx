@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { handheld } from '../device';
 import { amount, here, LONGEST, merge, open, pack, type Archive, type Came, type Trouble } from '../game/archive';
 import { records } from '../game/store';
-import { adopt } from '../game/world';
+import { adopt, furnish } from '../game/world';
 import { L, locale, tr, type Text } from '../i18n';
 import { byHand, forgetful } from '../pwa';
 import { canFile, canPaste, canShare } from '../wechat';
@@ -55,6 +55,7 @@ const take = (a: Archive): Got => {
 /** `given`: an archive in the address of the page. */
 function Moving({ given }: { given?: string }) {
   useView('game');
+  useEffect(furnish, []);
   const [got, setGot] = useState<Got | null>(null);
   const all = here();
   const [leaf, setLeaf] = useState<'out' | 'in'>(all.games || all.puzzles ? 'out' : 'in');
@@ -259,6 +260,7 @@ function Arrived({ came, strange, onUndo }: { came: Came; strange: number; onUnd
  */
 function HomeScreen() {
   useView('game');
+  useEffect(furnish, []);
   const code = usePacked();
   useEffect(() => {
     if (!code) return;

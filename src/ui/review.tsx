@@ -9,7 +9,7 @@ import { suggestion } from '../game/match';
 import { isUnplayed, NotationError, pack, replay, turnsOf, unpack, write, type Game } from '../game/notation';
 import { Review, type Knot } from '../game/review';
 import { choice, newId, records, remark, remarkOn, remember, settings, type Draft, type GameRecord, type Setup } from '../game/store';
-import { ai, desk, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
+import { ai, desk, furnish, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
 import { joint, L, lang, percent, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
 import { canFile, canShare } from '../wechat';
@@ -528,6 +528,7 @@ export function ReviewPage({ id = '' }: { id?: string }) {
 
 export function Notice({ big, small, label, run }: { big: string; small: string; label: string; run: () => void }) {
   useView('game');
+  useEffect(furnish, []);
   return (
     <div class="hud-bottom" data-inset="bottom">
       <Plaque class="bar ending">

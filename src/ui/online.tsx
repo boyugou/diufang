@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { handheld } from '../device';
 import { agree, distant, friend, invite, open, refused, takeBack, type Friend } from '../game/friend';
 import { myName } from '../game/store';
+import { furnish } from '../game/world';
 import { joint, L, named, tr } from '../i18n';
 import { findCode, kindOf } from '../net/code';
 import { qr } from '../net/qr';
@@ -44,6 +45,8 @@ export function OnlinePage({ id }: { id?: string }) {
   }, []);
   const f = friend.value;
   const why = refused.value;
+  // An invitation brings its board along. Without one, any board will do.
+  useEffect(() => void ((invited || why) && furnish()), [invited, why]);
   // What the other one scans, and what somebody in WeChat has to know, is to be seen without scrolling.
   const coded = !why && !invited && !!f && (f.note.value ? !f.link.stun || closes : !f.sent.value && !distant.value);
   const host = !why && !invited && !!f && !f.note.value;

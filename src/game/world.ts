@@ -165,6 +165,8 @@ export function startIdle() {
   lay(rule.engine);
   open(alone({ ruleId: rule.id, rule: rule.engine, seats: [{ kind: 'ai', level: 4 }, { kind: 'ai', level: 4 }], clock: null }));
 }
+/** For pages that show nothing of their own on the ground: whoever opens one of them first finds the same game there, and not bare earth. */
+export const furnish = () => void (drawn || startIdle());
 function alone(setup: Setup, actions?: number[]) {
   stage.loud = 0.3;
   const m = new Match(table, setup, ai, actions ? { setup, actions, left: [0, 0], hints: 0, undos: 0 } : null, true);
