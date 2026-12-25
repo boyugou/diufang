@@ -156,7 +156,8 @@ main:focus { outline: 0; }
 [data-words='dense'] .slip span, .slip[lang='zh-CN'] span { writing-mode: vertical-rl; white-space: nowrap; padding: 9px 5px 5px; }
 /* Where there is no room for a name in one line, the slip closes tightly around two: what it asks for is either far too much or less than nothing, and is held back at both ends. */
 [data-words='spaced'] .two { --one: calc(var(--wide) * 0.55em + 38px); min-width: min-content; width: calc((100% - var(--one)) * 999); max-width: max-content; }
-[data-words='spaced'] .shot .two, [data-words='spaced'] .try .two { --one: calc(var(--wide) * 0.55em + 66px); }
+/* On a photograph the second line goes on top of the first: no name hides more of the board than another. */
+[data-words='spaced'] .shot .two, [data-words='spaced'] .try .two { --one: calc(var(--wide) * 0.55em + 66px); margin-top: max(-1em, min(0px, (100% - var(--one)) * 999)); }
 
 .onward { display: inline-flex; max-width: 100%; align-items: center; gap: 12px; font-size: 22px; line-height: 1.45; text-decoration: none; border-bottom: 1.5px solid currentColor; padding: 0 2px 7px; }
 .onward span { min-width: 0; }
@@ -924,7 +925,8 @@ main:focus { outline: 0; }
   .wrap { width: 100%; }
   .shot, .try, .leaf figure, .chapter .shot + .text + .shot { margin-left: 0; margin-right: 0; }
   .shot figcaption, .chapter .shot + .text + .shot figcaption { padding-left: 0; padding-right: 0; }
-  .shot .slip, .try .slip { left: 14px; top: 14px; }
+  /* Here the photographs are half as wide as the sheet, so the names on them are smaller, and nothing stands out at the top, where a sheet may begin. */
+  [data-words] .shot .slip, [data-words] .try .slip { left: 14px; top: 14px; margin-top: 0; font-size: 19px; }
   .how, .chapter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 28px; }
   .how .lead { grid-column: 1 / -1; }
   .step { margin: 0; }
