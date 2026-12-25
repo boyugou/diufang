@@ -102,6 +102,20 @@ const REFUSALS = [
  */
 export type Refusal = NonNullable<(typeof REFUSALS)[number]>;
 
+const FLAWS = [null, 'bare', 'many', 'few', 'stuck'] as const;
+/**
+ * Why no game can go on from what somebody has laid out, and which side that is about.
+ *
+ * - `bare`: there is no stone on the board
+ * - `many`: more stones than the rule set gives a side
+ * - `few`: too few stones left, so the side has lost already
+ * - `stuck`: the side is to move and cannot, and has lost by that
+ */
+export interface Flaw {
+  why: NonNullable<(typeof FLAWS)[number]>;
+  side: Side;
+}
+
 export interface Scored {
   action: number;
   score: number;
@@ -247,6 +261,17 @@ export class Engine {
   }
   view(): View {
     return decodeView(this.save());
+  }
+  /**
+   * Begins from stones that somebody has laid out: 0 empty, 1 and 2 stones of the first and the second
+   * player, 3 and 4 dead ones of theirs. `hand` are those still to be placed, `side` goes on. Says what
+   * is wrong if no game can go on from there, and keeps the position it had.
+   */
+  lay(cells: ArrayLike<number>, hand: readonly [number, number], side: Side): Flaw | null {
+    this.io.set([side, ...hand]);
+    this.io.set(cells, 3);
+    const answer = this.x.lay();
+    return answer ? { why: FLAWS[answer & 255]!, side: (answer >> 8) as Side } : null;
   }
 
   setNet(bytes: Uint8Array | null): boolean {

@@ -126,6 +126,7 @@ describe('a game written down', () => {
 /** The example in the document, which is therefore always right. */
 const DOC = readFileSync(new URL('../docs/notation.md', import.meta.url), 'utf8');
 const [CHINESE, ENGLISH] = [...DOC.matchAll(/^```text\n((?:丢方棋谱|Diufang game)\n[\s\S]*?)^```/gm)].map((m) => m[1]);
+const [DRAWN, DRAWN_EN] = [...DOC.matchAll(/^```text\n((?:丢方残局|Diufang position)\n[\s\S]*?)^```/gm)].map((m) => m[1]);
 const KEPT = 'P34k8JPWKgdqg7CVcdGQE2vIRzY2she';
 const sample = () => read(engine, CHINESE);
 /** The message about a text that cannot be read, in English. */
@@ -355,6 +356,49 @@ describe('a game typed by hand', () => {
     }
     expect(performance.now() - from).toBeLessThan(15_000);
     expect(trouble(CHINESE + ' '.repeat(LONGEST))).toBe('This is too long to be a game');
+  });
+});
+
+describe('a position with nothing played from it', () => {
+  /** Drawn from the far side to the near one: a and b are stones of the two, x and y dead ones. */
+  const from = (id: string, drawn: string, side: Side, hand: [number, number] = [0, 0]): Game => {
+    const cells = [...drawn.replace(/\s/g, '')].map((c) => '.abxy'.indexOf(c));
+    const { engine: rule } = PRESETS.find((p) => p.id === id)!;
+    engine.setRule(rule);
+    expect(engine.lay(cells, hand, side)).toBeNull();
+    return { setup: { ruleId: id, rule, seats: [{ kind: 'human' }, { kind: 'human' }], clock: null }, start: [...engine.save()], actions: [], result: { winner: 2, how: 'open' }, date: 0 };
+  };
+  const over = from('wufang', 'bb.a. baa.. .aab. ...a. ....b', 1);
+  const under = from('wufang', 'bb.a. baa.. .xab. ...a. ....b', 0, [7, 7]);
+
+  it('comes back from its text and from its code', () => {
+    for (const g of [over, under, from('ningxia', 'a......b '.repeat(7), 0)]) expectKept(g);
+  });
+
+  it('can be seen in the text by people who have no use for the code', () => {
+    const lines = write(engine, over, 'zh').split('\n');
+    expect(lines.slice(0, -2)).toEqual([
+      '丢方残局', '', '规矩：五方（wufang）', '该谁：后手（走子）', '',
+      '５●●＋○＋', '４●○○＋＋', '３＋○○●＋', '２＋＋＋○＋', '１＋＋＋＋●', '\u3000ａｂｃｄｅ', '',
+      '○ 先手，盘上 6 子', '● 后手，盘上 5 子', '',
+    ]);
+    expect(lines.at(-2)).toMatch(/^摆法：[0-9A-Za-z]+$/);
+    const english = write(engine, under, 'en');
+    expect(english).toContain('To play: First (Placing)');
+    expect(english).toContain('３＋＊ＯＸ＋');
+    expect(english).toContain('Ｏ First, 5 on the board, 7 in hand');
+    expect(english).toContain('＊ a dead stone');
+  });
+
+  it('looks the way docs/notation.md says', () => {
+    const g = read(engine, DRAWN);
+    expect([write(engine, g, 'zh'), write(engine, g, 'en')]).toEqual([DRAWN, DRAWN_EN]);
+    expect(DOC).toContain(`#/review/${pack(engine, g)}`);
+  });
+
+  it('is found by its link, too', () => {
+    const code = pack(engine, over);
+    expect(findCode(`你走走看 https://example.org/diufang/#/position/${code}`)).toBe(code);
   });
 });
 
