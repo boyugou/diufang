@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { apply, type Pose } from './camera';
 import { Casters } from './env/casters';
 import { Contact } from './env/contact';
+import { Lanterns } from './env/lanterns';
 import { MOODS } from './env/moods';
 import { SkyMap } from './env/sky';
 import { TONE } from './env/tone';
@@ -10,7 +11,7 @@ import { pitchOf } from './layout';
 import { blankMarks, join, Painter, type Rect } from './ground/painter';
 import { LAYER } from './ground/plate';
 import { boardStrokes, Drawing, HIDDEN, lay, wipe, wordStrokes } from './ground/strokes';
-import { look, view } from './ground/view';
+import { BEYOND, look, view } from './ground/view';
 import type { Written } from './ground/words';
 import { createProps, type Props } from './props';
 import { Sight, type Bars } from './props/sight';
@@ -62,6 +63,9 @@ export class Environment {
   readonly sun = new THREE.DirectionalLight();
   private hemi = new THREE.HemisphereLight();
   private lamp = new THREE.PointLight();
+  private lanterns: Lanterns;
+  /** ground on which only one of their two shadows has been drawn anew so far */
+  private half: Rect | null = null;
   /** how much light reaches things in the open */
   private lit = new THREE.Color();
   private marks = blankMarks();
@@ -128,6 +132,7 @@ export class Environment {
     this.lamp.shadow.normalBias = 0.012;
     this.lamp.shadow.radius = 2;
     for (const l of [this.sun, this.lamp, this.hemi]) l.layers.enable(LAYER);
+    this.lanterns = new Lanterns(renderer);
     this.shadows();
     this.group.add(this.sun, this.sun.target, this.hemi);
     this.scene.add(this.group);
@@ -166,13 +171,13 @@ export class Environment {
     u.shForm.value.set(m.crown[0], m.branch[0], m.crown[1], m.branch[1]);
     u.shEdge.value.set(...m.shade);
     u.shEave.value.set(...(m.eave ?? [0, 0, 0, 0]));
-    u.shNight.value = m.lamp ? 1 : 0;
+    u.shNight.value = m.lamp || m.lanterns ? 1 : 0;
     const v = this.view;
     v.gHaze.value.set(m.haze);
     v.gAirAt.value.set(...m.air);
     v.gForm.value.set(...m.form);
-    this.sun.castShadow = !m.lamp;
-    this.group.remove(this.lamp);
+    this.sun.castShadow = !m.lamp && !m.lanterns;
+    this.group.remove(this.lamp, this.lanterns.group);
     this.look.lamp = m.lamp && this.lamp.position;
     if (m.lamp) {
       this.lamp.color.set(m.lamp.colour);
@@ -182,7 +187,11 @@ export class Environment {
       this.lamp.position.set(0, 0, 0); // nowhere yet, so that the ground is lit from its new place
       this.group.add(this.lamp);
     }
-    this.painter.set(m.ground, new THREE.Vector4(d.x, d.y, d.z, 0), 0.3, 1);
+    if (m.lanterns) {
+      this.lanterns.hang(m.lanterns);
+      this.group.add(this.lanterns.group);
+    }
+    this.painter.set(m.ground, m.lanterns ? new THREE.Vector4(...m.lanterns.hang[0].at, 1) : new THREE.Vector4(d.x, d.y, d.z, 0), 0.3, 1);
 
     // Drivers build programs at the same time as we draw leaves and model cups, so they are given theirs first.
     this.painter.compile();
@@ -272,6 +281,7 @@ export class Environment {
       l.shadow.dispose();
       l.shadow.map = null;
     }
+    this.lanterns.size(quality);
     this.contact?.dispose();
     this.contact = new Contact(this.renderer, quality);
     this.contact.compile();
@@ -570,13 +580,15 @@ export class Environment {
   private cast = (at: THREE.Vector3, r: number): Rect => {
     const under = square(at.x, at.z, r + 1);
     const top = at.y + r;
-    if (!this.props?.flame) {
+    const lamps = MOODS[this.id].lanterns ? this.lanterns.lights : this.props?.flame ? [this.lamp] : [];
+    if (!lamps.length) {
       const s = this.sun.position;
       return join(under, square(at.x - (s.x / s.y) * top, at.z - (s.z / s.y) * top, r));
     }
-    const l = this.lamp.position;
-    const k = l.y / Math.max(l.y / 8, l.y - top);
-    return join(under, square(l.x + (at.x - l.x) * k, l.z + (at.z - l.z) * k, r * k));
+    return lamps.reduce((on, { position: l }) => {
+      const k = l.y / Math.max(l.y / 8, l.y - top);
+      return join(on, square(l.x + (at.x - l.x) * k, l.z + (at.z - l.z) * k, r * k));
+    }, under);
   };
 
   /** Lets the wind and the drawing go on. Returns false if the picture has not changed, apart from what the camera does. */
@@ -609,28 +621,38 @@ export class Environment {
       this.rest = 0;
       changed = true;
     }
+    const { lanterns: hung } = MOODS[this.id];
+    if (hung) this.lanterns.swing(still || slow ? null : time);
 
     if (this.arrival > 0 && (this.arrival -= dt) <= 0) this.aim();
     // Shadows are only drawn again when something that throws one has moved.
     this.scene.updateMatrixWorld();
     const moved = this.things.look(this.scene.children.filter((o) => o !== this.group), this.cast);
     const strewn = this.litter.look([props.group], this.cast);
-    if (moved || strewn) this.contact.update(this.scene, this.camera, props.group, props.flame ? lamp : this.sun, moved);
+    const throwers = hung ? this.lanterns.turn(moved || strewn) : moved || strewn ? [props.flame ? lamp : this.sun] : [];
+    throwers.forEach((l, i) => {
+      const draw = () => this.contact.update(this.scene, this.camera, props.group, l, moved && !i);
+      if (l instanceof THREE.SpotLight) this.lanterns.draw(l, draw);
+      else draw();
+    });
 
     const { plate } = ground;
     const power = MOODS[this.id].lamp?.power ?? 0;
     if (plate) {
-      if (drawn) plate.touch(drawn);
+      for (const r of [drawn, this.half]) if (r) plate.touch(r);
+      this.half = null;
       for (const c of [this.things, this.litter]) {
-        if (c.litter) plate.touch();
-        else if (c.where) plate.touch(c.where);
+        const on = c.litter ? BEYOND : c.where;
+        if (!on) continue;
+        plate.touch(on);
+        if (hung && this.lanterns.waiting) this.half = join(this.half, on);
       }
       lamp.intensity = power;
       plate.develop(this.scene);
       plate.flicker(props.flame ? props.glow : 1);
     }
     lamp.intensity = power * props.glow;
-    return changed || !!drawn || painted || moved || strewn;
+    return changed || !!drawn || painted || throwers.length > 0;
   }
 
   dispose() {
@@ -638,7 +660,7 @@ export class Environment {
     this.drawing.words?.stop();
     this.discard();
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.restore);
-    for (const x of [this.props, this.ground, this.folds, this.painter, this.contact, this.crown, this.sky, this.sun, this.lamp]) x?.dispose();
+    for (const x of [this.props, this.ground, this.folds, this.painter, this.contact, this.crown, this.sky, this.sun, this.lamp, this.lanterns]) x?.dispose();
     this.scene.remove(this.group);
   }
 }

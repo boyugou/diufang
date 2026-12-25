@@ -1,5 +1,6 @@
 import type { GroundKind } from '../ground';
 import type { SceneId } from '../types';
+import type { LanternLight } from './lanterns';
 import type { Sky } from './sky';
 
 /** One hour of one day in one place. */
@@ -34,6 +35,7 @@ export interface Mood {
    * above the flame it hangs, and how dark its shadows are, for some light comes back from all around.
    */
   lamp?: { colour: string; power: number; decay: number; reach: number; lift: number; shadow: number };
+  lanterns?: LanternLight;
   sky: Sky;
   look: { dust: string; dustAmount: number; mark: string; markLight: boolean; dark: boolean };
 }
@@ -234,6 +236,34 @@ const rain: Mood = {
   look: { dust: '#cdd1cf', dustAmount: 0.35, mark: '#f1f4f4', markLight: true, dark: false },
 };
 
-const lantern: Mood = { ...brick, ground: 'lantern' };
+/** After dusk on an evening of the New Year: lanterns from two sides, and the last blue of the sky wherever they do not reach. */
+const lantern: Mood = {
+  ground: 'lantern',
+  sun: [0.3, 0.85, 0.42],
+  room: 3,
+  sunlight: '#95a1b8',
+  power: 0.22,
+  above: '#6a7080',
+  below: '#3f353c',
+  ambient: 0.85,
+  open: [0.2, 1, 0.35],
+  exposure: 2.1,
+  crown: [1, 0],
+  branch: [1, 0],
+  shade: [1e3, 1e4],
+  haze: '#2c2f38',
+  air: [11, 36, 1],
+  form: [0.6, 0.9, 0, 0.6],
+  lanterns: {
+    shadow: 0.94,
+    radius: 2.1,
+    hang: [
+      { at: [-10, 8.6, -7.5], pool: [-0.6, 0.5, 7.4], colour: '#ffbf94', power: 4.3, aim: [-3.2, -2.4] },
+      { at: [11.5, 8.2, -3], pool: [1.2, 0.6, 7], colour: '#ffcfa4', power: 3.2, aim: [3.8, -0.8] },
+    ],
+  },
+  sky: { zenith: '#252b39', horizon: '#495063', ground: '#1a1512', glow: '#697186', tree: 0.5, leaf: '#0a0d16', level: 0.5 },
+  look: { dust: '#cfc8bd', dustAmount: 0.5, mark: '#f2ede2', markLight: true, dark: false },
+};
 
 export const MOODS: Record<SceneId, Mood> = { loess, snow, lamp, slate, brick, wheat, kang, shore, rain, lantern };
