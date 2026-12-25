@@ -217,7 +217,7 @@ function Remark({ children }: { children: preact.ComponentChildren }) {
   const line = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => void (wrong.value && line.current!.scrollIntoView({ block: 'nearest' })), [wrong.value]);
   return (
-    <p class="about" role="status" ref={line}>
+    <p class={wrong.value ? 'about loud' : 'about'} role="status" ref={line}>
       {children}
     </p>
   );
@@ -312,7 +312,7 @@ const guest = (f: Friend): View => {
         </div>
       </div>
       {f.link.stun && !outside && <Newcomer />}
-      <p class={f.sent.value ? 'about sent' : 'about'} role="status">
+      <p class={f.sent.value || f.link.lapsed.value ? 'about loud' : 'about'} role="status">
         {now}
       </p>
       {/* Whoever sits beside the friend has the code to show first, and somebody to ask. */}

@@ -10,7 +10,7 @@
 [data-words='spaced'] .meet > footer .seal { font-size: calc(21px / var(--zoom)); }
 .meet > footer .cell { font-size: calc(19px / var(--zoom)); }
 .fine { padding-top: 14px; color: var(--faint); font-size: 13px; }
-.about.sent { color: inherit; }
+.about.loud { color: inherit; }
 
 .code {
   display: block;
