@@ -9,7 +9,7 @@
 - 棋谱里能给一盘棋写上一句，比如在谁家下的。写了的那一页一直留着，复盘的时候也看得见。
 - 十五方的机器又练了一茬，比先头还难赢，跟它一般大的盘也一样。
 - 哪里不对，“设置”里能直接跟我们说。
-- 跟远处的朋友下了一半，隔几天也能接着下，首页上有。先头过了半天，那盘棋就寻不见了。
+- 跟远处的朋友下了一半，隔几天也能接着下，首页上有。先头过了半天，那盘棋就寻不见了。换个页面接着下完的，棋谱里也不会再叫先头那半盘顶掉。
 - 手机上下大盘，子悬着的时候点回原处，或者点旁边自家的另一个子，先头会给走出去。如今是放回去，或者换一个走。
 - 手机横过来拿，上头的名字不再压住棋盘的角。把屏幕分给两个应用用，字也不再压在盘上。
 - 朋友的丢方还是 1.0，下不了十五方，会给你说清楚。机器里存不下了，也会给你说。
@@ -22,7 +22,7 @@
 - You can write a line about a game in the game book, such as where it was played. A game with a note always stays in the book, and the note is shown in the review too.
 - The computer has been trained again for Great Fifteen and other large boards, and is harder to beat there.
 - If something is wrong, you can tell us from the Settings.
-- A game with a friend far away can wait for days, and the title page takes you back to it. Before, an unfinished one was gone after twelve hours.
+- A game with a friend far away can wait for days, and the title page takes you back to it. Before, an unfinished one was gone after twelve hours. And when you finish it on another page, the half that was left on the first no longer takes its place in the book.
 - On a phone, with a stone held over its point on a large board, a tap on the place it came from, or on another of your stones beside it, played the move. Now it puts the stone back, or takes up the other one.
 - With the phone held sideways, the name at the top no longer covers a corner of the board, and with the screen shared by two apps the words no longer lie over it.
 - If a friend still has Diufang 1.0, which has no board for Great Fifteen, you are told so. You are also told when there is no room left to store your games.
