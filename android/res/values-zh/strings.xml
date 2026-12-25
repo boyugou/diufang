@@ -2,4 +2,9 @@
 <resources>
   <string name="name">丢方</string>
   <string name="save">存到手机</string>
+  <string name="missing">丢方要靠“%1$s”画出棋盘。这部手机上没有它，或者它正在更新。等一会儿再打开；还不行，就到应用商店里装上。</string>
+  <string name="outdated">丢方要靠手机里的“%1$s”画出棋盘。它现在是第 %2$s 版，太旧了，要第 %3$s 版以上。到应用商店里把它更新了，商店里没有，就更新手机系统。完了再打开就能下。</string>
+  <string name="graphics">丢方的地面和石子是立体的，要用 OpenGL ES 3.0 来画，这部手机的显卡没有。得换一部新些的手机才能下。</string>
+  <string name="broken">游戏没打开。关掉再开一次。还不行，就把手机重启一下，或者到应用商店里更新“%1$s”。</string>
+  <string name="update">去更新</string>
 </resources>
