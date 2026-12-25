@@ -161,7 +161,7 @@ const kang: Mood = {
   open: [-0.2, 1, -0.7],
   exposure: 1.95,
   crown: [1 / 26, 0.92],
-  branch: [1 / 26, 0.62],
+  branch: [1 / 26, 0.8],
   shade: [1e3, 1e4],
   haze: '#8a7358',
   air: [40, 120, 0.6],

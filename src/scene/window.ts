@@ -34,11 +34,14 @@ export const CUTS: [Motif, number, number][] = [
   ['rooster', 4, 1],
   ['round', 6, 1],
   ['fish', 8, 1],
-  // and the light of these falls on the table, beside the board
-  ['fish', 6, 4],
-  ['round', 2, 4],
-  ['fish', 0, 6],
-  ['peony', 4, 7],
+];
+/** And these are higher up than anybody sees, but their light falls on the table, beside the board. */
+const ABOVE: [Motif, column: number, row: number][] = [
+  ['round', 0, 6],
+  ['peony', 2, 4],
+  ['round', 5, 4],
+  ['peony', 6, 5],
+  ['peony', 3, 7],
 ];
 
 /** The lower left corner of a pane. */
@@ -47,17 +50,16 @@ export function pane(column: number, row: number): [number, number] {
   return [column < a.panes ? a.x + column * PANE : b.x + (column - a.panes) * PANE, SILL + row * PANE];
 }
 
-/** From the room, whose x runs along the wall and whose z comes out of it, to the world. */
-export const room = () => new THREE.Matrix4().makeRotationY(TURN);
-
-/** A canvas on which things are drawn where they stand in the window, and come out where their light passes the plane that faces the sun. */
+/** A canvas on which things are drawn where they are in the window, and come out where their light passes the plane that faces the sun. */
 function cast(n: number, fill: string, draw: (x: CanvasRenderingContext2D) => void): HTMLCanvasElement {
   const { sun, crown } = MOODS.kang;
   const d = new THREE.Vector3(...sun).normalize();
   const u = new THREE.Vector3(0, 1, 0).cross(d).normalize();
   const v = d.clone().cross(u);
+  // from the room, whose x runs along the wall and whose z comes out of it, to the world
+  const room = new THREE.Matrix4().makeRotationY(TURN);
   const at = (x: number, y: number) => {
-    const p = new THREE.Vector3(x, y, WALL).applyMatrix4(room());
+    const p = new THREE.Vector3(x, y, WALL).applyMatrix4(room);
     return [p.dot(u) * crown[0] * n, n - p.dot(v) * crown[0] * n];
   };
   const [o, ex, ey] = [at(0, 0), at(1, 0), at(0, 1)];
@@ -90,13 +92,9 @@ export const panes = (n: number, r: () => number) => {
 /** The sun through what is pasted on the paper: dark where it is. */
 export const cuts = (n: number) =>
   cast(n, '#fff', (x) => {
-    for (const [motif, i, k] of CUTS) {
+    const side = (PANE - BAR) * 0.96;
+    for (const [motif, i, k] of ABOVE) {
       const [px, py] = pane(i, k);
-      const side = (PANE - BAR) * 0.94;
-      x.save();
-      x.translate(px + PANE / 2, py + PANE / 2);
-      x.scale(1, -1);
-      x.drawImage(paperCut(motif, 256, '#000'), -side / 2, -side / 2, side, side);
-      x.restore();
+      x.drawImage(paperCut(motif, 256, '#000', true), px + (PANE - side) / 2, py + (PANE - side) / 2, side, side);
     }
   });

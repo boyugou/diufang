@@ -33,11 +33,11 @@ const WORN = /* glsl */ `
     vec3 wood = mix(vec3(.190, .104, .050), vec3(.375, .240, .130), smoothstep(.25, .75, streak));
     float grime = smoothstep(.0, .5, gone) * (1. - smoothstep(.5, .95, gone));
     diffuseColor.rgb = mix(diffuseColor.rgb, wood, .88 * gone) * (1. - .22 * grime);
-    roughnessFactor = mix(roughnessFactor, .50, gone);
+    roughnessFactor = mix(roughnessFactor, .72, gone);
   }
   vec3 at = cameraPosition - vViewPosition * mat3(viewMatrix);
   float pasted = 1. - texture2D(shTex, vec2(dot(at, shU), dot(at, shV)) * shForm.y).g;
-  gSelf *= mix(vec3(1.), vec3(1.16, .72, .62), pasted);
+  gSelf *= mix(vec3(1.), vec3(1.55, .72, .58), pasted);
 }
 `;
 
