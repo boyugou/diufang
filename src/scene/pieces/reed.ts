@@ -325,9 +325,9 @@ export function reeds(q: Quality): Kind {
     dress(seed, shape) {
       const r = random(seed * 7 + 9);
       const look = pick(seed, [
-        { body: '#dcc052', pale: '#f7eaa0', stain: '#8a6a26', sheath: '#d3bf85' },
-        { body: '#c9b952', pale: '#ede38e', stain: '#706626', sheath: '#cbbf86' },
-        { body: '#d6a845', pale: '#f4db8c', stain: '#7d5120', sheath: '#c7ab72' },
+        { body: '#d0b93c', pale: '#f0e17a', stain: '#806922', sheath: '#cfb872' },
+        { body: '#bdb641', pale: '#e4df7a', stain: '#6b6722', sheath: '#c5b874' },
+        { body: '#d1a634', pale: '#f0d46e', stain: '#7d5620', sheath: '#c5a562' },
       ]);
       return {
         uShift: { value: drift(r) },
