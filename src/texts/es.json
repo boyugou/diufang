@@ -945,6 +945,7 @@
     "pf1ofw": { "zh": "棋盘", "en": "Board", "es": "Tablero" },
     "oih15b": { "zh": "支招：{from} 走到 {point}", "en": "Hint: {from} to {point}", "es": "Pista: {from} a {point}" },
     "1rgqf56": { "zh": "支招：{point}", "en": "Hint: {point}", "es": "Pista: {point}" },
+    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "es": "Turno {k}, {who}: {point} cedido" },
     "izjvm7": { "zh": "{point} 被掐", "en": "{point} taken", "es": "{point} comido" },
     "1sn1n4c": { "zh": "{who} {from} 走到 {point}", "en": "{who} {from} to {point}", "es": "{who} {from} a {point}" }
   },
@@ -1409,7 +1410,6 @@
     "zzjzpv": { "zh": "存好了，在下载里", "en": "Saved with your downloads", "es": "Guardado en tus descargas" },
     "8rglw2": { "zh": "丢方", "en": "diufang", "es": "diufang" },
     "cn9rz2": { "zh": "第 {k} 手，{who}掐 {points}", "en": "Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off", "es": "Turno {k}, {who}: {points, and} {n, plural, one {sale} other {salen}}" },
-    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "es": "Turno {k}, {who}: {point} cedido" },
     "1iz5qty": { "zh": "第 {k} 手，{who} {from} 走到 {point}", "en": "Turn {k}, {who}: {from} to {point}", "es": "Turno {k}, {who}: {from} a {point}" },
     "nypulh": { "zh": "第 {k} 手，{who}丢在 {point}", "en": "Turn {k}, {who}: {point}", "es": "Turno {k}, {who}: {point}" },
     "1s1p1nk": { "zh": "掐 {points}", "en": "{points, and} {n, plural, one {comes} other {come}} off", "es": "{points, and} {n, plural, one {sale} other {salen}}" },

@@ -945,6 +945,7 @@
     "pf1ofw": { "zh": "棋盘", "en": "Board", "vi": "Bàn cờ" },
     "oih15b": { "zh": "支招：{from} 走到 {point}", "en": "Hint: {from} to {point}", "vi": "Gợi ý: {from} đến {point}" },
     "1rgqf56": { "zh": "支招：{point}", "en": "Hint: {point}", "vi": "Gợi ý: {point}" },
+    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "vi": "Nước {k}, {who}: bỏ {point}" },
     "izjvm7": { "zh": "{point} 被掐", "en": "{point} taken", "vi": "{point} bị ăn" },
     "1sn1n4c": { "zh": "{who} {from} 走到 {point}", "en": "{who} {from} to {point}", "vi": "{who} {from} đến {point}" }
   },
@@ -1409,7 +1410,6 @@
     "zzjzpv": { "zh": "存好了，在下载里", "en": "Saved with your downloads", "vi": "Đã lưu vào mục tải xuống" },
     "8rglw2": { "zh": "丢方", "en": "diufang", "vi": "diufang" },
     "cn9rz2": { "zh": "第 {k} 手，{who}掐 {points}", "en": "Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off", "vi": "Nước {k}, {who}: {points, and} bị ăn" },
-    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "vi": "Nước {k}, {who}: bỏ {point}" },
     "1iz5qty": { "zh": "第 {k} 手，{who} {from} 走到 {point}", "en": "Turn {k}, {who}: {from} to {point}", "vi": "Nước {k}, {who}: {from} đến {point}" },
     "nypulh": { "zh": "第 {k} 手，{who}丢在 {point}", "en": "Turn {k}, {who}: {point}", "vi": "Nước {k}, {who}: {point}" },
     "1s1p1nk": { "zh": "掐 {points}", "en": "{points, and} {n, plural, one {comes} other {come}} off", "vi": "{points, and} bị ăn" },

@@ -10,7 +10,7 @@
 - 自己摆残局，先头放一个子，会有两个飞过去：一个是手里的，一个是从上一个落点跑来的。如今只有手里那一个。拿掉的子规规矩矩落回堆上，堆里别的子也不乱动了。
 - 棋子不再乱窜了。先头手一快、连着悔几步，或者接着下没下完的十五方，有的子会猛地一跳，有的从棋盘当间一窝蜂涌出来。如今每个子一回只走一条路。朋友认输、走人了，你手里没落下的子也会自己回去，不在棋盘上头挂着。
 - 手机上，一盘下完那几个字大了些，按钮也排成一排了。拓片底下的“发给朋友”不再断成两行。开局时换了规矩，挑中的那一套还在眼前，不会一下跑到上头去。
-- 残局的解法里，先头有几处说“要成方了”，其实照那套规矩掐不了；复盘有时说“能成方，没看见”，其实方成了，只是本来能多掐几个。都改过来了。
+- 底下那行话、支招、残局的解法和复盘，有些时候说得不对。比方说支招说“不挡他就成了”，其实他还有别处能成；逼子的时候，明明是你成的方，记到了对家头上。挨个对过一遍，都改过来了。
 - 网站也有俄文的了。
 
 - The game speaks fifteen languages now. Beside Chinese, English and Russian there are Spanish, Portuguese, French, German, Italian, Polish, Turkish, Vietnamese, Indonesian, Japanese, Korean and Traditional Chinese. Choose yours at the top right of the title page, or in the Settings. All but Chinese and English were translated by a computer, and nobody who grew up with them has read them yet. If something sounds odd, the Settings take you to where you can say so.
@@ -21,7 +21,7 @@
 - When you set up a position, two stones flew to each point: the one in your hand, and another from the point before. Now only yours goes. A stone that you take away lands on its heap, and the others there lie still.
 - Stones no longer leap about. When you were quick, took several moves back at once or went on with a game of Great Fifteen, some jumped, and some burst out of the middle of the board. Now a stone does one thing at a time. And when your friend resigns or leaves, the stone that you still hold goes back to its heap instead of hanging over the board.
 - On phones, the small print is larger, and after a game the buttons stand in one row. The words below a rubbing no longer break into two lines. When you choose other rules for a new game, your choice stays in view.
-- In a few places the solution of a puzzle spoke of a threat that takes nothing by those rules, and the review sometimes said “There was a square” where one had been made and there was only more to take. Both are put right.
+- The line at the bottom, the hints, the solutions of puzzles and the review were not always right. A hint said that it stopped the other side when they still had a square elsewhere, and in the exchange a square that you had made was put down to them. All of it has been checked against the rules and put right.
 - The website speaks Russian, too.
 
 ## 1.2.0

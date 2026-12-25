@@ -945,6 +945,7 @@
     "pf1ofw": { "zh": "棋盘", "en": "Board", "pl": "Plansza" },
     "oih15b": { "zh": "支招：{from} 走到 {point}", "en": "Hint: {from} to {point}", "pl": "Wskazówka: {from} – {point}" },
     "1rgqf56": { "zh": "支招：{point}", "en": "Hint: {point}", "pl": "Wskazówka: {point}" },
+    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "pl": "Ruch {k}, {who}: oddano {point}" },
     "izjvm7": { "zh": "{point} 被掐", "en": "{point} taken", "pl": "{point}: zbity" },
     "1sn1n4c": { "zh": "{who} {from} 走到 {point}", "en": "{who} {from} to {point}", "pl": "{who}: {from} – {point}" }
   },
@@ -1409,7 +1410,6 @@
     "zzjzpv": { "zh": "存好了，在下载里", "en": "Saved with your downloads", "pl": "Zapisano w pobranych" },
     "8rglw2": { "zh": "丢方", "en": "diufang", "pl": "diufang" },
     "cn9rz2": { "zh": "第 {k} 手，{who}掐 {points}", "en": "Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off", "pl": "Ruch {k}, {who}: {n, plural, one {zbito {points}} few {zbito {points}} many {zbito {points}} other {zbito {points}}}" },
-    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "pl": "Ruch {k}, {who}: oddano {point}" },
     "1iz5qty": { "zh": "第 {k} 手，{who} {from} 走到 {point}", "en": "Turn {k}, {who}: {from} to {point}", "pl": "Ruch {k}, {who}: z {from} na {point}" },
     "nypulh": { "zh": "第 {k} 手，{who}丢在 {point}", "en": "Turn {k}, {who}: {point}", "pl": "Ruch {k}, {who}: {point}" },
     "1s1p1nk": { "zh": "掐 {points}", "en": "{points, and} {n, plural, one {comes} other {come}} off", "pl": "{n, plural, one {zbito {points}} few {zbito {points}} many {zbito {points}} other {zbito {points}}}" },

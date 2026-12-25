@@ -945,6 +945,7 @@
     "pf1ofw": { "zh": "棋盘", "en": "Board", "de": "Brett" },
     "oih15b": { "zh": "支招：{from} 走到 {point}", "en": "Hint: {from} to {point}", "de": "Tipp: {from} nach {point}" },
     "1rgqf56": { "zh": "支招：{point}", "en": "Hint: {point}", "de": "Tipp: {point}" },
+    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "de": "Zug {k}, {who}: {point} aufgegeben" },
     "izjvm7": { "zh": "{point} 被掐", "en": "{point} taken", "de": "{point} genommen" },
     "1sn1n4c": { "zh": "{who} {from} 走到 {point}", "en": "{who} {from} to {point}", "de": "{who} {from} nach {point}" }
   },
@@ -1409,7 +1410,6 @@
     "zzjzpv": { "zh": "存好了，在下载里", "en": "Saved with your downloads", "de": "In deinen Downloads gespeichert" },
     "8rglw2": { "zh": "丢方", "en": "diufang", "de": "diufang" },
     "cn9rz2": { "zh": "第 {k} 手，{who}掐 {points}", "en": "Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off", "de": "Zug {k}, {who}: {points, and} {n, plural, one {kommt} other {kommen}} weg" },
-    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "de": "Zug {k}, {who}: {point} aufgegeben" },
     "1iz5qty": { "zh": "第 {k} 手，{who} {from} 走到 {point}", "en": "Turn {k}, {who}: {from} to {point}", "de": "Zug {k}, {who}: {from} nach {point}" },
     "nypulh": { "zh": "第 {k} 手，{who}丢在 {point}", "en": "Turn {k}, {who}: {point}", "de": "Zug {k}, {who}: {point}" },
     "1s1p1nk": { "zh": "掐 {points}", "en": "{points, and} {n, plural, one {comes} other {come}} off", "de": "{points, and} {n, plural, one {kommt} other {kommen}} weg" },
