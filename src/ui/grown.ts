@@ -6,6 +6,12 @@
  */
 export let grown = 1;
 
+/**
+ * The narrowest phones there are, in pixels. Whoever has the browser enlarge its pages, for want of glasses, has fewer:
+ * there the interface is that wide all the same, and everything in it still larger than without.
+ */
+const NARROWEST = 320;
+
 /** Browsers from before 2024 mix the two kinds of pixels up when they zoom. There everything keeps its size. */
 function tells(): boolean {
   // The style sheet has another way for Firefox.
@@ -21,7 +27,8 @@ function tells(): boolean {
 function fit() {
   const wanted = Math.min(outerWidth / 1500, outerHeight / 860);
   const room = Math.min(innerWidth / 1300, innerHeight / 640);
-  grown = Math.max(1, Math.min(2.5, Math.floor(Math.min(wanted, room) * 20) / 20));
+  const least = Math.min(1, document.documentElement.clientWidth / NARROWEST);
+  grown = Math.max(least, Math.min(2.5, Math.floor(Math.min(wanted, room) * 20) / 20));
   document.documentElement.style.setProperty('--grown', String(grown));
 }
 
