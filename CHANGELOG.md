@@ -4,6 +4,7 @@
 
 - 来历进了游戏，首页上就有。一层一层往下挖，读到哪一条，地上就换成那一条里说的盘和子；还有二十个叫法，会下的人说过的话，和至今没人说得清的事。
 - 关中的志书翻了八十来本，四十四本写到这种棋。各套规矩的出处照着原书重新对过，补了页码。
+- 残局多了一倍，如今快六百道。
 - 能自己摆残局了，在“残局”里头。摆好了跟机器下，问机器咋走，或者发给朋友考考他。
 - 大盘上，两根指头一撑就能拉近了看，按“看全盘”就回来。上一手从哪搭来、掐了谁，盘上都留着印子，下一手才抹掉。
 - 棋谱里能给一盘棋写上一句，比如在谁家下的。写了的那一页一直留着，复盘的时候也看得见。
@@ -17,6 +18,7 @@
 
 - The history of the game is in the app now, on the title page. You dig down layer by layer, and the ground shows the board and the pieces of the record you are reading. There are twenty names for the game, what the players say themselves, and what nobody has found yet.
 - We went through some eighty gazetteers of Guanzhong; forty-four mention the game. The sources of every rule set have been compared with the books again, with page numbers.
+- There are almost twice as many puzzles as before, nearly six hundred.
 - You can set up a position of your own, under Puzzles. Then play it against the computer, ask what it would do, or send it to a friend to solve.
 - On large boards, spread two fingers to look closer, and press “Whole board” to come back. The board now shows where the last stone came from and what was taken, until the next one moves.
 - You can write a line about a game in the game book, such as where it was played. A game with a note always stays in the book, and the note is shown in the review too.

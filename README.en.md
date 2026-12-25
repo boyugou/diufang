@@ -33,7 +33,7 @@ The web version can also be played inside WeChat, with a few limits: see [Diufan
 - **Eleven regional rule sets**, from the small board of five lines to the great one of fifteen. Each says which of its details are recorded and which are our additions. If your village plays differently, change a set to suit, with up to fifteen lines each way.
 - **Where it comes from**: layer by layer, from a tournament in 2024 down to the last years of the empire. The ground shows the board and the pieces of the record you are reading. With twenty names for the game, what the players say themselves, and what nobody has found yet, each with its source.
 - **Twelve lessons**, learned by playing.
-- **Puzzles**: one is set out every day, and there are more than three hundred, from a glance to half a day. You can also set up a position of your own and send it to a friend.
+- **Puzzles**: one is set out every day, and there are almost six hundred, from a glance to half a day. You can also set up a position of your own and send it to a friend.
 - **Reviews**: a red thread runs through the whole game and shows where it turned, and what would have been better.
 - **Games with a friend elsewhere**: scan a code or send a line of text, and the two devices talk to each other directly. There is no server in between.
 - **Five places and four sets of pieces**: earth in the shade of a tree, snow, lamplight, a stone table, a brick yard; pebbles and twigs, apricot stones and tile shards, dates and ginkgo nuts, black and white stones.
