@@ -128,6 +128,7 @@ b { font-weight: 400; }
 .seal > span { display: block; }
 a.seal { display: flex; align-items: center; justify-content: center; }
 a.seal, a.cell { text-decoration: none; }
+a.cell { color: inherit; }
 [data-lang='en'] .seal { letter-spacing: 0.02em; text-indent: 0; }
 @media (hover: hover) {
   .seal:hover { filter: brightness(1.09) saturate(1.04); }
