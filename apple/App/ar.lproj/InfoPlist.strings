@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "برنامج مفتوح المصدر، رخصة Apache 2.0";
+NSCameraUsageDescription = "لمسح الرمز على شاشة صديقك. ويمكنك بدلًا من ذلك لصق النص الذي يرسله.";
+NSLocalNetworkUsageDescription = "للعب مع صديق على شبكة Wi-⁠Fi نفسها. يتصل الجهازان ببعضهما مباشرة.";
+NSPhotoLibraryAddUsageDescription = "لحفظ نقش مباراتك في صورك.";

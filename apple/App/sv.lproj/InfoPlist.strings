@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Öppen källkod, Apache License 2.0";
+NSCameraUsageDescription = "För att läsa koden på din väns skärm. Du kan också klistra in texten de skickar i stället.";
+NSLocalNetworkUsageDescription = "För att spela med en vän på samma Wi-⁠Fi. De två enheterna pratar direkt med varandra.";
+NSPhotoLibraryAddUsageDescription = "För att spara avtrycket av ditt parti bland dina bilder.";
