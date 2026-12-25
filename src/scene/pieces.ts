@@ -1,18 +1,28 @@
 import * as THREE from 'three';
 import type { Side } from '../engine/engine';
-import { black, white } from './pieces/yunzi';
+import { backs, faces } from './pieces/cap';
+import { coins, porcelain } from './pieces/coin';
+import { beans, kernels } from './pieces/corn';
 import { Ranks } from './pieces/crowd';
 import { dates, ginkgos } from './pieces/date';
+import { blocks, discs } from './pieces/jade';
 import { pits, shards } from './pieces/pit';
+import { droppings, reeds } from './pieces/reed';
 import { pebbles, twigs } from './pieces/stone';
 import { surface, type Kind } from './pieces/surface';
+import { black, white } from './pieces/yunzi';
 import type { Crowd, Piece, PieceSet, PiecesId, Quality } from './types';
 
 const SETS: Record<PiecesId, [(q: Quality) => Kind, (q: Quality) => Kind]> = {
   stone: [pebbles, twigs],
   pit: [pits, shards],
+  reed: [droppings, reeds],
+  corn: [kernels, beans],
   date: [dates, ginkgos],
+  cap: [faces, backs],
+  coin: [coins, porcelain],
   yunzi: [black, white],
+  jade: [discs, blocks],
   shard: [pebbles, shards],
 };
 

@@ -1,6 +1,6 @@
-// Photographs the playing pieces for the interface. Run after changing src/scene/pieces:
+// Photographs the playing pieces for the interface. Run after changing src/scene/pieces, for all of them or only some:
 //
-//   node scripts/portraits.mjs
+//   node scripts/portraits.mjs [set …]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +16,8 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true, args:
 const page = await browser.newPage({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 1 });
 await page.goto(server.resolvedUrls.local[0] + 'dev/stage.html');
 await page.waitForFunction(() => window.stage, null, { timeout: 60_000 });
-for (const id of ['stone', 'pit', 'date', 'yunzi'])
+const some = process.argv.slice(2);
+for (const id of some.length ? some : ['stone', 'pit', 'reed', 'corn', 'date', 'cap', 'coin', 'yunzi', 'jade'])
   for (const side of [0, 1]) {
     const url = await page.evaluate(([id, side]) => window.stage.portrait(id, side, 160), [id, side]);
     const bytes = Buffer.from(url.split(',')[1], 'base64');

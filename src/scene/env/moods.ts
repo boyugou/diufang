@@ -146,4 +146,14 @@ const brick: Mood = {
   look: { dust: '#e6dfd0', dustAmount: 0.5, mark: '#f4f1e8', markLight: true, dark: false },
 };
 
-export const MOODS: Record<SceneId, Mood> = { loess, snow, lamp, slate, brick };
+const wheat: Mood = { ...loess, ground: 'wheat' };
+
+const kang: Mood = { ...slate, ground: 'kang' };
+
+const shore: Mood = { ...loess, ground: 'shore' };
+
+const rain: Mood = { ...brick, ground: 'rain' };
+
+const lantern: Mood = { ...brick, ground: 'lantern' };
+
+export const MOODS: Record<SceneId, Mood> = { loess, snow, lamp, slate, brick, wheat, kang, shore, rain, lantern };

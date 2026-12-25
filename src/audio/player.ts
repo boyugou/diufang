@@ -11,7 +11,7 @@ import type { Make } from './workshop';
 const TOUCH: SoundName[] = ['press', 'release', 'hover', 'pat', 'stamp', 'place', 'lift', 'slide', 'pinch', 'toss', 'bury', 'scratch', 'refuse'];
 
 /** How much of a sound comes back from the walls and trees around. Snow swallows nearly all of it. */
-const ECHO: Record<SceneId, number> = { loess: 0.1, snow: 0.03, lamp: 0.14, slate: 0.2, brick: 0.16 };
+const ECHO: Record<SceneId, number> = { loess: 0.1, wheat: 0.06, slate: 0.2, brick: 0.16, shore: 0.04, rain: 0.22, snow: 0.03, kang: 0.12, lamp: 0.14, lantern: 0.18 };
 
 /** All sound of the game on one audio context. `rich` is for machines with power to spare. */
 export class Player {

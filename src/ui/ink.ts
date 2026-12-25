@@ -14,7 +14,17 @@ const INK = '#000';
 const HAND = "'Own Display', Display, serif";
 
 /** Pieces that ink leaves mostly white; the others stay dark inside a white rim. */
-const PALE: Record<PieceId, [boolean, boolean]> = { stone: [true, true], pit: [true, false], date: [false, true], yunzi: [false, true] };
+const PALE: Record<PieceId, [boolean, boolean]> = {
+  stone: [true, true],
+  pit: [true, false],
+  reed: [false, true],
+  corn: [true, false],
+  date: [false, true],
+  cap: [false, true],
+  coin: [false, true],
+  yunzi: [false, true],
+  jade: [false, true],
+};
 
 export interface Subject {
   rule: RuleSpec;

@@ -300,6 +300,26 @@ const SCENES: Record<SceneId, (s: Stage, rich: boolean) => void> = {
     s.wind(600, 2.6, { calm: -48, gust: -41 });
     s.bed('leaves', [1500], { calm: -53, gust: -42 });
   },
+  // At noon on the threshing floor.
+  wheat(s) {
+    s.wind(800, 3.2, { calm: -52, gust: -43 });
+  },
+  // By the Wei River.
+  shore(s) {
+    s.wind(700, 3, { calm: -50, gust: -42 });
+  },
+  // Rain that has set in.
+  rain(s) {
+    s.wind(600, 2.6, { calm: -50, gust: -44 });
+  },
+  // Indoors.
+  kang(s) {
+    s.wind(500, 2.6, { calm: -58, gust: -52 });
+  },
+  // An evening of the New Year.
+  lantern(s) {
+    s.wind(600, 2.6, { calm: -50, gust: -45 });
+  },
 };
 
 /** The sound of the place, for as long as someone is there. */

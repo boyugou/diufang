@@ -14,12 +14,22 @@ const SCENES: [SceneId, Text][] = [
   ['lamp', { zh: '油灯下', en: 'By lamplight' }],
   ['slate', { zh: '石桌', en: 'Slate table' }],
   ['brick', { zh: '青砖', en: 'Grey brick' }],
+  ['wheat', { zh: '麦场', en: 'Threshing floor' }],
+  ['shore', { zh: '河滩', en: 'Riverbank' }],
+  ['rain', { zh: '檐下', en: 'Rain' }],
+  ['kang', { zh: '炕桌', en: 'Kang' }],
+  ['lantern', { zh: '灯笼', en: 'Lanterns' }],
 ];
 const SETS: [PieceId, Text, Text][] = [
   ['stone', { zh: '石子', en: 'Pebble' }, { zh: '树枝', en: 'Twig' }],
   ['pit', { zh: '杏核', en: 'Apricot stone' }, { zh: '瓦片', en: 'Tile shard' }],
   ['date', { zh: '红枣', en: 'Dried date' }, { zh: '白果', en: 'Ginkgo nut' }],
   ['yunzi', { zh: '黑子', en: 'Black stone' }, { zh: '白子', en: 'White stone' }],
+  ['reed', { zh: '羊粪蛋', en: 'Dropping' }, { zh: '苇秆', en: 'Reed' }],
+  ['corn', { zh: '苞谷', en: 'Corn kernel' }, { zh: '黑豆', en: 'Black bean' }],
+  ['cap', { zh: '红盖', en: 'Red cap' }, { zh: '银盖', en: 'Silver cap' }],
+  ['coin', { zh: '铜钱', en: 'Coin' }, { zh: '瓷片', en: 'Porcelain shard' }],
+  ['jade', { zh: '玉璧', en: 'Jade disc' }, { zh: '玉琮', en: 'Jade block' }],
 ];
 const BOARD: [SoundName, Text, Text][] = [
   ['place', { zh: '丢子', en: 'Place' }, { zh: '子落在地上', en: 'a piece meets the ground' }],

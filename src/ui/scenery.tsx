@@ -23,7 +23,7 @@ export const Scenery = () => (
       />
       <Switch
         label={L('跟着时令换', 'Follow the season')}
-        hint={L('冬天在雪地，天黑了点灯', 'Snow in winter, a lamp after dark')}
+        hint={L('六月上麦场，冬天在雪地，天黑了点灯', 'The threshing floor in June, snow in winter, a lamp after dark')}
         value={settings.value.season}
         onChange={(season) => {
           change({ season });

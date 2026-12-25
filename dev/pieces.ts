@@ -105,7 +105,7 @@ if (view === 'game') {
   clearSky();
   const menu = document.createElement('div');
   menu.style.cssText = 'position: fixed; inset: 0; display: grid; grid: repeat(2, auto) / auto-flow auto; place-content: center; gap: 24px; background: #f3e7d2';
-  for (const id of ['stone', 'pit', 'date', 'yunzi'] as const)
+  for (const id of ['stone', 'pit', 'reed', 'corn', 'date', 'cap', 'coin', 'yunzi', 'jade'] as const)
     for (const side of [0, 1] as const) {
       const img = new Image(num('px', 160), num('px', 160));
       img.src = stage.portrait(id, side, num('px', 160) * devicePixelRatio);

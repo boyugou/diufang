@@ -100,6 +100,11 @@ public final class Main extends Activity {
       case "lamp": return R.style.lamp;
       case "slate": return R.style.slate;
       case "brick": return R.style.brick;
+      case "wheat": return R.style.wheat;
+      case "shore": return R.style.shore;
+      case "rain": return R.style.rain;
+      case "kang": return R.style.kang;
+      case "lantern": return R.style.lantern;
       default: return R.style.loess;
     }
   }

@@ -117,9 +117,9 @@ const USUAL: Settings = {
   effort: 'normal',
 };
 export const settings = kept('settings', USUAL, mended(USUAL, {
-  scene: oneOf<SceneId>('loess', 'snow', 'lamp', 'slate', 'brick'),
+  scene: oneOf<SceneId>('loess', 'wheat', 'slate', 'brick', 'shore', 'rain', 'snow', 'kang', 'lamp', 'lantern'),
   season: yes,
-  pieces: oneOf<PieceId>('stone', 'pit', 'date', 'yunzi'),
+  pieces: oneOf<PieceId>('stone', 'pit', 'reed', 'corn', 'date', 'cap', 'coin', 'yunzi', 'jade'),
   effects: number(0, 1),
   ambience: number(0, 1),
   mute: yes,

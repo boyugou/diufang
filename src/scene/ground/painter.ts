@@ -3,11 +3,16 @@ import type { Quality } from '../types';
 import { BRICK } from './brick';
 import { COMMON, LOOK, STROKES } from './common';
 import { GRAIN, GRAIN_SIDE } from './grain';
+import { KANG } from './kang';
+import { LANTERN } from './lantern';
 import { LOESS } from './loess';
+import { RAIN } from './rain';
+import { SHORE } from './shore';
 import { SLATE } from './slate';
 import { SNOW } from './snow';
+import { WHEAT } from './wheat';
 
-export const KINDS = { loess: LOESS, snow: SNOW, slate: SLATE, brick: BRICK };
+export const KINDS = { loess: LOESS, snow: SNOW, slate: SLATE, brick: BRICK, wheat: WHEAT, kang: KANG, shore: SHORE, rain: RAIN, lantern: LANTERN };
 export type GroundKind = keyof typeof KINDS;
 
 /** Half-side of the square round the board that is painted once, in full detail. */

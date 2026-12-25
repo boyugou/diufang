@@ -100,6 +100,11 @@ export const PIECES: Record<PiecesId, readonly [Body, Body]> = {
     { contact: 0.000085, weight: 0.7, bounce: 0.25, flop: [0.007, 0.6], swings: 125, longest: 0.08, modes: [[2720, 0.5], [3460, 0.35], [4350, 1], [5480, 0.5], [6650, 0.6], [8150, 0.35], [9300, 0.35]] },
     { contact: 0.00008, weight: 0.65, bounce: 0.25, flop: [0.006, 0.6], swings: 125, longest: 0.08, modes: [[2960, 0.5], [3790, 0.35], [4720, 1], [5930, 0.5], [7250, 0.6], [8800, 0.35], [10100, 0.35]] },
   ],
+  reed: [PEBBLE, PEBBLE],
+  corn: [PEBBLE, PEBBLE],
+  cap: [PEBBLE, PEBBLE],
+  coin: [PEBBLE, SHARD],
+  jade: [PEBBLE, PEBBLE],
   shard: [PEBBLE, SHARD],
 };
 
@@ -122,6 +127,34 @@ const EARTH: Floor = {
   loud: -28,
 };
 
+const SLATE: Floor = {
+  swings: 110,
+  longest: 0.09,
+  modes: [[535, 0.2], ...slab(925, 9000, 420, 0.92)],
+  contact: 0.00005,
+  voice: 0.8,
+  damp: 1,
+  bounce: 1,
+  grit: { count: 14, seconds: 0.04, low: 3500, high: 9000, gain: 0.03 },
+  drag: { grains: 700, low: 1800, high: 7000, hiss: 3800, q: 0.8, air: 0.08, rumble: 0.6, catches: 45 },
+  scratch: { grains: 1300, low: 3300, high: 9000, hiss: 4600, q: 1.4, air: 0.5, rumble: 0.8, catches: 90, tool: CHISEL },
+  loud: -26,
+};
+
+const BRICK: Floor = {
+  swings: 45,
+  longest: 0.05,
+  modes: [[238, 0.35], [410, 0.5], ...slab(780, 5600, 560, 0.95)],
+  contact: 0.00016,
+  voice: 0.45,
+  damp: 0.6,
+  bounce: 0.7,
+  grit: { count: 50, seconds: 0.08, low: 2000, high: 7000, gain: 0.07 },
+  drag: { grains: 900, low: 1200, high: 6200, hiss: 2900, q: 0.7, air: 0.12, rumble: 0.5, catches: 40 },
+  scratch: { grains: 3300, low: 2600, high: 8500, hiss: 3900, q: 1.3, air: 0.35, rumble: 1.1, catches: 60, tool: CHALK },
+  loud: -27,
+};
+
 export const FLOORS: Record<SceneId, Floor> = {
   loess: EARTH,
   lamp: { ...EARTH, loud: -29 },
@@ -138,30 +171,11 @@ export const FLOORS: Record<SceneId, Floor> = {
     scratch: { grains: 1700, low: 600, high: 3000, hiss: 1300, q: 0.7, air: 0.5, rumble: 0.12, catches: 45, tool: BRANCH },
     loud: -34,
   },
-  slate: {
-    swings: 110,
-    longest: 0.09,
-    modes: [[535, 0.2], ...slab(925, 9000, 420, 0.92)],
-    contact: 0.00005,
-    voice: 0.8,
-    damp: 1,
-    bounce: 1,
-    grit: { count: 14, seconds: 0.04, low: 3500, high: 9000, gain: 0.03 },
-    drag: { grains: 700, low: 1800, high: 7000, hiss: 3800, q: 0.8, air: 0.08, rumble: 0.6, catches: 45 },
-    scratch: { grains: 1300, low: 3300, high: 9000, hiss: 4600, q: 1.4, air: 0.5, rumble: 0.8, catches: 90, tool: CHISEL },
-    loud: -26,
-  },
-  brick: {
-    swings: 45,
-    longest: 0.05,
-    modes: [[238, 0.35], [410, 0.5], ...slab(780, 5600, 560, 0.95)],
-    contact: 0.00016,
-    voice: 0.45,
-    damp: 0.6,
-    bounce: 0.7,
-    grit: { count: 50, seconds: 0.08, low: 2000, high: 7000, gain: 0.07 },
-    drag: { grains: 900, low: 1200, high: 6200, hiss: 2900, q: 0.7, air: 0.12, rumble: 0.5, catches: 40 },
-    scratch: { grains: 3300, low: 2600, high: 8500, hiss: 3900, q: 1.3, air: 0.35, rumble: 1.1, catches: 60, tool: CHALK },
-    loud: -27,
-  },
+  slate: SLATE,
+  brick: BRICK,
+  wheat: EARTH,
+  kang: SLATE,
+  shore: EARTH,
+  rain: BRICK,
+  lantern: BRICK,
 };

@@ -27,24 +27,39 @@ export const SPEEDS: Record<Speed, Text> = {
 
 export const SCENES: Record<SceneId, Text> = {
   loess: { zh: '树荫', en: 'Shade' },
-  snow: { zh: '雪地', en: 'Snow' },
-  lamp: { zh: '油灯', en: 'Lamp' },
+  wheat: { zh: '麦场', en: 'Threshing floor' },
   slate: { zh: '石桌', en: 'Table' },
   brick: { zh: '砖院', en: 'Yard' },
+  shore: { zh: '河滩', en: 'Riverbank' },
+  rain: { zh: '檐下', en: 'Rain' },
+  snow: { zh: '雪地', en: 'Snow' },
+  kang: { zh: '炕桌', en: 'Kang' },
+  lamp: { zh: '油灯', en: 'Lamp' },
+  lantern: { zh: '灯笼', en: 'Lanterns' },
 };
 
 export const PIECES: Record<PieceId, [Text, Text]> = {
   stone: [T('石子', 'pebbles'), T('树枝', 'twigs')],
   pit: [T('杏核', 'apricot stones'), T('瓦片', 'tile shards')],
+  reed: [T('羊粪蛋', 'droppings'), T('苇秆', 'reeds')],
+  corn: [T('苞谷', 'corn kernels'), T('黑豆', 'black beans')],
   date: [T('红枣', 'red dates'), T('白果', 'ginkgo nuts')],
+  cap: [T('红盖', 'red caps'), T('银盖', 'silver caps')],
+  coin: [T('铜钱', 'coins'), T('瓷片', 'porcelain shards')],
   yunzi: [T('黑子', 'black'), T('白子', 'white')],
+  jade: [T('玉璧', 'jade discs'), T('玉琮', 'jade blocks')],
 };
 /** The same as the two sides of a game, who play, win and lose. */
 const SIDES: Record<PieceId, [Text, Text]> = {
   stone: [T('石子', 'the pebbles'), T('树枝', 'the twigs')],
   pit: [T('杏核', 'the apricot stones'), T('瓦片', 'the tile shards')],
+  reed: [T('羊粪蛋', 'the droppings'), T('苇秆', 'the reeds')],
+  corn: [T('苞谷', 'the corn kernels'), T('黑豆', 'the black beans')],
   date: [T('红枣', 'the red dates'), T('白果', 'the ginkgo nuts')],
+  cap: [T('红盖', 'the red caps'), T('银盖', 'the silver caps')],
+  coin: [T('铜钱', 'the coins'), T('瓷片', 'the porcelain shards')],
   yunzi: [T('黑子', 'the black stones'), T('白子', 'the white stones')],
+  jade: [T('玉璧', 'the jade discs'), T('玉琮', 'the jade blocks')],
 };
 /** A side by its pieces, as a value. English says “pebbles have” and “black has”; elsewhere it is always several. */
 export function sideOf(s: Side): Text {

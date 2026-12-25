@@ -4,8 +4,8 @@ import type { Side } from '../engine/engine';
 // World units: 1 is the gap between two lines. The board is centred on the origin,
 // columns run along +x, rows along +z, y is up and the ground is y = 0.
 
-export type SceneId = 'loess' | 'snow' | 'lamp' | 'slate' | 'brick';
-export type PieceId = 'stone' | 'pit' | 'date' | 'yunzi';
+export type SceneId = 'loess' | 'wheat' | 'slate' | 'brick' | 'shore' | 'rain' | 'snow' | 'kang' | 'lamp' | 'lantern';
+export type PieceId = 'stone' | 'pit' | 'reed' | 'corn' | 'date' | 'cap' | 'coin' | 'yunzi' | 'jade';
 /** All that can lie there. Pebbles against broken pottery are seen only in the history of the game. */
 export type PiecesId = PieceId | 'shard';
 export type Quality = 'low' | 'mid' | 'high';

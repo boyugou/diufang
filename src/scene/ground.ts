@@ -98,7 +98,7 @@ export class Ground {
     quality: Quality,
     lit: THREE.Color,
   ) {
-    const slab = kind === 'slate';
+    const slab = kind === 'slate' || kind === 'kang';
     if (quality === 'low') this.plate = new Plate(renderer, view, slab);
     if (slab) this.table = new Table(renderer, view, quality, lit, this.plate?.top);
     else if (!this.plate) {

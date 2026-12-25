@@ -39,7 +39,12 @@ it('knows every season, and the evening', async () => {
     invite();
     return told[0]?.text ?? '';
   };
-  expect(await words(noon(4))).toMatch('石桌');
+  expect(await words(noon(5))).toMatch('石桌');
+  expect(await words(noon(1))).toMatch('炕');
+  expect(await words(noon(4))).toMatch('河滩');
+  expect(await words(noon(6))).toMatch('麦');
+  expect(await words(noon(9))).toMatch('房檐');
+  expect(await words(new Date(2027, 1, 10, 21))).toMatch('灯笼');
   expect(await words(noon(10))).toMatch('砖地');
   expect(await words(new Date(2026, 6, 20, 22))).toMatch('油灯');
   // In summer the field is where people sit anyway.
