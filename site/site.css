@@ -226,9 +226,9 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .top.open { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
 .top.open > * { pointer-events: auto; }
 /* How many names have room in the strip is known for every language: see `strip` in parts.tsx. */
-.strip { display: flex; margin-left: auto; border-width: 4px; }
+.strip { --tall: 42px; display: flex; margin-left: auto; border-width: 4px; }
 .strip nav { display: flex; }
-.strip .cell { padding: 0 11px; min-height: 42px; font-size: 17.5px; }
+.strip .cell { padding: 0 11px; min-height: var(--tall); font-size: 17.5px; }
 .strip .cell + .cell:not(.narrow), .strip nav + .tongues { border-left: 1px solid var(--rule); }
 .strip .wide { display: none; }
 .home { display: block; border-width: 4px; text-decoration: none; font: 400 25px/42px Earth, var(--display); }
@@ -240,11 +240,11 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .icon { display: block; fill: currentColor; }
 .tongues > summary { display: block; min-width: 0; cursor: pointer; list-style: none; }
 .tongues > summary::-webkit-details-marker { display: none; }
-.tongues > summary > span { display: flex; align-items: center; gap: 7px; min-height: inherit; }
+.tongues > summary > span { display: flex; align-items: center; gap: 7px; min-height: var(--tall); }
 .tongues > summary .own-name { padding: 0; }
 .tongues[open] > summary { color: var(--ink); }
 .tongues[open] > summary::before { opacity: 1; }
-.tongues > ul { position: absolute; left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(100% + 13px); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--in-2), auto); border-width: 4px; }
+.tongues > ul { position: absolute; left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(100% + 13px); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); grid-template-rows: repeat(var(--in-2), auto); border-width: 4px; }
 .strip .tongues li > * { display: flex; justify-content: flex-start; min-height: 44px; padding: 0 12px; font-size: 16.5px; }
 @media (min-width: 480px) {
   .tongues > ul { grid-template-rows: repeat(var(--in-3), auto); }
@@ -252,9 +252,13 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 @media (min-width: 640px) {
   .tongues > ul { grid-template-rows: repeat(var(--in-4), auto); }
 }
+@media (min-width: 640px) and (max-height: 480px) {
+  .tongues > ul { grid-template-rows: repeat(var(--in-5), auto); }
+}
 /* A slip of paper that hangs from it when the browser asks for another language than that of the page. */
 .offer { position: absolute; z-index: -1; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(100% + 11px); display: flex; max-width: calc(100% - 28px); color: var(--ink); background: rgb(250 248 243); box-shadow: 0 0 0 1px rgb(38 20 4 / 0.13), 0 1px 3px rgb(38 20 4 / 0.32); font: 400 15px/1.45 var(--own); }
-.offer a { padding: 10px 4px 10px 14px; }
+/* It has the direction of the language it speaks. */
+.offer a { padding: 10px 0; padding-inline-start: 14px; padding-inline-end: 4px; }
 .offer button { flex: none; display: flex; align-items: center; justify-content: center; width: 42px; min-height: 42px; }
 .offer .icon { width: 17px; height: 17px; opacity: 0.6; }
 @media (hover: hover) {
@@ -762,7 +766,8 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   .top { padding: 22px 26px 0; }
   .strip .wide { display: inline-flex; }
   .strip .narrow { display: none; }
-  .strip .cell { min-height: calc(46px * var(--k)); padding: 0 calc(14px * var(--k)); font-size: calc(18.5px * var(--k)); }
+  .strip { --tall: calc(46px * var(--k)); }
+  .strip .cell { padding: 0 calc(14px * var(--k)); font-size: calc(18.5px * var(--k)); }
   .tongues > summary .own-name { font-size: calc(17px * var(--k)); }
   .tongues .icon { width: calc(22px * var(--k)); height: calc(22px * var(--k)); }
   .tongues > ul { left: auto; right: 26px; width: calc(700px * var(--k)); }

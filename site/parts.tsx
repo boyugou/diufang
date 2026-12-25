@@ -152,7 +152,7 @@ function Languages() {
               {l.name}
             </span>
           ) : (
-            <a class="cell own-name" href={to(lost ? '' : path, l)} lang={l.tag} dir={l.rtl && 'rtl'} hreflang={l.tag}>
+            <a class="cell own-name" href={to(lost ? '' : path, l)} lang={l.tag} hreflang={l.tag}>
               {l.name}
             </a>
           )}
