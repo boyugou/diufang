@@ -107,7 +107,7 @@ gh release create v<版本> release/diufang.html release/diufang.apk --title "�
 | 安卓 | WebView | 屏幕 | 试到什么程度 |
 |---|---|---|---|
 | 16 | 133 | 1080×2400 | 模拟手指下完一整盘；返回、横屏、存图、分享；扫码、选照片；跟电脑上的浏览器隔空对下；被系统关掉再打开；新版盖旧版 |
-| 13 | 109 | 1080×2340，带挖孔 | 模拟手指下完一整盘；返回、横屏、存图、分享；扫码、选照片；分屏、大号字、没有网；放到后台、被系统关掉再打开 |
+| 13 | 109 | 1080×2340，带挖孔 | 模拟手指下完一整盘；返回、横屏、存图、分享；扫码、选照片；分屏、大号字、没有网；放到后台、被系统关掉再打开；新版盖旧版，下到半截的棋接着下，断着网也能换地方、换棋子、换文字 |
 | 12 | 91 | 1080×2400 | 模拟手指下完一整盘；扫码、选照片；跟电脑上的浏览器隔空对下；被系统关掉再打开 |
 | 11 | 91 | 720×1600 | 各页看过，返回和存图试过，没有下完一盘 |
 | 7.0 | 53 | 720×1600 | 这个 WebView 太旧，只看到“先更新一样东西” |
@@ -221,7 +221,7 @@ All of this was tried in emulators on a computer. **It has never been on a real 
 | Android | WebView | Screen | What was tried |
 |---|---|---|---|
 | 16 | 133 | 1080×2400 | a whole game by simulated touch; back, lying on its side, saving a picture, sharing; scanning a code, choosing a photo; a game against a browser on a computer; closed by the system and opened again; a new version over the old one |
-| 13 | 109 | 1080×2340, with a camera hole | a whole game by simulated touch; back, lying on its side, saving a picture, sharing; scanning a code, choosing a photo; split screen, large text, no connection; in the background, closed by the system and opened again |
+| 13 | 109 | 1080×2340, with a camera hole | a whole game by simulated touch; back, lying on its side, saving a picture, sharing; scanning a code, choosing a photo; split screen, large text, no connection; in the background, closed by the system and opened again; a new version over the old one with a game half played, and then other places, pieces and languages without a connection |
 | 12 | 91 | 1080×2400 | a whole game by simulated touch; scanning a code, choosing a photo; a game against a browser on a computer; closed by the system and opened again |
 | 11 | 91 | 720×1600 | all kinds of pages, back and saving a picture; no whole game |
 | 7.0 | 53 | 720×1600 | this WebView is too old, so only “One thing to update first” |
