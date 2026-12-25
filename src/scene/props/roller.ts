@@ -101,16 +101,22 @@ function stoneMaterial(kit: Kit) {
     vertex: 'vStone = aStone;',
     fragment: /* glsl */ `
       varying vec3 vStone;
+      #ifdef LIGHT
+      // without a relief the marks on the stone have to be told by colour alone
+      const float TOLD = 2.4, FINER = .55;
+      #else
+      const float TOLD = 1., FINER = 1.;
+      #endif
       // noise, or its mean where the pixels are too coarse for it and it would show as a grid of dots
       float grain(vec3 q, float f){ return mix(.5, noise(q*f), seen(.45*f*length(fwidth(vQ)))); }
       // the marks of a pointed chisel, side by side at a slant, wherever nothing has worn them away
       float hewn(vec3 q){
         vec2 p = vStone.z > .5 ? q.yz*vec2(1., .8) : vec2(q.x, atan(q.y, q.z)*1.5);
         float u = (p.x*.55 + p.y)*7.5 + 1.3*noise(q*1.7);
-        return smoothstep(.3,1., sin(u*6.283)*.5+.5)*smoothstep(.42,.60, noise(vec3(p*3.1, floor(u+.25))))*seen(12.*length(fwidth(vQ)));
+        return smoothstep(.3,1., sin(u*6.283)*.5+.5)*smoothstep(.42,.60, noise(vec3(p*3.1, floor(u+.25))))*seen(12.*FINER*length(fwidth(vQ)));
       }
       // small and ragged, where a harder grain fell out
-      float pocks(vec3 q){ return smoothstep(.60,.78, .62*noise(q*19.+3.)+.38*noise(q*41.))*smoothstep(.42,.62, noise(q*2.3+5.))*seen(14.*length(fwidth(vQ))); }
+      float pocks(vec3 q){ return smoothstep(.60,.78, .62*noise(q*19.+3.)+.38*noise(q*41.))*smoothstep(.42,.62, noise(q*2.3+5.))*seen(14.*FINER*length(fwidth(vQ))); }
       float relief(vec3 q){
         float rough_ = 1.-.8*vStone.x;
         // the ends were broken off in facets, and the edges between those are worn by now
@@ -128,8 +134,8 @@ function stoneMaterial(kit: Kit) {
         c = mix(c, ${rgb('#d8d2c2')}, .28*smoothstep(.70,.92, grain(q+.2, 23.))*smoothstep(.35,.65, noise(q*1.7+1.)));
         c = mix(c, ${rgb('#5f635f')}, .5*smoothstep(.62,.8, noise(q*vec3(1.6,5.,5.)+2.)));
         c = mix(c, c*1.22+.02, vStone.x*.7);
-        c *= 1.-.22*hewn(q)*(1.-vStone.x);
-        c *= 1.-.32*pocks(q);
+        c *= 1.-.22*TOLD*hewn(q)*(1.-vStone.x);
+        c *= 1.-.32*TOLD*pocks(q);
         // earth and chaff have settled in the grooves, and on whatever lies near the ground
         float up = smoothstep(.0,.9, normalize(vNormal*mat3(viewMatrix)).y);
         float dust = max(vStone.y*.95, smoothstep(.5,.75, fbm(q*2.6+8.))*(.35+.4*up));

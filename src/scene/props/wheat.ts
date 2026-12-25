@@ -54,8 +54,11 @@ function piles(light: boolean): Pile[] {
     if (out < 0.5 || z < edge(x) + 2.6 || p.next() > Math.exp(-Math.max(0, out - 3) / 5)) continue;
     drop(x, z, out < 1.6 ? 3 : 2 + (p.next() < 0.5 ? 1 : 0), p.range(0.7, 1.1), out < 1.6 ? 1.05 : 1.35);
   }
-  // On a weak machine the ground this near to the eye is only painted roughly, so more of it is covered.
-  if (light) for (let i = 0; i < 150; i++) drop(p.range(-7, 8), p.range(9.2, 12), 2, p.range(0.8, 1.2), 0.6);
+  // On a weak machine the ground this near to the eye is only painted roughly, so more of it is covered. The title ends before that.
+  if (light) for (let i = 0; i < 150; i++) {
+    const x = p.range(-7, 8);
+    drop(x, 11.4 + 0.25 * x + p.range(0, 2.4), 2, p.range(0.8, 1.2), 0.6);
+  }
   return all;
 }
 
@@ -77,7 +80,9 @@ export function wheat(kit: Kit): Part[] {
   const field = new Litter(kit, kit.shapes([81, 82, 83]).map((seed) => stubble(kit, 5, new Rand(seed))), threshed(kit, 'field', time), 400, { strewn: true });
   // the shadows of things are only worked out near the board
   for (const m of field.meshes) m.castShadow = false;
-  const straws = new Litter(kit, kit.shapes(STALKS).map((o, i) => straw(kit, o.long, o, new Rand(35 + i))), strawMaterial(kit, DUST), 30, { strewn: true });
+  // turned so that its ends lie along x, as the dark patch beneath it does
+  const stalks = kit.shapes(STALKS).map((o, i) => straw(kit, o.long, o, new Rand(35 + i)).rotateY(o.bend / 2));
+  const straws = new Litter(kit, stalks, strawMaterial(kit, DUST), 30, { strewn: true });
   const grains = new Litter(kit, [grain(kit)], grainMaterial(kit), 40, { strewn: true });
   const bunch = kit.mesh(ears(kit, new Rand(25)), earMaterial(kit));
   const tines = fork(kit, 1.15);
@@ -149,8 +154,10 @@ export function wheat(kit: Kit): Part[] {
         straws.begin(l);
         for (const at of l.scatter(p, 20, { size: 0.4, swept: 0.75, reach: 3 })) {
           const shape = Math.floor(p.next() * STALKS.length) % straws.meshes.length;
-          const { long, joint } = STALKS[shape];
-          straws.put(shape, at, { turn: p.next() * 6.28 }, [p.next(), p.next() * 0.6, joint, p.next()], [Math.min(1, 0.5 * long), 0.055, 0.3]);
+          const { long, joint, snap } = STALKS[shape];
+          // Without a shadow a stalk needs that patch, but the patch is straight, and beside a broken one it would show.
+          const patch = kit.light && !snap;
+          straws.put(shape, at, { turn: p.next() * 6.28 }, [p.next(), p.next() * 0.6, joint, p.next()], patch ? [Math.min(1, 0.5 * long), 0.055, 0.3] : undefined);
         }
         straws.done();
       },
