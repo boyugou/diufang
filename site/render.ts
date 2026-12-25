@@ -12,7 +12,7 @@ const quoted = (s: string) => safe(s).replace(/"/g, '&quot;');
 
 const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length;
 /** With all signs and spaces. A syllable of Korean is as wide as two letters. */
-const lengthOf = (s: string) => s.replace(/[\uac00-\ud7af]/g, '··').length;
+export const lengthOf = (s: string) => s.replace(/[\uac00-\ud7af]/g, '··').length;
 /** So many letters are a line in the narrowest columns. What is longer has to be divided there after all, and nobody makes one piece of it. */
 const MOST = 17;
 const flat = (x: ComponentChildren): ComponentChildren[] => (Array.isArray(x) ? x.flatMap(flat) : x === null || x === undefined || typeof x === 'boolean' || x === '' ? [] : [x]);

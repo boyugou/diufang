@@ -4,7 +4,7 @@ import { fill, L } from '../src/i18n';
 import { Icon } from '../src/ui/icons';
 import { inOrder } from './languages';
 import { longest, thai, widthOf, widthOfName } from './measure';
-import { close, together } from './render';
+import { close, lengthOf, together } from './render';
 import { LANGUAGES, Photo, file, page, play, say, spoken, styles, t, to, up, type ShotName } from './site';
 
 /** The pages that the menu names, in its order. */
@@ -245,7 +245,7 @@ export function Opening({ name, alt, title, children }: { name: 'brick' | 'slate
 function halves(name: string): [first: string, second: string, between: string] | undefined {
   const [words, within, between] = name.includes(' ') ? [name.split(' '), '\u00a0', ' '] : /\p{Script=Thai}/u.test(name) ? [thai(name), '\u2060', '\u200b'] : [name.split(/(?<=-)(?!\u2060)/), '', ''];
   const half = (some: string[]) => some.join(within).replace(/-(?=\p{L})/gu, '-\u2060');
-  const all = words.slice(0, -1).flatMap((word, i): [string, string, string][] => (word.length > 2 ? [[half(words.slice(0, i + 1)), half(words.slice(i + 1)), between]] : []));
+  const all = words.slice(0, -1).flatMap((word, i): [string, string, string][] => (lengthOf(word) > 2 ? [[half(words.slice(0, i + 1)), half(words.slice(i + 1)), between]] : []));
   const uneven = ([a, b]: string[]) => Math.abs(wide(a) - wide(b));
   return all.sort((a, b) => uneven(a) - uneven(b))[0];
 }
