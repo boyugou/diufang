@@ -328,7 +328,7 @@ main:focus { outline: 0; }
 .names .slip { margin-bottom: 14px; font-size: 28px; }
 .foot .last, .onward { word-break: keep-all; }
 .names li:first-child .slip { font-family: Earth, var(--display); }
-[data-lang='en'] .names { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+[data-lang='en'] .names { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); }
 [data-lang='en'] .names i { margin-bottom: 4px; color: var(--ink); font-size: 15px; }
 
 /* ---- take it home ---- */
@@ -592,6 +592,7 @@ main:focus { outline: 0; }
   .chapter .shot + .text + .shot figcaption { padding-left: 0; }
 }
 @media (min-width: 600px) {
+  [data-lang='en'] .names { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   [data-lang='en'] .stele { right: auto; width: 440px; }
   .night { min-height: 600px; height: 56.25vw; max-height: 100vh; }
   .night img { object-position: 20% 45%; }
@@ -803,7 +804,7 @@ main:focus { outline: 0; }
   .foot nav a { flex: 1 0 auto; padding-right: 30px; }
 }
 @media (min-width: 900px) and (max-width: 1160px) {
-  [data-lang='en'] .names { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  [data-lang='en'] .names { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   [data-lang='zh'] .leaf .wrap { grid-template-columns: auto minmax(0, 1fr) 52%; column-gap: 30px; }
   [data-lang='zh'] .leaf h1 { font-size: 84px; }
   .leaf .seal { padding: 0 22px; }
