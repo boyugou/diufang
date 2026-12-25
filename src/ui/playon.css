@@ -1,16 +1,22 @@
 /* Who plays which side from here: a plaque that opens above the button that asks for it. */
 .play-on { padding: 0 14px 14px; gap: 12px; }
 .menu-pop.play-on p { padding: 8px 0 0; }
-.play-on .pick .cell { justify-content: center; padding: 8px 2px; border: 1px solid var(--rule); font-size: 18px; }
+/* With its margin of paper it is as wide as the fields above. */
+.menu-pop.play-on .seal { margin: 0 3px; }
+.play-on .pick { --size: 18px; --room: 80px; --fit: min(var(--size), max(var(--least), var(--room) / (var(--long) * var(--em)))); }
+.play-on .pick .cell { justify-content: center; padding: 8px 2px; border: 1px solid var(--rule); font-size: var(--fit); }
 .seat { display: flex; align-items: center; gap: 3px; }
 .seat img { width: 30px; height: 30px; margin: -5px 0 -5px -7px; }
 .play-on .cell:not([aria-checked='true']) img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
-[data-words='spaced'] .play-on .pick .cell { font-size: 16px; }
-[data-words='spaced'] .play-on .seats .cell { font-size: min(16px, 60px / (var(--long) * var(--em))); }
+[data-words='spaced'] .play-on .pick { --size: 16px; }
+/* Beside the picture of a stone there is less room. */
+[data-words='spaced'] .play-on .sides { --room: 56px; }
+[data-words='spaced'] .play-on .pick .cell { font-size: var(--fit); }
 @media (max-width: 340px) {
   .seat img { width: 24px; height: 24px; }
-  [data-words='spaced'] .play-on .pick .cell { font-size: 14.5px; letter-spacing: 0; }
-  [data-words='spaced'] .play-on .seats .cell { font-size: min(14.5px, 52px / (var(--long) * var(--em))); }
+  .play-on .pick { --room: 70px; }
+  [data-words='spaced'] .play-on .sides { --room: 50px; }
+  [data-words='spaced'] .play-on .pick { --size: 14.5px; }
 }
 @media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
   .menu-pop.play-on { display: grid; grid-template-columns: 100%; gap: 9px; }
@@ -19,7 +25,23 @@
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   .menu-pop.play-on { gap: 8px; padding-bottom: 8px; }
   .menu-pop.play-on p { padding-top: 2px; }
+  .menu-pop.play-on .seal { min-height: 46px; }
   .play-on .pick .cell { min-height: 42px; padding: 4px 2px; }
-  [data-words='spaced'] .play-on .pick .cell { font-size: 15px; letter-spacing: 0; }
-  [data-words='spaced'] .play-on .seats .cell { font-size: min(15px, 60px / (var(--long) * var(--em))); }
+  .play-on .pick { --room: 74px; }
+  .seat img { width: 26px; height: 26px; }
+  [data-words='spaced'] .play-on .pick { --size: 15px; }
+  [data-words='spaced'] .play-on .sides { --room: 53px; }
+}
+@media (max-height: 345px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
+  .menu-pop.play-on { gap: 5px; padding-bottom: 6px; }
+  .play-on .pick .cell { min-height: 39px; }
+}
+/* A window as low as this has no room for anything beside the question. */
+@media (max-height: 300px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
+  .page [data-flat] .menu-pop.play-on { top: 0; max-height: 100%; }
+  .menu-pop.play-on { padding: 0 14px 2px; gap: 3px; }
+  .menu-pop.play-on p { padding-top: 0; }
+  .menu-pop.play-on p b { font-size: 21px; }
+  .play-on .pick .cell { min-height: 32px; padding: 2px; }
+  .menu-pop.play-on .seal { min-height: 38px; }
 }

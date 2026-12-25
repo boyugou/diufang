@@ -48,7 +48,7 @@ export const SealLink = ({ href, children }: { href: string; children: Component
 /** A field of a rubbing that can be pressed. */
 export function Cell({ class: c, children, ...rest }: ButtonProps) {
   return (
-    <button type="button" class={cx('cell', c)} {...rest}>
+    <button type="button" class={cx('cell', c)} style={{ '--long': together(children) }} {...rest}>
       {children}
     </button>
   );

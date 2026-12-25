@@ -185,6 +185,8 @@ const NARROW: Record<string, Kind> = {
   Dead: 'three',
   'Take off': 'three',
   Clear: 'three',
+  'In hand': 'count',
+  'To play': 'count',
 };
 
 /** The name that `p` gives to its part `c`, or to all that is in it: a property, a variable, a function, or an object by its `id`. */
