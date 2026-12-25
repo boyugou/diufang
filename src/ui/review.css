@@ -61,6 +61,20 @@
 /* playing on from here: see playon.css */
 .talk .menu-pop { top: auto; bottom: calc(100% + 24px); width: 340px; }
 
+/* ---- small windows that are wider than high ---- */
+
+/* There is no room for the words beside the buttons. They stand above them. */
+@media (min-aspect-ratio: 21/20) and (min-width: 541px) and (max-width: 940px) and (min-height: 521px) {
+  .talk { grid-template: 'strand strand' auto 'words words' minmax(94px, auto) 'ways steps' auto / 1fr auto; }
+  .strand { height: clamp(88px, 17vh, 112px); }
+  .talk > .prompt { padding: 14px 14px 4px 18px; align-self: start; }
+  .talk .ways .cell, .steps-row .cell { height: 55px; margin-top: 0; border-top: 1px solid var(--rule); }
+  .talk .ways .cell { flex: 1; min-width: 0; padding: 0 6px; }
+  .talk .ways > * { --room: calc((100vw - 308px) / 2.3 - 14px); }
+  .talk .ways > .seal { --room: calc((100vw - 308px) / 1.77 - 34px); flex: 1.3; min-width: 0; min-height: 50px; margin: 4px 0 1px 3px; padding: 0 8px; }
+  [data-words='spaced'] .talk .ways > .seal { --size: 18px; }
+}
+
 /* ---- upright phones ---- */
 
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
