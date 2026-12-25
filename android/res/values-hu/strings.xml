@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="save">Mentés a telefonra</string>
+  <string name="missing">A Diufang tábláját ez rajzolja: „%1$s”. Ezen a telefonon nincs rajta, vagy éppen most frissül. Próbáld újra egy perc múlva. Ha akkor sem megy, telepítsd az alkalmazásboltból.</string>
+  <string name="outdated">A Diufang tábláját ez rajzolja: „%1$s”. A telefonodon rajta van, de túl régi: a verziója %2$s, és %3$s vagy újabb kell. Frissítsd az alkalmazásboltban, vagy ha ott nincs, frissítsd a telefon rendszerét. Aztán nyisd meg újra a játékot.</string>
+  <string name="graphics">A földet és a köveket térben rajzoljuk, OpenGL ES 3.0-val, és ennek a telefonnak a grafikus chipje ezt nem tudja. A játékhoz újabb telefon kell.</string>
+  <string name="broken">A játék nem indult el. Zárd be, és nyisd meg újra. Ha így sem megy, indítsd újra a telefont, vagy frissítsd az alkalmazásboltban ezt: „%1$s”.</string>
+  <string name="update">Frissítés</string>
+</resources>

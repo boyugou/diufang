@@ -282,6 +282,7 @@ function More({ m }: { m: Match }) {
         <small>{size(m.setup.rule)}</small>
       </p>
       <Cell onClick={() => consult(m.setup)}>{L('看规矩', 'Rules of this game')}</Cell>
+      <Cell onClick={() => go('scenery')}>{L('换地方，换棋子', 'Place and pieces')}</Cell>
       <Cell onClick={() => go('settings')}>{L('设置', 'Settings')}</Cell>
       <Cell onClick={toggleSound}>{settings.value.mute ? L('开声', 'Sound on') : L('静音', 'Mute')}</Cell>
       {!over && f?.here.value && (

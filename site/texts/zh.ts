@@ -1,12 +1,15 @@
 // Everything the site says in Chinese, apart from the rules, their stories and the glossary, which it takes from
-// src/content. The other languages have the same keys. [words](where) is a link: to a page of the site, to a place on
-// it (#where), into the game (play/where), or to one of the places that site.tsx knows by name.
+// src/content. en.ts has the same keys, and all other languages find their words by the two: see index.ts.
+// [words](where) is a link: to a page of the site, to a place on it (#where), into the game (play/where), or to one of
+// the places that site.tsx knows by name. What the pages put into a text stands in { }, as in the texts of the game.
 export default {
   name: '丢方',
   skip: '跳到正文',
   menu: '目录',
   play: '开局',
   resume: '接着下',
+  /** What somebody reads on a page in another language than that of the browser. Every language names itself. */
+  offer: '这一页也有中文的',
   pages: { how: '咋下', rules: '各地的下法', story: '来历', yours: '你们那搭咋下', take: '带回家' },
 
   front: {
@@ -60,7 +63,7 @@ export default {
       web: { title: '网页', text: '点开就下。在浏览器里开过一回，没有网也打得开。', tongues: '它还会说这些话：', link: '开局' },
       file: { title: '电脑', text: '整副棋就一个文件，{size}\u00a0MB。双击，浏览器一打开就能下。存在 U 盘里、发给别人，都行。', link: '下载 丢方.html' },
       apk: { title: '安卓手机、平板', text: '下载，点开，照着提示装上，{size}\u00a0MB。除了跟人联机，它不连网。', link: '下载 diufang.apk' },
-      android: { title: '安卓手机、平板', text: '用 Chrome 打开[网页版](play/)，点右上角的“⋮”，再点“添加到主屏幕”。往后点图标就开，没有网也能下。' },
+      android: { title: '安卓手机、平板', text: '用 Chrome 打开[网页版](play/)，点右上角的“⋮”，再点“安装并创建快捷方式”，旧些的 Chrome 里叫“添加到主屏幕”。往后点图标就开，没有网也能下。' },
       apple: { title: '苹果手机、平板', text: '用 Safari 打开[网页版](play/)，挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。头一回从主屏幕上打开，要连着网，往后没有网也能下。只在 Safari 里下，隔得久了没来，下过的就给清掉了。已经下过的，先到游戏的“设置”里点“放到主屏幕上”，棋就都跟着过去。' },
       mac: { title: 'Mac', text: '用 macOS 12 或更新的系统，打开磁盘映像，把“丢方”拖进“应用程序”。先头在浏览器里下过的棋，拿游戏“设置”里的“搬家”带过去。', link: '下载 diufang.dmg' },
       wechat: '在微信里打开的，先点右上角的“…”，再点带“浏览器”或者“Safari”的那一条。',
@@ -195,7 +198,7 @@ export default {
       },
     },
     set: {
-      title: '{name}咋下：规矩、出处，点开就能下',
+      title: '{name}咋下：丢方的规矩和出处，点开就能下',
       play: '就下这一套',
       compare: '跟别处比一比',
       story: '来历',
@@ -243,7 +246,7 @@ export default {
     },
     said: {
       title: '你说的',
-      none: '上头答一条，这里就多一行。',
+      none: '答一条，这里就多一行。',
       copy: '拷下来',
       copied: '拷好了。回到聊天里，按住输入框，点“粘贴”。谁给你的网址，就发回给谁。',
       hand: '这搭不让直接拷。按住下面的字，全选，再拷走。',
@@ -292,7 +295,7 @@ export default {
 
   footer: {
     line: '丢方是大家的，随便下，随便传。',
-    source: '[源代码](source)按 [Apache-2.0](licence) 许可公开。字体是 ZCOOL XiaoWei、Ma Shan Zheng、Noto Sans SC、Philosopher 和 Source Sans 3，都是 SIL Open Font License。',
+    source: '[源代码](source)按 [Apache-2.0](licence) 许可公开。字体是 {fonts}，都是 SIL Open Font License。',
     pictures: '照片是在游戏自己的场景里拍的。这个网站不用 Cookie，也不统计谁来过。',
     tell: '哪里写错了，[告诉我们](issues)。',
   },

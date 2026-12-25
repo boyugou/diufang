@@ -31,9 +31,12 @@ export function look(v: View, p: Painter) {
   v.gGrain.value = p.grain.texture;
 }
 
+/** The one that was made last: what the ground looks like now, for the water that lies on it and lets it show through. */
+export let ground: View;
+
 export function view(): View {
   const painted = Object.fromEntries(['gNearA', 'gNearR', 'gFarA', 'gFarR', 'gBend', 'gGrain'].map((k) => [k, { value: null }]));
-  return {
+  return (ground = {
     ...painted,
     gForm: { value: new THREE.Vector4(1, 1, 0, 0) },
     gHaze: { value: new THREE.Color() },
@@ -41,7 +44,7 @@ export function view(): View {
     gAirAt: { value: new THREE.Vector3(12, 62, 0.92) },
     coMap: { value: null },
     coHalf: { value: 8 },
-  };
+  });
 }
 
 const PARS = /* glsl */ `

@@ -10,7 +10,7 @@ import { Engine, fromOf, kindOf, makePosition, mkMove, MOVE, PLACE, Phase, TAKE,
 import { enter } from '../src/engine/levels';
 import { presetById } from '../src/engine/rules';
 import type { Position } from '../src/engine/worker';
-import { better, dayOf, nextFor, puzzleFor, puzzleOf, runOn, skill, Solve } from '../src/game/solve';
+import { better, dayOf, nextFor, puzzleFor, puzzleOf, runOn, skill, Solve, turnsOf } from '../src/game/solve';
 import { daily, learned, solved, tried } from '../src/game/store';
 import { Table } from '../src/game/table';
 import { lang } from '../src/i18n';
@@ -62,6 +62,57 @@ it.each([...new Set(PUZZLES.map((p) => p.rule))])('%s: whoever finds the answer 
 it('has no puzzle twice, not even as a mirror image', () => {
   // The id is made from the board, whichever way round it lies.
   expect(new Set(PUZZLES.map((p) => p.id)).size).toBe(PUZZLES.length);
+});
+
+it('calls it a threat, or a door that was closed, only where a shape would count', () => {
+  // By some rules the same shape does not take twice in a row.
+  const e = new Engine(wasm);
+  for (const p of PUZZLES) {
+    e.setRule(presetById(p.rule)!.engine);
+    const at = (n: number) => {
+      e.load(p.start);
+      for (const a of p.line.slice(0, n)) e.apply(a);
+      return e.save();
+    };
+    /** Where a side could complete something after `n` actions if it were its turn. */
+    const goals = (n: number, who: number) => {
+      e.load(at(n).map((x, i) => (i === 0 ? who : i === 2 || i === 3 ? 0 : x)));
+      return e.actions().filter((a) => kindOf(a) !== TAKE && e.gain(a) > 0).map(toOf);
+    };
+    for (const t of turnsOf(e, p.start, p.line)) {
+      if (t.shut) expect(goals(t.from, 1 - t.side), p.id).toContain(toOf(p.line[t.from]));
+      at(t.to);
+      if (t.opens && [Phase.Place, Phase.Move].includes(e.view().phase)) expect(goals(t.to, t.side), p.id).not.toEqual([]);
+    }
+  }
+});
+
+it('speaks of two at once, and of a square opened and closed, only where that is what scores', () => {
+  const e = new Engine(wasm);
+  for (const p of PUZZLES) {
+    if (p.theme !== 'double' && p.theme !== 'mill') continue;
+    e.setRule(presetById(p.rule)!.engine);
+    if (p.theme === 'double') {
+      expect(turnsOf(e, p.start, p.line).some((t) => t.side === p.side && t.shapes.length > 1), p.id).toBe(true);
+      continue;
+    }
+    // Points where one of the solver's squares has been opened, and whether a stone that left one, or came to one, scored.
+    const open = new Set<number>();
+    let scored = false;
+    e.load(p.start);
+    for (const a of p.line) {
+      const mine = e.view().side === p.side && kindOf(a) === MOVE;
+      const { shapes } = e.apply(a)!;
+      if (!mine) continue;
+      const now = e.save();
+      e.load(now.map((x, i) => [p.side, Phase.Move, 0, 0][i] ?? x));
+      const left = e.apply(mkMove(toOf(a), fromOf(a)))!.shapes.some((s) => s.kind === 'square');
+      e.load(now);
+      scored ||= shapes.length > 0 && !shapes.some((s) => s.barred) && (left || open.has(toOf(a)));
+      if (left) open.add(fromOf(a));
+    }
+    expect(scored, p.id).toBe(true);
+  }
 });
 
 const root = fileURLToPath(new URL('..', import.meta.url));

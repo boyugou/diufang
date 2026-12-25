@@ -1,4 +1,4 @@
-import { about, between, hush, pick, rand, Take, wander, type Samples } from './dsp';
+import { about, between, hill, hush, pick, rand, Take, wander, type Gradual } from './dsp';
 import type { Material } from './materials';
 
 // What lives and moves around the board. All of it is heard from some way off, so the
@@ -14,11 +14,6 @@ function flutter(rate: number) {
   const n = 13 * rate;
   return Float32Array.from({ length: n }, (_, i) => 0.45 * a(i / n) + 0.35 * b(i / n) + 0.2 * c(i / n) - 0.5);
 }
-
-const hill = (u: number) => Math.sin(Math.PI * u);
-
-/** A long sound, made a stretch at a time so that something more urgent never waits for all of it. */
-type Gradual = Generator<undefined, Samples>;
 
 /**
  * Leaves in the wind. A single touch is too small to hear; what one hears is brush after
@@ -96,7 +91,7 @@ function cuckoo(rate: number) {
 }
 
 /** A few chirps of one tree sparrow. */
-function sparrow(rate: number, voice: number) {
+export function chirps(rate: number, voice: number) {
   const n = Math.floor(rand(1, 7));
   const t = new Take(rate, 0.2 + n * 0.42);
   let at = 0;
@@ -107,8 +102,9 @@ function sparrow(rate: number, voice: number) {
     else t.sing(at, rand(0.075, 0.12), (u) => hz * (1 + 0.42 * Math.sin(Math.PI * u ** 0.75) - 0.08 * u), (u) => g * hill(u) ** 0.8, [0.14, 0.04]);
     at += rand(0.13, 0.42);
   }
-  return t.level(-20);
+  return t;
 }
+const sparrow = (rate: number, voice: number) => chirps(rate, voice).level(-20);
 
 /** A crow over the fields. A caw is a rough voice: pulses, uneven, through a wide hard throat. */
 function crow(rate: number) {

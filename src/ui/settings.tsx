@@ -3,12 +3,12 @@ import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { canVibrate } from '../android';
 import { audio } from '../audio';
-import { lettersOf, NOTICES, PRIVACY, SOURCE, version } from '../content/credits';
+import { IN_ENGLISH, lettersOf, NOTICES, PRIVACY, SOURCE, version } from '../content/credits';
 import type { Effort } from '../engine/ai';
 import { friend } from '../game/friend';
 import { change, forget, settings } from '../game/store';
 import { ai, furnish, setVolume, stage, still, table } from '../game/world';
-import { joint, L, lang, tr, type Text } from '../i18n';
+import { chinese, joint, L, lang, tr, type Text } from '../i18n';
 import { isSource, languageOf } from '../languages';
 import { byHand, forgetful, install } from '../pwa';
 import type { Rate, Sharp } from '../scene/pace';
@@ -243,7 +243,7 @@ export function SettingsPage() {
             ? L('丢方不要钱，没有广告，也不收集任何东西。下过的棋只存在这台机器上，隔得久了没来，Safari 会把它们清掉。', 'Diufang is free, has no advertising and collects nothing. Your games stay on this device, but Safari erases them after a while away.')
             : L('丢方不要钱，没有广告，也不收集任何东西。下过的棋只存在这台机器上。', 'Diufang is free, has no advertising and collects nothing. Your games stay on this device.')}
           {joint('', ' ')}
-          <a href={PRIVACY} target="_blank" rel="noopener">
+          <a href={PRIVACY + (chinese() ? '' : IN_ENGLISH)} target="_blank" rel="noopener">
             {L('隐私，细说在这里', 'More about privacy')}
           </a>
         </p>

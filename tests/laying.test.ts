@@ -62,6 +62,8 @@ function sit() {
   };
 }
 const at = (...points: number[]) => points.map((p) => current.value.cells[p]);
+/** five by five points with a stone of the first side on one of them */
+const at0 = (p: number) => Array.from({ length: 25 }, (_, q) => +(q === p));
 
 beforeEach(() => {
   draft.value = null;
@@ -106,6 +108,36 @@ it('moves the one stone that a hand has moved, and lays everything anew only for
   clear();
   expect(stands.pop()).toBe(false);
   stop();
+});
+
+it('shows what a press would do where the hand is, also after the board has changed under it', () => {
+  const { laying, told, stage } = sit();
+  let marks: string[] = [];
+  Object.assign(stage, { mark: (all: { kind: string; p: number }[]) => (marks = all.map((m) => m.kind + m.p)) });
+  // What another window does
+  const elsewhere = (d: Partial<Draft>) => {
+    draft.value = { ...current.value, ...d };
+    told.length = 0;
+    laying.draw(0.6);
+  };
+  laying.hover(3);
+  elsewhere({ cells: at0(1) });
+  expect([marks, told]).toEqual([['land3'], ['hold 0']]);
+  elsewhere({ cells: at0(3) });
+  expect([marks, told]).toEqual([['red3'], ['raise 3']]);
+  // With other rules the point of this number is somewhere else.
+  const { engine: rule } = setOf('qifang');
+  laying.cursor.value = 3;
+  elsewhere({ ruleId: 'qifang', rule, cells: Array<number>(49).fill(0) });
+  expect([marks, told, laying.cursor.value]).toEqual([[], [], null]);
+  laying.hover(8);
+  expect(marks).toEqual(['land8']);
+  // Nor is anything left of what waited for another tap.
+  laying.press(9, true);
+  laying.release(9, false);
+  expect(marks).toEqual(['aim9']);
+  elsewhere({ cells: Array<number>(49).fill(0) });
+  expect([marks, told]).toEqual([[], ['let go']]);
 });
 
 it('takes two presses of a hand that trembles for one', async () => {

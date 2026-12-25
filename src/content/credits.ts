@@ -8,7 +8,9 @@ import { languageOf, type Lang, type Script } from '../languages';
 
 export { version };
 export const SOURCE = 'https://github.com/boyugou/diufang';
+/** Two pages in one: it begins in Chinese, and `IN_ENGLISH` leads to where it goes on in English. */
 export const PRIVACY = `${SOURCE}/blob/main/PRIVACY.md`;
+export const IN_ENGLISH = '#diufang-collects-nothing';
 export const SITE = 'https://boyugou.github.io/diufang/';
 
 const PHILOSOPHER = ['Philosopher', 'Source Sans 3'];
@@ -17,10 +19,10 @@ export const LETTERS: Record<Script, string[]> = {
   latin: PHILOSOPHER,
   vietnamese: PHILOSOPHER,
   cyrillic: PHILOSOPHER,
-  greek: ['GFS Neohellenic', 'Source Sans 3'],
-  arabic: ['El Messiri', 'Noto Sans Arabic'],
-  devanagari: ['Kurale', 'Noto Sans Devanagari'],
-  thai: ['Thasadith', 'Noto Sans Thai'],
+  greek: ['Arima', 'Source Sans 3'],
+  arabic: ['Mirza', 'Noto Sans Arabic'],
+  devanagari: ['Eczar', 'Noto Sans Devanagari'],
+  thai: ['Thasadith', 'Noto Sans Thai Looped'],
   japanese: ['Kaisei Tokumin', 'Noto Sans JP'],
   korean: ['Song Myung', 'Noto Sans KR'],
   traditional: ['LXGW WenKai TC', 'Noto Sans TC'],

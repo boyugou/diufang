@@ -158,12 +158,20 @@ export function takeUp(r: GameRecord) {
   startMatch(g.setup, g);
 }
 
-/** A slow game of the engine against itself, for the home page. */
+/** Seconds in which one may look at how the game behind the title has ended. */
+const SEEN = 6;
+/** A slow game of the engine against itself, for the home page. Once it is over, the next one begins. */
 export function startIdle() {
-  if (match.value?.idle) return;
+  const before = match.value;
+  if (before?.idle && !before.result.value) return;
   const rule = PRESETS[0];
-  lay(rule.engine);
-  open(alone({ ruleId: rule.id, rule: rule.engine, seats: [{ kind: 'ai', level: 4 }, { kind: 'ai', level: 4 }], clock: null }));
+  // With the first picture everything is there. After that one sees how the board is drawn.
+  lay(rule.engine, shown.value ? 0.9 : 0);
+  const m = alone({ ruleId: rule.id, rule: rule.engine, seats: [{ kind: 'ai', level: 4 }, { kind: 'ai', level: 4 }], clock: null });
+  open(m);
+  effect(() => {
+    if (m.result.value) setTimeout(() => match.value === m && startIdle(), SEEN * 1000);
+  });
 }
 /** For pages that show nothing of their own on the ground: whoever opens one of them first finds the same game there, and not bare earth. */
 export const furnish = () => void (drawn || startIdle());

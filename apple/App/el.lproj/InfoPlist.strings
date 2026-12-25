@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Ανοιχτός κώδικας, Apache 2.0";
+NSCameraUsageDescription = "Για να σαρώσεις τον κωδικό στην άλλη οθόνη. Μπορείς και να επικολλήσεις το κείμενο που σου στέλνουν.";
+NSLocalNetworkUsageDescription = "Για να παίξεις με φίλο στο ίδιο Wi-⁠Fi. Οι δύο συσκευές μιλούν απευθείας μεταξύ τους.";
+NSPhotoLibraryAddUsageDescription = "Για να αποθηκεύσεις το αποτύπωμα της παρτίδας σου στις φωτογραφίες σου.";

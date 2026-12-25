@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { KangTable } from './ground/kangtable';
+import { lacquer } from './ground/lacquer';
 import { AHEAD, NEAR, type GroundKind, type Rect } from './ground/painter';
 import { Plate } from './ground/plate';
 import { Table } from './ground/table';
@@ -88,6 +90,7 @@ export class Ground {
   readonly plate: Plate | null = null;
   private floor: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
   private table: Table | null = null;
+  private kang: KangTable | null = null;
 
   /** `lit` is how much light reaches things in the open. */
   constructor(
@@ -98,18 +101,21 @@ export class Ground {
     quality: Quality,
     lit: THREE.Color,
   ) {
-    const slab = kind === 'slate' || kind === 'kang';
-    if (quality === 'low') this.plate = new Plate(renderer, view, slab);
-    if (slab) this.table = new Table(renderer, view, quality, lit, this.plate?.top);
-    else if (!this.plate) {
+    if (kind === 'kang') {
+      const cut = { kaHalf: { value: new THREE.Vector3() } };
+      if (quality === 'low') this.plate = new Plate(renderer, view, true, lacquer(view, cut, true));
+      this.kang = new KangTable(view, cut, this.plate?.top);
+    } else if (quality === 'low') this.plate = new Plate(renderer, view, kind === 'slate');
+    if (kind === 'slate') this.table = new Table(renderer, view, quality, lit, this.plate?.top);
+    else if (!this.kang && !this.plate) {
       this.floor = new THREE.Mesh(folds.flat, groundMaterial(view, { bent: true }));
       this.floor.receiveShadow = true;
       this.floor.matrixAutoUpdate = false;
     }
-    this.group.add((this.table?.group ?? this.plate?.floor ?? this.floor)!);
+    this.group.add((this.table?.group ?? this.kang?.group ?? this.plate?.floor ?? this.floor)!);
     // After the stones, so that no chip works out ground that they hide, and before the shade that props bring for it.
     this.group.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.renderOrder = 0.5;
+      if (o instanceof THREE.Mesh) o.renderOrder ||= 0.5;
     });
   }
 
@@ -122,6 +128,7 @@ export class Ground {
   /** The table is cut to the playing area; bare ground goes on for ever. */
   setClear(c: Clear) {
     this.table?.fit(c);
+    if (this.kang?.fit(c)) this.plate?.touch();
   }
 
   /** Paints what lies around the table, if that has changed. Says whether it had. */
@@ -143,6 +150,7 @@ export class Ground {
   dispose() {
     this.group.removeFromParent();
     this.table?.dispose();
+    this.kang?.dispose();
     this.plate?.dispose();
     this.floor?.material.dispose();
   }

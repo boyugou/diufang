@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { clear, stack } from './props/stack';
 import type { Quality, SceneId } from './types';
+import { cuts, panes } from './window';
 
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
 
@@ -17,6 +19,17 @@ export const shadeUniforms: Record<string, THREE.IUniform> = {
   shEdge: { value: new THREE.Vector2(1e3, 1e4) }, // where the shade of the tree ends
   shEave: { value: new THREE.Vector4() }, // the shadow of a roof: direction, distance, softness of its edge
   shNight: { value: 0 },
+  // Two lanterns out of the picture: where they hang, where the light of each falls and how far it reaches, the light that
+  // is left on the ground, how far their shadows have swung, the scale and strength of these, and how large a lantern is.
+  shHang: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+  shPool: { value: [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 1)] },
+  shSoft: { value: [blank, blank] },
+  shSwing: { value: [new THREE.Vector2(), new THREE.Vector2()] },
+  shLantern: { value: new THREE.Vector3(0.05, 0, 1) },
+  shBall: { value: new THREE.Vector4() }, // something round that sways in their light, and its radius
+  // Two small ones among the things that lie about: where, and how much of the light right below them their foot takes.
+  shLamp: { value: [new THREE.Vector4(0, -1), new THREE.Vector4(0, -1)] },
+  shLampLight: { value: [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)] },
 };
 
 const PARS = /* glsl */ `
@@ -26,6 +39,45 @@ uniform vec4 shForm, shWind, shDrift;
 uniform vec4 shEave;
 uniform vec2 shEdge;
 uniform float shNight;
+#if NUM_SPOT_LIGHTS > 0
+uniform vec3 shPool[2];
+// A lantern sheds its light all around, so that it has no edge but runs out slowly.
+void lanternInfo(const in SpotLight l, vec3 pool, vec3 at, vec3 seen_, out IncidentLight light) {
+  light.direction = normalize(l.position - seen_);
+  light.color = l.color * exp(-pow(length(at.xz - pool.xy) / pool.z, 1.6));
+  light.visible = true;
+}
+uniform vec4 shLamp[2];
+uniform vec3 shLampLight[2];
+vec3 lampsNear(vec3 at, vec3 n) {
+  vec3 sum = vec3(0.);
+  for (int i = 0; i < 2; i++) {
+    vec3 l = shLamp[i].xyz - at;
+    float d2 = dot(l, l), d = sqrt(d2);
+    sum += shLampLight[i] * max(dot(n, l) / d, 0.) * (1. - shLamp[i].w * smoothstep(.72, .97, l.y / d)) / (d2 + .3);
+  }
+  return sum;
+}
+#endif
+#if defined(SHADE_GROUND) && NUM_SPOT_LIGHTS > 0
+uniform sampler2D shSoft[2];
+uniform vec2 shSwing[2];
+uniform vec3 shLantern, shHang[2];
+uniform vec4 shBall;
+float lanternLight(sampler2D soft, vec2 p) {
+  vec2 uv = p * shLantern.x + .5, d = vec2(.8, .3) / vec2(textureSize(soft, 0));
+  float seen_ = texture2D(soft, uv + d).r + texture2D(soft, uv - d).r + texture2D(soft, uv + vec2(-d.y, d.x)).r + texture2D(soft, uv + vec2(d.y, -d.x)).r;
+  return mix(1., .25 * seen_, shLantern.y);
+}
+// How much of a lantern is seen past the ball.
+float pastBall(vec3 lamp, vec3 at) {
+  if (shBall.w <= 0.) return 1.;
+  vec3 to = shBall.xyz - at, way = lamp - at;
+  float far_ = length(way), along = max(dot(to, way) / far_, 0.);
+  float soft = shLantern.z * along / (far_ - along) + .02;
+  return 1. - shLantern.y * min(shBall.w * shBall.w / (soft * soft), 1.) * (1. - smoothstep(-soft, soft, length(to - way * along / far_) - shBall.w));
+}
+#endif
 float shadeLeaves(vec3 w) {
   if (shForm.z + shForm.w <= 0.) return 1.;
   vec2 q = vec2(dot(w, shU), dot(w, shV));
@@ -61,7 +113,26 @@ const LIGHTS = THREE.ShaderChunk.lights_fragment_begin
     'getPointLightInfo( pointLight, geometryPosition, directLight );',
     `getPointLightInfo( pointLight, geometryPosition, directLight );
 		directLight.color *= SHADE_SELF;`,
-  );
+  )
+  .replace(
+    'getSpotLightInfo( spotLight, geometryPosition, directLight );',
+    // The shadows that the ground throws on itself have been painted for the first of the lanterns.
+    `lanternInfo( spotLight, shPool[ i ], shAt, geometryPosition, directLight );
+		directLight.color *= UNROLLED_LOOP_INDEX == 0 ? vec3( SHADE_SELF ) : .5 + .5 * vec3( SHADE_SELF );`,
+  )
+  .replace(
+    /(directLight\.color \*= [^;]*spotShadowMap[^;]*;)/,
+    `#ifdef SHADE_GROUND
+			directLight.color *= lanternLight( shSoft[ i ], shAt.xz + shSwing[ i ] ) * pastBall( shHang[ i ], shAt ) * ( .3 + .7 * gStand );
+		#else
+			$1
+		#endif`,
+  )
+  .concat(`
+#if NUM_SPOT_LIGHTS > 0
+reflectedLight.directDiffuse += lampsNear( shAt, inverseTransformDirection( geometryNormal, viewMatrix ) ) * material.diffuseColor;
+#endif
+`);
 
 /**
  * Most of the picture is wholly in or wholly out of a shadow, and five samples are enough
@@ -101,7 +172,9 @@ export function shadeFor(quality: Quality) {
  */
 export function shade(s: Shader) {
   Object.assign(s.uniforms, shadeUniforms);
-  s.fragmentShader = (plain ? '#define SHADE_PLAIN\n' : '') + s.fragmentShader
+  // The ground is the one thing that knows what stands on it.
+  const ground = 'coMap' in s.uniforms;
+  s.fragmentShader = (plain ? '#define SHADE_PLAIN\n' : '') + (ground ? '#define SHADE_GROUND\n' : '') + s.fragmentShader
     .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${PARS}`)
     .replace('#include <shadowmap_pars_fragment>', SHADOWS)
     .replace(
@@ -109,7 +182,8 @@ export function shade(s: Shader) {
       `#ifndef SHADE_SELF
          #define SHADE_SELF 1.
        #endif
-       float shLeaves = shadeLeaves( cameraPosition - vViewPosition * mat3( viewMatrix ) );
+       vec3 shAt = cameraPosition - vViewPosition * mat3( viewMatrix );
+       float shLeaves = shadeLeaves( shAt );
        ${LIGHTS}`,
     )
     // The hemisphere light is the diffuse sky; the map is there to be mirrored.
@@ -290,15 +364,15 @@ const TREES: Record<SceneId, { disc: [number, number]; crown(n: number, r: () =>
   slate: { disc: [0.5, 0.35], crown: (n, r) => flecks(n, r, 40), branch: (n, r) => sprays(n, r, 3) },
   brick: { disc: [0.02, 0.16], crown: (n, r) => flecks(n, r, 60), branch: (n, r) => sprays(n, r, 2) },
 
-  wheat: { disc: [0.02, 0.1], crown: (n, r) => flecks(n, r, 34), branch: (n, r) => sprays(n, r, 3) },
+  wheat: { disc: [0.02, 0.08], crown: clear, branch: stack },
 
-  kang: { disc: [0.5, 0.35], crown: (n, r) => flecks(n, r, 40), branch: (n, r) => sprays(n, r, 3) },
+  kang: { disc: [0.065, 0.032], crown: panes, branch: cuts },
 
-  shore: { disc: [0.02, 0.1], crown: (n, r) => flecks(n, r, 34), branch: (n, r) => sprays(n, r, 3) },
+  shore: { disc: [0.02, 0.1], crown: (n, r) => flecks(n, r, 1), branch: (n, r) => sprays(n, r, 1) },
 
-  rain: { disc: [0.02, 0.16], crown: (n, r) => flecks(n, r, 60), branch: (n, r) => sprays(n, r, 2) },
+  rain: { disc: [0.02, 0.1], crown: (n, r) => flecks(n, r, 1), branch: (n, r) => sprays(n, r, 1) },
 
-  lantern: { disc: [0.02, 0.16], crown: (n, r) => flecks(n, r, 60), branch: (n, r) => sprays(n, r, 2) },
+  lantern: { disc: [0.02, 0.1], crown: (n, r) => flecks(n, r, 1), branch: (n, r) => sprays(n, r, 1) },
 
   snow: {
     disc: [0.17, 0.07],

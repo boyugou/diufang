@@ -36,7 +36,7 @@
 .turns > span, .holding > span:first-child { --size: 15px; --room: 76px; align-self: center; padding: 0 10px 0 16px; font-size: var(--fit); line-height: 1.2; color: var(--soft); }
 .turns .pick { padding: 0; }
 .turns .pick .cell { padding: 0 14px; border-width: 0 0 0 1px; letter-spacing: 0; }
-.turns .who { --wide: 70px; grid-template-columns: repeat(2, minmax(min(54px, var(--wide)), var(--wide))); }
+.turns .who { --seat: 70px; grid-template-columns: repeat(2, minmax(min(54px, var(--seat)), var(--seat))); }
 .turns .who .cell { min-width: 0; padding: 0; }
 .turns .who img { width: 46px; height: 46px; }
 .turns .phase { --size: 18px; --room: 94px; grid-area: phase; border-top: 1px solid var(--rule); }
@@ -64,7 +64,7 @@
   .turns > span { --room: 52px; padding: 0 8px 0 12px; }
   .turns .phase { --room: 76px; }
   .turns .pick .cell { padding: 0 8px; }
-  .turns .who { --wide: 54px; }
+  .turns .who { --seat: 54px; }
   .laying > .seal { --room: 90px; min-width: 104px; max-width: 130px; margin: 0 12px; }
 }
 /* On an upright screen, and on small ones, in rows. The words keep their height, so that the camera has no reason to move. */
@@ -76,7 +76,7 @@
   .laying .prompt[data-warn] strong { font-size: 22px; }
   .laying .prompt span { font-size: 13px; line-height: 1.32; }
   .laying > .seal { --size: 22px; --room: 94px; min-width: 104px; max-width: 132px; min-height: 52px; margin: 0 10px 0 4px; padding: 0 8px; }
-  .kinds { --room: calc(100vw - 186px); border: 0; border-top: 1px solid var(--rule); }
+  .kinds { --room: calc(var(--wide) - 186px); border: 0; border-top: 1px solid var(--rule); }
   .kinds .pick { flex: 1; grid-auto-columns: minmax(min-content, 1fr); }
   .kinds .pick .cell { max-width: none; padding: 0 1px; }
   .kinds .pick .cell:nth-child(-n + 2) { min-width: 60px; }
@@ -84,7 +84,7 @@
   .kinds b { font-size: 24px; }
   .kinds > .cell { min-width: 64px; padding: 0 3px; border-right: 0; }
   /* Numbers of three digits need more room than the words, from the first stone on, so that nothing moves meanwhile. */
-  .kinds[data-hundreds] { --room: calc(100vw - 210px); }
+  .kinds[data-hundreds] { --room: calc(var(--wide) - 210px); }
   .kinds[data-hundreds] .pick { grid-auto-columns: minmax(min-content, auto); }
   .kinds[data-hundreds] img { width: 44px; height: 44px; margin: 0 -6px; }
   .kinds[data-hundreds] b { min-width: 3ch; font-size: 20px; text-align: center; }
@@ -92,7 +92,7 @@
   .kinds[data-hundreds] .pick .cell:nth-child(-n + 2) { min-width: 72px; }
   .turns { grid-template: 'ask who phase' 100% / auto max-content minmax(min-content, 1fr); border: 0; border-top: 1px solid var(--rule); }
   .turns > span { --size: 14px; --room: 52px; padding: 0 9px 0 12px; }
-  .turns .who { --wide: 50px; }
+  .turns .who { --seat: 50px; }
   .turns .who img { width: 42px; height: 42px; }
   .turns .phase { --size: 17px; --room: 76px; border-top: 0; }
   [data-words='spaced'] .turns .phase { --size: 16px; --room: 64px; grid-template-columns: repeat(2, minmax(min-content, auto)); }
@@ -141,7 +141,7 @@
   [data-words='spaced'] .kinds { --size: 16px; }
   .corner .which { --size: 18px; padding: 0 9px 0 6px; gap: 7px; }
   .turns > span { padding: 0 7px 0 10px; }
-  .turns .who { --wide: 48px; }
+  .turns .who { --seat: 48px; }
   [data-words='spaced'] .turns .phase { --size: 14.5px; }
 }
 /* The narrowest phones there are, 320 pixels */
@@ -153,8 +153,8 @@
   .laying .prompt span { font-size: 12px; line-height: 1.25; }
   .laying > .seal { --size: 20px; --room: 84px; min-width: 94px; max-width: 118px; margin: 0 8px 0 2px; }
   [data-words='spaced'] .corner .which img, [data-words='spaced'] .corner .which svg { display: none; }
-  .kinds { --room: calc(100vw - 174px); }
-  .kinds[data-hundreds] { --room: calc(100vw - 186px); }
+  .kinds { --room: calc(var(--wide) - 174px); }
+  .kinds[data-hundreds] { --room: calc(var(--wide) - 186px); }
   [data-words='spaced'] .kinds { --size: 14.5px; }
   .kinds img { width: 44px; height: 44px; }
   .kinds[data-hundreds] img { width: 34px; height: 34px; margin: 0 -5px; }
@@ -165,7 +165,7 @@
   .kinds > .cell { min-width: 54px; }
   .kinds[data-hundreds] > .cell { min-width: 46px; }
   .turns > span { --size: 13px; --room: 46px; padding: 0 3px 0 7px; }
-  .turns .who { --wide: 40px; }
+  .turns .who { --seat: 40px; }
   .turns .phase { --size: 15.5px; --room: 70px; }
   [data-words='spaced'] .turns .phase { --size: 13.5px; --room: 58px; }
   .bar.laid .acts .act { padding: 0 2px; }
@@ -235,7 +235,7 @@
 .beside .kinds[data-hundreds] > .cell { min-width: 54px; }
 .beside .turns { grid-template-rows: minmax(0, 1fr); }
 .beside .turns > span { padding: 0 7px 0 10px; }
-.beside .turns .who { --wide: 42px; }
+.beside .turns .who { --seat: 42px; }
 .beside .turns .phase { --size: 15.5px; }
 [data-words='spaced'] .beside .turns .phase { --size: 14px; --room: 60px; }
 .beside .turns .phase .cell { padding: 0; }
@@ -246,7 +246,7 @@
 @media (min-height: 346px) {
   .beside:not(.lifting) .turns { grid-template: 'ask who' minmax(0, 1fr) 'phase phase' minmax(0, 1fr) / 1fr auto; }
   .beside:not(.lifting) .turns > span { --room: 120px; padding: 0 9px 0 12px; }
-  .beside:not(.lifting) .turns .who { --wide: 72px; }
+  .beside:not(.lifting) .turns .who { --seat: 72px; }
   .beside:not(.lifting) .turns .phase { --size: 17px; --room: 136px; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule); }
   [data-words='spaced'] .beside:not(.lifting) .turns .phase { --size: 16px; --room: 136px; }
   .beside:not(.lifting) .turns .phase .cell:first-child { border-left: 0; }

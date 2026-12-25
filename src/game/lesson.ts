@@ -112,14 +112,22 @@ export class Probe {
   gains() {
     return this.e.actions().filter((a) => this.e.gain(a) > 0);
   }
-  /** Moves the other side would take something with, if it were their turn. */
-  threats() {
+  /** Asks as if it were the other side's turn, and puts everything back. */
+  private across<T>(ask: () => T): T {
     const here = this.e.save();
     const { cells, side, phase, hand, placed } = this.e.view();
     this.e.load(makePosition(cells, { side: (1 - side) as Side, phase, hand, placed }));
-    const found = this.gains();
+    const answer = ask();
     this.e.load(here);
-    return found;
+    return answer;
+  }
+  /** Moves the other side would take something with, if it were their turn. */
+  threats() {
+    return this.across(() => this.gains());
+  }
+  /** The stones they would do it with, apart from the one that is moved or placed. */
+  threatening() {
+    return this.across(() => this.gains().flatMap((a) => this.partners(a)));
   }
   /** Moves that leave the other side nothing to take with. */
   parries() {
@@ -422,19 +430,21 @@ export class Coach {
     if (n === this.seen || (s?.side === 1 && table.moving.value)) return;
     const forward = n > this.seen;
     this.seen = n;
-    if (!forward || !s) return;
-    if (s.view.phase === Phase.Over) this.said.value = null;
+    // What he said was about a move that has been taken back, or about the end.
+    if (!forward || !s || s.view.phase === Phase.Over) this.said.value = null;
     else if (s.side === 0) this.afterYou(s);
     else this.afterHim(s);
   }
 
-  private afterYou({ action, effect: { gain }, view: { side, phase } }: Step) {
-    const { actions } = this.match.table;
+  private afterYou({ action, effect: { gain }, view: { side, phase, stones } }: Step) {
+    const { actions, options } = this.match.table;
     this.said.value = null;
     if (gain && !this.told.has('square')) {
       this.told.add('square');
-      // Three that are about to close come first, if there are any.
-      this.said.value = this.at(actions).threats().length ? 'square' : 'first';
+      // Three that are about to close come first, if they may be taken. Where some of his are safe, the common words say which.
+      const three = this.at(actions).threatening();
+      if (options.some((a) => three.includes(toOf(a)))) this.said.value = 'square';
+      else if (options.length === stones[1]) this.said.value = 'first';
     }
     if (side === 0 || phase === Phase.Press) return;
     const [feared] = this.at(actions).gains();
@@ -454,7 +464,11 @@ export class Coach {
   private afterHim({ action, effect: { gain }, view: { side, phase, again, pending, stones } }: Step) {
     const missed = this.open && !gain;
     this.open = false;
-    if (gain) return void this.once('his');
+    if (gain) {
+      // Two at once are no small matter, and the common words count them.
+      if (pending !== 1 || !this.once('his')) this.said.value = null;
+      return;
+    }
     if (side === 1) return;
     if (phase === Phase.Press) {
       if (!this.once(again ? 'blocked' : 'press')) this.said.value = null;
@@ -493,6 +507,7 @@ export class Coach {
     this.asking.value = this.open = false;
     this.match.undo();
     this.match.paused.value = false;
+    this.seen = this.match.table.at.value;
     this.said.value = 'again';
     this.point(this.danger);
   }

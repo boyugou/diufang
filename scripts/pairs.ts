@@ -1,13 +1,15 @@
-// Reads every text of the game out of its source: `npm run texts`.
+// Reads every text of the game out of its source, and those of the website: `npm run texts`.
 //
 // A text is a pair, Chinese and English, and stands in the source as it is: at a call of `L` or `T`, at a call of
 // any function whose first parameters are named `zh` and `en`, or as `{ zh: '…', en: '…' }`. Whatever is put
-// together otherwise would be out of reach of the other languages, so it is reported.
+// together otherwise would be out of reach of the other languages, so it is reported. The website has its own texts
+// in site/texts, and those in both places are the game's.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { keyOf, parse, type Part } from '../src/i18n';
 import { namesIn } from './palladius';
+import { ofSite, type OfSite } from './site-texts';
 
 export interface Entry {
   /** what it is called in the files of src/texts */
@@ -16,7 +18,7 @@ export interface Entry {
   en: string;
   /** whether values are put into it */
   values: boolean;
-  /** where it stands, as file:line. The same pair may stand in several places. */
+  /** where it stands, as file:line, or as site/page:name on the website. The same pair may stand in several places. */
   at: string[];
   /** what it is there */
   kinds: Kind[];
@@ -43,6 +45,7 @@ export const KINDS = {
   chapter: { what: 'one of seven words side by side', room: [8, 3], word: 8 },
   part: { what: 'one of four words side by side', room: [11, 4], word: 11 },
   fifth: { what: 'one of five small fields side by side', room: [18, 5], word: 8 },
+  place: { what: 'the name below a picture, in one line', room: [17, 6], word: 17 },
   end: { what: 'a word at the end of a line in a list', room: [10, 5], word: 10 },
   under: { what: 'a few words below a player’s name', room: [18, 8], word: 14 },
   choice: { what: 'one of a few answers side by side', room: [14, 6], word: 11 },
@@ -61,6 +64,26 @@ export const KINDS = {
   prose: { what: 'a text to read' },
   quote: { what: 'a quotation, set apart from everything else' },
   word: { what: 'a word that goes into other sentences' },
+  // On the website.
+  top: { what: 'a short word at the top of the website on a phone', room: [9, 4], word: 9 },
+  strip: { what: 'a field in the menu at the top of the website', room: [18, 7], word: 14 },
+  field: { what: 'a field on the title page of the website', room: [14, 5], word: 14 },
+  slip: { what: 'a heading on a strip that lies on a photograph', room: [22, 8], word: 13 },
+  headline: { what: 'a heading on a page of the website', room: [26, 11], word: 14 },
+  ask: { what: 'a question to people who know the game', room: [40, 16], word: 16 },
+  answer: { what: 'an answer to the question above', room: [40, 16], word: 18 },
+  answers: { what: 'the answers to the question above, with | between them: as many as here, and in this order', room: [40, 16], word: 18 },
+  marks: { what: 'a list with | between its things: as many as here, and in this order', room: [13, 5], word: 8 },
+  things: { what: 'a list of things to choose from, with | between them: as many as you need', room: [24, 10], word: 20 },
+  lines: { what: 'a few lines, with | between them: as many as you need', room: [90, 9], word: 24 },
+  offer: { what: 'a link in one line', room: [45, 18], word: 24 },
+  tab: { what: 'the title of a page, for the browser and for search engines', room: [60, 28], word: 24 },
+  found: { what: 'what a search engine shows below the title of the page', room: [160, 80], word: 24 },
+  paper: { what: 'printed on a sheet of paper that is nearly full', room: [16, 8], word: 16 },
+  file: { what: 'the name of a file, when somebody saves it', room: [36, 16], word: 20 },
+  picture: { what: 'what a picture shows, for people who cannot see it' },
+  caption: { what: 'the words below a photograph' },
+  onward: { what: 'a link that leads on to another page' },
 } satisfies Record<string, { what: string; room?: [spaced: number, dense: number]; word?: number }>;
 export type Kind = keyof typeof KINDS;
 
@@ -138,9 +161,12 @@ const SPECIAL: Record<string, Kind> = {
   'src/content/lessons.ts:about': 'below',
   'src/content/own.ts:label': 'label',
   'src/content/phone.ts:save': 'item',
+  'src/content/phone.ts:update': 'button',
   'src/content/tradition.ts:title': 'heading',
   'src/content/tradition.ts:when': 'heading',
   'src/content/tradition.ts:what': 'heading',
+  'src/content/tradition.ts:land': 'heading',
+  'src/content/tradition.ts:map': 'note',
   'src/content/tradition.ts:from': 'note',
   'src/content/tradition.ts:quotes': 'quote',
   'src/content/tradition.ts:EVENING': 'quote',
@@ -164,7 +190,7 @@ const SPECIAL: Record<string, Kind> = {
   'src/ui/words.ts:YOU': 'word',
   'src/ui/words.ts:FRIEND': 'word',
   'src/ui/words.ts:SOMEBODY': 'word',
-  'src/ui/words.ts:SCENES': 'fifth',
+  'src/ui/words.ts:SCENES': 'place',
   'src/ui/words.ts:SPEEDS': 'choice',
 };
 /** Some stand in a narrower place than one would think, by their English. */
@@ -229,6 +255,8 @@ function kindOf(n: ts.Node, path: string): Kind {
 /** Has a language of its own: the words of the file format, which knows Chinese and English and no others. */
 const APART = ['src/game/notation.ts:WORDS', 'src/game/notation.ts:PHASES', 'src/game/notation.ts:WINNERS', 'src/game/notation.ts:ENDINGS', 'src/game/notation.ts:HEAD', 'src/game/notation.ts:SIGNS', 'src/game/notation.ts:EXAMPLE'];
 
+/** What a message has around its values, in all forms one after the other. */
+export const literal = (parts: Part[]): string => parts.map((p) => (typeof p === 'string' ? p : `\u0000${Object.values(p.cases ?? {}).map(literal).join('\u0000')}\u0000`)).join('');
 /** The names in a message, with the forms that are given for each. */
 export function names(parts: Part[], found = new Map<string, Set<string>>()): Map<string, Set<string>> {
   for (const p of parts) {
@@ -286,8 +314,10 @@ export const LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
 /** What there is to read of a text: of a link its words. */
 export const seen = (text: string) => text.replace(LINK, '$1');
 
-/** Whether a page shows it. What the systems say about the game is in their own letters. */
-export const shown = ({ at }: Entry) => at.some((place) => !place.startsWith('src/content/phone.ts'));
+/** Whether it is on the website alone, and no text of the game. */
+export const isOfSite = ({ at }: Entry) => at[0].startsWith('site/');
+/** Whether the game shows it. What the systems say about the game is in their own letters. */
+export const shown = ({ at }: Entry) => at.some((place) => !place.startsWith('src/content/phone.ts') && !place.startsWith('site/'));
 
 /** Texts longer than this speak for themselves. */
 export const SHORT = 30;
@@ -311,6 +341,16 @@ function around(one: Found, all: Found[]): string | null {
     return near;
   }
   return null;
+}
+
+/** The short texts that stand next to one of the website, with itself in brackets. */
+function beside(at: string, site: OfSite[]): string | null {
+  const parent = (place: string) => place.replace(/[.:][^.:]*$/, '');
+  const some = site.filter((x) => parent(x.at) === parent(at));
+  const i = some.findIndex((x) => x.at === at);
+  const near = some.slice(Math.max(0, i - 3), i + 5).filter((x) => x.at === at || (!/^(?:picture|found)$/.test(x.kind) && seen(x.en).length <= SHORT * 2));
+  if (near.length < 2) return null;
+  return near.map((x) => (x.at === at ? `[${seen(x.en)}]` : seen(x.en).length > SHORT ? `${seen(x.en).slice(0, SHORT - 2).trim()}…` : seen(x.en))).join(' | ');
 }
 
 /** Every text there is, in the order of the source, and what is wrong with the way it is written there. */
@@ -413,6 +453,15 @@ export function collect(root: string): { entries: Entry[]; wrong: string[] } {
   for (const p of (Array.isArray(presets) ? presets : presets.presets!) as { id: string; zh: Record<string, string>; en: Record<string, string> }[])
     for (const what of ['name', 'tag', 'brief']) add(p.zh[what], p.en[what], `rules/presets.json:${p.id}`, what === 'brief' ? 'prose' : what === 'tag' ? 'note' : 'item');
 
+  const site = ofSite();
+  for (const { zh, en, at, within, kind } of site) {
+    add(zh, en, at, kind, undefined, /[{}]/.test(zh + en));
+    const e = known.get(keyOf(zh, en))!;
+    e.within.push(within);
+    const near = seen(en).length <= SHORT && beside(at, site);
+    if (near && !e.beside.includes(near)) e.beside.push(near);
+  }
+
   // In both languages, with its capital letters. The words of the game stand in texts as words, not as names.
   const entries = [...known.values()];
   const words = new Set(entries.filter((e) => e.at[0].startsWith('src/content/glossary.ts')).map((e) => e.zh));
@@ -421,7 +470,8 @@ export function collect(root: string): { entries: Entry[]; wrong: string[] } {
   for (const e of entries) {
     e.names = namesIn(seen(e.en), small);
     const quoted = [...e.zh.matchAll(/“([^”]+)”/g)].map((m) => m[1]);
-    if (quoted.length) e.calls = named.filter((n) => n !== e && quoted.includes(n.zh) && /^\p{Lu}/u.test(n.en) && e.en.includes(n.en)).map((n) => n.key);
+    // The website speaks of the game, and the game never of the website.
+    if (quoted.length) e.calls = named.filter((n) => n !== e && (isOfSite(e) || !isOfSite(n)) && quoted.includes(n.zh) && /^\p{Lu}/u.test(n.en) && e.en.includes(n.en)).map((n) => n.key);
   }
   return { entries, wrong };
 }

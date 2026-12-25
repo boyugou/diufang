@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "ओपन सोर्स, Apache लाइसेंस 2.0";
+NSCameraUsageDescription = "दोस्त की स्क्रीन का कोड स्कैन करने के लिए। चाहो तो उसका भेजा हुआ टेक्स्ट चिपका भी सकते हो।";
+NSLocalNetworkUsageDescription = "उसी Wi-⁠Fi पर किसी दोस्त के साथ खेलने के लिए। दोनों डिवाइस सीधे आपस में बात करते हैं।";
+NSPhotoLibraryAddUsageDescription = "अपनी बाज़ी की छाप अपनी तस्वीरों में सहेजने के लिए।";

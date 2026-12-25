@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Нээлттэй эх, Apache License 2.0";
+NSCameraUsageDescription = "Найзынхаа дэлгэц дээрх кодыг уншуулахад хэрэгтэй. Оронд нь түүний илгээсэн бичвэрийг буулгаж ч болно.";
+NSLocalNetworkUsageDescription = "Нэг Wi-⁠Fi-⁠д холбогдсон найзтайгаа тоглоход хэрэгтэй. Хоёр төхөөрөмж хоорондоо шууд холбогдоно.";
+NSPhotoLibraryAddUsageDescription = "Өргийнхөө дардсыг зургийн цомогтоо хадгалахад хэрэгтэй.";

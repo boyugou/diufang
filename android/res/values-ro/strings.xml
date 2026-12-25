@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="save">Salvează pe telefon</string>
+  <string name="missing">Diufang își desenează tabla cu „%1$s”. Pe telefonul ăsta lipsește sau tocmai se actualizează. Încearcă din nou peste puțin timp. Dacă tot nu merge, instalează-⁠l din magazinul de aplicații.</string>
+  <string name="outdated">Diufang își desenează tabla cu „%1$s”, care e deja pe telefon. Versiunea %2$s e prea veche pentru asta: trebuie %3$s sau mai nouă. Caută o actualizare în magazinul de aplicații sau, dacă nu e acolo, actualizează sistemul telefonului. Apoi deschide jocul din nou.</string>
+  <string name="graphics">Pământul și pietrele sunt desenate în 3D cu OpenGL ES 3.0, pe care cipul grafic al acestui telefon nu îl are. Jocul are nevoie de un telefon mai nou.</string>
+  <string name="broken">Jocul n-⁠a pornit. Închide-⁠l și deschide-⁠l din nou. Dacă tot nu merge, repornește telefonul sau actualizează „%1$s” din magazinul de aplicații.</string>
+  <string name="update">Actualizează</string>
+</resources>
