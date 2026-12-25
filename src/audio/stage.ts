@@ -14,10 +14,10 @@ const MADE_AT = -20;
 const bandOf = (hz: number, q: number) => Math.sqrt((Math.PI * hz) / q / 2 / (1.5 * RATE));
 
 /** From so much to so much, usually seconds. */
-export type Span = readonly [from: number, to: number];
+type Span = readonly [from: number, to: number];
 
 /** Loudness in still air, and what a full gust adds, in dB. */
-export interface Air {
+interface Air {
   calm: number;
   gust?: number;
   /** how far apart left and right are, 0 to 1 */
@@ -27,7 +27,7 @@ export interface Air {
 }
 
 /** A voice that repeats itself for a while and then rests. */
-export interface Song {
+interface Song {
   /** seconds from one beginning to the next, and how unsteady that is; without it, one follows right on the other */
   pace?: number;
   loose?: number;

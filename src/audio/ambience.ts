@@ -5,7 +5,12 @@ import { gather, Stage, type Raw } from './stage';
 import type { Make, Open, Workshop } from './workshop';
 
 /** What is to be heard at a place. */
-export interface Place {
+interface Place {
+  /**
+   * Loudness is given at full volume. At half, where most people will leave it, everything is
+   * 12 dB lower. A machine that is not `rich` hears fewer voices, and its wind is part of the
+   * leaves or the straw, which costs nothing while it blows.
+   */
   scene: (s: Stage<string>, rich: boolean) => void;
   /** the maker of its voices, if it brings its own */
   thread?: () => Worker;
@@ -20,11 +25,7 @@ const AWAY = {
   lantern: () => import('./places/lantern'),
 } satisfies Partial<Record<SceneId, () => Promise<Place>>>;
 
-/**
- * Loudness is given at full volume. At half, where most people will leave it, everything is
- * 12 dB lower. A machine that is not `rich` hears fewer voices, and its wind is part of the
- * leaves, which costs nothing while it blows.
- */
+/** The voices of these are always at hand. */
 const HERE: Record<Exclude<SceneId, keyof typeof AWAY>, (s: Stage<Nature>, rich: boolean) => void> = {
   // A summer afternoon under a poplar.
   loess(s, rich) {
