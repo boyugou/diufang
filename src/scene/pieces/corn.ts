@@ -79,7 +79,7 @@ void skin(inout Skin s, vec3 p, vec3 n){
   // The grain is glassy along its sides and round the crown, floury in the middle and towards the tip.
   float dent = smoothstep(.20, .75, vTraits.z + .3*b.w + .2*c.w);
   float germ = smoothstep(.38, .60, vTraits.y + .10*b.w + .08*c.w);
-  float flour = smoothstep(.40, .02, far);
+  float flour = 1. - smoothstep(.02, .40, far);
   glassy = smoothstep(.35, 1., vTraits.w + .25*a.w)*(1. - flour)*(1. - .8*dent)*(1. - germ);
   vec3 col = mix(uGold, mix(uGold, uFlour, .35), smoothstep(.0, .4, a.w + .5*b.w)*(1. - glassy));
   col = mix(col, uAmber, .8*glassy);
@@ -89,15 +89,15 @@ void skin(inout Skin s, vec3 p, vec3 n){
   float edge = germ*(1. - germ)*4.;
   col = mix(col, uAmber*.8, .22*edge);
   col *= 1. + .22*b.w + .14*c.w + .30*d.w;
-  float scar = smoothstep(.055, .03, vTraits.x + .02*c.w);
+  float scar = 1. - smoothstep(.03, .055, vTraits.x + .02*c.w);
   col = mix(col, uGerm*vec3(.62, .47, .33)*(1. + 1.2*c.w), scar);
   s.colour = col;
-  s.hollow = clamp(.04 + .40*dent + .30*germ*smoothstep(1.1, .6, vTraits.y) + .25*edge - .3*b.w + .5*scar, 0., 1.);
+  s.hollow = clamp(.04 + .40*dent + .30*germ*(1. - smoothstep(.6, 1.1, vTraits.y)) + .25*edge - .3*b.w + .5*scar, 0., 1.);
   s.rough = clamp(.34 + .22*germ + .30*dent + .16*flour + .45*scar + .25*a.w + .25*c.w, .2, 1.);
   s.slope = a.xyz*.003 + b.xyz*(.0009 + .0020*dent + .0014*germ) + c.xyz*(.0004 + .0006*germ + .0012*scar) + d.xyz*.00025;
 }
 // Light that went in on the other side comes out again.
-vec3 seep(vec3 l, vec3 n){ return uAmber*(RECIPROCAL_PI*.24*(1. - uDust)*glassy*smoothstep(.55, -.5, dot(n, l))); }`;
+vec3 seep(vec3 l, vec3 n){ return uAmber*(RECIPROCAL_PI*.18*(1. - uDust)*glassy*smoothstep(-.55, .5, -dot(n, l))); }`;
 
 export function kernels(q: Quality): Kind {
   const [rings, around] = { low: [13, 16], mid: [22, 26], high: [35, 42] }[q];
@@ -150,6 +150,7 @@ const BEAN = /* glsl */ `
 uniform vec3 uHide, uBloom, uScar, uWay;
 uniform vec4 uFold;     // where the skin has wrinkled, and whether it has
 uniform vec2 uEye;      // on which side the scar is
+float bump(float x, float w){ x /= w; return exp(-x*x); }
 void skin(inout Skin s, vec3 p, vec3 n){
   vec3 q = p + uShift;
   vec4 a = grain(q, vec3(1.1), 0.);
@@ -164,17 +165,17 @@ void skin(inout Skin s, vec3 p, vec3 n){
   float e = length(h) + .14*b.w + .12*c.w, soft = fwidth(e), thin = fwidth(h.y);
   float front = step(0., dot(p.yz, uEye));
   float eye = front*(1. - smoothstep(1. - soft, 1.06 + soft, e));
-  float line = (1. - smoothstep(.06, .20 + thin, abs(h.y + .2*b.w)))*smoothstep(1., .7, abs(h.x));
-  float rim = front*exp(-pow((e - 1.25)/.22, 2.));
+  float line = (1. - smoothstep(.06, .20 + thin, abs(h.y + .2*b.w)))*(1. - smoothstep(.7, 1., abs(h.x)));
+  float rim = front*bump(e - 1.25, .22);
   col = mix(col, uScar*(1. + .9*c.w + .5*b.w), eye);
   col = mix(col, uHide, .75*line*eye + .6*rim);
   s.colour = col;
   s.rough = mix(mix(.40, .62, bloom), .9, eye);
   // a wrinkle
-  float off = dot(p - uFold.xyz, uWay) + .014*a.w + .004*b.w, fade = uFold.w*smoothstep(.15, .05, length(p - uFold.xyz)), v = off/.012;
+  float off = dot(p - uFold.xyz, uWay) + .014*a.w + .004*b.w, fade = uFold.w*(1. - smoothstep(.05, .15, length(p - uFold.xyz))), v = off/.012;
   s.hollow = max(max(.5*line*eye, .5*rim), .7*fade*exp(-v*v*1.5));
   s.slope = a.xyz*.0026 + b.xyz*.0010 + c.xyz*.0003 + uWay*fade*1.1*v*exp(-v*v);
-  s.slope += front*vec3(h.x/size.x, across*h.y/size.y)/max(e, .2)*(.0024*exp(-pow((e - .95)/.14, 2.)) - .0030*exp(-pow((e - 1.4)/.24, 2.)));
+  s.slope += front*vec3(h.x/size.x, across*h.y/size.y)/max(e, .2)*(.0024*bump(e - .95, .14) - .0030*bump(e - 1.4, .24));
 }`;
 
 export function beans(q: Quality): Kind {
@@ -190,9 +191,9 @@ export function beans(q: Quality): Kind {
       const { eye, fold } = shape.userData;
       return {
         uShift: { value: drift(r) },
-        uHide: { value: tint(r, '#16100e', 0.2) },
-        uBloom: { value: tint(r, '#2a2122', 0.15) },
-        uScar: { value: tint(r, '#9c8b70', 0.12) },
+        uHide: { value: tint(r, '#130f10', 0.2) },
+        uBloom: { value: tint(r, '#262023', 0.15) },
+        uScar: { value: tint(r, '#8c7d65', 0.3) },
         uWay: { value: fold.way },
         uFold: { value: fold.at },
         uEye: { value: eye },

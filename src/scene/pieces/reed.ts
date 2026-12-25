@@ -108,7 +108,7 @@ void skin(inout Skin s, vec3 p, vec3 n){
   float straw = step(.5, vTraits.y);
   s.colour = mix(col, uStraw*(.8 + .3*vTraits.z + .8*c.w), straw);
   s.hollow = mix(clamp(.28 - 1.1*wrinkle.w - .4*d.w + .6*split.w + .5*vTraits.x, 0., 1.), .1, straw);
-  s.rough = mix(.46 + .45*s.hollow, .6, straw);
+  s.rough = mix(.52 + .45*s.hollow, .6, straw);
   s.slope = (a.xyz*.005 + wrinkle.xyz*.0085 + c.xyz*.0010 + d.xyz*.0008 + split.xyz*.0040)*(1. - straw);
 }`;
 
@@ -295,7 +295,7 @@ void skin(inout Skin s, vec3 p, vec3 n){
   float crack = 0.;
   for (int i = 0; i < 2; i++) {
     vec4 c = uSplits[i];
-    float t = (p.x - c.z)/(c.w - c.z), off = p.y*c.y - p.z*c.x + .024*a.w, w = .0042*(1. - t), wide = max(w, fwidth(off));
+    float t = (p.x - c.z)/(c.w - c.z), off = p.y*c.y - p.z*c.x + .024*a.w, w = .0042*max(0., 1. - t), wide = max(max(w, fwidth(off)), 1e-4);
     crack = max(crack, step(0., t)*step(t, 1.)*step(0., dot(p.yz, c.xy))*(1. - smoothstep(.4*wide, 1.4*wide, abs(off)))*w/wide);
   }
   col = mix(col, uStain*.18, crack*.8);
