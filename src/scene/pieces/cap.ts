@@ -105,6 +105,14 @@ function crown(r: Rng, { tooth, outside, inside }: Cut, up: boolean) {
   return g;
 }
 
+/** Where a face has slid over other things, all in one direction. */
+const SCRATCHES = /* glsl */ `
+#if FINE > 0
+  vec4 e = grain(vec3(vTraits.xy*mat2(uDent.x, uDent.y, -uDent.y, uDent.x), 0.) + uShift, vec3(.05, 1.7, 1.), .5);
+  gone = max(gone, .8*crease(e, .010).w*smoothstep(-.10, .25, a.w + .8*b.w + uUsed.x)*smoothstep(1.02, .92, far)*(1. - inside));
+#endif
+`;
+
 const CAP = (up: boolean) => /* glsl */ `
 uniform vec3 uRed, uPale, uWarm, uLiner;
 uniform vec4 uPrint;    // which picture, how many rays it has, and how far beside the middle it was printed
@@ -113,7 +121,10 @@ uniform vec4 uUsed;     // how much paint has gone, how much rust there is, how 
 float metal;
 float within(float d, float px){ return 1. - smoothstep(-px, px, d); }
 float bump(float x){ return exp(-x*x); }
+// A line, so wide on either side. One that is thinner than a pixel gets fainter, or it would look wider from afar.
+float line(float d, float wide, float px){ return within(abs(d) - wide, px)*wide/(wide + .19*max(0., px - wide)); }
 // What is printed in the pale colour and what in the warm one. All of it is drawn once and repeated round the middle.
+// Red rules on every one of them: from afar these caps have to be darker than those that show their liner.
 vec2 picture(vec2 q, float px){
   float r = length(q), w = 6.2831853/uPrint.y, turn = atan(q.y, q.x);
   float a = mod(turn + (uPrint.x > 3.5 ? 1.5*r : 0.), w) - .5*w;
@@ -121,16 +132,16 @@ vec2 picture(vec2 q, float px){
   // rings, the outer ones with a scalloped edge
   if (uPrint.x < .5) {
     float wave = .045*cos(6.2831853*a/w);
-    return vec2(max(within(r - .15, px), max(within(abs(r - .29) - .028, px), max(within(abs(r - .50 + wave) - .052, px), within(abs(r - .70 + wave) - .024, px)))), 0.);
+    return vec2(max(within(r - .12, px), max(line(r - .26, .020, px), max(line(r - .47 + wave, .034, px), line(r - .66 + wave, .015, px)))), 0.);
   }
   // a slice of orange
-  if (uPrint.x < 1.5) return vec2(within(r - .72, px), within(max(r - .62, max(.032 - r*sin(.5*w - abs(a)), .09 - r)), px));
+  if (uPrint.x < 1.5) return vec2(line(r - .59, .020, px), within(max(r - .51, max(.026 - r*sin(.5*w - abs(a)), .10 - r)), px));
   // a star with eight points, as it is sewn on children's shoes
-  if (uPrint.x < 2.5) return vec2(max(within(dot(f - vec2(.70, 0.), vec2(.3437, .9391)), px), within(length(r*vec2(cos(.5*w - abs(a)), sin(.5*w - abs(a))) - vec2(.66, 0.)) - .045, px)), within(length(q) - .13, px));
+  if (uPrint.x < 2.5) return vec2(max(within(dot(f - vec2(.64, 0.), vec2(.2686, .9633)), px), within(length(r*vec2(cos(.5*w - abs(a)), sin(.5*w - abs(a))) - vec2(.62, 0.)) - .036, px)), within(r - .11, px));
   // the sun as a child draws it
-  if (uPrint.x < 3.5) return vec2(0., max(within(r - .33, px), within(length(vec2(f.x - clamp(f.x, .50, .68), f.y)) - .042, px)));
+  if (uPrint.x < 3.5) return vec2(0., max(within(r - .28, px), within(length(vec2(f.x - clamp(f.x, .43, .62), f.y)) - .034, px)));
   // a pinwheel
-  return vec2(within(max(-min(r*sin(a), r*sin(.5*w - a)), max(r - .70, .08 - r)), px), 0.);
+  return vec2(within(max(-min(r*sin(a), r*sin(.36*w - a)), max(r - .66, .10 - r)), px), 0.);
 }
 void skin(inout Skin s, vec3 p, vec3 n){
   vec3 q = p + uShift;
@@ -138,29 +149,31 @@ void skin(inout Skin s, vec3 p, vec3 n){
   vec4 b = grain(q, vec3(5.2), .37);
   vec4 c = FROM_MID(fleck(q, vec3(5.5), .71));
   vec4 d = ONLY_HIGH(fleck(q, vec3(15.), .13));
-  vec4 e = grain(vec3(vTraits.xy*mat2(uDent.x, uDent.y, -uDent.y, uDent.x), 0.) + uShift, vec3(.05, 1.7, 1.), .5);
   float far = length(vTraits.xy), round = atan(vTraits.y, vTraits.x)*${TEETH}.;
   float px = .7*length(fwidth(vTraits.xy));
   float tooth = vTraits.w*(cos(round) + ${SHARP}*cos(2.*round))/${1 + SHARP};
   float inside = smoothstep(.3, .7, vTraits.z);
 
   // the paint, and where it has gone: at the rounding, on the teeth, where the opener stood, and in scratches
-  vec2 print = picture((vTraits.xy + uPrint.zw)/1.2, px/1.2);
+  vec2 print = ${up ? 'far < 1.05 ? picture((vTraits.xy + uPrint.zw)/1.2, px/1.2) : ' : ''}vec2(0.);
   vec3 paint = mix(mix(uRed, uPale, print.x), uWarm, print.y)*(1. + .22*a.w + .12*b.w + .12*c.w);
   float bend = (dot(vTraits.xy, uDent.xy) - uDent.z)/.045;
   float rub = .36*bump((far - .99)/.06) + .62*smoothstep(.3, 1., tooth)*smoothstep(1.05, 1.45, far) + 1.5*uDent.w*bump(bend) + uUsed.x;
   float gone = smoothstep(.0, .06, rub + .55*b.w + .75*c.w + .8*d.w + .3*a.w - .62);
-  gone = max(gone, .8*crease(e, .010).w*smoothstep(-.10, .25, a.w + .8*b.w + uUsed.x)*smoothstep(1.02, .92, far)*(1. - inside));
-  float rust = smoothstep(.0, .14, uUsed.y*(.25 + smoothstep(1.32, 1.56, mix(far, far + .38, inside))) + .4*b.w + .3*a.w + .7*c.w + .6*d.w - .44)*max(gone, inside);
+${up ? SCRATCHES : ''}  float rust = smoothstep(.0, .14, uUsed.y*(.25 + smoothstep(1.32, 1.56, mix(far, far + .38, inside))) + .4*b.w + .3*a.w + .7*c.w + .6*d.w - .44)*max(gone, inside);
   vec3 tin = mix(vec3(.40, .39, .37), vec3(.60, .59, .56), inside)*(1. + .16*a.w + .12*b.w + .16*c.w + .3*d.w);
 
   // the liner, and the ring that the bottle has left in it
   float r = far, lined = inside*within(r - .86, px);
-  float trough = smoothstep(.61, .64, r)*(1. - smoothstep(.72, .75, r));
-  float step_ = bump((r - .735)/.02) - bump((r - .625)/.02) - 1.3*bump((r - .855)/.022) + .45*bump((r - .30)/.02);
-  vec3 liner = uLiner*(1. + .10*a.w + .10*b.w + .10*c.w - .14*trough);
-  liner *= 1. - uUsed.w*(.38*smoothstep(.10, .24, c.w + .3*b.w) + .25*smoothstep(.0, .3, d.w));
-  liner = mix(liner, liner*vec3(.60, .38, .17), uUsed.z*smoothstep(.0, .3, a.w + .5*b.w + .25*trough - .02));
+  float trough = 0., steps = 0.;
+  vec3 liner = uLiner;
+  if (lined > 0.) {
+    trough = smoothstep(.61, .64, r)*(1. - smoothstep(.72, .75, r));
+    steps = bump((r - .735)/.02) - bump((r - .625)/.02) - 1.3*bump((r - .855)/.022) + .45*bump((r - .30)/.02);
+    liner *= 1. + .10*a.w + .10*b.w + .10*c.w - .14*trough;
+    liner *= 1. - uUsed.w*(.38*smoothstep(.10, .24, c.w + .3*b.w) + .25*smoothstep(.0, .3, d.w));
+    liner = mix(liner, liner*vec3(.60, .38, .17), uUsed.z*smoothstep(.0, .3, a.w + .5*b.w + .25*trough - .02));
+  }
 
   float bare = max(gone, inside)*(1. - lined);
   vec3 col = mix(paint, tin, bare);
@@ -176,19 +189,28 @@ void skin(inout Skin s, vec3 p, vec3 n){
   s.rough = mix(mix(s.rough, .95, rust), .5 + .35*uUsed.w, lined);
   // the folds of the teeth, and the steps of the liner
   s.slope = cross(vec3(0., 1., 0.), n)*(${up ? '' : '-'}1.*vTraits.w*${((DEEP * TEETH) / (1 + SHARP)).toFixed(4)}*(sin(round) + ${2 * SHARP}*sin(2.*round)));
-  s.slope += lined*.55*step_*vec3(p.x, 0., p.z)/max(length(p.xz), .02);
+  s.slope += lined*.55*steps*vec3(p.x, 0., p.z)/max(length(p.xz), .02);
   s.slope += a.xyz*.0045 + b.xyz*.0013 + c.xyz*.0003*(1. + 2.*rust) + (1. - 2.*inside)*gone*(1. - gone)*(.55*b.xyz + .75*c.xyz)*-.004;
 }`;
+
+/** Years in pockets have scuffed the paint. With all of its gloss a face, flat as it is, would mirror the sky as a whole, and red would be pink from afar. */
+const SCUFFED = /* glsl */ `
+{
+  float dull = 1. - .55*(1. - metal);
+  reflectedLight.directSpecular *= dull;
+  reflectedLight.indirectSpecular *= dull;
+}
+`;
 
 /** Which picture, how many rays, the pale colour and the warm one. All of them are our own. */
 const PRINTS = [
   { kind: 0, rays: 10, pale: '#e9ddc0', warm: '#e9ddc0' },
   { kind: 3, rays: 11, pale: '#e9ddc0', warm: '#e2a53a' },
-  { kind: 2, rays: 8, pale: '#e8dec4', warm: '#a3201c' },
+  { kind: 2, rays: 8, pale: '#e8dec4', warm: '#7b1c17' },
   { kind: 4, rays: 7, pale: '#e9dfc6', warm: '#e9dfc6' },
-  { kind: 1, rays: 9, pale: '#ecdfba', warm: '#da8427' },
+  { kind: 1, rays: 9, pale: '#ecdfba', warm: '#d4751c' },
 ];
-const REDS = ['#83201a', '#8f2a1c', '#7a1b1d', '#89241b'];
+const REDS = ['#731915', '#7e2217', '#6a1518', '#781c16'];
 
 const caps = (name: string, up: boolean, first: number) =>
   (q: Quality): Kind => {
@@ -198,7 +220,7 @@ const caps = (name: string, up: boolean, first: number) =>
       shapes: 7,
       shape: (i) => crown(random(first + i), cuts(q, up), up),
       glsl: CAP(up),
-      lit: MIRROR,
+      lit: up ? SCUFFED + MIRROR : MIRROR,
       // a cup fills up
       stiff: covered(up ? undefined : '.035*traits.z*smoothstep(1.12, 1.03, length(traits.xy))'),
       dress(seed, shape) {
@@ -211,7 +233,7 @@ const caps = (name: string, up: boolean, first: number) =>
           uRed: { value: tint(r, REDS[Math.floor(r() * REDS.length)], 0.12) },
           uPale: { value: tint(r, print.pale, 0.06) },
           uWarm: { value: tint(r, print.warm, 0.06) },
-          uLiner: { value: tint(r, cork ? '#ab9774' : '#cbc8ba', 0.07) },
+          uLiner: { value: tint(r, cork ? '#b5a07b' : '#d6d3c6', 0.07) },
           uPrint: { value: new THREE.Vector4(print.kind, print.rays, Math.cos(way) * off, Math.sin(way) * off) },
           uDent: { value: shape.userData.dent },
           uUsed: { value: new THREE.Vector4(between(r, -0.06, 0.2), between(r, 0.1, 0.5), r() < 0.4 ? between(r, 0.3, 0.8) : 0, +cork) },
