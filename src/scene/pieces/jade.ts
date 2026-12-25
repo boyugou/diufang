@@ -25,7 +25,7 @@ const quarter = (from: number, n: number) =>
 
 /** 璧: a disc with a round hole, ground flat by hand and never quite even. Those without carving get thinner towards rim and hole. */
 function disc(r: Rng, q: Quality, noise: Solid['at'], carved: boolean) {
-  const [around, steps, flat] = { low: [26, 2, 1], mid: [40, 3, 1], high: [66, 4, 3] }[q];
+  const [around, steps, under, flat] = { low: [24, 2, 2, 1], mid: [40, 3, 2, 1], high: [66, 4, 3, 3] }[q];
   const form = new Form();
   const [wide, hole] = [between(r, 0.338, 0.35), between(r, 0.108, 0.12)];
   const [thick, lens] = [between(r, 0.109, 0.119), carved ? 0.04 : between(r, 0.08, 0.15)]; // thinner ones would go under when they are buried askew
@@ -50,14 +50,14 @@ function disc(r: Rng, q: Quality, noise: Solid['at'], carved: boolean) {
   };
   const face = (k: number, e: Ray) => e.inner + lip + (e.out - rim - e.inner - lip) * k;
   hoop(form, rays, [
-    ...quarter(-1, steps).map(([c, s]) => ring((e) => [e.out - rim + rim * c, rim + rim * s])),
+    ...quarter(-1, under).map(([c, s]) => ring((e) => [e.out - rim + rim * c, rim + rim * s])),
     ...quarter(0, steps).map(([c, s]) => ring((e) => [e.out - rim + rim * c, thick - rim + rim * s])),
     ...Array.from({ length: flat }, (_, i) => ring((e) => [face(1 - (i + 1) / (flat + 1), e), thick])),
     ...quarter(1, steps).map(([c, s]) => ring((e) => [e.inner + lip + lip * c, thick - lip + lip * s])),
     // Drilled from both sides, it is narrowest where the two met.
-    ring((e) => [e.inner - 0.007, thick * 0.46]),
-    ...quarter(2, steps).map(([c, s]) => ring((e) => [e.inner + lip + lip * c, lip + lip * s])),
-    ...(q === 'low' ? [] : [ring((e) => [face(0.5, e), 0])]),
+    ...(q === 'low'
+      ? [ring((e) => [e.inner, 0])]
+      : [ring((e) => [e.inner - 0.007, thick * 0.46]), ...quarter(2, under).map(([c, s]) => ring((e) => [e.inner + lip + lip * c, lip + lip * s])), ring((e) => [face(0.5, e), 0])]),
   ]);
   const g = form.build();
   Object.assign(g.userData, { hole, carved });
@@ -69,7 +69,7 @@ function disc(r: Rng, q: Quality, noise: Solid['at'], carved: boolean) {
  * an eighth, since pieces are never laid along a line.
  */
 function block(r: Rng, q: Quality, noise: Solid['at']) {
-  const [bow, steps] = { low: [2, 2], mid: [3, 3], high: [6, 4] }[q];
+  const [bow, steps, under] = { low: [2, 2, 2], mid: [2, 3, 2], high: [6, 4, 3] }[q];
   const form = new Form();
   const [half, round] = [between(r, 0.262, 0.272), between(r, 0.045, 0.064)];
   const [tube, hole] = [half * between(r, 0.8, 0.83), between(r, 0.104, 0.116)]; // the tube has to stay clear of the grooves
@@ -80,10 +80,11 @@ function block(r: Rng, q: Quality, noise: Solid['at']) {
   const [ct, st] = [Math.cos(turn), Math.sin(turn)];
   const straight = half - round;
   const deep = half - between(r, 0.01, 0.013);
-  // One side and the corner after it. At low quality the groove is left out.
-  const side: [number, number][] = q === 'low' ? [[half, -straight], [half, 0], [half, straight]] : [[half, -straight], [half, -0.076], [deep, -0.062], [deep, 0.062], [half, 0.076], [half, straight]];
+  // One side and the corner after it. At low quality the groove is left out, and so are foot and waist.
+  const plain = q === 'low';
+  const side: [number, number][] = plain ? [[half, -straight], [half, 0], [half, straight]] : [[half, -straight], [half, -0.076], [deep, -0.062], [deep, 0.062], [half, 0.076], [half, straight]];
   for (let i = 1; i <= bow; i++) side.push(...[(i / (bow + 1)) * (Math.PI / 2)].map((a): [number, number] => [straight + round * Math.cos(a), straight + round * Math.sin(a)]));
-  const middle = q === 'low' ? 1 : 2.5;
+  const middle = plain ? 1 : 2.5;
   const rays = [0, 1, 2, 3].flatMap((k) =>
     side.map(([x, z], i) => {
       const [c, s] = [Math.cos((k * Math.PI) / 2), Math.sin((k * Math.PI) / 2)];
@@ -102,16 +103,16 @@ function block(r: Rng, q: Quality, noise: Solid['at']) {
   const circle = (d: number, y: number) => (e: Ray) => corner(e.c * d * e.wob, y, e.s * d * e.wob);
   const [shoulder, whole] = [foot + high, foot + high + top];
   hoop(form, rays, [
-    ...quarter(-1, steps).map(([c, s]) => square(edge - edge * c, foot + edge + edge * s)),
+    ...quarter(-1, under).map(([c, s]) => square(edge - edge * c, foot + edge + edge * s)),
     ...quarter(0, steps).map(([c, s]) => square(edge - edge * c, shoulder - edge + edge * s)),
     circle(tube + 0.01, shoulder),
-    ...(q === 'low' ? [] : [circle(tube, shoulder + 0.01)]),
+    ...(plain ? [] : [circle(tube, shoulder + 0.01)]),
     ...quarter(0, steps).map(([c, s]) => circle(tube - lip + lip * c, whole - lip + lip * s)),
     ...quarter(1, steps).map(([c, s]) => circle(hole + lip + lip * c, whole - lip + lip * s)),
-    circle(hole - 0.008, whole * 0.48),
+    ...(plain ? [] : [circle(hole - 0.008, whole * 0.48)]),
     circle(hole, 0),
     circle(tube, 0),
-    circle(tube, foot),
+    ...(plain ? [] : [circle(tube, foot)]),
   ]);
   const g = form.build();
   Object.assign(g.userData, { half, tube, hole, shoulder, turn });
@@ -137,9 +138,10 @@ vec2 clouds(vec3 p, vec3 n, out vec3 even){
 float line(float off, float w){ float wide = max(w, fwidth(off)); return (1. - smoothstep(.3*wide, 1.3*wide, abs(off)))*(w/wide); }
 // By the lamp green jade would turn to bronze, in blue shade to teal. An eye that is used to the light still knows it for green:
 // the more colour a light has, the less of that counts.
-vec3 steady(vec3 light){
+float bright(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+vec3 steady(vec3 light, float by){
   float tint = 1. - min(light.r, min(light.g, light.b))/max(max(light.r, max(light.g, light.b)), 1e-4);
-  return mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))), GREY*tint*(1. - uDust));
+  return mix(light, vec3(bright(light)), min(1., by*tint)*(1. - uDust));
 }
 // How far it is from here to where light from e came into the stone.
 float way(vec3 e);
@@ -148,17 +150,19 @@ float way(vec3 e);
 vec3 within(vec3 l, vec3 light, vec3 plain, vec3 fine, vec3 body){
   float wrap = max(0., (dot(normalize(plain + .6*fine), l) + .35)/1.35);
   float out_ = smoothstep(.62, .0, dot(plain, l))*(1. - smoothstep(.8, .98, abs(vFacing.y)));
-  return steady(light)*(RECIPROCAL_PI*(1. - uDust))*(body*(.45*wrap) + let_*out_*exp(-SWALLOW*way(l*normalMatrix)));
+  return steady(light, SUNNY)*(RECIPROCAL_PI*(1. - uDust))*(body*(.45*wrap) + let_*out_*exp(-SWALLOW*way(l*normalMatrix)));
 }`;
 
 // The large bias in the shadows leaves out the stone's own and keeps those of other things.
 const LIGHT = /* glsl */ `
 {
   vec3 body = max(diffuseColor.rgb, vec3(.004));
-  reflectedLight.directDiffuse = steady(reflectedLight.directDiffuse/body)*body*mix(.6, 1., uDust);
-  reflectedLight.indirectDiffuse = steady(reflectedLight.indirectDiffuse/body)*body;
-  // Edges and grains shine as jade does. A level face would mirror the lamp all over and look as pale as the other side.
-  reflectedLight.directSpecular = steady(reflectedLight.directSpecular)*mix(1.4, LEVEL, smoothstep(.90, .99, dot(normal, normalize(normalMatrix[1]))));
+  reflectedLight.directDiffuse = steady(reflectedLight.directDiffuse/body, SUNNY)*body*mix(.6, 1., uDust);
+  reflectedLight.indirectDiffuse = steady(reflectedLight.indirectDiffuse/body, SHADY)*body;
+  // The shine of wax comes from a little way in, and has something of the stone's own colour. Edges and grains have it in full,
+  // but a level face would mirror the lamp all over and look as pale as the other side.
+  float level_ = smoothstep(.90, .99, dot(normal, normalize(normalMatrix[1])));
+  reflectedLight.directSpecular = steady(reflectedLight.directSpecular, SUNNY)*mix(vec3(1.), body/bright(body), .6)*mix(1.4, LEVEL, level_);
 }
 #if NUM_DIR_LIGHTS > 0
 {
@@ -185,7 +189,8 @@ const LIGHT = /* glsl */ `
 
 const DISC = /* glsl */ `
 #define SWALLOW vec3(15., 14.6, 15.8)
-#define GREY .65
+#define SUNNY .65
+#define SHADY 2.
 #define LEVEL .45
 ${JADE}
 uniform vec4 uWork;       // hole, whether it is carved, specks, wear
@@ -236,7 +241,7 @@ void skin(inout Skin s, vec3 p, vec3 n){
   vec2 slope = away*(uWork.y*.0040/.013*(6.*u.y*(1. - u.y) - 6.*u.x*(1. - u.x)));
   vec2 q = p.xz/.060;
   float worn = bed*(1. - smoothstep(.13, .28, length(fwidth(q))))*(.35 + .65*smoothstep(-.24, .06, c.x + .6*c.y));
-  vec3 g = grains(q);
+  vec3 g = worn > 0. ? grains(q) : vec3(0.);
   slope += g.xy*(.0042/.060*worn);
   float low = bed*(1. - g.z*worn);
   col *= 1. - .16*low;
@@ -284,7 +289,8 @@ export function discs(q: Quality): Kind {
 
 const BLOCK = /* glsl */ `
 #define SWALLOW vec3(10., 11., 13.5)
-#define GREY .4
+#define SUNNY .4
+#define SHADY .4
 #define LEVEL 1.
 ${JADE}
 uniform vec4 uCut;        // half a side, tube, hole, shoulder
@@ -301,6 +307,7 @@ void skin(inout Skin s, vec3 p, vec3 n){
   vec2 c = clouds(p, n, even);
   float tone = .8*c.x + .75*c.y;
   vec4 f = FROM_MID(fleck(uFrame*p + uShift, vec3(9.), .7));
+  vec2 mottled = last.xz;
   vec3 col = mix(uBody, uPale, smoothstep(.0, .30, tone));
   col = mix(col, uDeep, .8*smoothstep(.02, .42, -tone));
   // Out of the earth something brown has crept in at a corner, and along a crack that begins there.
@@ -308,10 +315,12 @@ void skin(inout Skin s, vec3 p, vec3 n){
   float far = length(from), off = dot(uVein.xyz, from) + .22*c.x + .08*c.y;
   float split = line(off, .0022)*smoothstep(uVein.w, .12, far + .3*c.y);
   float red = far - uStain.w + .22*c.x + .30*c.y + .07*f.w - .08*exp(-30.*abs(off))*smoothstep(.45, .1, far);
-  float uneven = clamp(.9 + 2.2*c.x - 1.6*c.y + .8*f.w, .45, 1.3);
-  col = mix(col, vec3(.56, .43, .27), .7*smoothstep(.17, -.05, red));
-  col = mix(col, vec3(.36, .205, .105)*uneven, .75*smoothstep(.05, -.12, red + .45*c.y + .20*f.w));
-  col = mix(col, vec3(.16, .080, .042), .55*smoothstep(-.02, -.16, red + .6*c.y + .3*f.w) + .6*split);
+  // Darkest where it came in, it thins out to honey, and is nowhere of one tone.
+  float soaked = -red - .40*c.y - .14*f.w + .16*mottled.x;
+  vec3 russet = mix(vec3(.47, .29, .15), vec3(.17, .080, .040), smoothstep(-.02, .24, soaked + .25*mottled.y));
+  col = mix(col, vec3(.58, .45, .28), .7*smoothstep(-.20, .06, -red));
+  col = mix(col, russet, .9*smoothstep(-.10, .15, soaked));
+  col = mix(col, vec3(.13, .064, .036), .6*split);
   col *= 1. + .08*f.w;
   // Fine lines are cut round the corners, two and two.
   vec2 m = abs(vTraits.xy);
