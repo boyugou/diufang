@@ -125,7 +125,7 @@ function warn() {
     timer = window.setTimeout(() => {
       told = true;
       const action = { label: L('搬出去', 'Take them along'), run: () => go('moving') };
-      toast(L('这搭存不住东西了。往后下的棋、改的设置，关了这一页就没了', 'Nothing more can be stored here. New games and settings are gone when you close this page'), action, 12_000);
+      toast(L('这搭存不住东西了。往后下的棋、改的设置，关了这一页就没了', 'Nothing more can be stored here. New games and settings are gone when you close this page'), action, 9000);
     }, 1000);
   });
 }

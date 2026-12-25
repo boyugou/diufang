@@ -284,7 +284,7 @@ const guest = (f: Friend): View => {
         <MiniBoard rule={terms.rule} size={78} />
         <div>
           {/* Short, or the code below does not fit on a phone. */}
-          <h2>{f.met.value ? L('{who}请你接着下', '{Who} wants to go on', { who }) : name ? L('{who}请你下棋', '{Who} invites you', { who }) : L('有人请你下棋', 'You are invited')}</h2>
+          <h2>{f.isBack ? L('{who}请你接着下', '{Who} wants to go on', { who }) : name ? L('{who}请你下棋', '{Who} invites you', { who }) : L('有人请你下棋', 'You are invited')}</h2>
           {termsText(terms).map((t) => (
             <p key={t}>{t}</p>
           ))}

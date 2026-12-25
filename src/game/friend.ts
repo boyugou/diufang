@@ -6,20 +6,20 @@ import { computed, signal } from '@preact/signals';
 import { version } from '../../package.json';
 import { audio } from '../audio';
 import { Engine, type Side } from '../engine/engine';
-import { netFor, type RuleSpec } from '../engine/rules';
+import { encodeRule, netFor, type RuleSpec } from '../engine/rules';
 import { L, lang, named, type Text } from '../i18n';
 import { findCode, fits, fromCode, kindOf, markOf, noteIn, toCode } from '../net/code';
-import { Link, type Ticket } from '../net/link';
-import { cleanName, codec, hasBoard, PHRASES, readPlayer, readState, type Ask, type Log, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
-import type { Name } from '../net/sdp';
+import { Link } from '../net/link';
+import { cleanName, codec, hasBoard, PHRASES, type Ask, type Log, type Message, type Note, type Over, type Player, type State, type Terms } from '../net/protocol';
 import { Session } from '../net/session';
 import { awaitReply, handOver } from '../net/share';
 import { LinkError, type Trouble } from '../net/trouble';
-import { number, orNull, record, sifted, string, whole, yes } from '../readers';
+import { sifted, whole, yes } from '../readers';
 import { go, route } from '../ui/route';
 import { toast } from '../ui/toast';
 import { FRIEND } from '../ui/words';
 import { closes } from '../wechat';
+import { forget, keep, lastKept, leftOf, ownKept, type Kept } from './keepsake';
 import { late, type Far, type Match } from './match';
 import { ruling } from './notation';
 import { choice, kept, myName, records, remember, SCRAP, type Result, type Saved, type Seat, type Setup } from './store';
@@ -94,9 +94,12 @@ export class Friend implements Far {
     readonly link: Link<Message>,
     readonly session: Session,
   ) {
+    let foe = this.name.value;
     session.onBegin = (before) => {
       this.begun = true;
-      if (before && this.breakOff(before)) toast(L('先头那盘没下完，收在棋谱里了', 'Your unfinished game is in the game book'), undefined, 5000);
+      // It may have been with somebody else.
+      if (before && this.breakOff(before, foe)) shelved();
+      foe = this.name.value;
       if (!this.isShown) audio.play('phase');
       if (this.watched) return this.show();
       // It lies behind the page the player is on.
@@ -116,7 +119,7 @@ export class Friend implements Far {
       link.ticket.subscribe((t) => {
         if (t?.code) this.by.value = markOf(t.hosting ? t.code : t.theirs);
       }),
-      this.keepsake.subscribe((k) => link.state.value !== 'closed' && write(k)),
+      this.keepsake.subscribe((k) => link.state.value !== 'closed' && keep(k)),
       this.here.subscribe((here) => {
         const by = this.by.value;
         if (here && by && !used.value.includes(by)) used.value = [by, ...used.value.slice(0, 29)];
@@ -154,6 +157,15 @@ export class Friend implements Far {
   /** There is a game that can go on. */
   get playing() {
     return this.met.value && this.session.state.value !== null && !this.isDone;
+  }
+  /** The game as far as it has got. */
+  get sofar() {
+    return this.sheet(this.session.state.value!);
+  }
+  /** Their invitation is back to the game that was interrupted, as far as one can tell from here. */
+  get isBack() {
+    const [note, them, log] = [this.note.value, this.session.opponent.value, this.session.state.value?.log];
+    return !!note && !!them && !!log && note.name === them.name && `${encodeRule(note.terms.rule)}` === `${encodeRule(log.rule)}`;
   }
   /** They are waiting for an answer. */
   get asks() {
@@ -197,22 +209,22 @@ export class Friend implements Far {
     else if (this.gone && !this.session.isOver) m.breakOff();
   }
   /** A game of the two, in the form in which the table and the book take it. */
-  private sheet({ log, side }: State): Saved & { id: string } {
-    const them: Seat = { kind: 'remote', name: this.name.value };
+  private sheet({ log, side }: State, name = this.name.value): Saved & { id: string } {
+    const them: Seat = { kind: 'remote', name };
     const you: Seat = { kind: 'human' };
     const net = netFor(log.rule);
     const setup: Setup = { ruleId: net?.exact ? net.id : null, rule: log.rule, seats: side ? [them, you] : [you, them], clock: log.clock };
     return { id: idOf(log), setup, actions: log.actions, left: log.left, hints: 0, undos: log.cuts };
   }
   /** Writes a game into the book that is not on the table. On the table, the match does that itself. */
-  private enter(s: State, result: Result) {
-    if (s.log.actions.length >= SCRAP) remember({ ...this.sheet(s), date: Date.now(), result });
+  private enter(s: State, result: Result, foe?: string) {
+    if (s.log.actions.length >= SCRAP) remember({ ...this.sheet(s, foe), date: Date.now(), result });
   }
   /** A game will not go on. If it was not over yet, it goes into the book as far as it got. Returns whether it did. */
-  private breakOff(s: State): boolean {
+  private breakOff(s: State, foe?: string): boolean {
     const m = match.value;
     if (m?.far === this && m.id === idOf(s.log)) m.breakOff();
-    else if (!endOf(s.log)) this.enter(s, BROKEN);
+    else if (!endOf(s.log)) this.enter(s, BROKEN, foe);
     const { id, result } = records.value[0] ?? {};
     return id === idOf(s.log) && result!.how === 'open';
   }
@@ -244,13 +256,14 @@ export class Friend implements Far {
   say(phrase: number) {
     if (this.session.say(phrase)) this.hear(phrase, true);
   }
-  /** Goes, and says so. */
-  leave() {
+  /** Goes, and says so. Returns whether that put an unfinished game into the book. */
+  leave(): boolean {
     const s = this.session.state.value;
-    if (this.met.value && s) this.breakOff(s);
+    const open = this.met.value && s !== null && this.breakOff(s);
     this.stop();
     this.link.close();
     forget(this.link.id);
+    return open;
   }
 
   // ---- what comes from the other side ----
@@ -330,6 +343,7 @@ export class Friend implements Far {
   }
 }
 
+const shelved = () => toast(L('先头那盘没下完，收在棋谱里了', 'Your unfinished game is in the game book'), undefined, 5000);
 const idOf = ({ match, game }: Log) => match + game;
 const BROKEN: Result = { winner: 2, how: 'open' };
 
@@ -384,8 +398,7 @@ async function connect(o: Partial<Kept>): Promise<Friend | null> {
 }
 
 /** Draws the board for the game to come. */
-function spread(f: Friend) {
-  const rule = f.session.state.value?.log.rule ?? f.note.value?.terms.rule;
+function spread(f: Friend, rule = f.session.state.value?.log.rule ?? f.note.value?.terms.rule) {
   if (!rule || !takeBoard()) return;
   lay(rule, 1.1);
   table.open(rule, { seconds: 0.5 });
@@ -439,7 +452,7 @@ export function challenge() {
   }
   // An invitation that is out stays good, whatever is played in the end.
   if (f && !f.met.value && f.link.ticket.value?.hosting) f.session.start(chosen());
-  else f?.leave();
+  else if (f?.leave()) shelved();
   go('online');
 }
 
@@ -473,7 +486,7 @@ async function accept(invitation: string) {
   const now = friend.value;
   // The same one again, from the chat or after a reload, or one's own.
   if (now?.by.value === mark && (now.met.value || now.link.ticket.value?.code)) return resume(now);
-  const k = now ? null : read(() => localStorage);
+  const k = now ? null : lastKept();
   if (k?.by === mark) {
     // Another tab has it open. It stays there unless the player wants it here: a way out to another network belongs to that tab.
     if (!(await isFree(k.id))) throw new LinkError('there');
@@ -493,7 +506,7 @@ async function accept(invitation: string) {
   f.link.stun = routes.some((r) => r.outer);
   // A public server is to hear of this device only if the player says so.
   f.offer.value = f.link.stun ? invitation : null;
-  spread(f);
+  spread(f, f.note.value?.terms.rule);
   if (!f.offer.value) await f.link.join(invitation);
 }
 /** Accepts an invitation that cannot be answered without a public server. */
@@ -509,7 +522,7 @@ async function receive(reply: string) {
   fromCode(reply, 'reply');
   const now = friend.value;
   if (now && (await now.complete(reply)) === null) return void (now.here.value && now.show());
-  const k = read(() => localStorage);
+  const k = lastKept();
   const ours = !!k?.ticket?.hosting && !!k.ticket.code && answers(reply, k.ticket.code);
   // This page can take over, which spares the player the search for the other one. But
   // between two networks, only the way that was opened from there leads out.
@@ -535,7 +548,7 @@ function answers(reply: string, invitation: string) {
 /** Goes on here with what has moved to another page. */
 export const takeBack = () =>
   step(async () => {
-    const k = read(() => localStorage);
+    const k = lastKept();
     const f = k && (await connect(k));
     if (!f) return invite();
     if (f.met.value) f.show();
@@ -547,65 +560,16 @@ let back: Promise<void> | null = null;
 /** Picks up what this tab was doing with a friend before it was reloaded, or a game from a tab that is gone. */
 export const comeBack = () =>
   (back ??= (async () => {
-    const own = read(() => sessionStorage);
-    const left = own ? null : read(() => localStorage);
-    const k = own ?? (left?.them && Date.now() - left.at < STALE && (await isFree(left.id)) ? left : null);
-    if (!k || friend.value) return;
-    const f = await connect(k);
-    if (f && left && !f.playing) f.leave();
+    const own = ownKept();
+    const last = own ? null : lastKept();
+    const k = own ?? (last?.them && (await isFree(last.id)) ? last : null);
+    const left = k && leftOf(k);
+    if (!left || friend.value) return;
+    const f = await connect(left);
+    if (f && (last || left !== k) && !f.playing) f.leave();
   })());
 
-// ---- what stays in this browser ----
-
-interface Kept {
-  /** of the link; one tab at a time may use it */
-  id: string;
-  at: number;
-  ticket: Ticket | null;
-  state: State | null;
-  them: Player | null;
-  sent: boolean;
-  by?: number;
-}
-const readKept = record<Kept>(
-  {
-    id: string,
-    at: number(0, Infinity),
-    ticket: orNull(
-      record<Ticket>({ id: string, stun: yes, hosting: yes, name: record<Name>({ user: string, pass: string }), theirs: string, code: orNull(string) }),
-    ),
-    state: readState,
-    them: orNull(readPlayer),
-    sent: yes,
-  },
-  { by: number(0, Infinity) },
-);
-
-const KEY = 'diufang.friend';
-/** After this long nobody is waiting any more. */
-const STALE = 12 * 3600_000;
-// Each tab has its own friend. The copy for all of them is for when a tab is gone.
-const stores = [() => sessionStorage, () => localStorage];
-
-function read(store: () => Storage): Kept | null {
-  try {
-    return readKept(JSON.parse(store().getItem(KEY) ?? 'null')) ?? null;
-  } catch {
-    return null;
-  }
-}
-function write(k: Kept) {
-  for (const store of stores) {
-    try {
-      store().setItem(KEY, JSON.stringify(k));
-    } catch {
-      // no storage here: after a reload the game is gone
-    }
-  }
-}
-function forget(id: string) {
-  for (const store of stores) if (read(store)?.id === id) store().removeItem(KEY);
-}
+// ---- one page at a time ----
 
 const lockOf = (id: string) => `diufang.friend.${id}`;
 

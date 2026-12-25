@@ -31,7 +31,6 @@ export const PAGES: Record<string, string> = {
   'src/ui/game.tsx': 'a game: the two players, what can be done, the menu',
   'src/ui/grid.tsx': 'the board for people who cannot see it: every point and every move is read aloud',
   'src/ui/home.tsx': 'the title page',
-  'src/ui/hud.tsx': 'what stands around the board',
   'src/ui/invite.ts': 'messages when a link with an invitation was opened',
   'src/ui/kit.tsx': 'parts of all pages',
   'src/ui/laying.tsx': 'laying stones on the board by hand, wherever one wants them, and the page that shows such a position when it is done: one can play it, ask the computer about it, or send it to a friend',

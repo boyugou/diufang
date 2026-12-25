@@ -335,6 +335,11 @@ a.cell { color: inherit; }
 /* The names of the languages are always in the same letters, whichever is on. */
 .speech .cell, .tongues .tag-button { font-family: Sans, Names, system-ui, sans-serif; }
 .speech .cell { font-size: 17px; letter-spacing: 0; }
+/* Which of two unfinished games to go on with, in the place of the menu. */
+.two-games { position: relative; z-index: 3; width: 340px; max-width: calc(100vw - 40px); }
+.two-games header { display: flex; align-items: center; gap: 12px; padding-right: 14px; }
+.two-games h1 { font: 400 min(23px, 6.2vw)/1.2 var(--display); }
+.two-games .item { border: 0; border-top: 1px solid var(--rule); }
 .tongues > .menu-pop.speech { top: 52px; right: 0; display: block; width: max-content; min-width: 190px; max-width: calc(100vw - 20px); }
 .speech .items { display: grid; max-height: calc(100vh - 92px); overflow-y: auto; }
 .tongues:not([data-cols='1']) .items { grid-template-columns: auto auto; }
@@ -589,6 +594,8 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   @supports (height: 1dvh) {
     .panel { --high: 100dvh; }
   }
+  .stele .colophon { display: none; }
+  [data-words='spaced'] .stele h1 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .hud-top { gap: 8px; }
   .corner .icon-cell, .title-tag .icon-cell { height: 42px; min-height: 0; }
   .title-tag { height: 50px; padding-right: 8px; }

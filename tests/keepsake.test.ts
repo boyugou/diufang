@@ -1,0 +1,60 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { presetById } from '../src/engine/rules';
+
+const shelf = () => {
+  const all = new Map<string, string>();
+  return { getItem: (k: string) => all.get(k) ?? null, setItem: (k: string, v: string) => void all.set(k, v), removeItem: (k: string) => void all.delete(k), clear: () => all.clear() };
+};
+const [tab, browser] = [shelf(), shelf()];
+vi.stubGlobal('sessionStorage', tab);
+vi.stubGlobal('localStorage', browser);
+const { forget, keep, lastKept, leftOf, ownKept } = await import('../src/game/keepsake');
+type Kept = NonNullable<ReturnType<typeof lastKept>>;
+
+const HOUR = 3600_000;
+const NOW = Date.UTC(2027, 0, 10, 12);
+const ticket = { id: 'a', stun: false, hosting: true, name: { user: 'u', pass: 'p' }, theirs: 'their code', code: null as string | null };
+const log = { match: 'abcdefghijkl', game: 1, rule: presetById('shiwufang')!.engine, clock: null, actions: [112, 97, 113, 98, 114], left: [0, 0] as [number, number], cuts: 0, over: null };
+const game: Kept = { id: 'a', at: NOW, ticket, state: { side: 0, log, hash: 7 }, them: { name: '建国', lang: 'zh', app: '1.1.0' }, sent: true, by: 99 };
+
+beforeEach(() => {
+  tab.clear();
+  browser.clear();
+});
+
+it('keeps a game with a friend until the two go on with it, whatever becomes of the way to them', () => {
+  expect(leftOf(game, NOW + 11 * HOUR)).toBe(game);
+  for (const days of [1, 30, 400]) expect(leftOf(game, NOW + days * 24 * HOUR), `${days} days`).toEqual({ ...game, ticket: null, sent: false });
+});
+
+it('leaves a code alone that may still be answered', () => {
+  const out = { ...game, ticket: { ...ticket, code: 'my invitation', theirs: '' } };
+  expect(leftOf(out, NOW + 20 * HOUR)).toBe(out);
+});
+
+it('lets go of what nobody comes back for', () => {
+  const later = NOW + 13 * HOUR;
+  const gone: [string, Partial<Kept>][] = [
+    ['an invitation that nobody has taken', { them: null, ticket: { ...ticket, code: 'my invitation' } }],
+    ['a meeting without a game', { state: null }],
+    ['a game that was given up', { state: { ...game.state!, log: { ...log, over: { how: 'resign', by: 1 } } } }],
+    ['three stones', { state: { ...game.state!, log: { ...log, actions: log.actions.slice(0, 3) } } }],
+  ];
+  for (const [what, change] of gone) {
+    expect(leftOf({ ...game, ...change }, NOW + HOUR), what).not.toBeNull();
+    expect(leftOf({ ...game, ...change }, later), what).toBeNull();
+  }
+});
+
+it('is there for this tab and for the next one, and goes when it is given back', () => {
+  keep(game);
+  expect(ownKept()).toEqual(game);
+  tab.clear();
+  expect([ownKept(), lastKept()]).toEqual([null, game]);
+  forget('another');
+  expect(lastKept()).toEqual(game);
+  forget('a');
+  expect(lastKept()).toBeNull();
+  browser.setItem('diufang.friend', '{"id":');
+  expect(lastKept()).toBeNull();
+});

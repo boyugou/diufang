@@ -30,7 +30,8 @@ import { called, goOn, levelOptions, LEVELS, ruleName, size } from './words';
 
 /** The board at the end of a game, and how many turns it took. Worked out once per game. */
 const looked = new WeakMap<number[], { cells: number[]; turns: number }>();
-function look(g: Game) {
+type Lies = Pick<Game, 'setup' | 'start' | 'actions'>;
+function look(g: Lies) {
   let x = looked.get(g.actions);
   if (!x) {
     const turns = turnsOf(replay(desk, g)).length;
@@ -38,7 +39,7 @@ function look(g: Game) {
   }
   return x;
 }
-const Picture = ({ g }: { g: Game }) => <MiniBoard rule={g.setup.rule} cells={look(g).cells} size={54} />;
+export const Picture = ({ g }: { g: Lies }) => <MiniBoard rule={g.setup.rule} cells={look(g).cells} size={54} />;
 
 const HOW: Record<Ending, Text> = {
   few: { zh: '子不够了', en: 'too few stones' },
