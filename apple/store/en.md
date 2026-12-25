@@ -17,7 +17,7 @@ Four stones make a square
 ## Promotional Text (170)
 
 ```text
-At the midday rest two people scratch a grid into the ground. One picks up pebbles, the other breaks twigs. No advertising, no account, no connection needed.
+Make a square to capture a stone. Learn on a five-line board, try the daily puzzle or play a friend on a fifteen-line grid. Play offline against six opponents.
 ```
 
 ## Description (4000)
@@ -39,15 +39,15 @@ LEARN AND PRACTISE
 · One puzzle is set out every day, and there are more than three hundred, from a glance to half a day.
 · Reviews show where a game turned, and what would have been better.
 
-TEN RULE SETS
-· Guanzhong Seven, Little Five, Huaxian Pinch, Ningxia Fangqi, Xinjiang Fangqi, Yan’an Square, Six States, Five Tigers, Manchu Big Edge and Encircling Seven.
+ELEVEN RULE SETS
+· Guanzhong Seven, Little Five, Great Fifteen, Huaxian Pinch, Ningxia Fangqi, Xinjiang Fangqi, Yan’an Square, Six States, Five Tigers, Manchu Big Edge and Encircling Seven.
 · If your village plays differently, change a set to suit.
 
 FIVE PLACES, FOUR SETS OF PIECES
 · Earth in the shade of a tree, snow, lamplight, a stone table, a brick yard.
 · Pebbles and twigs, apricot stones and tile shards, dates and ginkgo nuts, black and white stones.
 
-Free, without advertising and without accounts, and nothing is collected. It plays without a connection. The source code is open.
+No ads or accounts. Your games stay on your device. Play offline on your own or share the board with a friend. The source code is open.
 ```
 
 ## Keywords (100 bytes)

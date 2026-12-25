@@ -51,7 +51,7 @@ Generated files are committed together with what they come from.
 | the ground, the title in it, the look of the stones | `npm run icons`, icons and loading picture, also of the Apple apps; then `node android/icon/pack.mjs` for the Android app |
 | ink, paper margin and magenta slips of the interface | `node scripts/textures.mjs` |
 | what the page asks of the apps, `Phone` in `src/android.ts` | by hand: `android/java/Main.java`, and `bridge.js` and `Game.swift` in `apple/App/` |
-| anything one can see | `node scripts/pictures.mjs zh` and `en`, the pictures of the README, two minutes each; `node site/pictures.mjs`, the photographs of the website. Before a version goes to the App Store, `node scripts/store.mjs`, see [apple.md](apple.md#iphone-and-ipad) |
+| anything one can see | `node scripts/pictures.mjs zh` and `en`, the pictures of the README, two minutes each; `node site/pictures.mjs`, the photographs of the website. Before a version goes to the App Store, `node scripts/store.mjs`, see [apple.md](apple.md#app-store) |
 | the networks, trained again | `node scripts/levels.mjs <set>` measures how far apart the levels are. If they have drifted, add `--search` and put the line it prints into `WHIMS` in `levels.ts`. After long training the puzzles have to be made again as well |
 | the parameters of a rule set | networks, levels and puzzles, all of them; then `docs/rules-research.md`, the written rules and the lessons that speak of it. A game written as a code carries a fingerprint of its rules, so the examples in `docs/notation.md` and `tests/notation.test.ts` and the games in `scripts/pictures.mjs` and `scripts/store.mjs` have to be written again if they use that set |
 
@@ -210,7 +210,7 @@ Four things hold from the first release on:
 
 - Nobody who grew up with the game has played it here. All strength was measured between engines, and no expert has read the rules.
 - No real phone, no old laptop, no Windows. A real Chromium 86 was opened and played a whole game; Firefox 101 and Safari 15 were only compared with tables of features.
-- The Apple apps have not run on a real iPhone or iPad, on a Mac with Intel, or on any system but 26: neither on the current macOS 27 and iOS 27, nor on the older ones they are built for, from macOS 12 and iOS 15 on. None of them has been signed.
+- The Apple apps have not run on a real iPhone or iPad, on a Mac with Intel, or on any system but 26: neither on the current macOS 27 and iOS 27, nor on the older ones they are built for, from macOS 12 and iOS 15 on. Both store packages have passed upload validation.
 - Sound was only measured (loudness, clipping, noise). **Nobody has listened to it.**
 - Two devices were never in two different networks. Some public Wi-Fi keeps devices from seeing each other. Two networks can only be connected with the help of a public STUN server, and with some mobile networks not even then. The interface says so.
 - No QR code was read with a real camera.
@@ -249,5 +249,5 @@ Four things hold from the first release on:
 
 - Ask old players in Guanzhong to play it, and to say what is wrong with the rules and the words.
 - More languages. Texts are written in pairs now, `L('中文', 'English')`; a third language needs a table that finds a text by its pair, and sentences are never put together from pieces, so that they can be translated.
-- Publishing the apps for the Mac and the App Store. What is missing is the owner's signature: [apple.md](apple.md#what-only-the-owner-can-do).
+- Verify camera scanning and direct play on physical iPhones and iPads.
 - A mini game for WeChat; [wechat.md](wechat.md) says what that would take.
