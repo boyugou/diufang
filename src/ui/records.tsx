@@ -281,7 +281,7 @@ function Writing({ r, onEnter }: { r: GameRecord; onEnter: () => void }) {
   return (
     <div class="writing" ref={box}>
       <Field
-        label={L('给这盘棋写一句，写了就一直留着', 'A line about this game, which then stays in the book')}
+        label={L('给这盘棋写一句，写了就一直留着', 'Write a line, and the game is kept')}
         placeholder={L('正月初二，在舅家下的', 'New Year’s Day, at my uncle’s')}
         maxLength={LONGEST_REMARK}
         value={typed}
