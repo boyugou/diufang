@@ -154,7 +154,7 @@ export const VALUES: Record<string, What> = {
   'src/ui/laying.tsx pieces': { what: 'the stones of one side, with the article they have in your language: the pebbles', like: [stones], forms: ['pieces', 'other'] },
   'src/ui/laying.tsx a': { what: 'how many stones the side has that began', like: [12, 1] },
   'src/ui/laying.tsx b': { what: 'how many stones the other side has', like: [11, 1] },
-  'src/ui/words.ts:whose who': { what: 'the stones of one side, never a person: the pebbles', like: [stones], forms: ['pieces', 'other'] },
+  'src/ui/words.ts:whose who': { what: 'whose turn it is. In `select`: `pieces` for a side that goes by its stones, so several (the pebbles); `name` for a name that one of two people at one device has typed in', like: [stones, named('Ana')], forms: ['pieces', 'name', 'other'] },
   'src/ui/review.tsx:announced who': { what: 'the stones of one side, never a person: the pebbles', like: [stones], forms: ['pieces', 'other'] },
   'src/ui/scenery.tsx a': { what: 'the stones of one side', like: [{ zh: '石子', en: 'pebbles' }] },
   'src/ui/scenery.tsx b': { what: 'the stones of the other side', like: [{ zh: '树枝', en: 'twigs' }] },
@@ -253,7 +253,7 @@ export const AROUND: Record<string, string> = {
   'src/ui/words.ts:outcome': 'how a game ended: the big line, and nothing else beside it',
   'src/ui/words.ts:refusal': 'the answer to a tap that is not allowed: in the big line what is wrong, below it what would be right',
   'src/ui/words.ts:standing': 'who is ahead, as the computer sees it',
-  'src/ui/words.ts:whose': 'whose turn it is in a position that nobody plays yet. {who} is always the stones of one side',
+  'src/ui/words.ts:whose': 'whose turn it is. {who} is the stones of one side, several, or the name of one person: the verb has to fit both',
   'src/ui/words.ts:who': 'one of the six players of the computer, inside a sentence, in the place of {who}. With an article if your language gives one to such a name',
 };
 
