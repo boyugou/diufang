@@ -30,7 +30,7 @@ Node 22 or later. Rust ([rustup.rs](https://rustup.rs) and `rustup target add wa
 | `npm run build:single` | the whole game as one file, `dist/diufang.html` |
 | `npm run budget` | fails when players would have to download too much |
 | `npm run apk` | the Android app, in `android/build/`. Needs the Android SDK and a JDK, no Gradle |
-| `npm run mac`, `npm run ios` | the app for the Mac and the one for iPhone and iPad, in `apple/build/`. Needs a Mac with Xcode 26, see [apple.md](apple.md) |
+| `npm run mac`, `npm run ios`, `npm run vision` | the apps for Mac, iPhone and iPad, and Apple Vision Pro, in `apple/build/`. Needs a Mac with Xcode 26, see [apple.md](apple.md) |
 | `npm run release` | the folder for people who just want to play, in `release/` |
 | `npm run site` | the website with the game under `play/`, in `site/dist/`. `node site/build.mjs --pages` writes the pages alone, for a quick look |
 
@@ -86,7 +86,7 @@ Generated files are committed together with what they come from.
 | `src/old.ts` | two functions that older browsers lack |
 | `src/launch.ts` | the picture that an iPhone or iPad shows while the game starts from its home screen |
 | `android/` | the Android app: a WebView, plus vibration, saving files and the back button |
-| `apple/` | one app for Mac, iPhone and iPad: a window with the web version in it, see [apple.md](apple.md) |
+| `apple/` | one app for Mac, iPhone, iPad and Apple Vision Pro, with a spatial board on visionOS and a window with the web version in it, see [apple.md](apple.md) |
 | `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, stories, sources and glossary come from `src/content/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx` |
 | `dev/` | pages to look at one thing alone: ground, stones, props, sound, engine, connection. `npm run dev`, then `/dev/<name>.html` |
 
@@ -210,7 +210,7 @@ Four things hold from the first release on:
 
 - Nobody who grew up with the game has played it here. All strength was measured between engines, and no expert has read the rules.
 - No real phone, no old laptop, no Windows. A real Chromium 86 was opened and played a whole game; Firefox 101 and Safari 15 were only compared with tables of features.
-- The Apple apps have not run on a real iPhone or iPad, on an Intel Mac, on macOS 27 or on any system before 26. On iOS 27 the simulator reached the main menu. Both store packages passed upload validation and went to App Review.
+- The Apple apps have not run on a real iPhone or iPad, on an Intel Mac, on macOS 27 or on any system before 26. On iOS 27 the simulator reached the main menu. The iOS and Mac packages passed upload validation and went to App Review. Spatial board checks are recorded in [apple.md](apple.md#spatial-board).
 - Sound was only measured (loudness, clipping, noise). **Nobody has listened to it.**
 - Two devices were never in two different networks. Some public Wi-Fi keeps devices from seeing each other. Two networks can only be connected with the help of a public STUN server, and with some mobile networks not even then. The interface says so.
 - No QR code was read with a real camera.

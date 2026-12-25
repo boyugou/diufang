@@ -1,8 +1,9 @@
 // The pictures for the App Store, from disposable simulators and a full-screen WebKit rendering of the Mac archive.
 //
 //   npm run ios && npm run mas
+//   npm run vision       for a separate run with the vision argument
 //   npx playwright-core install webkit
-//   node scripts/store.mjs [zh|en] [iphone|ipad|mac] [square|puzzle|lamp|lesson|review]
+//   node scripts/store.mjs [zh|en] [iphone|ipad|mac|vision] [square|puzzle|lamp|lesson|review]
 //
 // They go into apple/build/store/, one set for each language and device.
 // The app knows nothing of this. A copy of it gets a page that lays out the scene before the game begins.
@@ -14,9 +15,10 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const build = join(dirname(fileURLToPath(import.meta.url)), '../apple/build');
-const finished = join(build, 'simulator/Diufang.app');
+const finished = (device) => join(build, device === 'vision' ? 'vision-simulator/Diufang.app' : 'simulator/Diufang.app');
 const ID = 'com.boyugou.diufang';
 const DEVICES = {
+  vision: { type: 'com.apple.CoreSimulator.SimDeviceType.Apple-Vision-Pro-4K', size: '3840x2160' },
   iphone: { type: 'iPhone 17 Pro', size: '1206x2622' },
   mac: { size: '2880x1800' },
   ipad: { type: 'iPad Pro 13-inch (M5)', size: '2064x2752' },
@@ -71,6 +73,13 @@ const SCENES = {
 
 /** Runs in the page before anything of the game does. */
 const lay = ({ lang, settings, game, records, at }, then) => {
+  if (window.spatialBoard) {
+    const post = window.spatialBoard;
+    window.spatialBoard = (snapshot) => {
+      window.snapshot = snapshot;
+      post(snapshot);
+    };
+  }
   localStorage.setItem('diufang.lang', lang);
   localStorage.setItem('diufang.1.settings', JSON.stringify({ quality: 'high', sharp: 'full', ...settings }));
   if (game) localStorage.setItem('diufang.1.game', JSON.stringify(game));
@@ -100,19 +109,34 @@ const wanted = process.argv.slice(2);
 const pick = (all) => (all.some((x) => wanted.includes(x)) ? all.filter((x) => wanted.includes(x)) : all);
 const strange = wanted.find((x) => ![...LANGS, ...Object.keys(DEVICES), ...Object.keys(SCENES)].includes(x));
 if (strange) stop(`There is no “${strange}” here. The first lines of this file say what can be asked for.`);
-if (pick(Object.keys(DEVICES)).some((key) => key !== 'mac') && !existsSync(finished)) stop('There is no app for the simulator yet: npm run ios makes it.');
+const devices = wanted.includes('vision') ? pick(Object.keys(DEVICES)) : pick(['iphone', 'ipad', 'mac']);
+for (const key of devices) {
+  if (key !== 'mac' && !existsSync(finished(key))) stop(`Build the simulator app with npm run ${key === 'vision' ? 'vision' : 'ios'} first.`);
+}
 
 const work = mkdtempSync(join(tmpdir(), 'diufang-store-'));
 process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 
 /** Lays out one scene in a copy of the app, installs that, and takes the picture when the page says so. */
-async function take(phone, lang, name, file) {
-  const { then = async () => {}, ...scene } = SCENES[name];
+async function take(phone, lang, name, file, device) {
+  let { then = async () => {}, ...scene } = SCENES[name];
   const copy = join(work, 'Diufang.app');
+  if (device === 'vision' && name === 'square') {
+    // Drive the same revision-checked input bridge as a pinch, including the move's destination.
+    then = async (pause) => {
+      for (const p of [27, 34]) {
+        while (!window.snapshot?.ready || !window.snapshot.available.includes(p)) await pause(100);
+        const turn = window.snapshot.revision;
+        window.spatialInput(turn, p);
+        while (window.snapshot?.revision === turn) await pause(100);
+      }
+      while (!window.snapshot?.taking) await pause(100);
+    };
+  }
   const seed = `<head><script>(${lay})(${JSON.stringify({ lang, ...scene })}, ${then})</script>`;
   if (!phone) return desktop(seed, file);
   rmSync(copy, { recursive: true, force: true });
-  cpSync(finished, copy, { recursive: true });
+  cpSync(finished(device), copy, { recursive: true });
   const page = join(copy, 'web/index.html');
   writeFileSync(page, readFileSync(page, 'utf8').replace('<head>', () => seed));
   simctl('install', phone, copy);
@@ -122,6 +146,7 @@ async function take(phone, lang, name, file) {
     if (i > 360) throw new Error(`The scene “${name}” does not come about.`);
     await pause(500);
   }
+  if (device === 'vision') await pause(3200);
   simctl('io', phone, 'screenshot', '--type=jpeg', '--mask=ignored', file);
   simctl('uninstall', phone, ID);
 }
@@ -157,21 +182,21 @@ async function desktop(seed, file) {
   }
 }
 
-for (const device of pick(Object.keys(DEVICES))) {
+for (const device of devices) {
   const { type, size } = DEVICES[device];
   const phone = type && simctl('create', `diufang-store-${device}`, type, ...[process.env.STORE_RUNTIME].filter(Boolean));
   try {
     if (phone) {
       simctl('boot', phone);
       simctl('bootstatus', phone);
-      simctl('status_bar', phone, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4');
+      if (device !== 'vision') simctl('status_bar', phone, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4');
     }
     for (const lang of pick(LANGS)) {
       const folder = join(build, 'store', `${lang}-${device}`);
       mkdirSync(folder, { recursive: true });
       for (const name of pick(Object.keys(SCENES))) {
         const file = join(folder, `${1 + Object.keys(SCENES).indexOf(name)}-${name}.jpg`);
-        await take(phone, lang, name, file);
+        await take(phone, lang, name, file, device);
         const [width, height] = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file], { encoding: 'utf8' }).match(/\d+$/gm);
         if (`${width}x${height}` !== size) throw new Error(`${file} has ${width} x ${height} pixels, and App Store Connect wants ${size}.`);
         console.log(relative(process.cwd(), file));

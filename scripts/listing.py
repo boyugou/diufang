@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import time
+import sys
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -54,11 +55,14 @@ def save(kind, attrs, existing=None, **links):
     return call(kind, method='POST', data=data)
 
 
-def drafts():
+def drafts(spatial=False):
     app, = call('apps', {'filter[bundleId]': BUNDLE})
     path = 'apps/'+app['id']
     versions = {v['attributes']['platform']: v for v in call(path+'/appStoreVersions', {'limit': 200})
                 if v['attributes']['appStoreState'] == 'PREPARE_FOR_SUBMISSION'}
+    if spatial:
+        return path, {'VISION_OS': versions['VISION_OS']}
+    versions.pop('VISION_OS', None)
     if set(versions) != {'IOS', 'MAC_OS'}:
         raise ValueError('Expected editable iOS and macOS versions')
     return path, versions
@@ -71,6 +75,31 @@ def localize(parent, kind, locale, attrs):
     if existing:
         return save(collection, attrs, existing)
     return save(collection, dict(locale=locale, **attrs), **{kind: relation(parent['type'], parent['id'])})
+
+
+def vision_listing():
+    _, versions = drafts(spatial=True)
+    version = versions['VISION_OS']
+    if version['attributes']['versionString'] != VERSION:
+        raise ValueError('The visionOS version does not match package.json')
+    text = (ROOT / 'apple/store/vision.md').read_text()
+    zh, zh_body, zh_keys, en, en_body, en_keys, notes = re.findall(r'```text\n(.*?)\n```', text, re.S)
+    for locale, promo, body, keys in [('zh-Hans', zh, zh_body, zh_keys), ('en-US', en, en_body, en_keys)]:
+        if len(promo) > 170 or len(body) > 4000 or len(keys.encode()) > 100:
+            raise ValueError('Over the store limit for '+locale)
+        localize(version, 'appStoreVersion', locale, dict(description=body, keywords=keys,
+                 promotionalText=promo, marketingUrl=HOME+('en/' if locale == 'en-US' else ''), supportUrl=SOURCE+'/issues'))
+        print(locale, 'visionOS')
+    reviewer(version, notes)
+
+
+def reviewer(version, notes):
+    review = call('appStoreVersions/'+version['id']+'/appStoreReviewDetail')
+    fields = ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail']
+    contact = {k: os.environ['REVIEW_'+k[7:].upper()] for k in fields}
+    links = {} if review else dict(appStoreVersion=relation('appStoreVersions', version['id']))
+    save('appStoreReviewDetails', dict(notes=notes, demoAccountRequired=False, **contact), review, **links)
+    print(version['attributes']['platform'], 'review details saved')
 
 
 def listing():
@@ -97,13 +126,13 @@ def listing():
         print(locale, name)
     notes, = re.findall(r'```text\n(.*?)\n```', (ROOT / 'apple/store/review.md').read_text(), re.S)
     for version in versions.values():
-        review = call('appStoreVersions/'+version['id']+'/appStoreReviewDetail')
-        fields = ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail']
-        contact = {k: os.environ['REVIEW_'+k[7:].upper()] for k in fields}
-        links = {} if review else dict(appStoreVersion=relation('appStoreVersions', version['id']))
-        save('appStoreReviewDetails', dict(notes=notes, demoAccountRequired=False, **contact), review, **links)
-        print(version['attributes']['platform'], 'review details saved')
+        reviewer(version, notes)
 
 
 if __name__ == '__main__':
-    listing()
+    if sys.argv[1:] == ['vision']:
+        vision_listing()
+    elif not sys.argv[1:]:
+        listing()
+    else:
+        raise SystemExit('Expected no arguments or vision')

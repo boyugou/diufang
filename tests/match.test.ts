@@ -17,7 +17,7 @@ const setup: Setup = { ruleId: 'wufang', rule: wufang, seats: [{ kind: 'human' }
 function sit() {
   const nothing = () => {};
   const stage = { near: false, time: { finish: nothing, wait: async () => {} }, layout: { point: () => ({ distanceTo: () => 0 }) }, play: async () => {} };
-  for (const f of ['arrange', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop']) Object.assign(stage, { [f]: nothing });
+  for (const f of ['arrange', 'aim', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop']) Object.assign(stage, { [f]: nothing });
   return new Table(stage as unknown as Stage, new Engine(wasm));
 }
 const ai = { setRule: async () => {}, analyse: () => new Promise(() => {}), choose: () => new Promise(() => {}) } as unknown as Ai;
@@ -218,4 +218,77 @@ it('does not count the time the page was away', async () => {
   vi.restoreAllMocks();
   expect(m.result.value).toBeNull();
   expect(m.turnLeft.value / 1000).toBeCloseTo(50, 0);
+});
+
+it('plays spatial taps through the same table, rejecting stale and out-of-range input', async () => {
+  const { spatialMatch } = await import('../src/ui/spatial');
+  const posts = vi.fn();
+  window.spatialBoard = posts;
+  const m = new Match(sit(), { ...setup, clock: null }, ai);
+  m.begin();
+  const stop = spatialMatch(m);
+  try {
+    await seconds(0.01);
+    const first = posts.mock.lastCall![0];
+    expect(first.cells).toHaveLength(25);
+    expect(first.ready).toBe(true);
+    window.spatialInput!(first.revision, 25);
+    window.spatialInput!(first.revision, 0.25);
+    expect(m.table.actions).toHaveLength(0);
+    const old = window.spatialInput!;
+    old(first.revision, first.available[0]);
+    await seconds(0.1);
+    const next = posts.mock.lastCall![0];
+    expect(next.cells[first.available[0]]).toBe(1);
+    expect(next.undo).toBe(true);
+    window.spatialInput!(first.revision, next.available[0]);
+    old(first.revision, next.available[0]);
+    expect(m.table.actions).toHaveLength(1);
+    window.spatialInput!(next.revision, -1);
+    await seconds(0.1);
+    expect(m.table.actions).toHaveLength(0);
+    expect(posts.mock.lastCall![0].available).toEqual(first.available);
+  } finally {
+    stop?.();
+    delete window.spatialBoard;
+  }
+  expect(window.spatialInput).toBeUndefined();
+  expect(posts.mock.lastCall![0]).toBeNull();
+});
+
+it('keeps the clock visible for timed matches', async () => {
+  const { spatialMatch } = await import('../src/ui/spatial');
+  window.spatialBoard = vi.fn();
+  expect(spatialMatch(begin())).toBeUndefined();
+  expect(window.spatialBoard).not.toHaveBeenCalled();
+  delete window.spatialBoard;
+});
+
+it('aims and confirms the last crossing of the fifteen-line board and invalidates an old hand on exit', async () => {
+  const { spatialMatch } = await import('../src/ui/spatial');
+  const posts = vi.fn();
+  window.spatialBoard = posts;
+  const rule = presetById('shiwufang')!;
+  const m = new Match(sit(), { ...setup, ruleId: rule.id, rule: rule.engine, clock: null }, ai);
+  m.begin();
+  const stop = spatialMatch(m);
+  try {
+    await seconds(0.01);
+    const press = () => window.spatialInput!(posts.mock.lastCall![0].revision, 224);
+    press();
+    await seconds(0.01);
+    expect(posts.mock.lastCall![0].aimed).toBe(224);
+    expect(m.table.actions).toHaveLength(0);
+    press();
+    await seconds(0.1);
+    expect(posts.mock.lastCall![0].cells[224]).toBe(1);
+    const old = window.spatialInput!;
+    const revision = posts.mock.lastCall![0].revision;
+    stop?.();
+    old(revision, -1);
+    expect(m.table.actions).toHaveLength(1);
+  } finally {
+    delete window.spatialBoard;
+    m.close();
+  }
 });

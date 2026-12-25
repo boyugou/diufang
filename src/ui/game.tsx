@@ -15,6 +15,7 @@ import { Big, Hud, PromptBar, Thread } from './hud';
 import { useFocus, useWayOut } from './keys';
 import { Act, Cell, IconCell, Plaque, Pop, Seal, Sure } from './kit';
 import { portrait } from './portrait';
+import { spatialMatch } from './spatial';
 import { back, go, route } from './route';
 import { consult } from './rules';
 import { toast } from './toast';
@@ -65,6 +66,7 @@ export function GamePage({ id }: { id?: string }) {
 
 function Board({ m }: { m: Match }) {
   useView('game');
+  useEffect(() => (menu.value ? undefined : spatialMatch(m)), [m, menu.value]);
   const f = friendIn(m);
   useWayOut(() => (menu.value = true));
   useEffect(() => {
