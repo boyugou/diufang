@@ -67,6 +67,8 @@ interface What {
   like: Value[];
   /** what `select` can ask for, where that is more than the two texts show */
   forms?: string[];
+  /** It is a piece of Chinese, and no other language can say it. */
+  chinese?: boolean;
 }
 const you: Text = { zh: '你', en: 'you', is: 'you' };
 const oldHand: Text = { zh: '老把式', en: 'the Old Hand' };
@@ -139,7 +141,7 @@ export const VALUES: Record<string, What> = {
   line: { what: 'the number of a line of text', like: [3] },
   at: { what: 'what stands in that line', like: ['d9'] },
   why: { what: 'what is wrong with it, from another text. It begins with a small letter', like: [T('棋盘上没有 {point}', 'there is no {point} on this board', { point: 'd9' })] },
-  where: { what: 'shapes', like: [SHAPES[0]] },
+  where: { what: 'the shapes in Chinese words, for the Chinese alone. Write {shapes, or} in its place', like: ['方里'], chinese: true },
   'src/content/rules.ts:goal shapes': { what: 'one or more shapes, in the plural. {shapes, and} joins them: squares and lines', like: [[{ zh: '方', en: 'squares' }], [{ zh: '方', en: 'squares' }, { zh: '溜', en: 'lines' }]] },
   'src/content/rules.ts points': { what: 'how many points the board has', like: [49] },
   'src/content/rules.ts who': { what: 'which player', like: ['first', 'second'], forms: ['first', 'other'] },

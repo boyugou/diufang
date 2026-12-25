@@ -192,7 +192,7 @@ The page on where the game comes from quotes books and newspapers word for word.
 
 The game is played on phones. Many texts stand in narrow places, and `next` says in brackets how many letters fit: in all, and in the longest word, because words are not broken. Look for a shorter word before you do anything else; an abbreviation is the last resort. If a long word is the only right one, a soft hyphen, written `\u00ad` in the JSON, shows where it may be divided.
 
-Japanese and Chinese are counted in characters, and there a word may be as long as it is; Korean is counted in syllables.
+Japanese and Chinese are counted in characters, and there a word may be as long as it is; Korean is counted in syllables. Only in the smallest fields, five beside each other, no more than three characters stand on one line: there `\u200b` in the JSON shows where a longer label may go on in a second one.
 
 Where nothing is said, there is room enough. A translation may then be as long as it needs to be, but the English is a good measure.
 

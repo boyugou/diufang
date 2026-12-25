@@ -6,7 +6,7 @@ import { TERMS } from '../src/content/glossary';
 import { columns } from '../src/content/tradition';
 import { keyOf, locale, parse, type Lang, type Part } from '../src/i18n';
 import { languageOf, type Script } from '../src/languages';
-import { charactersOf } from './letters';
+import { charactersOf, unwritten } from './letters';
 import { valueOf } from './notes';
 import { KINDS, LINK, names, seen, SHORT, shown, type Entry } from './pairs';
 import { palladius } from './palladius';
@@ -73,6 +73,7 @@ function values(e: Entry, parts: Part[], l: Lang): Found {
       wrong.push(`there is no {${name}} in this text`);
       continue;
     }
+    if (valueOf(e, name)?.chinese) wrong.push(`{${name}} is ${valueOf(e, name)!.what}`);
     const known = new Set(['other', ...(had.get(name) ?? []), ...(hasZh.get(name) ?? []), ...(valueOf(e, name)?.forms ?? [])]);
     const byNumber = (form: string) => counted.get(name)?.has(form) && (/^=\d+$/.test(form) || new Intl.PluralRules(locale(l)).resolvedOptions().pluralCategories.includes(form as Intl.LDMLPluralRule));
     if (given.size && !given.has('other')) wrong.push(`{${name}} has no form \`other\``);
@@ -194,7 +195,7 @@ export function check(e: Entry, text: string, l: Lang): Found {
   if (/\S\s-\s\S/.test(plain) && !/\S\s-\s\S/.test(en)) wrong.push('- joins words. A dash between two parts of a sentence is – or —, as your language has it');
   if (/^\s|\s$/.test(text) && !/^\s|\s$/.test(e.en)) wrong.push('there is a space at the beginning or at the end');
   if (/ {2}/.test(plain) && !/ {2}/.test(en)) wrong.push('there are two spaces in a row');
-  const hidden = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.exec(plain);
+  const hidden = (dense ? /[\u200c-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/ : /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/).exec(plain);
   if (hidden) wrong.push(`there is an invisible character in it, U+${hidden[0].charCodeAt(0).toString(16).toUpperCase()}`);
   const mixed = runs(plain, /\p{L}+/gu).find((w) => /\p{Script=Latin}/u.test(w) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(w));
   if (mixed) wrong.push(`“${mixed}” has letters of two alphabets that look alike`);
@@ -256,6 +257,8 @@ export function check(e: Entry, text: string, l: Lang): Found {
     const is = Math.ceil(long(all, l));
     if (is > most.all) odd.push(`too long for ${KINDS[most.kind].what}: ${is}, and there is room for about ${most.all}`);
     const word = longest(all);
+    const line = dense && most.kind === 'fifth' && all.flatMap((s) => s.split('\u200b')).find((s) => long([s], l) > 3);
+    if (line) odd.push(`“${line}” is too long for one line of ${KINDS[most.kind].what}, where three characters stand beside each other. Write \\u200b where it may go on in a second line`);
     if (!dense && long([word], l) > most.word) odd.push(`“${word}” is too long a word for ${KINDS[most.kind].what}, where there is room for about ${most.word} letters in one. Take a shorter one, or write \\u00ad where it may be divided`);
   }
   const size = (s: string) => [...seen(s)].length;
@@ -292,8 +295,8 @@ export function termsIn(e: Entry): Term[] {
 }
 
 /** Letters as they are compared: small, and without their marks. */
-const bare = (s: string) => s.replace(/[\u00ad\u2060]/g, '').normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC').toLowerCase();
-const written = (s: string) => runs(s.replace(/[\u00ad\u2060]/g, '').toLowerCase(), /[\p{L}\p{N}\p{M}]+/gu);
+const bare = (s: string) => s.replace(/[\u00ad\u200b\u2060]/g, '').normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC').toLowerCase();
+const written = (s: string) => runs(s.replace(/[\u00ad\u200b\u2060]/g, '').toLowerCase(), /[\p{L}\p{N}\p{M}]+/gu);
 const wordsOf = (s: string) => written(s).map(bare);
 /** What most likely stays of a word in all its forms. */
 function stem(word: string, l: Lang): string {
@@ -385,8 +388,16 @@ export function review(entries: Entry[], own: Owns, l: Lang) {
     else for (const e of without) note(odd, e, `“${word}” is your word for ${term.zh} ${term.en}, and it is not in here`);
   }
 
+  // The chapters of a page share one row, and the longest word pays for it.
+  const chapters = there.filter((e) => e.kinds.some((k) => k === 'chapter' || k === 'part')).map((e) => ({ e, n: Math.ceil(long([own.get(e.key)!.text], l)) }));
+  for (const page of new Set(chapters.flatMap(({ e }) => e.within.flat().filter((w) => /:(?:parts|names)$/.test(w))))) {
+    const row = chapters.filter(({ e }) => e.within.flat().includes(page)).sort((a, b) => b.n - a.n);
+    const [all, most] = [row.reduce((n, x) => n + x.n, 0), wide(l) ? 22 : 43];
+    if (all > most) note(odd, row[0].e, `the ${row.length} words side by side have ${all} letters together, and there is room for about ${most}`);
+  }
+
   // What a text calls by its name has that name, and two things have two.
-  const plain = (s: string) => s.replace(/[\u00ad\u2060]/g, '').replace(/\s/g, ' ').toLowerCase();
+  const plain = (s: string) => s.replace(/[\u00ad\u200b\u2060]/g, '').replace(/\s/g, ' ').toLowerCase();
   // A name that has quotation marks itself gets others when it stands in some.
   const bareName = (s: string) => plain(s).replace(/[«»„“”‚‘’「」『』]/g, '');
   const labels = new Map<string, Entry>();
@@ -440,8 +451,8 @@ export function tidy(text: string, l: Lang): string {
   return game?.includes(' ') ? lines.replace(new RegExp(game.replace(' ', '[ \\u00a0]'), 'giu'), (is) => is.replace(' ', '\u00a0')) : lines;
 }
 
-/** These are never seen: where a word may be divided, where a line must not break, and every kind of space. */
-const UNSEEN = /[\u00ad\u2060\s]/;
+/** These are never seen: where a word may be divided, where a line may break and where it must not, and every kind of space. */
+const UNSEEN = /[\u00ad\u200b\u2060\s]/;
 /** The characters of a language that its fonts do not have, and that a system font would have to show. */
 export function lacking(root: string, l: Lang, entries: Entry[], own: Owns): string {
   const { script } = languageOf(l);
@@ -449,11 +460,9 @@ export function lacking(root: string, l: Lang, entries: Entry[], own: Owns): str
   const out = new Set<string>();
   for (const face of ['display', 'sans'] as const) {
     const fonts = [`${script}-${face}`, face, ...(face === 'sans' ? ['names'] : [])].map((f) => join(root, `src/assets/fonts/${f}.woff2`)).filter(existsSync).map(charactersOf);
-    for (const e of entries.filter(shown)) {
-      // What is only ever read in small letters needs no large ones.
-      if (face === 'display' && !e.kinds.some((k) => ['menu', 'choice', 'seal', 'button', 'heading', 'item', 'big'].includes(k))) continue;
-      for (const c of own.get(e.key)?.text ?? '') if (!UNSEEN.test(c) && !fonts.some((f) => f.has(c.codePointAt(0)!))) out.add(c);
-    }
+    // What is only ever read in small letters needs no large ones.
+    const texts = entries.filter((e) => shown(e) && (face === 'sans' || e.kinds.some((k) => ['menu', 'choice', 'seal', 'button', 'heading', 'item', 'big'].includes(k)))).map((e) => own.get(e.key)?.text ?? '');
+    for (const c of [...texts, unwritten(locale(l))].join('')) if (!UNSEEN.test(c) && !fonts.some((f) => f.has(c.codePointAt(0)!))) out.add(c);
   }
   return [...out].join('');
 }

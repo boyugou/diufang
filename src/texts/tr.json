@@ -920,7 +920,7 @@
     "9gp9u4": { "zh": "还看不出高低", "en": "Too early to say", "tr": "Henüz belli değil" },
     "hi9l5r": { "zh": "你的赢面 {chance}", "en": "Your chance of winning: {chance}", "tr": "Kazanma şansın {chance}" },
     "1l3m8l2": { "zh": "{who}的赢面 {chance}", "en": "{Who}: {chance} to win", "tr": "{Who}: kazanma şansı {chance}" },
-    "5ngcjs": { "zh": "会会{who}", "en": "Meet {who}", "tr": "Sıradaki rakip: {who}" },
+    "5ngcjs": { "zh": "会会{who}", "en": "Meet {who}", "tr": "Sıradaki: {who}" },
     "9mvwu4": { "zh": "{who}说，子还没丢完哩", "en": "{Who} says it is too early: there are stones left to place", "tr": "{Who}: henüz erken, koyulacak taşlar var" },
     "1udod5i": { "zh": "{who}不干，还想赢哩", "en": "{Who} says no, and still hopes to win", "tr": "{Who} {who, select, you {hayır diyorsun ve hâlâ kazanmayı umuyorsun} other {hayır diyor ve hâlâ kazanmayı umuyor}}" },
     "1lpyrk7": { "zh": "看规矩", "en": "Rules of this game", "tr": "Bu partinin kuralları" },

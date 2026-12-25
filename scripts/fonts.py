@@ -4,7 +4,7 @@
 Originals are fetched from the Google Fonts repository into .cache/fonts and are all
 under the SIL Open Font License. Run again after adding interface text, a translation or a language.
 """
-import json, pathlib, re, unicodedata, urllib.request
+import json, pathlib, re, subprocess, unicodedata, urllib.request
 from fontTools import subset
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
@@ -393,8 +393,15 @@ def names(languages, single):
 
 
 if __name__ == "__main__":
-    plain = set(map(chr, range(0x20, 0x7F))) | set("\u00a0·—–…“”‘’")
-    chars = plain | set("、。，：；！？（）《》「」×→←↑↓°½№")
+    plain = set(map(chr, range(0x20, 0x7F))) | set("\u00a0·×—–…“”‘’")
+    rows = re.findall(r"\{ id: '([\w-]+)', name: '([^']+)', tag: '([\w-]+)'(.*)\}", (ROOT / "src/languages.ts").read_text("utf8"))
+    languages = {id: (name, (re.search(r"script: '(\w+)'", rest) or [0, None])[1]) for id, name, _, rest in rows}
+    # Days, months and lists, which a browser writes by itself.
+    ask = "import('./scripts/letters.ts').then(({ unwritten }) => console.log(JSON.stringify(process.argv.slice(1).map(unwritten))))"
+    told = subprocess.run(["node", "--experimental-strip-types", "-e", ask, *(tag for _, _, tag, _ in rows)], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
+    dates = {id: set(all) for (id, *_), all in zip(rows, json.loads(told))}
+
+    chars = plain | set("、。，：；！？（）《》「」→←↑↓°½№") | dates["zh"]
     for pat in ("src/**/*.ts", "src/**/*.tsx", "rules/*.json", "index.html"):
         for f in ROOT.glob(pat):
             # The names of the languages have a font of their own, and what a phone says it says in its letters.
@@ -404,15 +411,13 @@ if __name__ == "__main__":
     cut("sans", "".join(sorted(chars)), OUT / "sans.woff2", (400, 700))
     cut("earth", "丢方", OUT / "earth.woff2", None)
 
-    rows = re.findall(r"\{ id: '([\w-]+)', name: '([^']+)'(.*)\}", (ROOT / "src/languages.ts").read_text("utf8"))
-    languages = {id: (name, (re.search(r"script: '(\w+)'", rest) or [0, None])[1]) for id, name, rest in rows}
     # The names of the game stand in every language as they sound.
     sounds = set("".join(re.findall(r"sound: '([^']+)'", (ROOT / "src/content/tradition.ts").read_text("utf8"))))
     used = {}
     for f in sorted((ROOT / "src/texts").glob("*.json")):
         script = languages[f.stem][1]
         texts = (t.get(f.stem, "") for place, all in json.loads(f.read_text("utf8")).items() if place != "src/content/phone.ts" for t in all.values())
-        used[script] = used.get(script, plain) | set("".join(texts))
+        used[script] = used.get(script, plain) | set("".join(texts)) | dates[f.stem]
     quoted, chinese = set(), set(map(chr, original(FONTS["sans"], "sans").getBestCmap())) & chars
     for script, own in used.items():
         quoted |= {c for c in own - chinese if c.isalpha() and ord(c) not in original(SCRIPTS[script][1]).getBestCmap()}

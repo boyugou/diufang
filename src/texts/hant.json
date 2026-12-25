@@ -599,9 +599,9 @@
     "dvxrno": { "zh": "{n}斜", "en": "a diagonal of {n}", "hant": "{n}斜" },
     "d3xuog": { "zh": "围死{n}子", "en": "{n, plural, one {# stone} other {# stones}} surrounded", "hant": "圍死{n}子" },
     "bgh2eo": { "zh": "对家的子，哪个都能掐", "en": "Any enemy stone will do", "hant": "對手的子，哪個都能掐" },
-    "lt8vtv": { "zh": "对家还有散子，{where}的子就掐不得", "en": "Loose stones first, none from {shapes, or}", "hant": "對手還有散子，{where}的子就掐不得" },
-    "6qmg8n": { "zh": "{where}的子，什么时候都掐不得", "en": "Stones in {shapes, or} are never taken", "hant": "{where}的子，什麼時候都掐不得" },
-    "x3mu0c": { "zh": "哪个子都能掐，{where}的也不护", "en": "Any enemy stone will do, even one in {shapes, or}", "hant": "哪個子都能掐，{where}的也不護" }
+    "lt8vtv": { "zh": "对家还有散子，{where}的子就掐不得", "en": "Loose stones first, none from {shapes, or}", "hant": "對手還有散子，成了{shapes, or}的子就掐不得" },
+    "6qmg8n": { "zh": "{where}的子，什么时候都掐不得", "en": "Stones in {shapes, or} are never taken", "hant": "成了{shapes, or}的子，什麼時候都掐不得" },
+    "x3mu0c": { "zh": "哪个子都能掐，{where}的也不护", "en": "Any enemy stone will do, even one in {shapes, or}", "hant": "哪個子都能掐，成了{shapes, or}的也不護" }
   },
   "src/content/tradition.ts": {
     "1ohp3n6": { "zh": "没人说得清。", "en": "Nobody can say.", "hant": "沒人說得清。" },

@@ -1,4 +1,5 @@
-// Which characters a font of src/assets/fonts has: enough of WOFF2 to read its table of characters.
+// Which characters a font of src/assets/fonts has: enough of WOFF2 to read its table of characters. And which ones a
+// page may show although they stand in no text of ours.
 import { readFileSync } from 'node:fs';
 import { brotliDecompressSync } from 'node:zlib';
 
@@ -51,4 +52,16 @@ export function charactersOf(path: string): Set<number> {
     }
   }
   return out;
+}
+
+/** What a browser writes by itself in a language, wherever the game asks for it: days, months, lists and shares. */
+export function unwritten(tag: string): string {
+  const day = (how: Intl.DateTimeFormatOptions, month: number, date: number) => new Intl.DateTimeFormat(tag, { ...how, timeZone: 'UTC' }).format(Date.UTC(2026, month, date));
+  const to = (n: number) => Array.from({ length: n }, (_, i) => i);
+  return [
+    ...to(12).flatMap((m) => (['long', 'short'] as const).map((month) => day({ year: 'numeric', month, day: 'numeric' }, m, 1))),
+    ...to(7).map((d) => day({ weekday: 'long' }, 0, d + 1)),
+    ...(['conjunction', 'disjunction'] as const).flatMap((type) => [['1', '2'], ['1', '2', '3']].map((all) => new Intl.ListFormat(tag, { type }).format(all))),
+    new Intl.NumberFormat(tag, { style: 'percent' }).format(0.5),
+  ].join(' ');
 }

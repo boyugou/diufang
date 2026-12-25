@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { appFiles, appleTag } from '../scripts/apps';
 import { check, forms, glossary, lacking, review, save, termsIn, tidy } from '../scripts/check';
-import { charactersOf } from '../scripts/letters';
+import { charactersOf, unwritten } from '../scripts/letters';
 import { AROUND, NOTES, PAGES, valueOf } from '../scripts/notes';
 import { namesIn, palladius } from '../scripts/palladius';
 import { collect, LINK, names, shown, type Entry, type Kind } from '../scripts/pairs';
@@ -65,7 +65,8 @@ describe('the texts in the source', () => {
 
   it('have fonts with every character', () => {
     const fonts = ['display', 'sans'].map((f) => charactersOf(join(root, `src/assets/fonts/${f}.woff2`)));
-    const lost = [...new Set(entries.filter(shown).flatMap((e) => [...e.zh + e.en]))].filter((c) => c > ' ' && !/[\u00ad\u2060]/.test(c) && !fonts.some((f) => f.has(c.codePointAt(0)!)));
+    const all = [...entries.filter(shown).flatMap((e) => [e.zh, e.en]), unwritten('zh-CN'), unwritten('en-GB')];
+    const lost = [...new Set(all.join(''))].filter((c) => c > ' ' && !/[\u00ad\u2060]/.test(c) && !fonts.some((f) => f.has(c.codePointAt(0)!)));
     expect(lost.join(''), 'npm run fonts').toBe('');
   });
 });
@@ -115,6 +116,10 @@ describe('a translation', () => {
     expect(wrongs(won, '{who, select, me {Gano} other {Gana {who}}}')).toMatch('never `me`');
     // What only one of the two says.
     expect(wrongs(text('掐{n}子', 'Take from {who}'), 'Toma {n}', 'es')).toBe('');
+    // A value may be Chinese words, which would stand like that in the middle of another language.
+    const safe = text('{where}的子掐不得', 'Stones in {shapes, or} are safe');
+    expect(wrongs(safe, '{shapes, or}の石はつまめません', 'ja')).toBe('');
+    expect(wrongs(safe, '{where}の石はつまめません', 'ja')).toMatch('Write {shapes, or} in its place');
   });
 
   it('is written as this game writes', () => {
@@ -138,6 +143,11 @@ describe('a translation', () => {
     const long = text('不计时', 'No clock', 'choice');
     expect(odds(long, 'Descontrolado')).toMatch('too long a word');
     expect(odds(long, 'Descon\u00adtrolado')).toBe('');
+    const tea = text('喝口茶', 'A Sip of Tea', 'fifth');
+    expect(odds(tea, 'お茶一口', 'ja')).toMatch('“お茶一口” is too long for one line');
+    expect(odds(tea, 'お茶\u200b一口', 'ja')).toBe('');
+    expect(wrongs(tea, 'お茶\u200b一口', 'ja')).toBe('');
+    expect(wrongs(tea, 'Un sorbo\u200b de té')).toMatch('invisible character');
   });
 
   it('is asked about where something looks like a slip', () => {
@@ -335,6 +345,13 @@ describe('a language as a whole', () => {
     expect(odd(own({ 'Open this square': 'Abre este cuadrado', 'Stay with this box': 'Quédate en este cuadrado' }))).toMatchObject([expect.stringMatching(/Stay with this box: .*The English speaks of a box/)]);
   });
 
+  it('has short words for the chapters of a page, which stand side by side', () => {
+    const seven = ['丢子', '成形', '掐子', '逼子', '走子', '输赢', '来历'].map((zh, i) => ({ ...text(zh, `Chapter ${i}`, 'chapter'), within: [['src/ui/rules.tsx:parts']] }));
+    const called = (...names: string[]): Owns => new Map(seven.map((e, i) => [e.key, { zh: e.zh, en: e.en, text: names[i] }]));
+    expect(odd(called('Poner', 'Formas', 'Comer', 'Cambio', 'Mover', 'Final', 'Origen'), seven)).toEqual([]);
+    expect(odd(called('Colocar', 'Formas', 'Capturar', 'Cambio', 'Mover', 'Desenlace', 'Origen'), seven)).toEqual([expect.stringMatching(/^Chapter 5: .*the 7 words side by side have 47 letters together/)]);
+  });
+
   it('is told how a word begins in other forms', () => {
     const move = (o: Owns) => glossary(all, o, 'es').find((g) => g.term.en === 'move')!;
     expect(move(own())).toMatchObject({ word: 'mover', without: [all[7]] });
@@ -384,6 +401,15 @@ describe('a language that is not in the source', () => {
     const won = (who: Values[string]) => L('{who}赢了', '{Who} won', { who });
     expect([won({ zh: '你', en: 'you', is: 'you' }), won({ zh: '碎娃', en: 'the Kid' }), won(named('Ana'))]).toEqual(['Ganas', 'Gana el Crío', 'Gana Ana']);
     expect(tr(listed([same('a'), same('b')], 'or'))).toBe('a o b');
+  });
+});
+
+describe('the letters of a font', () => {
+  it('are also those that a browser writes by itself', () => {
+    expect(unwritten('ja')).toMatch('木曜日');
+    expect(unwritten('zh-CN')).toMatch('星期四');
+    expect(unwritten('ko')).toMatch('또는');
+    expect(unwritten('pl')).toMatch('października');
   });
 });
 
