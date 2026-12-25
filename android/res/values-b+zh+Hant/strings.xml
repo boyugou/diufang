@@ -2,4 +2,9 @@
 <resources>
   <string name="name">丟方</string>
   <string name="save">存到手機</string>
+  <string name="missing">丟方要靠「%1$s」畫出棋盤。這支手機上沒有它，或者它正在更新。等一會兒再打開；還不行，就到應用程式商店裡安裝。</string>
+  <string name="outdated">丟方要靠手機裡的「%1$s」畫出棋盤。它現在是第 %2$s 版，太舊了，要第 %3$s 版以上。到應用程式商店裡更新它；商店裡沒有，就更新手機系統。更新完再打開就能下。</string>
+  <string name="graphics">丟方的地面和石子是立體的，要用 OpenGL ES 3.0 來畫，這支手機的顯示晶片不支援。要換一支新一點的手機才能下。</string>
+  <string name="broken">遊戲沒打開。關掉再開一次。還不行，就把手機重新開機，或者到應用程式商店裡更新「%1$s」。</string>
+  <string name="update">去更新</string>
 </resources>
