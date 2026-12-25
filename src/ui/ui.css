@@ -170,12 +170,8 @@ a.cell { color: inherit; }
 .pick.tight .cell { font-size: calc(min(17px, var(--fit)) / var(--zoom)); letter-spacing: 0; padding: 6px 2px; }
 [data-words='spaced'] .pick .cell { font-size: calc(min(17px, var(--fit)) / var(--zoom)); letter-spacing: 0; }
 [data-words='spaced'] .pick.tight .cell { padding: 6px 5px; font-size: calc(min(14.5px, var(--fit)) / var(--zoom)); line-height: 1.12; }
-.pieces .cell { min-height: 72px; }
-.pair { position: relative; display: block; width: 66px; height: 54px; }
-.pair img { position: absolute; width: 48px; height: 48px; left: -4px; top: -3px; }
-.pair img + img { left: 24px; top: 10px; }
 /* On black, dark pieces need an edge of light. */
-.pieces .cell:not([aria-checked='true']) img, .tag:not([data-on]) img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
+.tag:not([data-on]) img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
 
 .row { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; min-height: 52px; padding: 7px 2px 7px 0; text-align: left; }
 .row + .row { border-top: 1px solid var(--rule); }

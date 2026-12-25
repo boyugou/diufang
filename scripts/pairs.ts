@@ -43,6 +43,7 @@ export const KINDS = {
   chapter: { what: 'one of seven words side by side', room: [8, 3], word: 8 },
   part: { what: 'one of four words side by side', room: [11, 4], word: 11 },
   fifth: { what: 'one of five small fields side by side', room: [18, 5], word: 8 },
+  place: { what: 'the name below a picture, in one line', room: [17, 6], word: 17 },
   end: { what: 'a word at the end of a line in a list', room: [10, 5], word: 10 },
   under: { what: 'a few words below a player’s name', room: [18, 8], word: 14 },
   choice: { what: 'one of a few answers side by side', room: [14, 6], word: 11 },
@@ -164,7 +165,7 @@ const SPECIAL: Record<string, Kind> = {
   'src/ui/words.ts:YOU': 'word',
   'src/ui/words.ts:FRIEND': 'word',
   'src/ui/words.ts:SOMEBODY': 'word',
-  'src/ui/words.ts:SCENES': 'fifth',
+  'src/ui/words.ts:SCENES': 'place',
   'src/ui/words.ts:SPEEDS': 'choice',
 };
 /** Some stand in a narrower place than one would think, by their English. */
