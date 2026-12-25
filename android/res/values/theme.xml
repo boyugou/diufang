@@ -41,7 +41,7 @@
     <item name="android:colorBackground">#dcbe9b</item>
   </style>
   <style name="shore" parent="loess">
-    <item name="android:colorBackground">#b9a88a</item>
+    <item name="android:colorBackground">#b2a395</item>
   </style>
   <style name="rain" parent="loess">
     <item name="android:colorBackground">#6f7377</item>
