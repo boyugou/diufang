@@ -2,5 +2,5 @@ CFBundleName = "Diufang";
 CFBundleDisplayName = "Diufang";
 NSHumanReadableCopyright = "Mã nguồn mở, giấy phép Apache 2.0";
 NSCameraUsageDescription = "Để quét mã trên màn hình của người kia. Bạn cũng có thể dán đoạn chữ họ gửi.";
-NSLocalNetworkUsageDescription = "Để chơi với một người bạn trong cùng một Wi-⁠Fi. Hai máy kết nối trực tiếp với nhau.";
+NSLocalNetworkUsageDescription = "Để chơi với một người bạn dùng chung mạng Wi-⁠Fi. Hai máy kết nối trực tiếp với nhau.";
 NSPhotoLibraryAddUsageDescription = "Để lưu bản dập ván cờ vào thư viện ảnh. Trò chơi không xem những ảnh khác của bạn.";

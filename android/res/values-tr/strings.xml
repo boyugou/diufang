@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Telefona kaydet</string>
+  <string name="missing">Diufang, tahtasını “%1$s” ile çizer. Bu uygulama telefonunda yok ya da şu anda güncelleniyor. Birazdan yeniden dene. Olmazsa onu uygulama mağazandan kur.</string>
+  <string name="outdated">Diufang, tahtasını telefonunda zaten bulunan “%1$s” ile çizer. Ama %2$s sürümü bunun için çok eski, en az %3$s gerek. Onu uygulama mağazandan güncelle; orada yoksa telefonun sistemini güncelle. Sonra oyunu yeniden aç.</string>
+  <string name="graphics">Zemin ve taşlar üç boyutludur, OpenGL ES 3.0 ile çizilir; bu telefonun grafik işlemcisinde o yok. Oyun için daha yeni bir telefon gerek.</string>
+  <string name="broken">Oyun açılmadı. Kapatıp yeniden aç. Olmazsa telefonu yeniden başlat ya da uygulama mağazandan “%1$s” uygulamasını güncelle.</string>
+  <string name="update">Güncelle</string>
 </resources>

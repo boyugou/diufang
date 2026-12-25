@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Simpan ke ponsel</string>
+  <string name="missing">Diufang menggambar papannya dengan “%1$s”, tapi di ponsel ini belum ada, atau sedang diperbarui. Tunggu sebentar, lalu buka lagi. Kalau tetap tak bisa, pasang dari toko aplikasi.</string>
+  <string name="outdated">Diufang menggambar papannya dengan “%1$s”, yang sudah ada di ponselmu. Versi %2$s terlalu usang untuk itu; perlu versi %3$s atau lebih baru. Perbarui di toko aplikasi atau, kalau di sana tak ada, perbarui sistem ponselnya. Lalu buka lagi permainannya.</string>
+  <string name="graphics">Tanah dan batunya digambar tiga dimensi dengan OpenGL ES 3.0, yang tak dimiliki cip grafis ponsel ini. Permainan ini perlu ponsel yang lebih baru.</string>
+  <string name="broken">Permainan tidak mau terbuka. Tutup dan buka lagi. Kalau tetap tak bisa, mulai ulang ponselnya, atau perbarui “%1$s” di toko aplikasi.</string>
+  <string name="update">Perbarui</string>
 </resources>
