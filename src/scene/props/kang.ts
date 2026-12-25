@@ -84,13 +84,18 @@ export function kang(kit: Kit): Part[] {
     {
       object: seeds.object,
       place(l) {
-        const p = new Rand(23);
+        // There is little room in a tall window. With this number everything finds some.
+        const p = new Rand(l.tall ? 153140 : 23);
         for (const litter of all) litter.begin(l);
-        // One handful lies behind the board, beside the tea, and the other in front of it: where, and how far each has spread.
-        const [behind, before] = l.tall
-          ? [{ x: 0.15, z: -5.86, wide: 0.85, deep: 0.28 }, { x: -2.2, z: 5.86, wide: 0.55, deep: 0.26 }]
-          : [{ x: 1.1, z: -4.35, wide: 0.85, deep: 0.38 }, { x: 3.44, z: 4.38, wide: 0.38, deep: 0.42 }];
-        for (const h of [{ ...behind, nuts: 0, dates: 1, seeds: 7, husks: 11 }, { ...before, nuts: 2, dates: 2, seeds: 0, husks: 3 }]) {
+        // Handfuls: where they lie, how far each has spread, and what is in it. They are behind the board, beside the tea,
+        // because in front of it no place is clear of the plaques in every window.
+        const handfuls = l.tall
+          ? [{ x: 1.42, z: -5.95, wide: 0.5, deep: 0.36, nuts: 1, dates: 2, seeds: 3, husks: 5 }]
+          : [
+              { x: 0.8, z: -4.36, wide: 0.8, deep: 0.36, nuts: 0, dates: 1, seeds: 7, husks: 11 },
+              { x: 2.6, z: -4.4, wide: 0.52, deep: 0.36, nuts: 2, dates: 2, seeds: 0, husks: 3 },
+            ];
+        for (const h of handfuls) {
           const { x, z } = l.at(h.x, h.z, h);
           const corners = [-1, 1].flatMap((a) => [-1, 1].map((b) => new THREE.Vector3(x + a * (h.wide + 0.15), 0, z + b * (h.deep + 0.12))));
           const shows = +!barred(l, corners);
