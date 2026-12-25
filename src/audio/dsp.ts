@@ -4,6 +4,8 @@
 import type { Material } from './materials';
 
 export type Samples = Float32Array<ArrayBuffer>;
+/** A long sound, made a stretch at a time so that something more urgent never waits for all of it. */
+export type Gradual = Generator<undefined, Samples>;
 
 /** Samples per second. Nothing here lives above 20 kHz, and a device that runs at another rate converts while it plays. */
 export const RATE = 48000;
@@ -15,6 +17,8 @@ export const about = (k: number) => Math.exp(rand(-k, k));
 export const between = (low: number, high: number) => low * (high / low) ** Math.random();
 export const pick = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 export const smooth = (k: number) => k * k * (3 - 2 * k);
+/** Up from 0 and down again. */
+export const hill = (u: number) => Math.sin(Math.PI * u);
 
 /** A slow random curve through 0 … 1, for things that are never quite steady. It ends where it began. */
 export function wander(points: number) {
@@ -42,7 +46,7 @@ export class Take {
   constructor(
     readonly rate: number,
     seconds: number,
-    private loop = false,
+    protected loop = false,
   ) {
     this.data = new Float32Array(Math.ceil(seconds * rate));
   }
@@ -108,11 +112,11 @@ export class Take {
   }
 
   /** Noise in a band. Pitch and strength follow the stretch, 0 to 1. */
-  hiss(at: number, seconds: number, hz: (u: number) => number, q: number, gain: (u: number) => number) {
+  hiss(at: number, seconds: number, hz: (u: number) => number, q: number, gain: (u: number) => number, grain = hush) {
     const { data, rate, loop } = this;
     const from = Math.round(at * rate);
     const n = loop ? data.length : Math.min(data.length - from, Math.round(seconds * rate));
-    const noise = hush(n);
+    const noise = grain(n);
     let s1 = 0;
     let s2 = 0;
     let g = 0;
