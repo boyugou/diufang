@@ -157,6 +157,27 @@ describe('the website', () => {
     }
   });
 
+  it('opens the game in the language of the page, in whatever way a link is opened', () => {
+    const script = String(files.get([...files.keys()].find((f) => /client.*\.js$/.test(f))!));
+    /** What the game finds as its language after a link of the English pages, or the name of a language on them, has been pressed. */
+    const after = (pressed: string, chosen?: string, tongue?: string) => {
+      const kept = new Map(chosen ? [['diufang.lang', chosen]] : []);
+      const heard = new Map<string, () => void>();
+      const link = { dataset: { tongue }, addEventListener: (what: string, f: () => void) => heard.set(what, f) };
+      const found = (what: string) => (what.includes('play/') ? [link] : what.includes('hreflang') ? LANGUAGES.map((l) => ({ hreflang: l.tag })) : []);
+      new Function('document', 'localStorage', script)({ documentElement: { dataset: { lang: 'en' } }, querySelector: () => null, querySelectorAll: found }, { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+      heard.get(pressed)?.();
+      return kept.get('diufang.lang');
+    };
+    for (const pressed of ['click', 'auxclick', 'contextmenu']) {
+      expect(after(pressed), pressed).toBe('en');
+      expect(after(pressed, 'zh'), pressed).toBe('en');
+      // A language that has no pages here is kept, until another one is asked for by its name.
+      expect(after(pressed, 'de'), pressed).toBe('de');
+      expect(after(pressed, 'de', 'ja'), pressed).toBe('ja');
+    }
+  });
+
   it('has every character in its fonts', () => {
     const has = { ...covered(), names: [...charactersOf('src/assets/fonts/names.woff2')].map((c) => String.fromCodePoint(c)).join('') };
     const all = [...withApp.values(), ...site.values(), ...sheets(names).values()];
