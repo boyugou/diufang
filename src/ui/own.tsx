@@ -281,10 +281,10 @@ function Lattice({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
         <i class="pebble" />
       </div>
       <p>
-        <b>{`${cols} × ${rows}`}</b>
-        <span>{L('横{n}道', '{n} across', { n: rows })}</span>
-        <span>{L('竖{n}道', '{n} down', { n: cols })}</span>
-        <span>{L('{n}个点', '{n} points', { n: cols * rows })}</span>
+        <b data-room="10 × 10">{`${cols} × ${rows}`}</b>
+        <span data-room={L('横{n}道', '{n} across', { n: MOST })}>{L('横{n}道', '{n} across', { n: rows })}</span>
+        <span data-room={L('竖{n}道', '{n} down', { n: MOST })}>{L('竖{n}道', '{n} down', { n: cols })}</span>
+        <span data-room={L('{n}个点', '{n} points', { n: MOST * MOST })}>{L('{n}个点', '{n} points', { n: cols * rows })}</span>
       </p>
     </div>
   );

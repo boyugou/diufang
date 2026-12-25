@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Ai } from '../src/engine/ai';
-import { Engine, Phase } from '../src/engine/engine';
+import { Engine, fromOf, Phase } from '../src/engine/engine';
 import { presetById } from '../src/engine/rules';
 import { Match, type Far } from '../src/game/match';
 import { records, saved, shelve, streak, tally, type Saved, type Setup } from '../src/game/store';
@@ -193,6 +193,34 @@ it('ends only once, and not at all if the last turn is taken back at once', asyn
   expect(records.value.map((r) => r.result)).toEqual([m.result.value]);
 });
 
+it('begins with the stones of the last game going back from where they lie', () => {
+  const table = sit();
+  const given: number[] = [];
+  Object.assign(table.stage, { arrange: (_: unknown, seconds: number) => given.push(seconds) });
+  for (let k = 0; k < 2; k++) new Match(table, setup, ai).begin();
+  expect(given).toEqual([0, 0.6]);
+});
+
+it('has nobody hold a stone any more once the game is over, however it ended', async () => {
+  let held = false;
+  for (const end of ['resign', 'agree', 'time'] as const)
+    for (const phase of [Phase.Place, Phase.Move]) {
+      const m = new Match(sit(), { ...setup, clock: { game: 5 * MINUTE, turn: 0, byStones: false } }, ai);
+      Object.assign(m.table.stage, { near: true, carry: () => (held = true), putBack: () => (held = false), play: async () => void (held = false) });
+      m.begin();
+      if (phase === Phase.Move) await until(m, () => m.table.view.value.phase === Phase.Move && !m.table.view.value.pending);
+      const { options } = m.table;
+      m.table.press(phase === Phase.Move ? fromOf(options[0]) : 0);
+      if (phase === Phase.Move) m.table.release(fromOf(options[0]));
+      expect(held).toBe(true);
+      if (end === 'time') await seconds(6 * 60);
+      else m[end]();
+      await m.settled;
+      expect([m.result.value!.how, held, m.table.picked.value]).toEqual([end === 'agree' ? 'agreed' : end, false, null]);
+      m.close();
+    }
+});
+
 it('gives a whole turn to a game that comes out of the book', async () => {
   const m = begin();
   await until(m, () => m.table.view.value.phase === Phase.Move && m.table.view.value.pending > 0);
@@ -232,6 +260,20 @@ it('asks the engine again until it answers', async () => {
   await seconds(20);
   expect(m.table.actions).toEqual([12]);
   expect(m.thinking.value).toBeNull();
+});
+
+it('hears an offer of a draw as soon as all stones are placed', async () => {
+  const fair = { ...ai, analyse: async () => ({ moves: [0, 1].map((action) => ({ action, score: 0, depth: 1 })) }) } as unknown as Ai;
+  const m = new Match(sit(), { ...setup, clock: null, seats: [{ kind: 'human' }, { kind: 'ai', level: 1 }] }, fair);
+  m.begin();
+  const turn = (phase: Phase) => m.table.view.value.phase === phase && m.table.view.value.side === 0;
+  await until(m, () => turn(Phase.Place) && m.table.length.value > 9);
+  expect(await m.offer()).toBe('early');
+  // The exchange that comes next is not too early. There are no stones left to place.
+  await until(m, () => turn(Phase.Press));
+  expect(await m.offer()).toBe('yes');
+  await m.settled;
+  expect(m.result.value).toEqual({ winner: 2, how: 'agreed' });
 });
 
 it('does not count the time the page was away', async () => {

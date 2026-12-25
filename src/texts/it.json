@@ -966,6 +966,7 @@
     "pf1ofw": { "zh": "棋盘", "en": "Board", "it": "Tavola" },
     "oih15b": { "zh": "支招：{from} 走到 {point}", "en": "Hint: {from} to {point}", "it": "Consiglio: da {from} a {point}" },
     "1rgqf56": { "zh": "支招：{point}", "en": "Hint: {point}", "it": "Consiglio: {point}" },
+    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "it": "Turno {k}, {who}: ceduto {point}" },
     "izjvm7": { "zh": "{point} 被掐", "en": "{point} taken", "it": "mangiata su {point}" },
     "1sn1n4c": { "zh": "{who} {from} 走到 {point}", "en": "{who} {from} to {point}", "it": "{who} da {from} a {point}" }
   },
@@ -1435,7 +1436,6 @@
     "zzjzpv": { "zh": "存好了，在下载里", "en": "Saved with your downloads", "it": "Salvato nei download" },
     "8rglw2": { "zh": "丢方", "en": "diufang", "it": "diufang" },
     "cn9rz2": { "zh": "第 {k} 手，{who}掐 {points}", "en": "Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off", "it": "Turno {k}, {who}: {n, plural, one {tolta} other {tolte}} {points, and}" },
-    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "it": "Turno {k}, {who}: ceduto {point}" },
     "1iz5qty": { "zh": "第 {k} 手，{who} {from} 走到 {point}", "en": "Turn {k}, {who}: {from} to {point}", "it": "Turno {k}, {who}: da {from} a {point}" },
     "nypulh": { "zh": "第 {k} 手，{who}丢在 {point}", "en": "Turn {k}, {who}: {point}", "it": "Turno {k}, {who}: {point}" },
     "1s1p1nk": { "zh": "掐 {points}", "en": "{points, and} {n, plural, one {comes} other {come}} off", "it": "{n, plural, one {tolta} other {tolte}} {points, and}" },

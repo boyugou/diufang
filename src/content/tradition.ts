@@ -3,7 +3,7 @@
 //
 // Only what is on record stands here, and every piece says where it is from. A link is written as [words](@name),
 // with the short names from the end of docs/rules-research.md. SOURCES has the addresses of those used here.
-import { T, type Text } from '../i18n';
+import { joint, T, tr, type Text } from '../i18n';
 
 /** Something that was written down: when and where it was, what is said of it, and who says so. */
 export interface Trace {
@@ -15,10 +15,17 @@ export interface Trace {
   from: Text;
 }
 
+/** What it is called somewhere, how that is read, and where they say so. */
+export interface Name {
+  name: string;
+  sound: string;
+  where: Text;
+}
+
 export const BEGIN = T('没人说得清。', 'Nobody can say.');
 export const LEAD = T(
-  '是谁想出来的，有多少年了，我们找到的书上都没写。关中的志书翻了近八十本，四十来本写到它，一本也就几行，剩下的都在会下的人嘴里。能抄的都抄在这里，点出处就能看见原文。',
-  'Who thought of it, and how long ago, is in none of the books we have found. We went through nearly eighty gazetteers of Guanzhong. Some forty of them mention the game, each in a few lines; the rest lives with the people who play. What could be copied out is here, and every source is a link. Most of them are in Chinese.',
+  '是谁想出来的，有多少年了，我们找到的书都拿不出凭据。陕西各市各县的志书翻了一百六十二本，六十三本写到它，一本也就几行，剩下的都在会下的人嘴里。能抄的都抄在这里，点出处就能看见原文。',
+  'Who thought of it, and how long ago? None of the books we have found has any proof. We went through the gazetteers of Shaanxi’s cities and counties, 162 volumes, and 63 of them mention the game, each in a few lines; the rest lives with the people who play. What could be copied out is here, and every source is a link. Most of them are in Chinese.',
 );
 
 /** From today backwards. What a source leaves open stays open. */
@@ -148,29 +155,91 @@ export const DIG = {
   end: T('挖到这里，就挖不动了。', 'This is as deep as we can dig.'),
 };
 
-/** What the game is called, and where. All of these are in docs/rules-research.md. */
-export const NAMES: { name: string; where: Text; sound: string }[] = [
-  { name: '丢方', where: T('周至、礼泉、乾县、武功、中亚', 'Zhouzhi, Liquan, Qianxian, Wugong, Central Asia'), sound: 'diūfāng' },
-  { name: '丁方', where: T('宝鸡、渭城、淳化', 'Baoji, Weicheng, Chunhua'), sound: 'dīngfāng' },
-  { name: '盯方', where: T('咸阳、泾阳、蒲城', 'Xianyang, Jingyang, Pucheng'), sound: 'dīngfāng' },
-  { name: '顶方', where: T('白水、富平、旬邑、户县', 'Baishui, Fuping, Xunyi, Huxian'), sound: 'dǐngfāng' },
-  { name: '填方', where: T('宝鸡、陇县', 'Baoji, Longxian'), sound: 'tiánfāng' },
-  { name: '添方', where: T('凤翔', 'Fengxiang'), sound: 'tiānfāng' },
-  { name: '搭方', where: T('户县、周至、彬县', 'Huxian, Zhouzhi, Binxian'), sound: 'dāfāng' },
-  { name: '搁方', where: T('长安、灞桥、延安', 'Chang’an, Baqiao, Yan’an'), sound: 'gēfāng' },
-  { name: '下方', where: T('华县、千阳、宁夏、新疆', 'Huaxian, Qianyang, Ningxia, Xinjiang'), sound: 'xiàfāng' },
-  { name: '栽方', where: T('潼关、韩城、丹凤', 'Tongguan, Hancheng, Danfeng'), sound: 'zāifāng' },
-  { name: '掐方', where: T('华县、青海', 'Huaxian, Qinghai'), sound: 'qiāfāng' },
-  { name: '蹴方', where: T('蓝田', 'Lantian'), sound: 'cùfāng' },
-  { name: '揪方', where: T('眉县', 'Meixian'), sound: 'jiūfāng' },
-  { name: '摆方', where: T('凤县', 'Fengxian'), sound: 'bǎifāng' },
-  { name: '点方', where: T('兴平', 'Xingping'), sound: 'diǎnfāng' },
-  { name: '成方', where: T('延安', 'Yan’an'), sound: 'chéngfāng' },
-  { name: '滴方', where: T('延安', 'Yan’an'), sound: 'dīfāng' },
-  { name: '结方', where: T('延安', 'Yan’an'), sound: 'jiéfāng' },
-  { name: '放六', where: T('清涧', 'Qingjian'), sound: 'fàngliù' },
-  { name: '插方', where: T('淮南、阜南', 'Huainan, Funan'), sound: 'chāfāng' },
-];
+/** What the game is called, and where: on the plain, north and south of it, and further away. All of these are in docs/rules-research.md. */
+export const CALLED = {
+  title: T('叫法', 'Names'),
+  lead: T('棋是一样的棋，一个县一个叫法。查得到凭据的，都在这里。', 'One game, and a name of its own in every county. These are the ones on record.'),
+  reach: T(
+    '关中五十三个区县，有三十六个的志书写到它。往北一直到府谷，榆林一带多叫下方。翻过秦岭到陕南，十处地方就有七个叫法。',
+    'Of the 53 counties and districts of Guanzhong, 36 have the game in their gazetteers. To the north it goes as far as Fugu, and around Yulin it is mostly called xiafang. South of the Qinling Mountains ten places have seven names for it.',
+  ),
+  /** Below the map on the website (site/map.tsx). */
+  map: T(
+    '一格一百里，一颗子一个区县。实心的，那搭有人下，有据可查；空心的，还没查到，不等于没人下。',
+    'A box is 50 km wide, and every stone is a county or a district. Solid: the game is on record there. Hollow: we have found nothing yet, which does not mean that nobody plays.',
+  ),
+  lands: [
+    {
+      land: T('关中', 'Guanzhong'),
+      names: [
+        { name: '丢方', sound: 'diūfāng', where: T('周至、礼泉、乾县、武功、扶风、长武、耀县、长安、灞桥、未央、雁塔', 'Zhouzhi, Liquan, Qianxian, Wugong, Fufeng, Changwu, Yaoxian, Chang’an, Baqiao, Weiyang, Yanta') },
+        { name: '丁方', sound: 'dīngfāng', where: T('宝鸡、渭城、淳化', 'Baoji, Weicheng, Chunhua') },
+        { name: '盯方', sound: 'dīngfāng', where: T('咸阳、泾阳、礼泉、蒲城', 'Xianyang, Jingyang, Liquan, Pucheng') },
+        { name: '顶方', sound: 'dǐngfāng', where: T('白水、富平、阎良、旬邑、户县、周至', 'Baishui, Fuping, Yanliang, Xunyi, Huxian, Zhouzhi') },
+        { name: '填方', sound: 'tiánfāng', where: T('宝鸡、陇县、秦都', 'Baoji, Longxian, Qindu') },
+        { name: '添方', sound: 'tiānfāng', where: T('凤翔', 'Fengxiang') },
+        { name: '搭方', sound: 'dāfāng', where: T('户县、周至、彬县', 'Huxian, Zhouzhi, Binxian') },
+        { name: '搁方', sound: 'gēfāng', where: T('长安、灞桥、旬邑', 'Chang’an, Baqiao, Xunyi') },
+        { name: '下方', sound: 'xiàfāng', where: T('华县、华阴、千阳', 'Huaxian, Huayin, Qianyang') },
+        { name: '栽方', sound: 'zāifāng', where: T('潼关、华阴、韩城', 'Tongguan, Huayin, Hancheng') },
+        { name: '掐方', sound: 'qiāfāng', where: T('华县', 'Huaxian') },
+        { name: '蹴方', sound: 'cùfāng', where: T('蓝田', 'Lantian') },
+        { name: '揪方', sound: 'jiūfāng', where: T('眉县', 'Meixian') },
+        { name: '摆方', sound: 'bǎifāng', where: T('凤县', 'Fengxian') },
+        { name: '点方', sound: 'diǎnfāng', where: T('兴平', 'Xingping') },
+      ],
+    },
+    {
+      land: T('陕北', 'Northern Shaanxi'),
+      names: [
+        { name: '下方', sound: 'xiàfāng', where: T('榆林、神木、靖边、子洲、宜川', 'Yulin, Shenmu, Jingbian, Zizhou, Yichuan') },
+        { name: '接方', sound: 'jiēfāng', where: T('洛川、黄陵', 'Luochuan, Huangling') },
+        { name: '搁方', sound: 'gēfāng', where: T('延安、宜川', 'Yan’an, Yichuan') },
+        { name: '丢方', sound: 'diūfāng', where: T('延安', 'Yan’an') },
+        { name: '滴方', sound: 'dīfāng', where: T('延安', 'Yan’an') },
+        { name: '结方', sound: 'jiéfāng', where: T('延安', 'Yan’an') },
+        { name: '成方', sound: 'chéngfāng', where: T('延安', 'Yan’an') },
+        { name: '顶方', sound: 'dǐngfāng', where: T('府谷', 'Fugu') },
+        { name: '放六', sound: 'fàngliù', where: T('清涧', 'Qingjian') },
+      ],
+    },
+    {
+      land: T('陕南', 'Southern Shaanxi'),
+      names: [
+        { name: '栽方', sound: 'zāifāng', where: T('商州、洛南、丹凤', 'Shangzhou, Luonan, Danfeng') },
+        { name: '丢方', sound: 'diūfāng', where: T('安康、镇安', 'Ankang, Zhen’an') },
+        { name: '行方', sound: 'xíngfāng', where: T('柞水', 'Zhashui') },
+        { name: '成方', sound: 'chéngfāng', where: T('山阳', 'Shanyang') },
+        { name: '掐方', sound: 'qiāfāng', where: T('旬阳', 'Xunyang') },
+        { name: '扎方', sound: 'zhāfāng', where: T('汉中', 'Hanzhong') },
+        { name: '压方', sound: 'yāfāng', where: T('城固', 'Chenggu') },
+      ],
+    },
+    {
+      land: T('陕西以外', 'Elsewhere'),
+      names: [
+        { name: '下方', sound: 'xiàfāng', where: T('宁夏、新疆', 'Ningxia, Xinjiang') },
+        { name: '掐方', sound: 'qiāfāng', where: T('青海', 'Qinghai') },
+        { name: '插方', sound: 'chāfāng', where: T('淮南、阜南', 'Huainan, Funan') },
+        { name: '丢方', sound: 'diūfāng', where: T('中亚', 'Central Asia') },
+      ],
+    },
+  ] satisfies { land: Text; names: Name[] }[],
+};
+
+/** Every name once, with all the places that have it, and the most widespread first: that is how the front page of the website shows them. */
+export const NAMES = /* @__PURE__ */ gathered(CALLED.lands);
+function gathered(lands: { names: Name[] }[]): Name[] {
+  const all = lands.flatMap((l) => l.names);
+  const places = ({ where }: Name) => where.zh.split('、').length;
+  return all
+    .filter(({ name }, i) => all.findIndex((n) => n.name === name) === i)
+    .map((first) => {
+      const where = all.filter((n) => n.name === first.name).map((n) => n.where);
+      return { ...first, where: { zh: where.map((w) => w.zh).join('、'), en: where.map((w) => w.en).join(', '), other: () => where.map(tr).join(joint('、', ', ')) } };
+    })
+    .sort((a, b) => places(b) - places(a));
+}
 
 /** Word for word, and in our translation. */
 export interface Saying {
@@ -185,6 +254,8 @@ export const VOICES: { title: Text; quotes: Saying[] }[] = [
     quotes: [
       { text: T('田间地头，随便一“蹲”，“八百里秦川”任你玩', 'At the edge of a field you just squat down, and the eight hundred li of the Qin plain are yours to play on'), from: T('关中。[康老三](@kang)，2006年', 'Guanzhong. [Kang Laosan](@kang), 2006') },
       { text: T('村庄的拐角啊，特别是冬天，都到一块就下方了', 'At the corners of the village, in winter above all, we would get together and play'), from: T('海原，一位农民。[国际在线](@cri)，2010年', 'Haiyuan, a farmer. [China Radio International](@cri), 2010') },
+      { text: T('饭后茶余，|村口树下，房檐园边，|三五成群进行丢方活动', 'After the meal and the tea, small groups get together to play diufang, under the trees where the village begins, under the eaves and by the gardens'), from: T('安康。[《安康县志》](@ankangxian)，1989年，699页', 'Ankang. [Ankang county gazetteer](@ankangxian), 1989, p. 699') },
+      { text: T('县城街巷亦常有多摊|聚群下方取乐，|多为年老者', 'In the lanes of the county town, too, there are often several groups enjoying the game, most of them old people'), from: T('宜川。[《宜川县志》](@yichuan)，2000年，851页', 'Yichuan. [Yichuan county gazetteer](@yichuan), 2000, p. 851') },
       { text: T('夏天，在家门口的树荫下，|冬日，在向阳的墙根下', 'In summer under the tree by the door, in winter at the foot of a sunny wall'), from: T('乾县。[徐应社](@qianxian)，2026年', 'Qianxian. [Xu Yingshe](@qianxian), 2026') },
       { text: T('村村无不有，小伙无不会', 'Not a village without it, not a young man who could not play'), from: T('白水，民国到建国初。[《白水县志》](@baishui)，1989年', 'Baishui, up to the 1950s. [Baishui county gazetteer](@baishui), 1989') },
       { text: T('夏日黄昏、|雨后农闲，|瓦舍屋檐之下，|青年簇聚顶方', 'On summer evenings, and when rain has stopped the work, the young crowd together under the eaves to play'), from: T('还是白水。[《白水县志》](@baishui)', 'Baishui again. [Baishui county gazetteer](@baishui)'), more: true },
@@ -202,6 +273,7 @@ export const VOICES: { title: Text; quotes: Saying[] }[] = [
     title: T('下开啥都忘了', 'Everything else is forgotten'),
     quotes: [
       { text: T('这丁方好似指挥千军万马，直杀得天昏地暗，战得忘了自己要做的活计', 'It is like commanding a great army. They fight until the sky goes dark, and forget the work they came to do'), from: T('宝鸡。[《宝鸡日报》](@baoji2021)，2021年', 'Baoji. [Baoji Daily](@baoji2021), 2021') },
+      { text: T('爱好者就地划盘对垒，|兴趣浓厚者，|常忘了吃饭或干活', 'Those who like it draw a board where they are and take each other on, and the keenest often forget to eat or to work'), from: T('洛川的接方、狼吃娃这几样。[《洛川县志》](@luochuan)，1994年，554页', 'Luochuan, of this game and a few others. [Luochuan county gazetteer](@luochuan), 1994, p. 554') },
       { text: T('叉开手，就地划“方”，杀个难解难分，尘土飞扬', 'Spread your fingers, draw the board where you are, and fight it out until the dust flies'), from: T('礼泉。[《大国寡民》](@lu45)', 'Liquan. [Daguo guamin](@lu45)') },
       { text: T('一旦下开方|就把那些东西都忘了', 'Once you are playing, you forget all of that'), from: T('泾源，一位高手说烦心事。[国际在线](@cri)，2010年', 'Jingyuan, a strong player, about his worries. [China Radio International](@cri), 2010') },
       { text: T('往往日落西山、夜幕降临|还不休战', 'Often the sun is down and night has come, and still there is no truce'), from: T('户县。[《户县志》](@huxian)，1987年', 'Huxian. [Huxian county gazetteer](@huxian), 1987'), more: true },
@@ -265,8 +337,8 @@ export const MISSING: { id: string; what: Text; text: Text }[] = [
     id: 'fifteen',
     what: T('十五道的盘', 'The board of fifteen lines'),
     text: T(
-      '会下的乡党说，他们那搭丢的就是这么大。我们翻过的书里，最大的是十三道，[乾县](@qianxianzhi)、[礼泉](@lu37)都有。十五道的都在哪搭下，规矩跟小盘一样不？',
-      'People who play it tell us that where they come from the board is that large. The largest in the books we have seen has thirteen lines, in [Qianxian](@qianxianzhi) and in [Liquan](@lu37). Where else is it played on fifteen, and are the rules the same?',
+      '会下的乡党说，他们那搭丢的就是这么大。一百六十二本志书，没有一本写到它：书上最大的是十三道，[乾县](@qianxianzhi)、[礼泉](@lu37)都有。十五道的都在哪搭下，规矩跟小盘一样不？',
+      'People who play it tell us that where they come from the board is that large. Not one of the 162 gazetteers has it: the largest in the books has thirteen lines, in [Qianxian](@qianxianzhi) and in [Liquan](@lu37). Where else is it played on fifteen, and are the rules the same?',
     ),
   },
   {
@@ -286,6 +358,14 @@ export const MISSING: { id: string; what: Text; text: Text }[] = [
     ),
   },
   {
+    id: 'paper',
+    what: T('宜川的那篇论文', 'The paper from Yichuan'),
+    text: T(
+      '《宜川县志》说，宜川中学的体育教师赵建立写过《民间搁方活动》，[登在国家体委的《体育文史》上](@yichuan)，没说是哪一年。陕北咋下，志书上没写几句，这一篇里兴许有。谁手里有这本杂志？',
+      'The Yichuan gazetteer says that Zhao Jianli, who taught sport at the Yichuan Middle School, wrote a paper about the game, which came out [in the journal Tiyu wenshi](@yichuan). It does not say when. The gazetteers hardly tell how northern Shaanxi plays, and this paper may. Does anybody have it?',
+    ),
+  },
+  {
     id: 'book',
     what: T('东干人咋下', 'How the Dungans play'),
     text: T(
@@ -298,6 +378,7 @@ export const MISSING: { id: string; what: Text; text: Text }[] = [
 const SHELF = 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/#:~:text=';
 /** Where the texts above lead. These are the addresses in docs/rules-research.md; a test compares the two. */
 export const SOURCES: Record<string, string> = {
+  ankangxian: `${SHELF}安康县志`,
   baishui: `${SHELF}白水县志`,
   baoji2021: 'https://bjrb.joyhua.cn/bjrb/20210827/html/content_20210827007002.htm',
   baoji2024: 'https://bjrb.joyhua.cn/bjrb/20240305/html/content_20240305004007.htm',
@@ -312,6 +393,7 @@ export const SOURCES: Record<string, string> = {
   kang: 'https://blog.wenxuecity.com/myblog/82033/202501/8673.html',
   longmen: 'https://web.archive.org/web/20200709213342/http://bgsj.ludus-opuscula.org/PDF_Files/BGS5-complete.pdf',
   longxian: `${SHELF}陇县志`,
+  luochuan: `${SHELF}洛川县志`,
   lu37: 'https://web.archive.org/web/20030810215456/http://www.bookhome.net/jishi/other1/dggm/037.html',
   lu45: 'https://web.archive.org/web/20030810215600/http://www.bookhome.net/jishi/other1/dggm/045.html',
   qianxian: 'https://sports.sina.cn/others/qipai/2026-07-15/detail-inihvytp7997381.d.html?vt=4',
@@ -322,6 +404,7 @@ export const SOURCES: Record<string, string> = {
   tianshan: 'https://web.archive.org/web/20140306043246/http://www.ts.cn/GB/channel3/19/200512/29/213573.html',
   tongguan: `${SHELF}潼关县志`,
   xunyi: `${SHELF}旬邑县志`,
+  yichuan: `${SHELF}宜川县志`,
   yinchuan: 'https://www.ycen.com.cn/asyc/assytj/202303/t20230302_178700.html',
   zhoukou: 'https://web.archive.org/web/20141210163442/http://www.zhld.com/zkwb/html/2010-01/26/content_52562.htm',
   zhouzhi: `${SHELF}周至县志`,

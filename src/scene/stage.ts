@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { audio } from '../audio';
 import { handheld } from '../device';
 import type { Side } from '../engine/engine';
+import { sparing } from '../old';
 import { apply, blend, fit, pose, type Insets, type Pose } from './camera';
 import { Closer } from './closer';
 import { Dust } from './dust';
@@ -110,6 +111,7 @@ export class Stage {
     private o: Picture & { scene: SceneId; pieces: PiecesId },
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: o.quality === 'low' ? 'default' : 'high-performance' });
+    sparing(this.renderer.getContext() as WebGL2RenderingContext);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.canvas = this.renderer.domElement;
@@ -129,7 +131,11 @@ export class Stage {
       this.resize();
       if (!this.busy) this.draw();
     }).observe(host);
-    this.canvas.addEventListener('webglcontextrestored', () => (this.awake = 3));
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.awake = 3;
+      // The picture may have been too much for this machine.
+      this.unsure = true;
+    });
     this.resize();
     this.renderer.setAnimationLoop((t) => this.frame(t));
   }
@@ -196,7 +202,8 @@ export class Stage {
   private async tune(finer = true) {
     for (let tries = 0; tries < 8; tries++) {
       const ms = this.measure();
-      if (this.o.quality) return;
+      // Nothing is as fast as drawing with graphics that are gone.
+      if (this.o.quality || this.renderer.getContext().isContextLost()) return;
       if (ms > this.budget) this.slow.add(this.step);
       const to = next(this.step, ms, this.budget, this.slow);
       this.unsure = to < this.step && !finer;
@@ -213,8 +220,8 @@ export class Stage {
   private async go(step: number) {
     const { tier } = STEPS[step];
     if (tier !== this.tier) {
-      // What the other tier needs is built while the picture goes on.
-      const set = createPieces(this.o.pieces, tier);
+      // What the other tier needs is built while the picture goes on. Other pieces that have been chosen come by themselves.
+      const set = createPieces(this.stones.set.id, tier);
       await this.env.prepare(tier, samples(set, this.stones.many));
       this.busy++;
       this.step = step;
@@ -301,7 +308,8 @@ export class Stage {
    */
   async setScene(id: SceneId, pieces = this.o.pieces, unseen?: () => void) {
     if (id === this.o.scene) return;
-    this.o.scene = id;
+    // Known from now on, so that pieces which are chosen before the place is there come after these.
+    Object.assign(this.o, { scene: id, pieces });
     const { style } = this.canvas;
     style.transition = 'opacity .3s ease';
     style.opacity = '0';
@@ -313,9 +321,10 @@ export class Stage {
       if (this.titled) void this.setTitle(this.titled);
       this.relight();
       this.stones.soil();
-      this.o.pieces = pieces;
       await this.dress();
       unseen?.();
+      // Nothing is still on its way from the last place.
+      this.time.finish();
       this.slow.clear();
       await this.settleIn();
       this.awake = 3;
@@ -337,7 +346,6 @@ export class Stage {
     await this.env.admit(samples(set, this.stones.many));
     this.stones.dress(set, this.stones.many);
     // Other pieces do not lie on each other in the same way.
-    this.time.finish();
     this.stones.tidy();
     this.relight();
     this.awake = 3;
@@ -356,6 +364,8 @@ export class Stage {
     void this.inTurn(async () => {
       if (many() === this.stones.many) return;
       await this.env.admit([...samples(this.stones.set, many()), ...(many() ? this.loupe.parts : [])]);
+      // Those that this board does not need are on their way out, and would vanish at once.
+      await this.stones.gone;
       if (many() !== this.stones.many) change();
       this.awake = 3;
     });
@@ -542,7 +552,6 @@ export class Stage {
     this.tall = h > w * 1.05;
     const goal = this.goal();
     if (moved) {
-      this.time.finish();
       this.stones.tidy(this.o.still ? 0 : seconds);
       this.env.setClear(this.layout.clear());
     }

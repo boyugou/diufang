@@ -194,7 +194,7 @@ const en: Texts = {
       },
     },
     set: {
-      title: '{name}: the rules, where they come from, and a board to play on',
+      title: '{name}, a kind of Diufang: rules, sources, and a board to play on',
       play: 'Play this set',
       compare: 'Compare it with the others',
       story: 'The story',
@@ -241,7 +241,7 @@ const en: Texts = {
     },
     said: {
       title: 'What you said',
-      none: 'Every answer above adds a line here.',
+      none: 'Every answer adds a line here.',
       copy: 'Copy it',
       copied: 'Copied. Paste it into a message to whoever gave you the link.',
       hand: 'Copying is not allowed here. Hold the text below, select all of it, and copy it.',

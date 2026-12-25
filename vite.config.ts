@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+import { earlyWords } from './scripts/early';
 import { single } from './scripts/single.mjs';
 import { tongues } from './scripts/tongues.mjs';
 import { web } from './scripts/web.mjs';
@@ -12,7 +13,7 @@ export default defineConfig(({ mode }) => ({
   // Relative, so that the game runs in any folder of any server.
   base: './',
   define: { __HOMEPAGE__: JSON.stringify(site) },
-  plugins: [tongues(), mode === 'single' ? single(site) : web(site)],
+  plugins: [earlyWords(site, mode === 'single'), tongues(), mode === 'single' ? single() : web(site)],
   // Chromium 86 is what older versions of the 360 browser are built on. scripts/budget.mjs minds the size.
   build: { target: ['chrome86', 'firefox101', 'safari15'], chunkSizeWarningLimit: Infinity },
   worker: { format: 'iife' },

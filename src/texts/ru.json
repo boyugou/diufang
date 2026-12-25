@@ -966,6 +966,7 @@
     "pf1ofw": { "zh": "棋盘", "en": "Board", "ru": "Доска" },
     "oih15b": { "zh": "支招：{from} 走到 {point}", "en": "Hint: {from} to {point}", "ru": "Подсказка: с {from} на {point}" },
     "1rgqf56": { "zh": "支招：{point}", "en": "Hint: {point}", "ru": "Подсказка: {point}" },
+    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "ru": "Ход {k}, {who}: отдано {point}" },
     "izjvm7": { "zh": "{point} 被掐", "en": "{point} taken", "ru": "{point}: камень побит" },
     "1sn1n4c": { "zh": "{who} {from} 走到 {point}", "en": "{who} {from} to {point}", "ru": "{who} с {from} на {point}" }
   },
@@ -1435,7 +1436,6 @@
     "zzjzpv": { "zh": "存好了，在下载里", "en": "Saved with your downloads", "ru": "Сохранено в загрузках" },
     "8rglw2": { "zh": "丢方", "en": "diufang", "ru": "diufang" },
     "cn9rz2": { "zh": "第 {k} 手，{who}掐 {points}", "en": "Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off", "ru": "Ход {k}, {who}: побито {points, and}" },
-    "eh94x0": { "zh": "第 {k} 手，{who}让出 {point}", "en": "Turn {k}, {who}: {point} given up", "ru": "Ход {k}, {who}: отдано {point}" },
     "1iz5qty": { "zh": "第 {k} 手，{who} {from} 走到 {point}", "en": "Turn {k}, {who}: {from} to {point}", "ru": "Ход {k}, {who}: с {from} на {point}" },
     "nypulh": { "zh": "第 {k} 手，{who}丢在 {point}", "en": "Turn {k}, {who}: {point}", "ru": "Ход {k}, {who}: {point}" },
     "1s1p1nk": { "zh": "掐 {points}", "en": "{points, and} {n, plural, one {comes} other {come}} off", "ru": "побито {points, and}" },

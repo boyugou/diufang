@@ -3,7 +3,7 @@
 // language, and nothing changes before all of them are there.
 import { signal } from '@preact/signals';
 import { choose, chosenLang, knows, lang, learn, type Lang } from './i18n';
-import { isSource, languageOf, LANGUAGES, type Language, type Script } from './languages';
+import { isSource, languageOf, LANGUAGES, meant, type Language, type Script } from './languages';
 
 const TEXTS = import.meta.glob<string>('./texts/*.json', { query: '?url', import: 'default', eager: true });
 const FONTS = import.meta.glob<string>('./assets/fonts/*-*.woff2', { query: '?url', import: 'default', eager: true });
@@ -11,23 +11,8 @@ const FONTS = import.meta.glob<string>('./assets/fonts/*-*.woff2', { query: '?ur
 /** The languages that can be chosen. */
 export const OFFERED: Lang[] = LANGUAGES.map((l) => l.id).filter((id) => isSource(id) || `./texts/${id}.json` in TEXTS);
 
-/** A language and what it is written in, as `zh Hans`. A browser from Hong Kong says `zh-HK`, and does not mean the characters of the mainland. */
-function written(tag: string): string | null {
-  try {
-    const { language, script } = new Intl.Locale(tag).maximize();
-    return `${language} ${script}`;
-  } catch {
-    return null;
-  }
-}
-/** What a visitor most likely wants, by the languages that the browser asks for: the first that we have, or that stands in for it. */
-export function theirs(asked: readonly string[], offered = OFFERED): Lang | undefined {
-  for (const want of asked.map(written)) {
-    const l = want && (offered.find((id) => written(languageOf(id).tag) === want) ?? offered.find((id) => languageOf(id).also?.some((tag) => written(tag) === want)));
-    if (l) return l;
-  }
-  return undefined;
-}
+/** What a visitor most likely wants, by the languages that the browser asks for. */
+export const theirs = (asked: readonly string[], offered = OFFERED): Lang | undefined => meant(asked, offered);
 
 /** The one that is being fetched, if any. */
 export const coming = signal<Lang | null>(null);

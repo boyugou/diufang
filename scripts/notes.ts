@@ -9,7 +9,7 @@ export const PAGES: Record<string, string> = {
   'src/content/glossary.ts': 'the words of the game, each with its explanation. All other texts use these words, so choose them with care. A thing in the singular and without an article, an action as a dictionary has it, and all with a small letter if your language allows. The shapes also stand alone below a small picture',
   'src/content/lessons.ts': 'the lessons. An old player sits on the ground across from the learner, talks (“I”, “my stones”) and shows. A big line and a small line below it, for each step',
   'src/content/lore.ts': 'where the rules of every region come from',
-  'src/content/phone.ts': 'what a phone or a Mac says about the game by itself, outside of it. The three that begin with “To” stand below a question of the system, “Diufang would like to use the camera”, and say what for',
+  'src/content/phone.ts': 'what is said about the game outside of it, where the game itself cannot say anything: by a phone or a Mac, by the page before the game is there, and by the Android app when the game cannot start',
   'src/content/own.ts': 'the page where people set down the rules they play by at home: every rule has a name, a few answers and sometimes a line that explains it',
   'src/content/puzzles.ts': 'what a puzzle is about, by which puzzles are found',
   'src/content/rules.ts': 'the rules of the game in full sentences',
@@ -154,6 +154,10 @@ export const VALUES: Record<string, What> = {
   'src/content/rules.ts:goal shapes': { what: 'one or more shapes, in the plural. {shapes, and} joins them: squares and lines', like: [[{ zh: '方', en: 'squares' }], [{ zh: '方', en: 'squares' }, { zh: '溜', en: 'lines' }]] },
   'src/content/rules.ts points': { what: 'how many points the board has', like: [49] },
   'src/content/rules.ts who': { what: 'which player', like: ['first', 'second'], forms: ['first', 'other'] },
+  'src/content/phone.ts name': { what: 'the part of Android that draws web pages, as this phone calls it', like: ['Android System WebView'] },
+  'src/content/phone.ts version': { what: 'which version of it is there, a number', like: ['79'] },
+  oldest: { what: 'the first version of it that is new enough, a number', like: ['86'] },
+  site: { what: 'the address of the game, which can be tapped', like: ['diufang.example/play'] },
   'src/ui/review.tsx points': { what: 'points of the board. {points, and} joins them: c3, d4 and e5', like: [['c3'], ['c3', 'd4']] },
   'src/ui/review.tsx a': { what: 'the name of one player', like: ['Ana'] },
   'src/ui/review.tsx b': { what: 'the name of the other player', like: ['Bo'] },
@@ -203,6 +207,10 @@ export const AROUND: Record<string, string> = {
   'src/content/lore.ts:BLOG': 'a source that is cited',
   'src/content/lore.ts:sources': 'a source that is cited. Books, newspapers and people keep the name that they have in the English; say what sort of source it is in your language',
   'src/content/own.ts:text': 'an answer to the setting above it. A number by itself will do where that names what is counted',
+  'src/content/phone.ts:SYSTEM': 'said by the system of a phone or a Mac. The three that begin with “To” stand below its question “Diufang would like to use the camera”, and say what for',
+  'src/content/phone.ts:EARLY': 'on the page before the game is there, or on an empty page that says why it cannot be. Nothing else stands there, so it has to be clear to somebody who has never seen the game and knows nothing about computers',
+  'src/content/phone.ts:preview': 'somebody got the game as a file and tapped it, and the phone only shows what it looks like. The first line is a heading, the others say how to open it: each begins with the device they have. Keep the four lines',
+  'src/content/phone.ts:notices': 'in the Android app, on an empty page that says why the game cannot start. The name of the game stands above it',
   'src/content/puzzles.ts:THEMES': 'what a puzzle is about: a line in the list by which one finds puzzles of one sort',
   'src/content/rules.ts:quiet': 'the beginning of a sentence, without its end: “…, the game is a draw.” or “…, count the stones.”',
   'src/content/rules.ts:starter': 'the beginning of “…. After that, take turns, one move each.” So it is a sentence, but without its full stop',
@@ -216,6 +224,9 @@ export const AROUND: Record<string, string> = {
   'src/content/say.ts:shapeName': 'a slanting line, called by how many stones it has. Stands alone under a small picture, without an article',
   'src/content/tradition.ts:when': 'when that was. Beside it stands where. Years stay in figures, and the page makes these large',
   'src/content/tradition.ts:where': 'where that was, or who has this name for the game. Places in China as your language writes them',
+  'src/content/tradition.ts:land': 'a heading: the part of Shaanxi where the game has the names below it, or all that lies beyond. Guanzhong is the plain around Xi’an, in the middle of the province',
+  'src/content/tradition.ts:reach': 'above the lists of names. Xiafang is one of them: written here as the list writes it, or just as the English does',
+  'src/content/tradition.ts:map': 'on the website, below a map of Shaanxi that is drawn like a board: a grid of lines, and on it a stone for every county, some of them filled and some only an outline. A hundred li, as the Chinese has it, are 50 km',
   'src/content/tradition.ts:from': 'below it: who says so, and when. Names of books, newspapers and people as they are in the English; places in China as your language writes them',
   'src/content/tradition.ts:legends': 'a legend. Nobody has a proof for it, and nobody should take it for history',
   'src/content/tradition.ts:quotes': 'word for word what somebody has said or written. Translate it faithfully and embellish nothing. No quotation marks around it: the page adds them',
@@ -390,6 +401,11 @@ export const AROUND: Record<string, string> = {
 
 /** What a text means that nobody could understand by itself, by its two texts. Whatever has a note here needs none of those above. */
 export const NOTES: Record<string, string> = {
+  // Before there is a game.
+  '还在摆，稍等。 / Setting up, one moment.': 'one line below the title, after six seconds. In the picture the board is being drawn on the ground and the stones are laid out',
+  '这台机器画得慢，得多等一阵。 / This machine draws slowly. It takes a little longer.': 'the line below that one, after twenty seconds',
+  '去更新 / Update': 'the only button on that page: opens the app store, where Android System WebView can be updated',
+
   // The players, as they go into other sentences.
   '你 / you': 'goes into other sentences in the place of {who}: the one who plays. Where your language needs another form, a sentence brings its own by `select`',
   '朋友 / your friend': 'goes into other sentences in the place of {who}: the friend at the other device, who has given no name',

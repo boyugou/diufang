@@ -4,7 +4,7 @@ import { handheld } from '../device';
 import { amount, here, LONGEST, merge, open, pack, type Archive, type Came, type Trouble } from '../game/archive';
 import { records } from '../game/store';
 import { adopt, furnish } from '../game/world';
-import { L, locale, tr, type Text } from '../i18n';
+import { dateText, L, tr, type Text } from '../i18n';
 import { byHand, forgetful } from '../pwa';
 import { canFile, canPaste, canShare } from '../wechat';
 import { useView } from './app';
@@ -137,7 +137,7 @@ function Moving({ given }: { given?: string }) {
   );
 }
 
-const day = (ms: number) => new Date(ms).toLocaleDateString(locale(), { year: 'numeric', month: 'long', day: 'numeric' });
+const day = (ms: number) => dateText(new Date(ms), { year: 'numeric', month: 'long', day: 'numeric' });
 const Way = ({ icon, ...rest }: { icon: IconName; title: string; sub: string; disabled?: boolean; onClick: () => void }) => <Item class="load" image={<Icon name={icon} />} {...rest} />;
 
 function Out() {

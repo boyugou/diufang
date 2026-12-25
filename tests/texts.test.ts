@@ -87,7 +87,7 @@ describe('the languages of src/texts', () => {
   });
 
   it('can all be called by their names', () => {
-    const letters = charactersOf(join(root, 'src/assets/fonts/names.woff2'));
+    const letters = new Set(['names', 'names.arabic', 'names.devanagari'].flatMap((f) => [...charactersOf(join(root, `src/assets/fonts/${f}.woff2`))]));
     for (const { id, name } of LANGUAGES) if (id !== 'zh' && id !== 'en') expect([...name].filter((c) => !letters.has(c.codePointAt(0)!)).join(''), `${name}: npm run fonts`).toBe('');
   });
 
@@ -430,6 +430,12 @@ describe('the apps for iPhone, Mac and Android', () => {
     const project = readFileSync(join(root, 'apple/Diufang.xcodeproj/project.pbxproj'), 'utf8');
     const known = /knownRegions = \(([^)]*)\)/.exec(project)![1].match(/[\w-]+/g);
     expect(known, 'add it to knownRegions in the project').toEqual(expect.arrayContaining(all.map(appleTag)));
+  });
+
+  it('have a menu bar on a Mac in Chinese for whoever plays in Chinese, whichever characters', () => {
+    const menus = readFileSync(join(root, 'apple/App/Mac.swift'), 'utf8');
+    const chinese = /!\[([^\]]*)\]\.contains\(game\.store\.all\?\["diufang\.lang"\]/.exec(menus)![1].match(/\w+/g);
+    expect(chinese).toEqual(LANGUAGES.filter((l) => l.tag.startsWith('zh')).map((l) => l.id));
   });
 });
 
