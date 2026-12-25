@@ -226,27 +226,30 @@ function Ending({ m }: { m: Match }) {
   };
   // Whoever beats a level is shown to the next one.
   const up = m.alone && r.winner === m.me && foe.kind === 'ai' && foe.level < 6 ? ((foe.level + 1) as Level) : null;
+  const ways: [label: string, run: () => void][] = [];
+  if (up)
+    ways.push([
+      L('会会{who}', 'Meet {who}', { who: LEVELS[up].who }),
+      () => {
+        choice.value = { ...choice.value, level: up };
+        startMatch({ ...m.setup, seats: seats.map((s) => (s.kind === 'ai' ? { ...s, level: up } : s)) as Setup['seats'] }, m.again);
+      },
+    ]);
+  if (m.canReturn) ways.push([L('悔棋', 'Undo'), () => m.undo()]);
+  if (page) ways.push([L('复盘', 'Review'), () => go('review', page.id)], [L('拓一张', 'Rubbing'), () => go('rubbing', page.id)]);
   return (
     <div class="plaque bar ending over" ref={box}>
       <div class="prompt" role="status">
         <Big text={outcome(record)} />
         <span>{endingText(r, m.setup)}</span>
       </div>
-      <div class="next">
+      <div class="next" style={{ '--all': ways.reduce((n, [label]) => n + label.length, 0) }}>
         <Seal onClick={again}>{L('再来', 'Again')}</Seal>
-        {up && (
-          <Cell
-            onClick={() => {
-              choice.value = { ...choice.value, level: up };
-              startMatch({ ...m.setup, seats: seats.map((s) => (s.kind === 'ai' ? { ...s, level: up } : s)) as Setup['seats'] }, m.again);
-            }}
-          >
-            {L('会会{who}', 'Meet {who}', { who: LEVELS[up].who })}
+        {ways.map(([label, run]) => (
+          <Cell key={label} onClick={run}>
+            {label}
           </Cell>
-        )}
-        {m.canReturn && <Cell onClick={() => m.undo()}>{L('悔棋', 'Undo')}</Cell>}
-        {page && <Cell onClick={() => go('review', page.id)}>{L('复盘', 'Review')}</Cell>}
-        {page && <Cell onClick={() => go('rubbing', page.id)}>{L('拓一张', 'Rubbing')}</Cell>}
+        ))}
       </div>
       <IconCell class="shut" icon="close" label={L('回去', 'Home')} onClick={() => go('home')} />
     </div>

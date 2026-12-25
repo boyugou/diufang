@@ -579,6 +579,8 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .over .next { order: 2; flex: 1 0 100%; min-width: 0; justify-content: space-between; padding-right: 14px; }
   .over .next .seal { flex: 1 1 100px; max-width: 170px; min-width: min-content; padding: 0 8px; margin-right: 6px; }
   .over .next .cell { padding: 0 9px; }
+  /* All of them in one row, if they can still be read then: --all is how many letters they have together. */
+  [data-words='spaced'] .over .next .cell { font-size: clamp(15px, 288px / (var(--all, 1) * var(--em)), 19px); }
 }
 @media (max-width: 720px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   .over .next .cell { padding: 0 6px; font-size: 16px; letter-spacing: 0.02em; }
