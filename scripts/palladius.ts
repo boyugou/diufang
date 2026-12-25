@@ -34,15 +34,16 @@ function syllable(s: string): string | null {
   return FINALS[final] === undefined ? null : INITIALS[initial] === undefined ? FINALS[final] : INITIALS[initial] + FINALS[final];
 }
 
-/** The longest syllables first, as pinyin is read. An apostrophe always divides. */
-function syllables(word: string): string[] | null {
+/** The longest syllables first, as pinyin is read. An apostrophe always divides, and it stands wherever a vowel begins the next one: Henan is He-nan. */
+function syllables(word: string, begins = true): string[] | null {
   if (!word) return [];
   if (word[0] === '’' || word[0] === '\'') return syllables(word.slice(1));
+  if (!begins && /^[aeo]/.test(word)) return null;
   for (let n = Math.min(6, word.length); n; n--) {
     const s = word.slice(0, n);
     if (/[’']/.test(s) || syllable(s) === null) continue;
     // A consonant between two vowels belongs to the second: Zhouzhi, and not Zhouz-hi.
-    const rest = syllables(word.slice(n));
+    const rest = syllables(word.slice(n), false);
     if (rest) return [s, ...rest];
   }
   return null;

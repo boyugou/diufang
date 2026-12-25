@@ -6,10 +6,10 @@ import type { Side } from '../engine/engine';
 import { PRESETS } from '../engine/rules';
 import { isArchive } from '../game/archive';
 import { meIn } from '../game/book';
-import { findCode, isUnplayed, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
+import { EXAMPLE, findCode, isUnplayed, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
 import { KEEP, LONGEST_REMARK, past, records, remark, remarkOn, streak, tally, tearOut, type Ending, type GameRecord } from '../game/store';
 import { desk, lay, stage, still, table, takeUp, waits } from '../game/world';
-import { dense, joint, L, locale, tr, type Text } from '../i18n';
+import { dense, joint, L, lang, locale, tr, type Text } from '../i18n';
 import { canFile, canPaste, canShare } from '../wechat';
 import { useNames, useView } from './app';
 import { MiniBoard } from './board';
@@ -456,7 +456,7 @@ function Copying({ got }: { got: Game | NotationError | null }) {
     <div class="copying" ref={box}>
       <label class="field">
         <span>{matchMedia('(hover: hover)').matches ? L('把棋谱或者链接粘到这搭，拖个文件进来也行', 'Paste a game or a link here, or drop a file') : L('把棋谱或者链接粘到这搭', 'Paste a game or a link here')}</span>
-        <textarea ref={area} value={text} spellcheck={false} placeholder={L('规矩：五方\n1. c3   2. b2\n3. c4   4. d4xc3', 'Rules: Little Five\n1. c3   2. b2\n3. c4   4. d4xc3')} onInput={(e) => (isArchive(e.currentTarget.value) ? bring(e.currentTarget.value) : (draft.value = e.currentTarget.value))} />
+        <textarea ref={area} value={text} spellcheck={false} placeholder={EXAMPLE[lang.value === 'zh' ? 'zh' : 'en']} onInput={(e) => (isArchive(e.currentTarget.value) ? bring(e.currentTarget.value) : (draft.value = e.currentTarget.value))} />
       </label>
       <div class="verdict" role="status">
         {!got && canFile && (

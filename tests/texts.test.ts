@@ -158,6 +158,12 @@ describe('a translation', () => {
     expect(odds(three, 'Se ponen piedras.')).toMatch('Is something missing');
   });
 
+  it('has the numbers of the English', () => {
+    const then = text('上世纪七八十年代，在wuhuqi.com', 'In the 1970s and 80s, on wuhuqi.com');
+    expect(odds(then, 'В 1970-х и 1980-х, на wuhuqi.com', 'ru')).toBe('');
+    expect(odds(then, 'В 1970-х и 1990-х, на wuhuqi.com', 'ru')).toMatch('other numbers than in the English: 1970 1990 and 1970 80');
+  });
+
   it('keeps every link, and translates its words', () => {
     const story = text('新疆。[天山网](@tianshan)，[更多](research)', 'Xinjiang. [Tianshan News](@tianshan), [more](research)');
     expect(wrongs(story, 'Xinjiang. [Noticias de Tianshan](@tianshan), [más](research)')).toBe('');
@@ -197,7 +203,7 @@ describe('a translation', () => {
   });
 
   it('writes Chinese names as Russian does', () => {
-    const names = { Guanzhong: 'Гуаньчжун', 'Xi’an': 'Сиань', 'Yan’an': 'Яньань', 'Chang’an': 'Чанъань', Jingyuan: 'Цзинъюань', Zhouzhi: 'Чжоучжи', Huxian: 'Хусянь', Wugong: 'Угун', Longmen: 'Лунмэнь', Shangluo: 'Шанло', Xuzhou: 'Сюйчжоу', Sichuan: 'Сычуань', Shaanxi: 'Шэньси', Beijing: 'Пекин' };
+    const names = { Guanzhong: 'Гуаньчжун', 'Xi’an': 'Сиань', 'Yan’an': 'Яньань', 'Chang’an': 'Чанъань', Jingyuan: 'Цзинъюань', Zhouzhi: 'Чжоучжи', Huxian: 'Хусянь', Wugong: 'Угун', Longmen: 'Лунмэнь', Shangluo: 'Шанло', Henan: 'Хэнань', Xuzhou: 'Сюйчжоу', Sichuan: 'Сычуань', Shaanxi: 'Шэньси', Beijing: 'Пекин' };
     for (const [name, own] of Object.entries(names)) expect(palladius(name), name).toBe(own);
     for (const none of ['Kid', 'Play', 'Home', 'Go', 'Black']) expect(palladius(none), none).toBeNull();
     // “Long” and “Like” would do as pinyin, but are written small elsewhere.
@@ -311,6 +317,7 @@ describe('a language as a whole', () => {
     const some = [rejoin, go, stop, end];
     const with_ = (...texts: string[]): Owns => new Map(some.map((e, i) => [e.key, { zh: e.zh, en: e.en, text: texts[i] }]));
     expect(odd(with_('Reconectar', 'Para seguir, pulsa «Reconectar»', 'Dejarlo', 'Rendirse'), some)).toEqual([]);
+    expect(odd(with_('Al «inicio»', 'Para seguir, pulsa «Al “inicio”»', 'Dejarlo', 'Rendirse'), some)).toEqual([]);
     expect(odd(with_('Reconectar', 'Para seguir, pulsa «Volver»', 'Dejarlo', 'Dejarlo'), some)).toEqual([
       'To go on, press “Rejoin”: 重新接 Rejoin is called “Reconectar” where it stands, and here it has another name',
       'Resign: “Dejarlo” is also what you have for 不下了 Stop here. Can one tell them apart where they stand?',

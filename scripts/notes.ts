@@ -1,5 +1,5 @@
 // What somebody who translates has to know about the texts and cannot see in them. `npm run texts` shows it beside each.
-import { locale, named, percent, type Text, type Value } from '../src/i18n';
+import { locale, named, percent, T, type Text, type Value } from '../src/i18n';
 import type { Entry } from './pairs';
 
 /** What the files are about, for whoever has never seen them. */
@@ -73,6 +73,7 @@ const pebbles: Text = { zh: '石子', en: 'the pebbles', is: 'pieces' };
 /** Where the English does without an article, and other languages may need theirs. */
 const stones: Text = { zh: '石子', en: 'pebbles', is: 'pieces', other: pebbles };
 const PERSON: What = { what: 'who it is. In `select`: `you`; `pieces` for a side that goes by its stones, so several (the pebbles); `name` for a name somebody has typed in; `other` for one person (the Old Hand)', like: [you, oldHand, pebbles, named('Ana')], forms: ['you', 'pieces', 'name', 'other'] };
+const FRIEND: What = { what: 'the friend at the other device: a name that somebody has typed in, or “your friend”', like: [{ zh: '朋友', en: 'your friend' }, named('Ana')], forms: ['name', 'other'] };
 
 const shape = (zh: string, en: string, is: string): Text => ({ zh, en, is, other: { zh, en: `a ${en}`, is } });
 const SHAPES = [shape('方', 'square', 'square'), shape('溜', 'line', 'line'), shape('老虎爪', 'tiger claw', 'claw')];
@@ -120,14 +121,14 @@ export const VALUES: Record<string, What> = {
   first: { what: 'who goes first: `former` for whoever made the first shape', like: ['former', 'first', 'second'] },
   lead: { what: 'which player', like: ['first', 'second'] },
   idle: { what: 'what nobody did for so long: one or more of these', like: [['taking'], ['counting'], ['taking', 'holding']] },
-  quiet: { what: 'the beginning of the sentence, from another text: “If each side makes 20 moves in a row with nobody taking a stone”', like: [{ zh: '两家接连各走20步', en: 'If each side makes twenty moves in a row' }] },
-  start: { what: 'the beginning of the sentence, from another text: “The first player moves first”', like: [{ zh: '先手先走', en: 'The first player moves first' }] },
+  quiet: { what: 'the beginning of the sentence, from another text: “If each side makes 20 moves in a row with nobody taking a stone”', like: [T('两家接连各走{n}步', 'If each side makes {n, plural, one {# move} other {# moves}} in a row', { n: 20 })] },
+  start: { what: 'the beginning of the sentence, from another text: “The first player moves first”', like: [T('{who, select, first {先手} other {后手}}先走', '{who, select, first {The first player} other {The second player}} moves first', { who: 'first' })] },
   pieces: { what: 'the stones of one side, without an article', like: [{ zh: '石子', en: 'pebbles' }] },
   rules: { what: 'the name of a set of rules', like: [{ zh: '关中七方', en: 'Guanzhong Seven' }] },
   language: { what: 'the name of a language, in that language', like: ['Español'] },
   version: { what: 'a number such as 1.2.0', like: ['1.2.0'] },
   fonts: { what: 'names of fonts. {fonts, and} joins them', like: [['Philosopher', 'Source Sans 3']] },
-  tier: { what: 'one of the answers above', like: [{ zh: '高', en: 'High' }] },
+  tier: { what: 'one of the answers above', like: [{ zh: '精细', en: 'Fine' }] },
   pace: { what: 'one of the paces: Slow, Normal, Fast', like: [{ zh: '平常', en: 'Normal' }] },
   things: { what: 'games and puzzles with their numbers', like: ['3, 2'] },
   says: { what: 'what somebody has said or done, a whole sentence of its own', like: ['…'] },
@@ -136,26 +137,39 @@ export const VALUES: Record<string, What> = {
   name: { what: 'what somebody has written there', like: ['Ana'] },
   line: { what: 'the number of a line of text', like: [3] },
   at: { what: 'what stands in that line', like: ['d9'] },
-  why: { what: 'what is wrong with it, from another text. It begins with a small letter', like: [{ zh: '棋盘上没有 d9', en: 'there is no d9 on this board' }] },
+  why: { what: 'what is wrong with it, from another text. It begins with a small letter', like: [T('棋盘上没有 {point}', 'there is no {point} on this board', { point: 'd9' })] },
   where: { what: 'shapes', like: [SHAPES[0]] },
+  'src/content/rules.ts:goal shapes': { what: 'one or more shapes, in the plural. {shapes, and} joins them: squares and lines', like: [[{ zh: '方', en: 'squares' }], [{ zh: '方', en: 'squares' }, { zh: '溜', en: 'lines' }]] },
   'src/content/rules.ts points': { what: 'how many points the board has', like: [49] },
   'src/content/rules.ts who': { what: 'which player', like: ['first', 'second'], forms: ['first', 'other'] },
   'src/ui/review.tsx points': { what: 'points of the board. {points, and} joins them: c3, d4 and e5', like: [['c3'], ['c3', 'd4']] },
   'src/ui/review.tsx a': { what: 'the name of one player', like: ['Ana'] },
   'src/ui/review.tsx b': { what: 'the name of the other player', like: ['Bo'] },
+  'src/game/friend.ts who': FRIEND,
+  'src/ui/far.tsx who': FRIEND,
+  'src/ui/home.tsx who': FRIEND,
+  'src/ui/online.tsx who': FRIEND,
+  'src/ui/setup.tsx who': FRIEND,
   'src/ui/laying.tsx who': { what: 'the stones of one side, with the article they have in your language: the pebbles', like: [stones], forms: ['pieces', 'other'] },
   'src/ui/laying.tsx pieces': { what: 'the stones of one side, with the article they have in your language: the pebbles', like: [stones], forms: ['pieces', 'other'] },
   'src/ui/laying.tsx a': { what: 'how many stones the side has that began', like: [12, 1] },
   'src/ui/laying.tsx b': { what: 'how many stones the other side has', like: [11, 1] },
   'src/ui/words.ts:whose who': { what: 'the stones of one side, never a person: the pebbles', like: [stones], forms: ['pieces', 'other'] },
+  'src/ui/review.tsx:announced who': { what: 'the stones of one side, never a person: the pebbles', like: [stones], forms: ['pieces', 'other'] },
   'src/ui/scenery.tsx a': { what: 'the stones of one side', like: [{ zh: '石子', en: 'pebbles' }] },
   'src/ui/scenery.tsx b': { what: 'the stones of the other side', like: [{ zh: '树枝', en: 'twigs' }] },
+  'src/ui/puzzle-words.ts who': { what: 'the stones of one side, never a person: the pebbles', like: [stones], forms: ['pieces', 'other'] },
+  'src/ui/puzzle-words.ts foe': { what: 'the stones of the other side', like: [{ zh: '树枝', en: 'twigs', is: 'pieces', other: { zh: '树枝', en: 'the twigs', is: 'pieces' } }], forms: ['pieces', 'other'] },
   'src/ui/puzzle-words.ts from': CHANCE,
   'src/ui/puzzle-words.ts to': { ...CHANCE, like: [percent(0.2)] },
 };
-/** The names of a file or of one place in it, as in `AROUND`, say it more exactly than a name alone. */
-export const valueOf = (e: Entry, name: string): What | undefined =>
-  [...e.within[0]?.map((at) => VALUES[`${at} ${name}`]) ?? [], VALUES[`${e.at[0].replace(/:[^:]*$/, '')} ${name}`], VALUES[name]].find(Boolean);
+/** What a value is in all places of a text. The name of a file, or of something in it as in `AROUND`, says it more exactly than that of the value alone. */
+export function valueOf(e: Entry, name: string): What | undefined {
+  const all = e.at.flatMap((at, i) => [...(e.within[i] ?? []), at.replace(/:[^:]*$/, ''), ''].map((place) => VALUES[place ? `${place} ${name}` : name]).find(Boolean) ?? []);
+  const kinds = [...new Set(all)];
+  if (kinds.length < 2) return kinds[0];
+  return { what: kinds.map((k) => k.what).join('. Elsewhere '), like: kinds.flatMap((k) => k.like), forms: [...new Set(kinds.flatMap((k) => k.forms ?? []))] };
+}
 
 /**
  * What all texts in one place have in common, and nobody could know who does not see the page. The place is named as

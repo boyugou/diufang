@@ -218,6 +218,11 @@ const HEAD = {
   start: [{ zh: '摆法', en: 'Position' }],
 } satisfies Record<string, Text[]>;
 type Head = keyof typeof HEAD;
+/** What such a text looks like, for whoever is about to paste one. */
+export const EXAMPLE = {
+  zh: '规矩：五方\n1. c3   2. b2\n3. c4   4. d4xc3',
+  en: 'Rules: Little Five\n1. c3   2. b2\n3. c4   4. d4xc3',
+};
 
 /** Whether a line could hold moves. One with neither a point nor a turn number on it is a heading or a comment. */
 const isMoves = (plain: string) => /[a-z]\d/.test(plain) || /^\s*\d+\s*[.)、]\s*\S/.test(plain);

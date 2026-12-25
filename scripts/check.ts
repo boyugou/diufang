@@ -132,7 +132,7 @@ const HABITS: Partial<Record<Lang, [slip: RegExp, why: string][]>> = {
 };
 
 /** Names that stay in Latin letters everywhere. Others the Chinese has in Latin letters, too. */
-const LATIN = /^(?:Diufang|WeChat|Xiaomi|Enter|ZCOOL|XiaoWei|Noto|Sans|Shan|Zheng|SIL|Preact|three)$/i;
+const LATIN = /^(?:Diufang|WeChat|Xiaomi|Enter|Dock|ZCOOL|XiaoWei|Noto|Sans|Shan|Zheng|SIL|Preact|three|Sohu)$/i;
 
 const PAIRS = ['«»', '「」', '『』', '《》', '[]'];
 /** Whether every quotation mark and every bracket that is opened is closed again. */
@@ -230,20 +230,24 @@ export function check(e: Entry, text: string, l: Lang): Found {
 
   // What was left in English, whole or in part.
   const letters = !script || script === 'latin' || script === 'vietnamese';
+  const words = plain.replace(/\b[\w-]+(?:\.[\w-]+)+/g, '');
   if (text === e.en && /[a-z]{3}/.test(en) && !/^\W*Diufang\W*$/i.test(en)) odd.push('this is still the English');
   else {
-    const left = letters ? runs(plain, /\b(?:the|your|with)\b/giu) : runs(plain, /(?<!\p{L})[A-Za-z]{3,}(?!\p{L})/gu).filter((w) => !LATIN.test(w) && !zh.includes(w));
+    const left = letters ? runs(words, /\b(?:the|your|with)\b/giu) : runs(words, /(?<!\p{L})[A-Za-z]{3,}(?!\p{L})/gu).filter((w) => !LATIN.test(w) && !zh.includes(w));
     if (left.length) odd.push(`“${[...new Set(left)].join(' ')}” is still English`);
   }
 
   const model = dense ? zh : en;
-  const digits = (s: string) => runs(s, /\d+/g).sort().join(' ');
-  if (digits(plain) !== digits(en) && digits(plain) !== digits(zh)) odd.push(`other numbers than in the English: ${digits(plain) || 'none'} and ${digits(en) || 'none'}`);
+  const digits = (s: string) => runs(s, /\d+/g).sort();
+  // The 1870s and 80s may be written out: the 1870s and the 1880s.
+  const alike = (a: string[], b: string[]) => a.length === b.length && b.every((n) => a.includes(n) || (n.length === 2 && a.some((long) => long.length === 4 && long.endsWith(n))));
+  if (!alike(digits(plain), digits(en)) && !alike(digits(plain), digits(zh))) odd.push(`other numbers than in the English: ${digits(plain).join(' ') || 'none'} and ${digits(en).join(' ') || 'none'}`);
   const ends = (s: string) => /([.。…:：?？!！])[”»“」』)）]*\u0000*$/.exec(s)?.[1].replace('。', '.').replace('：', ':').replace('？', '?').replace('！', '!') ?? '';
   if (ends(plain) !== ends(model) && !(ends(model) === '!' && ends(plain) === '.')) odd.push(`it ends ${ends(plain) ? `with ${ends(plain)}` : 'without a stop'}, and the ${dense ? 'Chinese' : 'English'} ${ends(model) ? `with ${ends(model)}` : 'without'}`);
 
   const [all, allEn, allZh] = [samples(e, text, l), samples(e, e.en, 'en'), samples(e, e.zh, 'zh')];
-  const small = (s: string) => /^\P{L}*\p{Ll}/u.test(s) && !/^\P{L}*[a-o]\d/u.test(s);
+  // What begins with a number goes on with a small letter.
+  const small = (s: string) => /^[^\p{L}\p{N}]*\p{Ll}/u.test(s) && !/^\P{L}*[a-o]\d/u.test(s);
   if (/^\p{Lu}/u.test(allEn[0]) && all.some(small)) odd.push(/^[^\p{L}{]*\{/u.test(text) ? 'it begins with a small letter once something is put in: write {Who} instead of {who}' : 'the English begins with a capital letter');
   if (e.kinds.includes('word') && e.en === e.en.toLowerCase() && /^\p{Lu}/u.test(text) && !/^de\b/.test(languageOf(l).tag)) odd.push('the English begins with a small letter: this goes into the middle of sentences');
 
@@ -383,13 +387,15 @@ export function review(entries: Entry[], own: Owns, l: Lang) {
 
   // What a text calls by its name has that name, and two things have two.
   const plain = (s: string) => s.replace(/[\u00ad\u2060]/g, '').replace(/\s/g, ' ').toLowerCase();
+  // A name that has quotation marks itself gets others when it stands in some.
+  const bareName = (s: string) => plain(s).replace(/[«»„“”‚‘’「」『』]/g, '');
   const labels = new Map<string, Entry>();
   for (const e of there) {
     const text = own.get(e.key)!.text;
     for (const key of e.calls) {
       const name = own.get(key)?.text;
       const other = byKey.get(key)!;
-      if (name && !plain(text).includes(plain(name))) note(odd, e, `${other.zh} ${other.en} is called “${name}” where it stands, and here it has another name`);
+      if (name && !bareName(text).includes(bareName(name))) note(odd, e, `${other.zh} ${other.en} is called “${name}” where it stands, and here it has another name`);
     }
     if (e.en.length > SHORT || e.kinds.includes('word')) continue;
     const place = `${e.at[0].replace(/:[^:]*$/, '')} ${plain(text)}`;

@@ -216,7 +216,7 @@ function kindOf(n: ts.Node, path: string): Kind {
 }
 
 /** Has a language of its own: the words of the file format, which knows Chinese and English and no others. */
-const APART = ['src/game/notation.ts:WORDS', 'src/game/notation.ts:PHASES', 'src/game/notation.ts:WINNERS', 'src/game/notation.ts:ENDINGS', 'src/game/notation.ts:HEAD', 'src/game/notation.ts:SIGNS'];
+const APART = ['src/game/notation.ts:WORDS', 'src/game/notation.ts:PHASES', 'src/game/notation.ts:WINNERS', 'src/game/notation.ts:ENDINGS', 'src/game/notation.ts:HEAD', 'src/game/notation.ts:SIGNS', 'src/game/notation.ts:EXAMPLE'];
 
 /** The names in a message, with the forms that are given for each. */
 export function names(parts: Part[], found = new Map<string, Set<string>>()): Map<string, Set<string>> {
