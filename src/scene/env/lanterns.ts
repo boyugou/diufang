@@ -96,7 +96,7 @@ export class Lanterns {
       l.intensity = spec.hang[i].power;
       l.shadow.intensity = spec.shadow;
     });
-    shadeUniforms.shLantern.value.set(1 / (2 * HALF), spec.shadow);
+    shadeUniforms.shLantern.value.set(1 / (2 * HALF), spec.shadow, spec.radius);
     this.swing(null);
     this.forget();
     this.compile();
@@ -184,6 +184,7 @@ export class Lanterns {
     const l = this.lights[i];
     l.position.set(at[0] + x, at[1], at[2] + z);
     l.target.position.set(aim[0] + x, 0, aim[1] + z);
+    shadeUniforms.shHang.value[i].copy(l.position);
     shadeUniforms.shPool.value[i].set(pool[0] + x, pool[1] + z, pool[2]);
     const k = STONE / (at[1] - STONE);
     const drawn = this.drawn.get(l);

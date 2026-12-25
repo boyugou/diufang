@@ -36,7 +36,7 @@ float swept(vec2 p) {
 float drift(vec2 p, Brick b, float clean) {
   float far_ = uPeriod > 0. ? 1. : smoothstep(5.5, 9.5, length(p * vec2(.9, 1.) - vec2(0., .4)));
   float lies = 1.1 * fbm(p, .25, 3, 20) + .26 * noise(p, 1.25, 24) + .12 * noise(p, 5., 25);
-  return lies + .56 * far_ - .16 - 1.5 * clean + .26 * (1. - smoothstep(-.02, .22, b.edge)) * (1. - clean);
+  return lies + .44 * far_ - .16 - 1.5 * clean + .26 * (1. - smoothstep(-.02, .22, b.edge)) * (1. - clean);
 }
 
 // Prints of children's shoes, all over each other. How deep, and the ridges of the sole.
