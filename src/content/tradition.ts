@@ -3,7 +3,7 @@
 //
 // Only what is on record stands here, and every piece says where it is from. A link is written as [words](@name),
 // with the short names from the end of docs/rules-research.md. SOURCES has the addresses of those used here.
-import { joint, T, tr, type Text } from '../i18n';
+import { joint, lang, T, tr, type Text } from '../i18n';
 
 /** Something that was written down: when and where it was, what is said of it, and who says so. */
 export interface Trace {
@@ -154,6 +154,13 @@ export const DIG = {
   ),
   end: T('挖到这里，就挖不动了。', 'This is as deep as we can dig.'),
 };
+
+/** The characters in these names that look different in Traditional Chinese. scripts/fonts.py reads them here. */
+const SIMPLIFIED = '丢压搁摆点结顶';
+const TRADITIONAL = '丟壓擱擺點結頂';
+/** How one of these names is written, and in which language: as the books have it, except for those who read traditional characters. */
+export const recorded = (name: string): [name: string, tag: string] =>
+  lang.value === 'hant' ? [name.replace(/./gu, (c) => TRADITIONAL[SIMPLIFIED.indexOf(c)] ?? c), 'zh-Hant'] : [name, 'zh-CN'];
 
 /** What the game is called, and where: on the plain, north and south of it, and further away. All of these are in docs/rules-research.md. */
 export const CALLED = {

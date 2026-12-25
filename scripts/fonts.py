@@ -507,8 +507,11 @@ if __name__ == "__main__":
     cut("earth", "丢方", OUT / "earth.woff2", None)
 
     # The names of the game stand in every language as they sound.
-    sounds = set("".join(re.findall(r"sound: '([^']+)'", (ROOT / "src/content/tradition.ts").read_text("utf8"))))
-    used = {}
+    tradition = (ROOT / "src/content/tradition.ts").read_text("utf8")
+    sounds = set("".join(re.findall(r"sound: '([^']+)'", tradition)))
+    # In Traditional Chinese they stand as they are written there.
+    own = str.maketrans(*re.search(r"SIMPLIFIED = '(.+)';\s+const TRADITIONAL = '(.+)'", tradition).groups())
+    used = {"traditional": plain | set("".join(re.findall(r"name: '([^']+)'", tradition)).translate(own))}
     for f in sorted((ROOT / "src/texts").glob("*.json")):
         script = languages[f.stem][1]
         texts = (t.get(f.stem, "") for place, all in json.loads(f.read_text("utf8")).items() if place != "src/content/phone.ts" for t in all.values())
