@@ -20,15 +20,22 @@ const [WIDE, HIGH, DEEP] = [0.35, 0.145, 0.05];
 const SHARP = 0.16;
 const fold = (a: number) => (Math.cos(a) + SHARP * Math.cos(2 * a)) / (1 + SHARP);
 
-/** How far out, how high and how deeply folded, in parts of the above: from the middle of the face down to the teeth, and back up on the inside. */
+/** How far out, how high and how deeply folded, in parts of the above: from the middle of the face down to the teeth, and back up the wall on the inside. */
 type Row = readonly [out: number, high: number, folded: number];
 const OUTSIDE: readonly Row[] = [[0, 1, 0], [0.36, 0.994, 0], [0.66, 0.98, 0], [0.77, 0.95, 0], [0.816, 0.88, 0], [0.843, 0.76, 0.1], [0.864, 0.58, 0.5], [0.887, 0.36, 0.87], [0.914, 0.15, 1], [0.948, 0, 1]];
-const INSIDE: readonly Row[] = [[0.918, 0.01, 1], [0.884, 0.18, 1], [0.858, 0.38, 0.85], [0.836, 0.57, 0.45], [0.809, 0.71, 0.08], [0.755, 0.8, 0], [0.4, 0.822, 0], [0, 0.828, 0]];
+const INSIDE: readonly Row[] = [[0.918, 0.01, 1], [0.884, 0.18, 1], [0.858, 0.38, 0.85], [0.836, 0.57, 0.45]];
+/** What the inside ends in. Face down it is the liner, as thick as a real one. */
+const LINER: readonly Row[] = [[0.755, 0.8, 0], [0, 0.828, 0]];
+/**
+ * Face up it is a ceiling that nobody looks at. It is lower, because a heap feels only the lower three quarters of what lies on it,
+ * and the crown of the cap below would come through the face.
+ */
+const CEILING: readonly Row[] = [[0.75, 0.71, 0], [0, 0.72, 0]];
 
 /** Where the inside begins if the sheet has no thickness. */
 const TIPS = OUTSIDE[OUTSIDE.length - 1];
 /** How far above the tips the lid of a cup is. */
-const LID = 0.085;
+const LID = 0.16;
 
 interface Cut {
   /** where round a tooth there are corners. 0 is its tip. */
@@ -37,14 +44,17 @@ interface Cut {
   inside: readonly Row[];
 }
 const some = (rows: readonly Row[], ...which: number[]) => which.map((i) => rows[i]);
-const cuts = (q: Quality, up: boolean): Cut =>
-  ({
+
+function cuts(q: Quality, up: boolean): Cut {
+  const end = up ? CEILING : LINER;
+  return {
     low: up
-      ? { tooth: [0, 0.5], outside: some(OUTSIDE, 0, 3, 5, 7, 9), inside: [TIPS, ...some(INSIDE, 5, 7)] }
-      : { tooth: [0, 0.5], outside: some(OUTSIDE, 0, 3, 7, 9), inside: [TIPS, ...some(INSIDE, 3, 5, 7)] },
-    mid: { tooth: [-0.13, 0.13, 0.5], outside: some(OUTSIDE, 0, 2, 4, 5, 7, 9), inside: some(INSIDE, 0, 2, 5, 7) },
-    high: { tooth: [-0.12, 0.12, 0.35, 0.65], outside: OUTSIDE, inside: some(INSIDE, 0, 1, 2, 3, 5, 7) },
-  })[q];
+      ? { tooth: [0, 0.5], outside: some(OUTSIDE, 0, 3, 5, 7, 9), inside: [TIPS, ...end] }
+      : { tooth: [0, 0.5], outside: some(OUTSIDE, 0, 3, 7, 9), inside: [TIPS, INSIDE[3], ...end] },
+    mid: { tooth: [-0.13, 0.13, 0.5], outside: some(OUTSIDE, 0, 2, 4, 5, 7, 9), inside: [...some(INSIDE, 0, 2), ...end] },
+    high: { tooth: [-0.12, 0.12, 0.35, 0.65], outside: OUTSIDE, inside: [...INSIDE, ...end] },
+  }[q];
+}
 
 /**
  * A cap from a bottle, `up` or face down. The paint lies on it as it was printed on the flat sheet.
