@@ -199,6 +199,8 @@ describe('one finger and two', () => {
       move: (id: number, x: number, y: number) => fingers.move(e(id, x, y)),
       up: (id: number) => fingers.up(e(id, 0, 0)),
       lose: (id: number) => fingers.lose(e(id, 0, 0)),
+      /** a picture is drawn */
+      draw: () => fingers.pull(),
       /** what has happened since one last asked */
       told: () => done.splice(0),
     };
@@ -227,26 +229,31 @@ describe('one finger and two', () => {
   });
 
   it('has two of them pull the picture and nothing else', () => {
-    const { fingers, down, move, up, told } = board();
+    const { fingers, down, move, up, draw, told } = board();
     down(1, 10, 10);
     vi.advanceTimersByTime(40);
     down(2, 50, 10);
+    draw();
     move(1, 0, 10);
     move(2, 60, 20);
     // A third one does nothing.
     down(3, 99, 99);
     move(3, 0, 0);
     up(3);
-    expect(told()).toEqual(['hold 10,10 50,10', 'pull 0,10 50,10', 'pull 0,10 60,20']);
+    draw();
+    draw();
+    expect(told()).toEqual(['hold 10,10 50,10', 'pull 0,10 60,20']);
     // The one that is left goes on pulling, and may be joined again.
     up(1);
     move(2, 70, 20);
+    draw();
+    move(2, 80, 20);
     down(4, 10, 20);
-    expect(told()).toEqual(['hold 60,20 160,20', 'pull 70,20 170,20', 'hold 70,20 10,20']);
+    expect(told()).toEqual(['hold 60,20 160,20', 'pull 70,20 170,20', 'pull 80,20 180,20', 'hold 80,20 10,20']);
     up(4);
     up(2);
     vi.advanceTimersByTime(500);
-    expect([fingers.busy, told()]).toEqual([false, ['hold 70,20 170,20', 'let']]);
+    expect([fingers.busy, told()]).toEqual([false, ['hold 80,20 180,20', 'let']]);
   });
 
   it('takes back what one has begun when another comes late, or when the system wants it', () => {

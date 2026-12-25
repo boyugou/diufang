@@ -36,6 +36,8 @@ export class Fingers {
   private timer: ReturnType<typeof setTimeout> | undefined;
   /** those that hold the picture; when one of them is lifted, the other goes on alone */
   private two: Finger[] = [];
+  /** they have gone somewhere, and the picture has not followed yet */
+  private ahead = false;
 
   constructor(private hands: Hands) {}
 
@@ -66,13 +68,22 @@ export class Fingers {
     const held = two.find((f) => f.id === e.pointerId);
     if (held) {
       held.at = at(e);
-      this.hands.pull(...this.pair());
+      this.ahead = true;
     } else if (one?.id === e.pointerId) {
       if (this.first && Math.hypot(e.clientX - one.at.x, e.clientY - one.at.y) < GOES) return;
       this.tell();
       one.at = at(e);
       this.hands.move(e);
     }
+  }
+
+  /**
+   * Once for every picture, those that hold it pull it along. Each of them tells of itself, and between the one and the
+   * other they seem to be farther apart than they are, or closer together.
+   */
+  pull() {
+    if (this.ahead) this.hands.pull(...this.pair());
+    this.ahead = false;
   }
 
   up(e: PointerEvent) {
@@ -104,11 +115,13 @@ export class Fingers {
   private leave(id: number) {
     const left = this.two.filter((f) => f.id !== id);
     if (left.length === this.two.length) return;
+    this.pull();
     if (left.length) return this.hold(left);
     this.two = left;
     this.hands.let();
   }
   private hold(two: Finger[]) {
+    this.pull();
     this.two = two;
     this.hands.hold(...this.pair());
   }

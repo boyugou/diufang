@@ -846,6 +846,7 @@ export class Stage {
     let moving = this.time.busy || this.travel.k < 1;
     if (moving && !this.o.quality && this.watch.add(this.since, 1000 / Math.min(this.beat.hz, this.o.rate === 'full' ? 60 : this.o.rate))) this.unsure = true;
     this.since = 0;
+    this.fingers.pull();
     this.time.update(dt);
     const drawing = [this.marks, this.names].map((x) => x.update(dt)).some(Boolean);
     const dusty = this.dust.update(dt);
