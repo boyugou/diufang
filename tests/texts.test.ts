@@ -14,6 +14,7 @@ import { glossary, spelled, termsIn } from '../scripts/words';
 import { gameOf, textsOf } from '../site/texts';
 import en from '../site/texts/en';
 import zh from '../site/texts/zh';
+import { notices } from '../src/content/phone';
 import { fill, keyOf, L, lang, learn, listed, named, parse, passage, percent, same, T, tr, type Lang, type Values } from '../src/i18n';
 import { isLang, isSource, LANGUAGES } from '../src/languages';
 import { num } from '../src/ui/words';
@@ -440,6 +441,12 @@ describe('the file of a language', () => {
     }));
 });
 
+it('are counted in the documents, which name them all', () => {
+  expect(LANGUAGES, 'one more: say so in the files below, and in the lists of the two READMEs').toHaveLength(30);
+  for (const [file, said] of [['README.md', '三十种文字'], ['README.en.md', 'Thirty languages'], ['README.en.md', 'twenty-eight more languages'], ['docs/android.md', 'twenty-eight more languages'], ['scripts/release.mjs', '三十种文字'], ['scripts/release.mjs', 'twenty-eight more languages']])
+    expect(readFileSync(join(root, file), 'utf8'), file).toContain(said);
+});
+
 describe('the apps for iPhone, Mac and Android', () => {
   const all = (['zh', 'en', ...written(root)] as const).filter(isLang);
 
@@ -447,6 +454,20 @@ describe('the apps for iPhone, Mac and Android', () => {
     const files = all.flatMap((l) => appFiles(l, isSource(l) ? null : read(root, l)));
     const old = files.filter(([path, text]) => !existsSync(join(root, path)) || readFileSync(join(root, path), 'utf8') !== text).map(([path]) => path);
     expect(old, 'npm run texts update').toEqual([]);
+  });
+
+  it('let Android put into a sentence what only the phone knows', () => {
+    const said = (l: Lang, own: Owns | null) => Object.fromEntries([...appFiles(l, own)[1][1].matchAll(/<string name="(\w+)">(.*)<\/string>/g)].map(([, id, s]) => [id, s]));
+    const signs = (s: string) => (s.match(/%\d\$s/g) ?? []).sort().join(' ');
+    const english = said('en', null);
+    expect(Object.entries(english).flatMap(([id, s]) => (signs(s) ? [`${id} ${signs(s)}`] : []))).toEqual(['missing %1$s', 'outdated %1$s %2$s %3$s', 'broken %1$s']);
+    for (const l of all)
+      for (const [id, s] of Object.entries(said(l, isSource(l) ? null : read(root, l)))) {
+        expect(signs(s), `${l} ${id}`).toBe(signs(english[id]));
+        expect(s, `${l} ${id}`).not.toMatch(/[{}]|undefined|(?<!\\)'/);
+      }
+    const { zh, en } = notices('{name}', '{version}', '{oldest}').outdated;
+    expect(said('fr', new Map([[keyOf(zh, en), { zh, en, text: `Il faut {oldest} & pas {version} : "{name}" n'est pas à jour` }]]))).toEqual({ outdated: `Il faut %3$s &amp; pas %2$s : \\"%1$s\\" n\\'est pas à jour` });
   });
 
   it('are known to Xcode in every language', () => {
