@@ -4,6 +4,7 @@ import { CALLED, DIG, EVENING, LEAD, MISSING, NAMES, SOURCES, VOICES } from '../
 import { Engine, Phase } from '../src/engine/engine';
 import { unpack } from '../src/game/notation';
 import type { Text } from '../src/i18n';
+import { NAMED, STONES } from '../site/map';
 import { RECORDS } from '../site/research';
 
 // It moves the stones of the one stage there is, which this test does without.
@@ -40,6 +41,22 @@ describe('the history of the game', () => {
       for (const { where } of names) expect(where.en.split(', '), where.zh).toHaveLength(where.zh.split('、').length);
     }
     for (const { name, sound } of CALLED.lands.flatMap((l) => l.names)) expect(NAMES.find((n) => n.name === name)!.sound, name).toBe(sound);
+  });
+
+  it('has a stone on the map of the website for every place in Shaanxi, and counts as the sentence above it does', () => {
+    const lands = CALLED.lands.slice(0, 3).map(({ names }, land) => ({ names, places: [...new Set(names.flatMap(({ where }) => where.zh.split('、')))], stones: STONES.filter((s) => s.land === land) }));
+    for (const { places, stones } of lands) {
+      const known = stones.filter((s) => s.known).map((s) => s.place);
+      // Two cities are several stones.
+      const cities = places.filter((p) => !known.includes(p));
+      expect(cities.filter((p) => !['宝鸡', '咸阳'].includes(p))).toEqual([]);
+      if (!cities.length) expect([...known].sort()).toEqual([...places].sort());
+    }
+    const [plain, , south] = lands;
+    expect(CALLED.reach.en).toContain(`Of the ${plain.stones.length} counties and districts of Guanzhong, ${plain.stones.filter((s) => s.known).length} have`);
+    expect([south.places.length, south.names.length, CALLED.reach.en]).toEqual([10, 7, expect.stringContaining('ten places have seven names')]);
+    for (const [name, place] of NAMED) expect(lands[STONES.find((s) => s.place === place)!.land].names.find((n) => n.name === name)?.where.zh.split('、'), name).toContain(place);
+    STONES.forEach((a, i) => STONES.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.place} ${b.place}`).toBeGreaterThan(0.36)));
   });
 
   it('shows on the ground what the record says', () => {

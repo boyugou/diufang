@@ -45,6 +45,7 @@
 .past .aliases { padding-top: 7px; }
 .past .aliases li { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; column-gap: 14px; padding: 5px 0; font-size: inherit; color: inherit; }
 .past .aliases b { font: 400 24px/1.35 var(--display); letter-spacing: 0.06em; }
+[data-words='dense'] .past .aliases small { word-break: keep-all; }
 .past .aliases i { margin-right: 6px; font-style: normal; font-size: 15px; color: var(--white); }
 
 /* ---- what people say: a scroll of columns, which goes on in the next row ---- */

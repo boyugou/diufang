@@ -463,7 +463,7 @@ main:focus { outline: 0; }
 .leaf .where { margin-top: 10px; color: var(--soft); font-size: 14.5px; line-height: 1.6; }
 .leaf .seal { margin: 30px 3px 0; }
 /* Names of places are not broken, nor other words that stand in a narrow column. */
-[data-words='dense'] .where, [data-words='dense'] .tag small, [data-words='dense'] .take h3, [data-words='dense'] .take .lead > p { min-width: 0; word-break: keep-all; }
+[data-words='dense'] .where, [data-words='dense'] .called span, [data-words='dense'] .tag small, [data-words='dense'] .take h3, [data-words='dense'] .take .lead > p { min-width: 0; word-break: keep-all; }
 @media (max-width: 359px) {
   .leaf .seal, .night .seal { padding: 0 14px; }
 }
@@ -520,6 +520,36 @@ main:focus { outline: 0; }
 .legends h4 { padding-bottom: 4px; font-size: 24px; line-height: 1.35; }
 .legends h4 span:first-child { margin-right: 10px; opacity: 0.5; }
 .bottom { padding-top: 22px; font-size: 26px; line-height: 1.4; }
+
+/* ---- what it is called: the province as a board, and its names in lines ---- */
+
+.lands { padding: 4px 0 84px; }
+.lands .lead p { font-size: 18px; }
+.lands .lead p + p { margin-top: 12px; }
+[data-words='spaced'] .lands .lead p { max-width: 34em; }
+[data-words='spaced'] .lands .lead > div { margin-top: 18px; }
+.lands figure { margin-top: 44px; }
+.lands .plaque { margin: 5px; }
+.lands figcaption { padding-top: 14px; color: var(--pale); font-size: 15px; line-height: 1.65; }
+.shaanxi { position: relative; }
+.shaanxi svg { display: block; width: 100%; height: auto; fill: currentColor; }
+.shaanxi .ruled { fill: none; stroke: currentColor; stroke-width: 0.022; opacity: 0.34; }
+.shaanxi .river { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; opacity: 0.5; }
+.shaanxi .ridge { fill: none; stroke: currentColor; stroke-width: 0.04; stroke-linejoin: round; stroke-linecap: round; opacity: 0.6; }
+.shaanxi .open { fill: var(--ink); stroke: currentColor; stroke-width: 0.045; }
+.shaanxi text { font-size: 21px; text-anchor: middle; paint-order: stroke; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+/* A map has the west at its left in every language, so this is not mirrored. */
+.shaanxi b { position: absolute; left: 5%; max-width: 33%; font-size: 21px; line-height: 1.2; }
+.shaanxi .land-1 { top: 6%; }
+.shaanxi .land-0 { top: 48.6%; }
+.shaanxi .land-2 { bottom: 4%; }
+.called > section { padding-top: 40px; }
+.called h3 { padding-bottom: 7px; font-size: 26px; line-height: 1.3; border-bottom: 1.5px solid var(--ink); }
+.called ul { padding-top: 6px; }
+.called li { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 14px; align-items: baseline; padding: 4px 0; }
+.called b { font-size: 24px; line-height: 1.35; letter-spacing: 0.06em; }
+.called span { color: var(--pale); font-size: 15.5px; line-height: 1.6; }
+.called i { margin-right: 4px; color: var(--ink); font-size: 16.5px; }
 
 /* ---- what people say: one scroll, which goes on in the next row where the window ends ---- */
 
@@ -622,6 +652,9 @@ main:focus { outline: 0; }
   .chapter .shot.first, .chapter .text:last-child { grid-column: 1 / -1; }
   .chapter .shot + .text + .shot { margin: 26px calc(var(--gutter) * -1) 0 0; }
   .chapter .shot + .text + .shot figcaption { padding-left: 0; }
+  .lands { display: grid; grid-template-columns: 5fr 4fr; column-gap: 36px; }
+  .lands .lead { grid-column: 1 / -1; }
+  .lands figure { align-self: start; position: -webkit-sticky; position: sticky; top: 24px; }
 }
 @media (min-width: 600px) {
   [data-words='spaced'] .names { grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -689,8 +722,8 @@ main:focus { outline: 0; }
   [data-words='dense'] .quotes figcaption { font-size: 15px; }
   .quotes blockquote { font-size: 32px; }
 
-  .places { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; padding: 130px 0 120px; }
-  .places .lead { grid-column: 1 / 6; }
+  .places { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 1fr auto; column-gap: 32px; padding: 130px 0 120px; }
+  .places .lead { grid-column: 1 / 6; align-self: start; position: -webkit-sticky; position: sticky; top: 56px; }
   .places .more { grid-column: 1 / 6; align-self: end; }
   .names { grid-column: 6 / -1; grid-row: 1 / 3; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 38px 6px; margin: 8px 0 0; }
   .names .slip { font-size: 32px; }
@@ -737,6 +770,14 @@ main:focus { outline: 0; }
   .legends li { padding: 22px 0 26px; }
   .legends h4 span:first-child { display: block; }
   .bottom { padding-top: 34px; font-size: 34px; }
+
+  .lands { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 44px; padding: 0 0 130px; }
+  .lands .lead { grid-column: 1 / 8; }
+  .lands .lead p { font-size: 20px; }
+  .lands figure { grid-column: 8 / -1; grid-row: 1 / 3; align-self: start; position: -webkit-sticky; position: sticky; top: 32px; margin: 0; }
+  .shaanxi b { font-size: 25px; }
+  .called { grid-column: 1 / 8; columns: 2; column-gap: 44px; padding-top: 28px; }
+  .called > section { padding-top: 32px; break-inside: avoid; }
 
   .voices { padding: 130px 0 140px; }
   .voices .slip { font-size: 27px; }
@@ -870,7 +911,10 @@ main:focus { outline: 0; }
   :root { --k: 1.25; }
   body { font-size: 20px; }
   .wrap { max-width: 1440px; }
-  .lead > p { font-size: 22px; }
+  .lead > p, .lands .lead p { font-size: 22px; }
+  .shaanxi b { font-size: 31px; }
+  .called span, .lands figcaption { font-size: 17px; }
+  .called b { font-size: 27px; }
 }
 @media (min-width: 2300px) and (min-height: 1150px) {
   :root { --k: 1.55; }
