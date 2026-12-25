@@ -494,7 +494,7 @@ export const NOTES: Record<string, string> = {
   '跟{who}下 / Play {who}': 'the big button, if a friend is connected already',
   '请人 / Invite': 'the big button: writes an invitation for a friend at another device',
   '有人请我 / I was invited': 'a button for somebody who has got an invitation',
-  '在哪搭下 / Where': 'the heading above the pictures of five places: under a tree, in the snow and so on',
+  '在哪搭下 / Where': 'the heading above the pictures of the places: under a tree, in the snow and so on',
   '拿啥当子 / Pieces': 'the heading above what one can play with: pebbles and twigs, black and white stones and so on',
 
   // Laying out a position by hand.
