@@ -17,6 +17,11 @@ export const shadeUniforms: Record<string, THREE.IUniform> = {
   shEdge: { value: new THREE.Vector2(1e3, 1e4) }, // where the shade of the tree ends
   shEave: { value: new THREE.Vector4() }, // the shadow of a roof: direction, distance, softness of its edge
   shNight: { value: 0 },
+  // Two lanterns: the light that each leaves on the ground, how far their shadows have swung, and the scale and strength of these.
+  shSoft: { value: [blank, blank] },
+  shSwing: { value: [new THREE.Vector2(), new THREE.Vector2()] },
+  shLantern: { value: new THREE.Vector2(0.05, 0) },
+  shPool: { value: [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 1)] }, // where the light of each falls, and how far it reaches
 };
 
 const PARS = /* glsl */ `
@@ -26,6 +31,24 @@ uniform vec4 shForm, shWind, shDrift;
 uniform vec4 shEave;
 uniform vec2 shEdge;
 uniform float shNight;
+#if NUM_SPOT_LIGHTS > 0
+uniform vec3 shPool[2];
+// A lantern sheds its light all around, so that it has no edge but runs out slowly.
+void lanternInfo(const in SpotLight l, vec3 pool, vec3 at, vec3 seen_, out IncidentLight light) {
+  light.direction = normalize(l.position - seen_);
+  light.color = l.color * exp(-pow(length(at.xz - pool.xy) / pool.z, 1.6));
+  light.visible = true;
+}
+#endif
+#if defined(SHADE_GROUND) && NUM_SPOT_LIGHTS > 0
+uniform sampler2D shSoft[2];
+uniform vec2 shSwing[2], shLantern;
+float lanternLight(sampler2D soft, vec2 p) {
+  vec2 uv = p * shLantern.x + .5, d = vec2(.8, .3) / vec2(textureSize(soft, 0));
+  float seen_ = texture2D(soft, uv + d).r + texture2D(soft, uv - d).r + texture2D(soft, uv + vec2(-d.y, d.x)).r + texture2D(soft, uv + vec2(d.y, -d.x)).r;
+  return mix(1., .25 * seen_, shLantern.y);
+}
+#endif
 float shadeLeaves(vec3 w) {
   if (shForm.z + shForm.w <= 0.) return 1.;
   vec2 q = vec2(dot(w, shU), dot(w, shV));
@@ -61,6 +84,20 @@ const LIGHTS = THREE.ShaderChunk.lights_fragment_begin
     'getPointLightInfo( pointLight, geometryPosition, directLight );',
     `getPointLightInfo( pointLight, geometryPosition, directLight );
 		directLight.color *= SHADE_SELF;`,
+  )
+  .replace(
+    'getSpotLightInfo( spotLight, geometryPosition, directLight );',
+    // The shadows that the ground throws on itself have been painted for the first of the lanterns.
+    `lanternInfo( spotLight, shPool[ i ], shAt, geometryPosition, directLight );
+		directLight.color *= UNROLLED_LOOP_INDEX == 0 ? vec3( SHADE_SELF ) : .5 + .5 * vec3( SHADE_SELF );`,
+  )
+  .replace(
+    /(directLight\.color \*= [^;]*spotShadowMap[^;]*;)/,
+    `#ifdef SHADE_GROUND
+			directLight.color *= lanternLight( shSoft[ i ], shAt.xz + shSwing[ i ] ) * ( .3 + .7 * gStand );
+		#else
+			$1
+		#endif`,
   );
 
 /**
@@ -101,7 +138,9 @@ export function shadeFor(quality: Quality) {
  */
 export function shade(s: Shader) {
   Object.assign(s.uniforms, shadeUniforms);
-  s.fragmentShader = (plain ? '#define SHADE_PLAIN\n' : '') + s.fragmentShader
+  // The ground is the one thing that knows what stands on it.
+  const ground = 'coMap' in s.uniforms;
+  s.fragmentShader = (plain ? '#define SHADE_PLAIN\n' : '') + (ground ? '#define SHADE_GROUND\n' : '') + s.fragmentShader
     .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${PARS}`)
     .replace('#include <shadowmap_pars_fragment>', SHADOWS)
     .replace(
@@ -109,7 +148,8 @@ export function shade(s: Shader) {
       `#ifndef SHADE_SELF
          #define SHADE_SELF 1.
        #endif
-       float shLeaves = shadeLeaves( cameraPosition - vViewPosition * mat3( viewMatrix ) );
+       vec3 shAt = cameraPosition - vViewPosition * mat3( viewMatrix );
+       float shLeaves = shadeLeaves( shAt );
        ${LIGHTS}`,
     )
     // The hemisphere light is the diffuse sky; the map is there to be mirrored.
