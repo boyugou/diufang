@@ -169,8 +169,13 @@ function news(m: Match): string {
   const { rule, seats } = m.setup;
   const turns = m.table.steps.value.filter((s) => kindOf(s.action) !== TAKE).slice(-2).reverse();
   const last = turns[0];
-  if (last?.effect.surrounded.length && seats[1 - last.side].kind === 'human')
-    return L('{who}围死{n}子，提走了', '{Who} surrounded {n, plural, one {# stone} other {# stones}} and lifted {n, plural, one {it} other {them}}', { who: called(seats, last.side), n: num(last.effect.surrounded.length) });
+  const caught = last?.effect.surrounded ?? [];
+  if (caught.length && seats[1 - last.side].kind === 'human') {
+    const who = called(seats, last.side);
+    // While placing they may have to lie there until it is over, as those that are pinched do.
+    if (m.table.view.value.cells[caught[0]] > 2) return L('{who}{made}', '{Made} for {who}', { who, made: madeText({ shapes: [], surrounded: caught }, rule)! });
+    return L('{who}围死{n}子，提走了', '{Who} surrounded {n, plural, one {# stone} other {# stones}} and lifted {n, plural, one {it} other {them}}', { who, n: num(caught.length) });
+  }
   // Shapes that found nothing to take.
   const idle = turns.find((s) => s.effect.gain && !s.view.pending && s.view.phase !== Phase.Over && (s.phase === Phase.Move || rule.placeMode < 3));
   const vain = idle && madeText(idle.effect, rule);

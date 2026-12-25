@@ -73,11 +73,11 @@ describe('the two sides of a game', () => {
 });
 
 /** A game on a board that nobody looks at, from the first stone or from a position that somebody has laid out. */
-function sit(id: string, seats: [Seat, Seat], start?: number[]) {
+function sit(id: string, seats: [Seat, Seat], start?: number[], rule = presetById(id)!.engine) {
   const nothing = () => {};
   const stage = { near: false, time: { finish: nothing, wait: async () => {} }, layout: { point: () => ({ distanceTo: () => 0 }) }, play: async () => {} };
   for (const f of ['arrange', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop', 'whole']) Object.assign(stage, { [f]: nothing });
-  const setup = { ruleId: id, rule: presetById(id)!.engine, seats, clock: null };
+  const setup = { ruleId: id, rule, seats, clock: null };
   const m = new Match(new Table(stage as unknown as Stage, new Engine(wasm)), setup, ai, start ? { setup, start, actions: [], left: [0, 0], hints: 0, undos: 0 } : null);
   m.begin();
   return m;
@@ -174,5 +174,26 @@ describe('which stones may be taken', () => {
   it('is loose ones first, and any once there are no others', () => {
     expect(small('11..2 11... ..... ...22 1..22')).toBe('对家还有散子，方里的子就掐不得');
     expect(small('11... 11... ..... ...22 1..22')).toBe('哪个子都能掐，方里的也不护');
+  });
+});
+
+describe('a stone that has been surrounded while placing', () => {
+  const small = async (placeMode: number) => {
+    const m = sit('weifang', [HERE, HAND], undefined, { ...presetById('weifang')!.engine, placeMode });
+    // a corner, and the two points beside it
+    for (const p of [0, 1, 48, 7]) {
+      m.play(p);
+      await m.settled;
+    }
+    const { small } = promptFor(m);
+    m.close(false);
+    return small;
+  };
+  it('is gone, or lies there until all stones are placed', async () => {
+    expect(await small(1)).toBe('老把式围死一子，提走了');
+    expect(await small(2)).toBe('老把式围死一子');
+    lang.value = 'en';
+    expect(await small(1)).toBe('The Old Hand surrounded one stone and lifted it');
+    expect(await small(2)).toBe('One stone surrounded for the Old Hand');
   });
 });
