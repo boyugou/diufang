@@ -212,7 +212,27 @@ const shore: Mood = {
   look: { dust: '#c9b99a', dustAmount: 0.35, mark: '#3f3120', markLight: false, dark: false },
 };
 
-const rain: Mood = { ...brick, ground: 'rain' };
+/** Rain has been falling for days. What light there is comes in from the open side of the eaves. */
+const rain: Mood = {
+  ground: 'rain',
+  sun: [-0.34, 0.62, -0.7],
+  room: 3,
+  sunlight: '#e4ecf2',
+  power: 1.25,
+  above: '#c6d3dd',
+  below: '#6a6a66',
+  ambient: 2.5,
+  open: [-0.2, 1, -0.75],
+  exposure: 2.0,
+  crown: [1, 0],
+  branch: [1, 0],
+  shade: [1e3, 1e4],
+  haze: '#a7b4be',
+  air: [12, 52, 0.95],
+  form: [0.22, 0.6, 0, 0],
+  sky: { zenith: '#b4c1cc', horizon: '#d3dbe0', ground: '#4c4b48', glow: '#e8eef2', tree: 0.3, leaf: '#3a4038', level: 0.95 },
+  look: { dust: '#cdd1cf', dustAmount: 0.35, mark: '#f1f4f4', markLight: true, dark: false },
+};
 
 const lantern: Mood = { ...brick, ground: 'lantern' };
 
