@@ -33,14 +33,14 @@ export const PAGES: Record<string, string> = {
   'src/ui/hud.tsx': 'what stands around the board',
   'src/ui/invite.ts': 'messages when a link with an invitation was opened',
   'src/ui/kit.tsx': 'parts of all pages',
-  'src/ui/laying.tsx': 'laying out a position by hand, stone by stone, to play it, to have the computer weigh it, or to send it to a friend',
+  'src/ui/laying.tsx': 'laying stones on the board by hand, wherever one wants them, and the page that shows such a position when it is done: one can play it, ask the computer about it, or send it to a friend',
   'src/ui/learn.tsx': 'the lessons: the list of them, and what stands around the board',
   'src/ui/month.tsx': 'the calendar of the daily puzzles',
   'src/ui/moving.tsx': 'taking games and settings along to another device, or to the home screen of an iPhone',
   'src/ui/newcomer.tsx': 'what somebody sees who has never played',
   'src/ui/online.tsx': 'inviting a friend to play from another device: one sends an invitation, the other a reply',
   'src/ui/own.tsx': 'the page where people set down the rules they play by at home',
-  'src/ui/playon.tsx': 'who plays which side, before a game goes on from what lies on the board',
+  'src/ui/playon.tsx': 'who takes which side, before a game goes on from what lies on the board',
   'src/ui/puzzle-words.ts': 'the puzzles: what is asked, what was right or wrong and why',
   'src/ui/puzzles.tsx': 'the page of the puzzles',
   'src/ui/records.tsx': 'the game book, where all games are kept, and the counting of wins and losses',
@@ -70,6 +70,8 @@ interface What {
 const you: Text = { zh: '你', en: 'you', is: 'you' };
 const oldHand: Text = { zh: '老把式', en: 'the Old Hand' };
 const pebbles: Text = { zh: '石子', en: 'the pebbles', is: 'pieces' };
+/** Where the English does without an article, and other languages may need theirs. */
+const stones: Text = { zh: '石子', en: 'pebbles', is: 'pieces', other: pebbles };
 const PERSON: What = { what: 'who it is. In `select`: `you`; `pieces` for a side that goes by its stones, so several (the pebbles); `name` for a name somebody has typed in; `other` for one person (the Old Hand)', like: [you, oldHand, pebbles, named('Ana')], forms: ['you', 'pieces', 'name', 'other'] };
 
 const shape = (zh: string, en: string, is: string): Text => ({ zh, en, is, other: { zh, en: `a ${en}`, is } });
@@ -141,6 +143,10 @@ export const VALUES: Record<string, What> = {
   'src/ui/review.tsx points': { what: 'points of the board. {points, and} joins them: c3, d4 and e5', like: [['c3'], ['c3', 'd4']] },
   'src/ui/review.tsx a': { what: 'the name of one player', like: ['Ana'] },
   'src/ui/review.tsx b': { what: 'the name of the other player', like: ['Bo'] },
+  'src/ui/laying.tsx who': { what: 'the stones of one side, with the article they have in your language: the pebbles', like: [stones], forms: ['pieces', 'other'] },
+  'src/ui/laying.tsx pieces': { what: 'the stones of one side, with the article they have in your language: the pebbles', like: [stones], forms: ['pieces', 'other'] },
+  'src/ui/laying.tsx a': { what: 'how many stones the side has that began', like: [12, 1] },
+  'src/ui/laying.tsx b': { what: 'how many stones the other side has', like: [11, 1] },
   'src/ui/scenery.tsx a': { what: 'the stones of one side', like: [{ zh: '石子', en: 'pebbles' }] },
   'src/ui/scenery.tsx b': { what: 'the stones of the other side', like: [{ zh: '树枝', en: 'twigs' }] },
   'src/ui/puzzle-words.ts from': CHANCE,
@@ -202,6 +208,7 @@ export const AROUND: Record<string, string> = {
   'src/ui/grid.tsx:Announcer': 'read aloud: what has just happened on the board',
   'src/ui/grid.tsx:describe': 'read aloud after a point of the board: “c3, empty, available”',
   'src/ui/grid.tsx:what': 'read aloud after a point of the board: “c3, empty”',
+  'src/ui/laying.tsx:what': 'read aloud after a point of the board, as soon as something has changed there: “c3 empty”',
   'src/ui/moving.tsx:taps': 'what to tap on an iPhone, in Safari, one after the other. These have to be the very words that such a phone shows in your language',
   'src/ui/puzzle-words.ts:EFFORT': 'how long one thinks about a puzzle, in homely measures from the shortest to the longest. Take others if yours are better known, as long as each is longer than the one before',
   'src/ui/puzzle-words.ts:IDEA': 'said once a puzzle is solved: what it was about',
@@ -217,7 +224,6 @@ export const AROUND: Record<string, string> = {
   'src/ui/review.tsx:PHASES': 'a part of the game, beside the line of its turns',
   'src/ui/review.tsx:blame': 'what was wrong with the turn that decided the game. A few words, no sentence',
   'src/ui/review.tsx:deed': 'what was done in one turn: “Turn 12, the Kid: c3 to c4”',
-  'src/ui/words.ts:standing': 'who is ahead at this point of the game',
   'src/ui/rubbing.tsx:said': 'written with a brush on a picture of the final board: who played and who won',
   'src/ui/settings.tsx:TIERS': 'how much the picture shows, from little to much',
   'src/ui/words.ts:PIECES': 'what one side plays with: several, without an article. The game writes a capital letter where it stands alone',
@@ -229,6 +235,8 @@ export const AROUND: Record<string, string> = {
   'src/ui/words.ts:name': 'one of the six players of the computer, where the name stands alone: on a button, beside the board',
   'src/ui/words.ts:outcome': 'how a game ended: the big line, and nothing else beside it',
   'src/ui/words.ts:refusal': 'the answer to a tap that is not allowed: in the big line what is wrong, below it what would be right',
+  'src/ui/words.ts:standing': 'who is ahead, as the computer sees it',
+  'src/ui/words.ts:whose': 'whose turn it is in a position that nobody plays yet. {who} is always the stones of one side',
   'src/ui/words.ts:who': 'one of the six players of the computer, inside a sentence, in the place of {who}. With an article if your language gives one to such a name',
 };
 
@@ -322,6 +330,37 @@ export const NOTES: Record<string, string> = {
   '有人请我 / I was invited': 'a button for somebody who has got an invitation',
   '在哪搭下 / Where': 'the heading above the pictures of five places: under a tree, in the snow and so on',
   '拿啥当子 / Pieces': 'the heading above what one can play with: pebbles and twigs, black and white stones and so on',
+
+  // Laying out a position by hand.
+  '摆残局 / Set up a position': 'the heading of a page where one lays stones on the board by hand, to try something or to set a friend a puzzle. A 残局 is a game that is half played',
+  '残局 / Position': 'the heading over stones that somebody has laid out by hand: a game can go on from here',
+  '残局 / from a position': 'in a short line about a game, “Little Five, from a position, 12 turns”: it did not begin with an empty board',
+  '下完这盘，再来慢慢摆 / There is a game on the board. This can wait': 'below “Your friend is waiting”, where somebody wants to lay out a position in the middle of a game with a friend',
+  '死子 / Dead': 'one of four small fields that say what a tap on the board does: it marks a stone as dead, which is one that has been taken and still lies there',
+  '拿掉 / Take off': 'one of four small fields that say what a tap on the board does: it takes a stone away',
+  '清空 / Clear': 'a small button: takes all stones off the board',
+  '往盘上放啥 / What a tap does': 'the name of four small fields: a stone of one side, a stone of the other, Dead, Take off',
+  '摆回去 / Put them back': 'a button in a message that stones came off the board: undoes that',
+  '摆回去 / Put it back': 'a button in the message “What you had laid out was put away”: undoes that',
+  '摆好了 / Done': 'the big button: everything lies where it should. On the next page one can play it',
+  '该谁了 / To play': 'before two small pictures of stones, one of which is chosen: whose turn it is',
+  '子丢完了没有 / Whether placing is over': 'the name of the two fields “All placed” and “Still placing”',
+  '子丢完了 / All placed': 'one of two answers, about a position that one lays out: every stone has been placed, and now they move',
+  '还没丢完 / Still placing': 'one of two answers, about a position that one lays out: there are stones still to be placed',
+  '手里 / In hand': 'before two numbers: how many stones each side has still to place',
+  '{pieces}手里还有 / {Pieces} in hand': 'before a number: how many of them are still to be placed',
+  '不到{n}子就输了。要是还在丢子，点“还没丢完” / Fewer than {n} is a loss. Still placing? Say so below': 'what is wrong with a position that somebody has laid out. “Below” is the field “Still placing”',
+  '寻不见这个残局 / No position here': 'a link led to this page, and there is nothing in it that could be shown',
+  '自己摆一个 / Set up your own': 'a button: lays out a position by hand',
+  '自己摆个残局 / Set up your own': 'a line in the list of puzzles, under “For somebody else to solve”: leads to the page for laying out a position',
+  '下这盘 / Play it': 'the big button: plays on from this position',
+  '问机器 / Ask': 'a button: the computer says who is ahead here, and what it would do',
+  '改一改 / Change': 'a button: goes back to laying out, to change this position',
+  '改摆法 / Change this position': 'a button in the menu of a game that began from a position: goes back to laying it out',
+  '谁来下？ / Who plays?': 'the heading over the choice of a side and of how strong the computer is',
+  '考考别人 / For somebody else to solve': 'a heading on the page of the puzzles, over the way to positions that one lays out oneself',
+  '摆出来 / Set it up': 'the big button, once a position has been pasted in as text: shows it on the board',
+  '丢方残局：该{who}走，你咋走？ / A Diufang position: {who} to play. What would you do?': 'what a friend gets, together with a link: a question to solve',
 
   // The lessons.
   '堵口 / Closing the gap': 'the name of a lesson: putting a stone where the other side needs only one more',
