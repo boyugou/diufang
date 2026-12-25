@@ -2,9 +2,11 @@
 
 ## 1.3.0
 
+- 如今有十五种文字了。中文、英文和俄文以外，又添了西班牙文、葡萄牙文、法文、德文、意大利文、波兰文、土耳其文、越南文、印尼文、日文、韩文和繁体中文。在首页右上角挑，“设置”里也能换。
 - 请帖发出去，页面不小心关了也不要紧：再点“远处的人”，他的回帖照样接得上。先头关了就不算数了。
 - 手机上，一盘下完那几个字大了些，按钮也排成一排了。
 
+- The game speaks fifteen languages now. Beside Chinese, English and Russian there are Spanish, Portuguese, French, German, Italian, Polish, Turkish, Vietnamese, Indonesian, Japanese, Korean and Traditional Chinese. Choose yours at the top right of the title page, or in the Settings.
 - An invitation stays good when its page was closed by mistake. Choose “A friend far away” again, and the reply still fits; before, it was refused.
 - On phones, the small print is larger, and after a game the buttons stand in one row.
 
