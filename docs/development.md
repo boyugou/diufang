@@ -218,7 +218,8 @@ Four things hold from the first release on:
 - **Rules**: the eleven sets and 500 random combinations, 100 of them on large boards, compared step by step with the second engine over random games: legal actions, board, phase and result are the same.
 - **WebAssembly and native engine agree**: 2688 searches gave the same move, score and number of nodes, so what was measured natively holds for the app.
 - **Speed**: 3.2 to 5.5 million nodes per second and thread on an M5 Max, 2.0 to 3.9 million on fifteen lines.
-- **Browsers**: Chrome, Firefox and WebKit, all pages, in the sizes of phones, tablets, laptops and large screens, in both languages. The main pages in the iPhone simulator (iOS 26.5).
+- **Browsers**: Chrome, Firefox and WebKit, all pages, in the sizes of phones, tablets, laptops and large screens, in Chinese and English. The main pages in the iPhone simulator (iOS 26.5).
+- **Russian**: every page in Chrome, on phones upright and lying and on a laptop, with whole games and one at a distance; the main pages in Firefox and WebKit. Its texts and fonts are fetched only when somebody chooses it, stay without a network, and a new version brings the new ones along (Chrome and WebKit). The single file has them inside.
 - **The single file**: opened from the disk in Chrome, Edge, Firefox and WebKit. It plays, a game is still there after closing, and it makes no network request. On Android 16 it starts from the Files app and from another app when a browser is chosen. The previews of an iPhone and of Android's HTML Viewer run no scripts; there the file says how to get to the game.
 - **Offline and updates of the web version**: it plays on without a network or a server. A new version is not mentioned during a game, only on the home page, and changes when one agrees. If the browser throws the stored files away, they are fetched again.
 - **Moving to another device**: from Safari to the home screen of an iPhone, with 300 games, and of an iPad, both in the simulator (iOS 26.5). As a file, out and in again: on that iPhone's home screen, in our apps for iPhone and Android (emulator, Android 13), and in Chrome, the single file included. As text: in the same apps, on the iPad too, and in Chrome. A text damaged or cut at any place, and a device with games of its own.
@@ -232,6 +233,7 @@ Four things hold from the first release on:
 ## What has not
 
 - Nobody who grew up with the game has played it here. All strength was measured between engines, and no expert has read the rules.
+- Nobody who grew up with Russian has read the Russian texts. One language model wrote them, another compared all of them with the Chinese and the English. No Dungan has been asked about the names, and what Safari on iOS 26 calls “View More” in Russian was guessed.
 - No real phone, no old laptop, no Windows. A real Chromium 86 was opened and played a whole game; Firefox 101 and Safari 15 were only compared with tables of features.
 - The Apple apps have not run on a real iPhone or iPad, on an Intel Mac, on macOS 27 or on any system before 26. On iOS 27 the simulator reached the main menu. The iOS and Mac packages passed upload validation and went to App Review. Spatial board checks are recorded in [apple.md](apple.md#spatial-board).
 - Sound was only measured (loudness, clipping, noise). **Nobody has listened to it.**
