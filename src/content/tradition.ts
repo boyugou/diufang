@@ -266,7 +266,7 @@ export const VOICES: { title: Text; quotes: Saying[] }[] = [
     title: T('拿啥都能下', 'Anything will do'),
     quotes: [
       { text: T('随便用手指头一画，找两种不同颜色的石块也行，啥东西都行，方便', 'You draw with a finger and find stones of two colours, or whatever there is. It’s easy'), from: T('海原，一位农民。[国际在线](@cri)，2010年', 'Haiyuan, a farmer. [China Radio International](@cri), 2010') },
-      { text: T('甚至羊粪蛋|都可以用来作棋子', 'Even sheep droppings can be used as pieces'), from: T('新疆。[天山网](@tianshan)，2005年', 'Xinjiang. [Tianshan News](@tianshan), 2005') },
+      { text: T('甚至羊粪蛋|都可以用来作棋子', 'Even sheep droppings can be used as pieces'), from: T('新疆。[天山网](@tianshan)，2005年', 'Xinjiang. [Tianshan Net](@tianshan), 2005') },
     ],
   },
   {
