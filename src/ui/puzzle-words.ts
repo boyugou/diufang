@@ -6,7 +6,7 @@ import { decodeView, END_FEW, END_STUCK, kindOf, Phase, PLACE, TAKE, type Side }
 import type { RuleSpec } from '../engine/rules';
 import type { Solve, Turn, Why } from '../game/solve';
 import type { Solved } from '../game/store';
-import { joint, L, lang, locale, percent, tr, type Text } from '../i18n';
+import { dateText, joint, L, lang, percent, tr, type Text } from '../i18n';
 import { refusal, sideOf, type Prompt } from './words';
 
 /** How hard a puzzle is, in the measures of somebody with an afternoon to spare. */
@@ -204,7 +204,7 @@ const DAYS = '零一二三四五六七八九';
 /** 1 to 31 the way dates are read out. */
 const spoken = (n: number) => (n > 9 ? `${n > 19 ? DAYS[Math.floor(n / 10)] : ''}十` : '') + (n % 10 ? DAYS[n % 10] : '');
 const dateFrom = (day: number) => new Date(day * 86_400_000);
-const written = (day: number, how: Intl.DateTimeFormatOptions) => dateFrom(day).toLocaleDateString(locale(), { ...how, timeZone: 'UTC' });
+const written = (day: number, how: Intl.DateTimeFormatOptions) => dateText(dateFrom(day), { ...how, timeZone: 'UTC' });
 
 /** The date of a day counted from 1970. */
 export const dateOf = (day: number) =>
