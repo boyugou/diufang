@@ -3,4 +3,4 @@ CFBundleDisplayName = "Diufang";
 NSHumanReadableCopyright = "Ochiq kodli dastur, Apache License 2.0";
 NSCameraUsageDescription = "Doʻstingning ekranidagi kodni skanerlash uchun. Buning oʻrniga u yuborgan matnni joylashtirsang ham boʻladi.";
 NSLocalNetworkUsageDescription = "Shu Wi-⁠Fi tarmogʻidagi doʻst bilan oʻynash uchun. Ikkala qurilma bir-biri bilan bevosita bogʻlanadi.";
-NSPhotoLibraryAddUsageDescription = "Oʻyiningning tosh nusxasini rasmlaringga saqlash uchun.";
+NSPhotoLibraryAddUsageDescription = "Oʻyiningning toshbosmasini rasmlaringga saqlash uchun.";

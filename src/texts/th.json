@@ -844,6 +844,9 @@
     "12bkbm4": { "zh": "这条链接是新版丢方做的，这一版还打不开。更新了再试", "en": "This link was made by a newer version of the app. Update this one and try again", "th": "ลิงก์นี้ทำจากแอปเวอร์ชันใหม่กว่า อัปเดตแอปนี้แล้วลองอีกครั้ง" },
     "1hg84qp": { "zh": "这条链接不完整，棋谱没带过来。请对方再发一次", "en": "This link lost a part on the way, and the game with it. Ask for it again", "th": "ลิงก์นี้ขาดหายไปบางส่วนระหว่างทาง เกมจึงไม่ได้มาด้วย ขอให้ส่งมาใหม่อีกครั้ง" }
   },
+  "src/game/world.ts": {
+    "1rdfqre": { "zh": "没取下来，多半是网断了", "en": "Nothing arrived. The connection may be down", "th": "โหลดไม่สำเร็จ เน็ตอาจหลุด" }
+  },
   "src/main.tsx": {
     "1xcrgki": { "zh": "都清掉了，跟头一回来一样", "en": "Everything is erased", "th": "ลบทั้งหมดแล้ว" },
     "dwjgf5": { "zh": "拿回来", "en": "Bring it back", "th": "เอากลับมา" },

@@ -95,7 +95,9 @@ export const earlyWords = (site: string, file: boolean): Plugin => ({
   name: 'early',
   transformIndexHtml: {
     order: 'pre',
-    handler(page, { server }) {
+    handler(page, { server, path = '/index.html' }) {
+      // In `dev/` and for the photographs there are pages that say nothing.
+      if (path !== '/index.html') return page;
       const offered = spoken();
       // Where the page is not built, nobody makes the files.
       const inside = Object.fromEntries(offered.filter((l) => file || server || isSource(l)).map((l) => [l, sentences(l, file)]));

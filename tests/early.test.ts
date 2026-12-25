@@ -35,7 +35,7 @@ class Node {
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const script = /<script>([^]*?)<\/script>/.exec(page)![1];
 /** The page as it is built. */
-const made = (file: boolean, from = page) => (earlyWords('https://diufang.example/play/', file).transformIndexHtml as unknown as { handler: (page: string, about: object) => string }).handler(from, {});
+const made = (file: boolean, from = page, path = '/index.html') => (earlyWords('https://diufang.example/play/', file).transformIndexHtml as unknown as { handler: (page: string, about: object) => string }).handler(from, { path });
 type Told = [words: Record<string, Record<string, string>>, tongues: Record<string, string>, file?: string];
 /** What it tells that script. */
 const told = (file: boolean): Told => JSON.parse(`[${/<script>early\((.*)\)<\/script>/.exec(made(file))![1]}]`);
@@ -181,6 +181,7 @@ describe('the page itself', () => {
     for (const l of spoken().slice(2)) expect(JSON.parse(files[`early.${l}.json`])).toMatchObject({ tag: languageOf(l).tag });
     expect(made(false)).toMatch(/<noscript>.*JavaScript.*<\/noscript>/);
     expect(() => made(false, page.replace('<!-- early', '<!-- late'))).toThrow('lost');
+    expect(made(false, 'a page of its own', '/dev/ground.html')).toBe('a page of its own');
   });
 
   it('has all of them inside as a file, and says what to do where it is only looked at', () => {

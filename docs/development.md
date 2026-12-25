@@ -273,7 +273,7 @@ Four things hold from the first release on:
 - **If stones in a square can never be taken, games once went on for ever**: opening and closing counted as a new square each time, and the count of quiet moves began again. Now it does so only when a stone is really taken.
 - **`begin`, for searches on several threads, first has to load the history of the position**, or taking a stone writes past the end. `tests/engine.test.ts` has a test for it.
 - **Do not shrink the WebAssembly with binaryen's `Features.All`.** It writes an encoding of imports that Node 22 cannot compile, and saves only 13 KB.
-- `three` stays at 0.180: materials change pieces of its shaders with `onBeforeCompile`. An upgrade means looking at five places again.
+- `three` stays at 0.180: materials change pieces of its shaders with `onBeforeCompile`. An upgrade means looking at every place again.
 - The QR reader only knows error correction level M. Change `qr.ts` and `reader.ts` together.
 - `ui.css` comes after the styles of the pages, so it wins where both weigh the same.
 - `PLAQUES` in `stage.ts` repeats the sizes of a few panels from `ui.css`, so that the camera stands right in the first frame. Change both.
