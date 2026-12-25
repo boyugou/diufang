@@ -10,7 +10,9 @@ import { title } from './card';
 import { GamePage } from './game';
 import { grown } from './grown';
 import { HomePage } from './home';
+import { Icon } from './icons';
 import { byKey } from './keys';
+import { Cell, Plaque } from './kit';
 import { LearnPage } from './learn';
 import { MovingPage } from './moving';
 import { OnlinePage } from './online';
@@ -87,8 +89,22 @@ export function App() {
           </main>
         );
       })}
+      <Whole />
       <Toasts />
     </div>
+  );
+}
+
+/** Whoever has come closer to a large board, if only by accident, finds the way back here on every page. */
+function Whole() {
+  if (!stage.partly.value) return null;
+  return (
+    <Plaque class="whole">
+      <Cell onClick={() => stage.whole()}>
+        <Icon name="whole" />
+        {L('看全盘', 'Whole board')}
+      </Cell>
+    </Plaque>
   );
 }
 
@@ -162,7 +178,10 @@ export function useView(view: View, seconds = 1.5) {
         const far = { top: innerHeight - b.bottom, bottom: innerHeight - b.top, left: innerWidth - b.right, right: innerWidth - b.left }[side];
         i[side] = Math.max(i[side], far + gap);
       }
-      for (const [side, px] of Object.entries(i)) document.documentElement.style.setProperty(`--in-${side[0]}`, `${Math.round(px / grown)}px`);
+      const tell = (name: string, px: number) => document.documentElement.style.setProperty(`--in-${name}`, `${Math.round(px / grown)}px`);
+      tell('gap', gap);
+      for (const [side, px] of Object.entries(i)) tell(side[0], px);
+      if (first.current) stage.whole();
       stage.setView(view, i, first.current ? seconds : 0.5);
       first.current = false;
     };

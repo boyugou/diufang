@@ -78,7 +78,7 @@ describe('a game of two at one screen', () => {
   async function heard(seats: [Seat, Seat]) {
     const nothing = () => {};
     const stage = { near: false, time: { finish: nothing, wait: async () => {} }, layout: { point: () => ({ distanceTo: () => 0 }) }, play: async () => {} };
-    for (const f of ['arrange', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop']) Object.assign(stage, { [f]: nothing });
+    for (const f of ['arrange', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop', 'whole']) Object.assign(stage, { [f]: nothing });
     const m = new Match(new Table(stage as unknown as Stage, new Engine(wasm)), { ruleId: 'qifang', rule: presetById('qifang')!.engine, seats, clock: null }, ai);
     m.begin();
     const all = new Set<string>();

@@ -1,6 +1,6 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { table } from '../game/world';
+import { stage, table } from '../game/world';
 import { route, type Page } from './route';
 
 /** Whether the last thing pressed was a key. Then the focus goes along to whatever opens. */
@@ -35,8 +35,8 @@ export function useEscape(shut: () => void, on = true) {
   }, [on]);
 }
 
-/** Leaves a page with a board. A stone that was picked up is put down first. */
-export const useWayOut = (leave: () => void, on = true) => useEscape(() => void (table.key('cancel') || leave()), on);
+/** Leaves a page with a board. A stone that was picked up is put down first, and whoever has come closer sees all of it again. */
+export const useWayOut = (leave: () => void, on = true) => useEscape(() => void (table.key('cancel') || stage.whole() || leave()), on);
 
 /** What was opened by a key takes the focus, and gives it back when it goes. */
 export function useFocus(box: RefObject<HTMLElement | null>, first = 'button') {

@@ -207,6 +207,10 @@ a.seal, a.cell { text-decoration: none; }
 .names .field { flex: 1; min-width: 0; padding-top: 0; }
 .names .icon-cell { flex: none; margin-bottom: -2px; }
 
+/* In the corner of what the page leaves to the board, in line with the plaques of a game. */
+.whole { position: absolute; right: calc(var(--in-r) - var(--in-gap) + var(--gap) + var(--safe-r)); bottom: max(calc(var(--in-b) - var(--in-gap) + 14px), calc(var(--gap) + var(--safe-b))); z-index: 1; pointer-events: auto; animation: appear 0.2s var(--out) backwards; }
+.whole .cell { gap: 10px; min-height: 50px; padding: 4px 18px 4px 13px; font-size: 20px; }
+[data-lang='en'] .whole .cell { font-size: 19px; }
 /* In the space that the page leaves to the board. */
 .toasts { position: absolute; left: var(--in-l, 0); right: var(--in-r, 0); top: calc(var(--in-t, var(--gap)) + var(--safe-t)); display: flex; justify-content: center; pointer-events: none; z-index: 9; }
 .toast { display: flex; align-items: center; gap: 6px; max-width: min(480px, 100%); padding: 7px 14px; pointer-events: auto; animation: appear 0.26s var(--out) backwards; }

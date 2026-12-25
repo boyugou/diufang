@@ -31,6 +31,7 @@ function sit() {
     putBack: nothing,
     refuse: nothing,
     hop: nothing,
+    whole: nothing,
   } as unknown as Stage;
   return new Table(stage, new Engine(wasm));
 }

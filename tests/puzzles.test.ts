@@ -84,6 +84,7 @@ const stage = () =>
     putBack() {},
     refuse() {},
     hop() {},
+    whole() {},
   }) as unknown as Stage;
 
 /** The engine without its network and its workers. It can also tell which move but `right` is the worst. */

@@ -43,6 +43,12 @@ const EMPTY_VIEW: View = {
 };
 const NOTHING: { view: View; board: BoardState } = { view: EMPTY_VIEW, board: { cells: [], hand: [0, 0], lost: [0, 0] } };
 
+/** The pointer has come down on a point, and which stone was already in the hand by then. */
+interface Press {
+  p: number;
+  from: number | null;
+}
+
 /**
  * The board as people handle it: it holds one position and its history, asks the engine
  * what is legal, turns presses and drags into actions, and has the stage act them out.
@@ -61,7 +67,7 @@ export class Table implements StageInput {
   /** where the stone in the hand would come down */
   private land: number | null = null;
   private by: 'mouse' | 'finger' | 'keys' = 'mouse';
-  private pressed: { p: number; wasPicked: boolean } | null = null;
+  private pressed: Press | null = null;
   private quiet: Promise<void> = Promise.resolve();
 
   rule!: RuleSpec;
@@ -115,6 +121,7 @@ export class Table implements StageInput {
    */
   open(rule: RuleSpec, o: { start?: ArrayLike<number> | null; actions?: number[]; at?: number; seconds?: number; lost?: [number, number] } = {}) {
     this.rule = rule;
+    this.stage.whole();
     this.start = o.start ? Uint8Array.from(o.start) : null;
     let { actions = [] } = o;
     this.engine.setRule(rule);
@@ -384,7 +391,7 @@ export class Table implements StageInput {
       else if (last) last.sure = true;
       return;
     }
-    this.pressed = { p, wasPicked: this.picked.value === p };
+    this.pressed = { p, from: this.picked.value };
     if (this.view.value.pending === 0 && this.view.value.phase === Phase.Move && p >= 0 && this.movable(p)) this.picked.value = p;
     this.lift(p);
   }
@@ -469,18 +476,23 @@ export class Table implements StageInput {
     if (a !== null) this.commit(a);
   }
 
-  cancel() {
+  cancel(back = false) {
     this.early = this.early.filter((e) => e.up !== null);
+    const from = back && this.pressed ? this.pressed.from : null;
+    const aimed = back ? this.aimed.value : null;
     this.pressed = null;
     this.lit = -1;
-    this.land = this.picked.value = null;
+    this.land = null;
+    this.picked.value = from;
+    if (aimed !== null && this.mine) return this.hang(aimed);
     this.wait(null);
     if (!this.mine) return;
-    this.stage.putBack();
+    if (from === null) this.stage.putBack();
+    else this.stage.carry({ point: from }, 'rise');
     this.refresh();
   }
 
-  private choose(p: number, down: { p: number; wasPicked: boolean }) {
+  private choose(p: number, down: Press) {
     const direct = this.direct(p);
     if (direct !== null) return this.commit(direct);
     const from = this.picked.value;
@@ -491,7 +503,7 @@ export class Table implements StageInput {
       return;
     }
     if (p >= 0 && p !== from && this.can(mkMove(from, p))) return this.commit(mkMove(from, p));
-    if (p === from && !down.wasPicked) return;
+    if (p === from && down.from !== p) return;
     // Pressing it again, or bare ground, puts a stone back, and so does letting go of a drag.
     // Pressing where it cannot go does not: it stays in the hand.
     const there = p >= 0 && p !== from;

@@ -4,12 +4,14 @@ import { audio } from '../audio';
 import { handheld } from '../device';
 import type { Side } from '../engine/engine';
 import { apply, blend, fit, pose, type Insets, type Pose } from './camera';
+import { Closer } from './closer';
 import { Dust } from './dust';
 import { Environment } from './env';
+import { Fingers } from './fingers';
 import { wordTexture } from './ground';
 import { Layout } from './layout';
 import { Loupe, NEEDED, type Spot } from './loupe';
-import { Marks, type Mark } from './marks';
+import { type Mark, type MarkKind, Marks } from './marks';
 import { Names } from './names';
 import { Beat, driverless, guess, next, type Rate, ratioOf, type Sharp, STEPS, Watch } from './pace';
 import { createPieces } from './pieces';
@@ -30,8 +32,11 @@ export interface StageInput {
   /** `sure` is false for a tap that was over before anybody could see which of the points under the finger it would be.
    *  Says whether another tap has to mean it. */
   release(p: number, sure: boolean): boolean;
-  /** nothing was meant by it after all: a second finger came down, or the system took the first one away */
-  cancel(): void;
+  /**
+   * Nothing was meant by it after all: a second finger came down, or the system took the first one away. With `back`, a
+   * stone that was in the hand before is still there.
+   */
+  cancel(back: boolean): void;
   /** How strongly this point draws a finger that lies between two: 0 where nothing can be done at the moment, else about 1. */
   pull(p: number): number;
 }
@@ -61,6 +66,8 @@ const [BLUR, AGAIN] = [11, 6];
 const [LOOKS, TWICE] = [550, 700];
 /** Where lines are so close together, in CSS pixels, that every few taps would hit the wrong point, a tap only aims. */
 const AIMS = 32;
+/** Marks that somebody has to see, wherever they are. */
+const NEWS: MarkKind[] = ['hint', 'choice', 'red', 'cursor'];
 /** In the last ms before it is lifted it only rolls, if it goes no farther than so many pixels. */
 const ROLLS = { ms: 90, px: 10 };
 
@@ -82,8 +89,11 @@ function samples(set: PieceSet, many: boolean): THREE.Object3D[] {
 const TALLER = 1.28;
 /** Where the camera stands during a game: with the heaps beside the board, or above and below it. */
 const GAME = { wide: pose(0, 0, 16, 0, 58, 28), tall: pose(0, 0, 16, 0, 66, 32) };
-/** What the plaques of a game cover, and where the one in the upper left corner of a wide window ends, in the pixels of ui.css. */
-const PLAQUES = { wide: { top: 40, right: 20, bottom: 138, left: 20 }, tall: { top: 83, right: 8, bottom: 197, left: 8 }, corner: 83 };
+/**
+ * What the plaques of a game cover, where the one in the upper left corner of a wide window ends, and how large the one is
+ * that leads back from a closer look, in the pixels of ui.css.
+ */
+const PLAQUES = { wide: { top: 40, right: 20, bottom: 138, left: 20 }, tall: { top: 83, right: 8, bottom: 197, left: 8 }, corner: 83, back: { w: 195, h: 74 } };
 
 export class Stage {
   readonly canvas: HTMLCanvasElement;
@@ -101,6 +111,14 @@ export class Stage {
   private names = new Names();
   private dust = new Dust();
   private loupe = new Loupe();
+  private closer = new Closer();
+  /** One looks at a part of a large board, and there has to be a way back. */
+  readonly partly = signal(false);
+  /** points where something happens or can be done, that have to be seen as soon as no finger is on the board */
+  private news: number[] = [];
+  private told: number[] = [];
+  /** What the pointer has just done happened where somebody was looking. */
+  private own = false;
   /** where the pointer touches the ground, or null while it is somewhere else */
   private ground: THREE.Vector3 | null = null;
   private finger = false;
@@ -390,6 +408,7 @@ export class Stage {
 
   /** Draws a board on the ground, stroke by stroke if `draw` seconds are given. `null` rubs out the one that is there. */
   setBoard(b: BoardSpec | null, draw = 0) {
+    this.whole(true);
     this.board = b;
     if (b) {
       this.layout.board = { cols: b.cols, rows: b.rows };
@@ -445,9 +464,11 @@ export class Stage {
   /** Puts every stone where `s` says, gliding there over `seconds`. */
   arrange(s: BoardState, seconds = 0) {
     this.awake = 3;
+    if (this.closer.close) this.news.push(...this.stones.unlike(s.cells));
     this.stones.arrange(s, seconds);
   }
   play(events: StageEvent[]) {
+    if (this.closer.close && !this.own) this.news.push(...events.flatMap((e) => (e.t === 'move' ? [e.from, e.to] : e.t === 'place' ? e.to : e.t === 'form' ? e.cells : e.at)));
     return this.stones.play(events);
   }
   untie(delay = 0) {
@@ -477,6 +498,27 @@ export class Stage {
 
   mark(marks: Mark[]) {
     this.marks.set(marks, (p) => this.layout.point(p), this.layout.pitch);
+    const { told } = this;
+    this.told = marks.filter((m) => NEWS.includes(m.kind)).map((m) => m.p);
+    if (this.closer.close) this.news.push(...this.told.filter((p) => !told.includes(p)));
+  }
+
+  /** Back from a closer look to the whole board. Says whether there was one. */
+  whole(atOnce = false): boolean {
+    const { close } = this.closer;
+    this.closer.whole(atOnce);
+    this.news = [];
+    this.awake = 3;
+    return close;
+  }
+
+  /**
+   * What happens outside the part of the board that one sees brings back all of it. Shifting the picture there would be a
+   * shorter way, but then nobody would know which part he is looking at.
+   */
+  private heed() {
+    const points = this.news.splice(0).map((p) => this.layout.point(p));
+    if (points.length && !this.closer.sees(points)) this.closer.whole();
   }
 
   // ---- camera ----
@@ -485,6 +527,11 @@ export class Stage {
     this.view = v;
     this.insets = insets;
     this.reframe(seconds);
+  }
+
+  /** On a large screen the plaques are drawn larger, and so is the gap at its edge. */
+  private get grown() {
+    return Math.max(1, Math.min(...Object.values(this.insets)) / 20);
   }
 
   /** Decides where the heaps lie in this window. True if that is not where they were. */
@@ -506,8 +553,7 @@ export class Stage {
         best = distance;
       }
     } else {
-      // On a large screen the plaques are drawn larger, and so is the gap at its edge.
-      const k = Math.max(1, Math.min(...Object.values(this.insets)) / 20);
+      const k = this.grown;
       // The heaps stay where they are when the names come and go. With them the board is a little higher up.
       const p = fit(layout.extent(true, true), GAME.wide, w / k, h / k, PLAQUES.wide);
       // Where on the ground the one in the corner ends. The heaps begin a little below that, for they are not flat, and in
@@ -541,6 +587,10 @@ export class Stage {
     const { top, bottom, left } = this.insets;
     const bars = w < 520 ? { top: (top - left) / h, bottom: (bottom - left) / h } : undefined;
     this.env.setSight(goal, w / h, !seconds, bars);
+    const { cols, rows } = this.layout.board;
+    const corners = [0, cols - 1, (rows - 1) * cols, rows * cols - 1].map((p) => this.layout.point(p));
+    const { back } = PLAQUES;
+    this.closer.fit(w, h, this.insets, { w: back.w * this.grown, h: back.h * this.grown }, corners, this.layout.pitch);
     this.awake = 3;
     this.from = this.now();
     this.to = goal;
@@ -569,6 +619,8 @@ export class Stage {
   private resize() {
     const w = this.host.clientWidth || 1;
     const h = this.host.clientHeight || 1;
+    // The bars of a browser come and go. A window as wide as before has not been turned.
+    if (w !== this.size.w) this.whole(true);
     this.size = { w, h };
     this.renderer.setPixelRatio(ratioOf(STEPS[this.step], this.o.sharp, w, h, devicePixelRatio));
     this.renderer.setSize(w, h);
@@ -614,15 +666,19 @@ export class Stage {
     return this.close && this.finger ? this.gap(0, 0) : Infinity;
   }
 
-  /** Holds the magnifying glass over a finger that covers more than one point, and over a stone that waits for another tap. Says whether there is such a finger. */
+  /** Holds the magnifying glass over a finger that covers more than one point, and over a stone that waits for another tap. */
   private magnify() {
-    const { ground, pressed, hovered, aimed, loupe } = this;
+    const { ground, pressed, hovered, loupe } = this;
     const needed = pressed !== null && hovered >= 0 && this.tight < NEEDED;
     if (needed) this.apart = this.gap(ground!.x, ground!.z);
     if (needed && !this.through) loupe.follow(this.spot, this.size.w);
-    else loupe.follow(aimed === null ? null : this.where(aimed), this.size.w, false);
+    else loupe.follow(this.hanging, this.size.w, false);
     if (needed || loupe.shown) this.awake = 3;
-    return needed;
+  }
+
+  /** Where the glass belongs because of a stone that waits for another tap. */
+  private get hanging(): Spot | null {
+    return this.aimed === null || this.tight >= NEEDED ? null : this.where(this.aimed);
   }
 
   /** Where a point of the board is in the window. */
@@ -649,24 +705,32 @@ export class Stage {
       trail.push({ p, at: this.spot, ms: e.timeStamp });
       return p;
     };
-    window.addEventListener('pointermove', (e) => {
-      if (this.pressed === e.pointerId) {
-        const p = seen(e);
-        if (p !== this.hovered) this.input.drag((this.hovered = p));
-        this.magnify();
-      }
-      if (e.pointerType !== 'mouse') return;
-      this.pointer.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
-      if (this.pressed !== null) return;
+    const drag = (e: PointerEvent) => {
+      const p = seen(e);
+      if (p !== this.hovered) this.input.drag((this.hovered = p));
+      this.magnify();
+    };
+    let mouse: PointerEvent | null = null;
+    const hover = (e: PointerEvent) => {
       const p = e.target === c ? this.pick(e) : -1;
       if (e.target !== c) this.ground = null;
       if (p === this.hovered && this.near === wasNear) return;
       wasNear = this.near;
       this.input.hover((this.hovered = p));
+    };
+    this.shifted = () => void (mouse && this.pressed === null && hover(mouse));
+    window.addEventListener('pointermove', (e) => {
+      if (this.fingers.knows(e.pointerId)) this.fingers.move(e);
+      else if (this.pressed === e.pointerId) drag(e);
+      if (e.pointerType !== 'mouse') return;
+      this.pointer.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+      mouse = e;
+      if (this.pressed === null) hover(e);
     });
     document.documentElement.addEventListener('pointerleave', (e) => {
       // A finger leaves whenever it is lifted. What it has aimed at stays.
       if (this.pressed !== null || (this.aimed !== null && e.pointerType !== 'mouse')) return;
+      mouse = null;
       this.ground = null;
       wasNear = false;
       this.input.hover((this.hovered = -1));
@@ -680,43 +744,92 @@ export class Stage {
         this.ground = null;
       }
     };
-    const cancel = () => {
-      this.input.cancel();
+    const cancel = (back = false) => {
+      this.input.cancel(back);
       lift();
     };
+    /** a spot of the window as one of the canvas */
+    const here = ({ x, y }: Spot): Spot => {
+      const { left, top } = c.getBoundingClientRect();
+      return { x: x - left, y: y - top };
+    };
+    const press = (e: PointerEvent) => {
+      this.pressed = e.pointerId;
+      if (this.aimed !== null) this.through = this.loupe.through(here({ x: e.clientX, y: e.clientY }));
+      if (this.tap && e.timeStamp < this.tap.until) this.tap.until = e.timeStamp + LOOKS;
+      trail = [];
+      this.input.press((this.hovered = seen(e)), e.pointerType !== 'mouse');
+      this.magnify();
+    };
+    const release = (e: PointerEvent) => {
+      let p = this.pick(e);
+      const before = trail.filter((s) => s.ms <= e.timeStamp - ROLLS.ms).pop();
+      if (this.close && this.finger && before && away(before.at, this.spot) < ROLLS.px) p = before.p;
+      // Neither the point of a pen nor that of a mouse hides anything. What was still moving under a finger is not sure.
+      const sure = e.pointerType !== 'touch' || p < 0 || (this.tight > AIMS && !this.closer.moving) || e.timeStamp - trail[0].ms > LOOKS;
+      this.own = true;
+      const again = this.input.release(p, sure);
+      this.own = false;
+      this.tap = again && !sure ? { p, at: this.spot, until: e.timeStamp + TWICE } : null;
+      lift();
+    };
+    this.fingers = new Fingers({
+      press,
+      move: drag,
+      release,
+      cancel: () => cancel(true),
+      idle: () => this.hovered < 0,
+      hold: (a, b) => this.closer.hold(here(a), here(b)),
+      pull: (a, b) => {
+        this.closer.pull(here(a), here(b));
+        this.awake = 2;
+      },
+      let: () => this.closer.let(),
+    });
     c.addEventListener('pointerdown', (e) => {
       if (e.button) return;
+      if (this.close && this.board && e.pointerType === 'touch') {
+        // Nor does the hand that lies there while a pen is on the board.
+        if (this.pressed !== null && !this.fingers.busy) return;
+        c.setPointerCapture(e.pointerId);
+        this.fingers.down(e);
+        return;
+      }
       if (this.pressed !== null) {
         // Two fingers on the board place no stone. A thumb that only holds the phone is no finger on the board.
         const holds = this.hovered < 0;
         cancel();
         if (!holds) return;
       }
-      this.pressed = e.pointerId;
       c.setPointerCapture(e.pointerId);
-      const { left, top } = c.getBoundingClientRect();
-      if (this.aimed !== null) this.through = this.loupe.through({ x: e.clientX - left, y: e.clientY - top });
-      if (this.tap && e.timeStamp < this.tap.until) this.tap.until = e.timeStamp + LOOKS;
-      trail = [];
-      this.input.press((this.hovered = seen(e)), e.pointerType !== 'mouse');
-      this.magnify();
+      press(e);
     });
     c.addEventListener('pointerup', (e) => {
-      if (this.pressed !== e.pointerId) return;
-      let p = this.pick(e);
-      const before = trail.filter((s) => s.ms <= e.timeStamp - ROLLS.ms).pop();
-      if (this.close && this.finger && before && away(before.at, this.spot) < ROLLS.px) p = before.p;
-      // Neither the point of a pen nor that of a mouse hides anything.
-      const sure = e.pointerType !== 'touch' || p < 0 || this.tight > AIMS || e.timeStamp - trail[0].ms > LOOKS;
-      const again = this.input.release(p, sure);
-      this.tap = again && !sure ? { p, at: this.spot, until: e.timeStamp + TWICE } : null;
-      lift();
+      if (this.fingers.knows(e.pointerId)) this.fingers.up(e);
+      else if (this.pressed === e.pointerId) release(e);
     });
     c.addEventListener('pointercancel', (e) => {
-      if (this.pressed === e.pointerId) cancel();
+      if (this.fingers.knows(e.pointerId)) this.fingers.lose(e);
+      else if (this.pressed === e.pointerId) cancel();
     });
+    c.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.close || !this.board) return;
+        e.preventDefault();
+        // Some wheels count lines. Two fingers that part on a trackpad come as a wheel with a key, and in small steps.
+        const px = e.deltaY * (e.deltaMode ? 30 : 1) * (e.ctrlKey ? 6 : 1);
+        this.closer.by(Math.exp(-THREE.MathUtils.clamp(px, -240, 240) * 0.0017), here({ x: e.clientX, y: e.clientY }));
+        this.awake = 2;
+      },
+      { passive: false },
+    );
     document.addEventListener('visibilitychange', () => (this.last = 0));
   }
+
+  private fingers!: Fingers;
+  /** The picture has moved under a pointer that has not. */
+  private shifted = () => {};
 
   // ---- drawing ----
 
@@ -732,8 +845,17 @@ export class Stage {
     this.time.update(dt);
     const drawing = [this.marks, this.names].map((x) => x.update(dt)).some(Boolean);
     const dusty = this.dust.update(dt);
-    // The window may be turned while a stone hangs over the board.
-    if (this.aimed !== null && this.pressed === null) this.loupe.follow(this.where(this.aimed), this.size.w, false);
+    // Under a finger the picture stays as it is.
+    if (this.pressed === null && !this.fingers.busy) {
+      if (this.news.length) this.heed();
+      if (this.closer.update(dt, this.o.still)) {
+        moving = true;
+        this.shifted();
+      }
+      // The window may be turned while a stone hangs over the board.
+      if (this.aimed !== null) this.loupe.follow(this.hanging, this.size.w, false);
+    }
+    if (this.partly.value !== this.closer.close) this.partly.value = this.closer.close;
     if (this.loupe.update(dt, this.o.still)) moving = true;
     this.clock += dt;
 
@@ -771,19 +893,29 @@ export class Stage {
   private awake = 3;
 
   private draw() {
-    const { camera, renderer: r, loupe } = this;
+    const { camera, renderer: r, loupe, closer } = this;
     const { w, h } = this.size;
-    apply(camera, this.now(), -this.sway.x * 0.028, this.sway.y * 0.016);
-    const scale = (h * r.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    this.dust.setScale(scale);
+    const { share } = closer;
+    apply(camera, this.now(), -this.sway.x * 0.028 * share, this.sway.y * 0.016 * share);
+    if (this.close || camera.view?.enabled) {
+      camera.clearViewOffset();
+      closer.camera.copy(camera);
+    }
+    const { x: x0, y: y0 } = closer.view();
+    /** Has the camera see only a part of the picture, and everything in it so much larger. */
+    const crop = (x: number, y: number, w1: number, h1: number, part: number) => {
+      if (part < 1) camera.setViewOffset(w, h, x0 + x * share, y0 + y * share, w1 * share, h1 * share);
+      else if (camera.view?.enabled) camera.clearViewOffset();
+      this.dust.setScale((h * r.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / part);
+    };
+    crop(0, 0, w, h, share);
     r.render(this.scene, camera);
     if (loupe.shown) {
       const { top, right, bottom, left } = this.insets;
       const { x, y, side, times } = loupe.open(r, h, { x0: left, y0: top, x1: w - right, y1: h - bottom }, this.apart);
-      camera.setViewOffset(w, h, x, y, side, side);
-      this.dust.setScale(scale * times);
+      crop(x, y, side, side, share / times);
       r.render(this.scene, camera);
-      camera.clearViewOffset();
+      crop(0, 0, w, h, share);
       loupe.close(r, w, h);
     }
     if (this.waiting && --this.waiting.frames <= 0) {

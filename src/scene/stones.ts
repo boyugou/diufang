@@ -472,6 +472,12 @@ export class Stones {
     return moving || clock !== null;
   }
 
+  /** The points of the board where it does not look like this. */
+  unlike(cells: ArrayLike<number>): number[] {
+    const now = new Map(this.bodies.filter((b) => b.where.k === 'board').map((b) => [b.where.i, b.side + (b.dead ? 3 : 1)]));
+    return Array.from(cells, (_, p) => p).filter((p) => (now.get(p) ?? 0) !== cells[p]);
+  }
+
   /** Puts a carried stone back where it came from. */
   putBack() {
     const h = this.held;

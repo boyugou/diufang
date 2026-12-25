@@ -6,7 +6,7 @@ import { presetById } from '../engine/rules';
 import { comeBack, Friend, friend } from '../game/friend';
 import type { Match } from '../game/match';
 import { choice, records, saved, settings, type GameRecord, type Setup, type Speed } from '../game/store';
-import { match, setSpeed, setupFrom, setVolume, showEnd, startMatch, table } from '../game/world';
+import { match, setSpeed, setupFrom, setVolume, showEnd, stage, startMatch, table } from '../game/world';
 import { L, percent, tr } from '../i18n';
 import { useView } from './app';
 import { Called, FarBar, FarEnding, Said } from './far';
@@ -80,6 +80,8 @@ function Board({ m }: { m: Match }) {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [m]);
+  const over = !!m.result.value;
+  useEffect(() => void (over && stage.whole()), [over]);
   const near = m.me;
   const far = (1 - near) as Side;
   return (

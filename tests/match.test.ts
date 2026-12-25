@@ -17,7 +17,7 @@ const setup: Setup = { ruleId: 'wufang', rule: wufang, seats: [{ kind: 'human' }
 function sit() {
   const nothing = () => {};
   const stage = { near: false, time: { finish: nothing, wait: async () => {} }, layout: { point: () => ({ distanceTo: () => 0 }) }, play: async () => {} };
-  for (const f of ['arrange', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop']) Object.assign(stage, { [f]: nothing });
+  for (const f of ['arrange', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop', 'whole']) Object.assign(stage, { [f]: nothing });
   return new Table(stage as unknown as Stage, new Engine(wasm));
 }
 const ai = { setRule: async () => {}, analyse: () => new Promise(() => {}), choose: () => new Promise(() => {}) } as unknown as Ai;

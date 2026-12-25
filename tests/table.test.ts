@@ -24,6 +24,7 @@ function sit() {
     mark: (marks: Mark[]) => void (done.marks = marks),
     untie: nothing,
     carry: nothing,
+    whole: nothing,
     putBack: () => void (done.back = done.length),
     refuse: nothing,
     hop: nothing,
@@ -233,6 +234,36 @@ describe('a quick tap where points are close together', () => {
     expect(table.aimed.value).toBe(p);
     table.rewind(20);
     expect(table.aimed.value).toBe(null);
+  });
+
+  it('is still there after two fingers have come closer to the board, and so is a chosen stone', () => {
+    const { table, dab, done } = begin();
+    const [other, p] = [3, 9].map((i) => toOf(table.options[i]));
+    // The first of them may have begun to play before the second one came.
+    const pinch = (t: Table, q: number) => {
+      t.press(q, true);
+      t.drag(-1);
+      t.cancel(true);
+    };
+    pinch(table, other);
+    expect([table.aimed.value, table.actions.length]).toEqual([null, placing.length]);
+    dab(p);
+    pinch(table, other);
+    expect(table.aimed.value).toBe(p);
+    table.mean();
+    expect(done[done.length - 1]).toBe(`play ${PLACE | p}`);
+
+    const moving = begin(game((v) => v.phase === Phase.Move && !v.pending)).table;
+    const [from, second] = [...new Set(moving.options.map(fromOf))];
+    pinch(moving, from);
+    expect(moving.picked.value).toBe(null);
+    moving.press(from, true);
+    moving.release(from);
+    pinch(moving, second);
+    expect(moving.picked.value).toBe(from);
+    moving.press(second, true);
+    moving.cancel();
+    expect(moving.picked.value).toBe(null);
   });
 
   it('is enough where only one point can be chosen, or for a stone that goes a step', () => {
