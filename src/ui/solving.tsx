@@ -60,12 +60,12 @@ function Fresh({ n }: { n: number }) {
 }
 
 /** What there is to say while a game with somebody far away is on the board. */
-export function Taken() {
+export function Taken({ small = L('下完这盘，再来做残局', 'There is a game on the board. The puzzles can wait') }: { small?: string }) {
   return (
     <>
       <div class="prompt">
-        <strong>{L('盘上正跟朋友下着哩', 'Your friend is waiting')}</strong>
-        <span>{L('下完这盘，再来做残局', 'There is a game on the board. The puzzles can wait')}</span>
+        <Big text={L('盘上正跟朋友下着哩', 'Your friend is waiting')} />
+        <span>{small}</span>
       </div>
       <Seal onClick={() => go('game')}>{L('回去接着下', 'Back to the game')}</Seal>
     </>

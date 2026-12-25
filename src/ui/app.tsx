@@ -14,6 +14,7 @@ import { HomePage } from './home';
 import { Icon } from './icons';
 import { byKey } from './keys';
 import { Cell, Plaque } from './kit';
+import { LayingPage } from './laying';
 import { LearnPage } from './learn';
 import { MovingPage } from './moving';
 import { OnlinePage } from './online';
@@ -36,6 +37,7 @@ const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
   story: StoryPage,
   learn: LearnPage,
   puzzles: PuzzlesPage,
+  position: LayingPage,
   records: RecordsPage,
   review: ReviewPage,
   rubbing: RubbingPage,

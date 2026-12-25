@@ -2,13 +2,13 @@ import { effect, signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { madeText } from '../content/say';
 import { handheld } from '../device';
-import type { Level } from '../engine/ai';
 import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
 import { meIn } from '../game/book';
+import { change, draftOf } from '../game/laying';
 import { suggestion } from '../game/match';
-import { NotationError, pack, replay, turnsOf, unpack, write, type Game, type Turn } from '../game/notation';
+import { isUnplayed, NotationError, pack, replay, turnsOf, unpack, write, type Game } from '../game/notation';
 import { Review, type Knot } from '../game/review';
-import { choice, newId, records, remark, remarkOn, remember, settings, type GameRecord, type Setup } from '../game/store';
+import { choice, newId, records, remark, remarkOn, remember, settings, type Draft, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
 import { dense, joint, L, lang, percent, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
@@ -20,14 +20,16 @@ import { BoardGrid } from './grid';
 import { Big, Heading, Hud, TitleTag } from './hud';
 import { grown } from './grown';
 import { useWayOut } from './keys';
-import { Cell, IconCell, Pick, Plaque, Pop, Seal } from './kit';
+import { Cell, IconCell, Plaque, Pop, Seal } from './kit';
+import { FLAT, HALF, useMedia } from './media';
+import { PlayOn } from './playon';
 import { portrait } from './portrait';
 import './review.css';
 import { back, go, on, up } from './route';
 import { consult } from './rules';
 import { useBoard } from './solving';
 import { toast } from './toast';
-import { called, endingText, goOn, LEVELS, levelOptions, notate, num, outcome, pointName, ruleName, seatName, size, versus, type Prompt, type Shown, type Told } from './words';
+import { called, endingText, goOn, notate, num, outcome, pointName, ruleName, seatName, sideOf, size, standing, SURE, versus, type Prompt, type Shown, type Told } from './words';
 
 // ---- how a game is called ----
 
@@ -43,14 +45,18 @@ export const pairing = (g: Pick<Game, 'setup' | 'foreign'>) => versus(setupOf(g)
 
 /** What it is called in a message, where "me" is whoever sends it. */
 const announced = (g: Game) => {
+  if (isUnplayed(g)) {
+    replay(desk, g);
+    return L('丢方残局：该{who}走，你咋走？', 'A Diufang position: {who} to play. What would you do?', { who: sideOf(desk.view().side) });
+  }
   const { seats } = setupOf(g);
   const [a, b] = ([0, 1] as const).map((s) => (meIn(g) === s ? L('我', 'Me') : seatName(seats, s)));
   return `${ruleName(g.setup.ruleId)} · ${L('{a}对{b}', '{a} v. {b}', { a, b })}`;
 };
-/** The page of a game on any device, also where it is not in the book. */
+/** The page of a game on any device, also where it is not in the book. A position goes by the same one: older versions have none for it, and show the stones here. */
 const pageOf = (g: Game) => `review/${pack(desk, g)}`;
 /** For the pages that show it, which a browser may pass on by itself. */
-export const useGameCard = (page: 'review' | 'rubbing', id: string, g: Game | undefined) => useCard(page, id, g ? announced(g) : null, useMemo(() => g && pageOf(g), [g]));
+export const useGameCard = (page: 'position' | 'review' | 'rubbing', id: string, g: Game | undefined) => useCard(page, id, g ? announced(g) : null, useMemo(() => g && pageOf(g), [g]));
 
 /** Opens on any device. Null in a file and in the Android app, whose addresses mean nothing elsewhere. */
 export const gameLink = (g: Game) => linkTo(pageOf(g));
@@ -155,7 +161,7 @@ class Walk {
   open(seconds: number) {
     const { start, actions, setup } = this.review.game;
     lay(setup.rule, 0.9);
-    table.open(setup.rule, { start, actions, at: this.end(this.at.value), seconds: still() ? 0 : seconds });
+    table.open(setup.rule, { start, actions, at: this.end(this.at.value), seconds: still() ? 0 : seconds, lost: true });
   }
 
   /** Nothing on the board is this walk's business any more. */
@@ -242,18 +248,7 @@ const share = (p: number): Text => {
   const n = Math.max(1, Math.min(9, Math.round(p * 10)));
   return { ...percent(p), zh: `${n === 2 ? '二' : num(n).zh}成` };
 };
-const [SURE, GONE] = [0.96, 0.04];
-
-/** Who stands better, given the chance of the first player. */
-function standing(seats: Told['seats'], first: number): string {
-  const side = first < 0.5 ? 1 : 0;
-  const p = side ? 1 - first : first;
-  const who = called(seats, side);
-  if (p < 0.6) return L('两家差不多', 'Nothing in it');
-  if (p < 0.78) return L('{who}稍好些', '{Who} {who, select, you {are} pieces {are} other {is}} a little ahead', { who });
-  if (p < SURE) return L('{who}占了上风', '{Who} {who, select, you {are} pieces {are} other {is}} well ahead', { who });
-  return L('{who}赢定了', '{Who} {who, select, you {have} pieces {have} other {has}} this won', { who });
-}
+const GONE = 0.04;
 
 /** Who did what in a turn: 你丢在 a5，成了一方，掐 c4. */
 function deed({ review: { steps, turns, game } }: Walk, k: number): string {
@@ -485,21 +480,6 @@ const menu = signal(false);
 /** where to play on from, while that is being asked */
 const asking = signal(false);
 
-/** On a phone lying on its side there is room beside the board, but none below it. */
-const FLAT = '(max-height: 520px) and (min-aspect-ratio: 21/20)';
-/** In half a phone screen the thread is left out. */
-const HALF = '(max-height: 520px) and (max-aspect-ratio: 21/20)';
-function useMedia(query: string) {
-  const [on, set] = useState(() => matchMedia(query).matches);
-  useEffect(() => {
-    const m = matchMedia(query);
-    const look = () => set(m.matches);
-    m.addEventListener('change', look);
-    return () => m.removeEventListener('change', look);
-  }, [query]);
-  return on;
-}
-
 /** A game from the book, or one that came whole in the address. Or why there is none. */
 function find(id: string): Game | Text {
   const r = records.value.find((x) => x.id === id);
@@ -516,12 +496,15 @@ export function ReviewPage({ id = '' }: { id?: string }) {
   const ours = useBoard('review');
   // The game stays open, whatever happens to its page in the book.
   const game = useMemo(() => find(id), [id]);
-  const w = useMemo(() => ('setup' in game ? new Walk(new Review(game, desk, ai), places.get(id) ?? Infinity) : null), [game]);
+  // Where nothing has been played yet there is nothing to walk through.
+  const bare = 'setup' in game && isUnplayed(game);
+  const w = useMemo(() => ('setup' in game && !bare ? new Walk(new Review(game, desk, ai), places.get(id) ?? Infinity) : null), [game]);
   const flat = useMedia(FLAT);
   /** the walk whose game lies on the board */
   const [laid, setLaid] = useState<Walk | null>(null);
 
   useEffect(() => {
+    if (bare) go('position', pack(desk, game), true);
     if (!ours || !w || !on('review', id)) return;
     stage.setNear(meIn(w.review.game) ?? 0);
     w.open(0.6);
@@ -543,7 +526,7 @@ export function ReviewPage({ id = '' }: { id?: string }) {
   return w && laid === w ? <Talk key={`${id}${flat}`} w={w} id={id} flat={flat} /> : null;
 }
 
-function Notice({ big, small, label, run }: { big: string; small: string; label: string; run: () => void }) {
+export function Notice({ big, small, label, run }: { big: string; small: string; label: string; run: () => void }) {
   useView('game');
   return (
     <div class="hud-bottom" data-inset="bottom">
@@ -635,7 +618,7 @@ function Talk({ w, id, flat }: { w: Walk; id: string; flat: boolean }) {
         <IconCell icon="next" label={L('走一步', 'On')} disabled={k === w.last} onClick={() => void w.to(k + 1)} />
         <IconCell icon="last" label={L('到末尾', 'To the end')} disabled={k === w.last} onClick={() => void w.to(w.last)} />
       </div>
-      {asking.value && <PlayOn w={w} />}
+      {asking.value && <Fork w={w} />}
     </>
   );
   const pop = menu.value && <More w={w} id={id} />;
@@ -697,49 +680,45 @@ const canPlay = (w: Walk) => {
   return k < w.last || !['few', 'stuck', 'quiet'].includes(w.review.game.result.how);
 };
 
-function PlayOn({ w }: { w: Walk }) {
+/** Asks who plays, and goes on from there. */
+function Fork({ w }: { w: Walk }) {
   const { game } = w.review;
-  const { seats, rule } = game.setup;
+  const { seats, rule, ruleId, clock } = game.setup;
   const k = fork(w);
-  const next: Turn | undefined = w.turns[k];
   const engine = seats.find((s) => s.kind === 'ai');
-  const [level, setLevel] = useState<Level>(engine?.kind === 'ai' ? engine.level : choice.value.level);
   const both = !game.foreign && seats.every((s) => s.kind === 'human');
-  const [me, setMe] = useState<Side | 2>(both ? 2 : (meIn(game) ?? next?.side ?? 0));
-  const seat = (s: Side, label: string) => ({
-    value: s,
-    label: (
-      <span class="seat">
-        <img src={portrait(settings.value.pieces, s)} alt="" />
-        {label}
-      </span>
-    ),
-  });
-  const begin = () => {
+  const begin = (next: Setup['seats']) => {
     const actions = game.actions.slice(0, k ? w.turns[k - 1].to : 0);
     // The two who played it here go on by their names.
-    const next = me === 2 && both ? seats : ([0, 1].map((s) => (me === 2 || me === s ? { kind: 'human' } : { kind: 'ai', level })) as Setup['seats']);
-    const setup: Setup = { ruleId: game.setup.ruleId, rule, clock: null, seats: next };
+    const setup: Setup = { ruleId, rule, clock: null, seats: both && next.every((s) => s.kind === 'human') ? seats : next };
     // Somebody who has seen how it went has a head start, as after taking a turn back.
     startMatch(setup, { setup, start: game.start, actions, left: [0, 0], hints: 0, undos: 1 });
     go('game');
   };
   return (
-    <Pop class="play-on" onAway={() => (asking.value = false)}>
-      <p>
-        <b>{L('从第 {k} 手下起', 'From turn {k}', { k: k + 1 })}</b>
-        {game.setup.clock && <small>{L('这回不计时', 'Without a clock this time')}</small>}
-      </p>
-      <Pick
-        label={L('你下哪家', 'Your side')}
-        value={me}
-        onPick={setMe}
-        options={[seat(0, L('先手', 'First')), seat(1, L('后手', 'Second')), { value: 2, label: L('两个人', 'Two players') }]}
-      />
-      {me !== 2 && <Pick label={L('本事', 'Strength')} cols={3} value={level} onPick={setLevel} options={levelOptions.map((l) => ({ value: l, label: tr(LEVELS[l].name) }))} />}
-      <Seal onClick={begin}>{L('下吧', 'Start')}</Seal>
-    </Pop>
+    <PlayOn
+      title={L('从第 {k} 手下起', 'From turn {k}', { k: k + 1 })}
+      note={clock && L('这回不计时', 'Without a clock this time')}
+      names={[L('先手', 'First'), L('后手', 'Second')]}
+      me={both ? 2 : (meIn(game) ?? w.turns[k]?.side ?? 0)}
+      level={engine?.kind === 'ai' ? engine.level : choice.value.level}
+      onStart={begin}
+      onAway={() => (asking.value = false)}
+    />
   );
+}
+
+/** Puts a position where it can be changed by hand. What was laid out there before can be had back. */
+export function layOut(d: Draft) {
+  const undo = change(d);
+  if (undo) toast(L('你先头摆的收起来了', 'What you had laid out was put away'), { label: L('摆回去', 'Put it back'), run: undo });
+}
+/** Whatever is on the board: a moment of the game, or how it might have gone. */
+function rework({ setup }: Game) {
+  const { start, actions } = table.position;
+  replay(desk, { setup, start: start ? [...start] : undefined, actions });
+  layOut(draftOf(setup, desk.save(), table.board));
+  go('position');
 }
 
 function More({ w, id }: { w: Walk; id: string }) {
@@ -774,6 +753,7 @@ function More({ w, id }: { w: Walk; id: string }) {
       <Cell onClick={run(() => void copyText(game))}>{L('拷成文字', 'Copy as text')}</Cell>
       {canFile && <Cell onClick={run(() => save(game))}>{L('存成文件', 'Save as a file')}</Cell>}
       {canShare() && <Cell onClick={run(() => void send(game))}>{L('发给朋友', 'Send to a friend')}</Cell>}
+      <Cell onClick={run(() => rework(game))}>{L('改摆法', 'Change this position')}</Cell>
       <Cell onClick={() => consult(game.setup)}>{L('看规矩', 'Rules of this game')}</Cell>
     </Pop>
   );

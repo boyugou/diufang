@@ -2,7 +2,7 @@
 import { L, named, T, tr, type Text } from '../i18n';
 import { aShape, capital, families, madeText, odd, safeText, shapeName } from '../content/say';
 import type { Level } from '../engine/ai';
-import { fromOf, kindOf, MOVE, Phase, TAKE, toOf, type Refusal, type Side } from '../engine/engine';
+import { fromOf, kindOf, MOVE, Phase, TAKE, toOf, type Refusal, type Side, type View } from '../engine/engine';
 import { presetById, type RuleSet, type RuleSpec, type RuleText } from '../engine/rules';
 import type { Match, Tip } from '../game/match';
 import { settings, type Result, type Seat, type Setup, type Speed } from '../game/store';
@@ -213,7 +213,7 @@ export interface Prompt {
 }
 
 /** What the engine recommends, and why, if that can be said. */
-function advice({ action, why }: Tip, rule: RuleSpec): Pick<Prompt, 'big' | 'small'> {
+export function advice({ action, why }: Pick<Tip, 'action' | 'why'>, rule: RuleSpec): Pick<Prompt, 'big' | 'small'> {
   const kind = kindOf(action);
   const big = kind === TAKE ? L('掐这个', 'Take this one') : kind === MOVE ? L('这么走', 'Like this') : L('丢在这搭', 'Place it here');
   switch (why?.t) {
@@ -230,6 +230,27 @@ function advice({ action, why }: Tip, rule: RuleSpec): Pick<Prompt, 'big' | 'sma
     default:
       return { big, small: '' };
   }
+}
+
+/** From this chance on a side has as good as won. */
+export const SURE = 0.96;
+/** Who stands better, given the chance of the first player. */
+export function standing(seats: Seats, first: number): string {
+  const side = first < 0.5 ? 1 : 0;
+  const p = side ? 1 - first : first;
+  const who = called(seats, side);
+  if (p < 0.6) return L('两家差不多', 'Nothing in it');
+  if (p < 0.78) return L('{who}稍好些', '{Who} {who, select, you {are} pieces {are} other {is}} a little ahead', { who });
+  if (p < SURE) return L('{who}占了上风', '{Who} {who, select, you {are} pieces {are} other {is}} well ahead', { who });
+  return L('{who}赢定了', '{Who} {who, select, you {have} pieces {have} other {has}} this won', { who });
+}
+
+/** Whose turn it is and for what, where nobody sits at the board yet. */
+export function whose({ side, phase, pending, yielding }: View): string {
+  const who = sideOf(side);
+  if (yielding) return L('对家没路走了', 'The other side cannot move');
+  if (pending) return L('{who}：掐对家{n}子', '{Who}: take {n, plural, one {# stone} other {# stones}}', { who, n: num(pending) });
+  return phase === Phase.Place ? L('该{who}丢子', '{Who}: place a stone', { who }) : L('该{who}走子', '{Who} to move', { who });
 }
 
 /** The line at the heart of the interface: what is going on and what to do. */

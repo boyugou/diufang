@@ -25,7 +25,9 @@ export type StageEvent =
   /** killed, but it stays on the board until placing ends */
   | { t: 'bury'; at: number }
   /** taken off the board */
-  | { t: 'take'; at: number[] };
+  | { t: 'take'; at: number[] }
+  /** taken off the board, and back in the hand of its own side */
+  | { t: 'back'; at: number[] };
 
 /** What a stone in the hand does: rise a little where it lies, hang above a point, or go with the pointer. */
 export type Hold = 'rise' | { above: number } | { snap: number | null };
@@ -237,7 +239,7 @@ export class Stones {
       else if (e.t === 'move') t = this.move(e.from, e.to, t);
       else if (e.t === 'form') t = this.form(e.cells, e.by, e.big, t);
       else if (e.t === 'bury') t = this.bury(e.at, t);
-      else t = this.take(e.at, t);
+      else t = this.take(e.at, t, e.t === 'take' ? 'lost' : 'hand');
     }
     return this.time.wait(t);
   }
@@ -371,13 +373,14 @@ export class Stones {
     return t + 0.3;
   }
 
-  private take(points: number[], t: number) {
+  private take(points: number[], t: number, to: 'lost' | 'hand') {
     const { size } = this.layout;
     let end = t;
     points.forEach((p, i) => {
       const b = this.at(p);
       if (!b) return;
-      b.where = { k: 'lost', i: this.count(b.side, 'lost') };
+      if (this.held?.body === b) this.held = null;
+      b.where = { k: to, i: this.count(b.side, to) };
       const wasDead = b.dead;
       b.dead = false;
       const z = this.rest(b);

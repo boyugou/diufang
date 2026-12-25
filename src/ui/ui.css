@@ -576,10 +576,10 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   [data-page='game'] .tag .two { display: block; overflow: hidden; text-overflow: ellipsis; }
   [data-page='game'] .tag .two b { font-size: 18px; letter-spacing: 0; }
   [data-lang='en'] [data-page='game'] .tag .two b { font-size: 15.5px; }
-  .menu-pop:not(.play-on) { top: 54px; display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-  .menu-pop:not(.play-on) p { grid-column: 1 / -1; padding: 4px 14px 7px; }
-  .menu-pop:not(.play-on) .cell { min-height: 48px; font-size: 18px; }
-  .menu-pop:not(.play-on) .cell:nth-of-type(even) { border-left: 1px solid var(--rule); }
+  .menu-pop:not(.form) { top: 54px; display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .menu-pop:not(.form) p { grid-column: 1 / -1; padding: 4px 14px 7px; }
+  .menu-pop:not(.form) .cell { min-height: 48px; font-size: 18px; }
+  .menu-pop:not(.form) .cell:nth-of-type(even) { border-left: 1px solid var(--rule); }
   [data-page='game'] .hud-bottom .bar { min-height: 60px; }
   [data-page='game'] .prompt strong { font-size: 23px; }
   [data-lang='en'] [data-page='game'] .prompt strong { font-size: 20px; }
@@ -594,10 +594,10 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   [data-lang='en'] .over .next .cell { font-size: 14.5px; letter-spacing: 0; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) {
-  .menu-pop:not(.play-on) { top: 0; right: 76px; width: min(400px, calc(100% - 330px)); display: grid; grid-template-columns: 1fr 1fr; }
-  .menu-pop:not(.play-on) p { grid-column: 1 / -1; padding: 4px 14px 7px; }
-  .menu-pop:not(.play-on) .cell { padding: 0 12px; min-height: 50px; font-size: 18px; }
-  .menu-pop:not(.play-on) .cell:nth-of-type(even) { border-left: 1px solid var(--rule); }
+  .menu-pop:not(.form) { top: 0; right: 76px; width: min(400px, calc(100% - 330px)); display: grid; grid-template-columns: 1fr 1fr; }
+  .menu-pop:not(.form) p { grid-column: 1 / -1; padding: 4px 14px 7px; }
+  .menu-pop:not(.form) .cell { padding: 0 12px; min-height: 50px; font-size: 18px; }
+  .menu-pop:not(.form) .cell:nth-of-type(even) { border-left: 1px solid var(--rule); }
   .bar { min-height: 70px; }
   .prompt strong { font-size: 23px; }
   [data-lang='en'] .prompt strong { font-size: 21px; }

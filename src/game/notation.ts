@@ -1,7 +1,7 @@
 // A game written down in two ways: as text that people read, write and pass on, described in
 // docs/notation.md, and as a code short enough to sit inside a link.
 import type { Level } from '../engine/ai';
-import { at, END_FEW, END_STUCK, fromOf, kindOf, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Effect, type Engine, type Refusal, type Side } from '../engine/engine';
+import { at, END_FEW, END_STUCK, fromOf, kindOf, mkMove, MOVE, Phase, PLACE, TAKE, toOf, type Effect, type Engine, type Refusal, type Side, type View } from '../engine/engine';
 import { encodeRule, fillHands, isSmall, presetById, RULE_RANGES, SMALL_RANGES, type RuleSpec } from '../engine/rules';
 import { T, type Text } from '../i18n';
 import { fingerprint } from '../net/fingerprint';
@@ -23,6 +23,9 @@ export interface Game {
   /** what somebody wrote about it. In the book that has a place of its own, see store.ts, and links leave it out */
   remark?: string;
 }
+
+/** Whether there is a position in it and nothing played from there. That is how a position is passed on. */
+export const isUnplayed = (g: Pick<Game, 'start' | 'actions'>) => !!g.start && !g.actions.length;
 
 /** A placement or a move with the captures it earned, or one side's part of the exchange. */
 export interface Turn {
@@ -56,7 +59,8 @@ function setOut(e: Engine, rule: RuleSpec, start?: number[]) {
   e.setRule(rule);
   if (!start) return;
   e.load(Uint8Array.from(start));
-  if (!e.actions().length) throw new RangeError('nothing can be played from this position');
+  const { phase, side, hand, pending } = e.view();
+  if (!e.actions().length || (phase === Phase.Place && !pending && !hand[side])) throw new RangeError('nothing can be played from this position');
 }
 
 /**
@@ -175,6 +179,8 @@ function unspell(text: string, size: RegExpExecArray, line: number): RuleSpec {
 
 const WORDS = {
   title: { zh: '丢方棋谱', en: 'Diufang game' },
+  position: { zh: '丢方残局', en: 'Diufang position' },
+  turn: { zh: '该谁', en: 'To play' },
   own: { zh: '自家规矩', en: 'House rules' },
   engine: { zh: '机器', en: 'engine' },
   me: { zh: '我', en: 'Me' },
@@ -232,15 +238,55 @@ function bracketed(remark: string, lang: 'zh' | 'en'): string {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** An empty point, a stone of either side, and a dead one. */
+const SIGNS = { zh: '＋○●＊', en: '＋ＯＸ＊' };
+/** Full-width forms, every one as wide as the next in whatever font a message is shown. */
+const wide = (s: string) => s.replace(/[!-~]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)).replace(/ /g, '\u3000');
+
+/** The board drawn in letters, for people. Whoever reads it for the machine takes it for a remark. */
+function drawn({ cells, stones, hand }: View, rule: RuleSpec, lang: 'zh' | 'en'): string[] {
+  const { cols, rows } = rule;
+  const edge = String(rows).length;
+  const signs = SIGNS[lang];
+  const letters = Array.from({ length: cols }, (_, c) => pointName(c, rule)[0]).join('');
+  const side = (s: Side) => {
+    const [name, on, off] = [HEAD[s ? 'second' : 'first'][0][lang], stones[s], hand[s]];
+    return lang === 'zh' ? `${signs[s + 1]} ${name}，盘上 ${on} 子${off ? `，手里 ${off} 子` : ''}` : `${signs[s + 1]} ${name}, ${on} on the board${off ? `, ${off} in hand` : ''}`;
+  };
+  return [
+    ...Array.from({ length: rows }, (_, r) => wide(String(rows - r).padStart(edge)) + Array.from(cells.slice(r * cols, (r + 1) * cols), (c) => signs[Math.min(c, 3)]).join('')),
+    wide(' '.repeat(edge) + letters),
+    '',
+    side(0),
+    side(1),
+    ...(cells.includes(3) ? [`${signs[3]} ${lang === 'zh' ? '死子' : 'a dead stone'}`] : []),
+  ];
+}
+
 /** The game as text in one of the two languages that this format has. */
 export function write(e: Engine, g: Game, lang: 'zh' | 'en'): string {
   const { rule, seats } = g.setup;
-  const lines = [WORDS.title[lang], ''];
-  const put = (h: Head, value: string) => lines.push(HEAD[h][0][lang] + (lang === 'zh' ? '：' : ': ') + value);
+  const lines: string[] = [];
+  const line = (name: Text, value: string) => lines.push(name[lang] + (lang === 'zh' ? '：' : ': ') + value);
+  const put = (h: Head, value: string) => line(HEAD[h][0], value);
   const aside = (s: string) => (lang === 'zh' ? `（${s}）` : ` (${s})`);
 
   const set = shipped(g.setup);
-  put('rule', set ? set[lang].name + aside(set.id) : WORDS.own[lang] + aside(spell(rule)));
+  const byRules = () => put('rule', set ? set[lang].name + aside(set.id) : WORDS.own[lang] + aside(spell(rule)));
+  const fromThere = () => g.start && put('start', digits(code((t) => position(t, rule, g.start))));
+  if (isUnplayed(g)) {
+    replay(e, g);
+    const v = e.view();
+    lines.push(WORDS.position[lang], '');
+    byRules();
+    line(WORDS.turn, HEAD[v.side ? 'second' : 'first'][0][lang] + aside(PHASES[v.phase][lang]));
+    lines.push('', ...drawn(v, rule, lang), '');
+    fromThere();
+    return lines.join('\n') + '\n';
+  }
+
+  lines.push(WORDS.title[lang], '');
+  byRules();
   apart(seats).forEach((s, i, all) => {
     const head = i ? 'second' : 'first';
     if (s.kind === 'ai') put(head, LEVELS[s.level].name[lang] + aside(WORDS.engine[lang]));
@@ -254,7 +300,7 @@ export function write(e: Engine, g: Game, lang: 'zh' | 'en'): string {
   const why = ENDINGS[g.result.how][lang];
   put('result', g.result.how === 'open' ? why : WINNERS[g.result.winner][lang] + aside(why));
   if (g.remark) put('remark', bracketed(g.remark, lang));
-  if (g.start) put('start', digits(code((t) => position(t, rule, g.start))));
+  fromThere();
 
   const turns = turnsOf(replay(e, g));
   let column = 0;
@@ -472,7 +518,7 @@ export function read(e: Engine, source: string): Game {
   });
 
   const entries = readTurns(body);
-  if (!entries.length) throw new NotationError({ zh: '这里头没有棋步', en: 'There are no moves in this' });
+  if (!entries.length && !head.start) throw new NotationError({ zh: '这里头没有棋步', en: 'There are no moves in this' });
   // Without a name, it was played by the rules it obeys, and best by those that end where it ends.
   const sets = head.rule ? [readRule(head.rule.text, head.rule.line)] : presets();
   const tries = sets.flatMap((s) => {
@@ -676,7 +722,7 @@ export function unpack(e: Engine, packed: string): Game {
 }
 
 /** The code in a link that somebody pasted, or in the middle of a message. */
-export const findCode = (text: string): string | null => /#\/review\/(P[0-9A-Za-z]+)/.exec(text)?.[1] ?? /^\s*(P[0-9A-Za-z]{8,})\s*$/.exec(text)?.[1] ?? null;
+export const findCode = (text: string): string | null => /#\/(?:review|position)\/(P[0-9A-Za-z]+)/.exec(text)?.[1] ?? /^\s*(P[0-9A-Za-z]{8,})\s*$/.exec(text)?.[1] ?? null;
 
 /** The Kid against the Farmer, for a book that has no games in it yet. */
 export const SAMPLE = 'PRWAvMXCWdADSAutKT4uGL8SiRvgjxUQC5';

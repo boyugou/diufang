@@ -10,13 +10,13 @@ import { on, passable, route, type Page } from './route';
 
 const at = computed(() => `${route.value.page}/${route.value.id ?? ''}`);
 const opened = at.peek();
-const card = signal<{ at: string; name: string } | null>(null);
+const card = signal<{ at: string; name: string; address?: string | null } | null>(null);
 
 /** What the page is called at the moment. */
 export const title = computed(() => {
   const c = card.value;
   // A card must not promise what its address does not hold.
-  if (c?.at === at.value && !(fixed && c.at !== opened)) return c.name;
+  if (c?.at === at.value && !(fixed && c.at !== opened && c.address !== opened)) return c.name;
   // In a chat the bare name says little to somebody who has never heard it.
   return wechat ? L('丢方：关中的地头棋', 'Diufang, a game from the fields of Guanzhong') : L('丢方', 'Diufang');
 });
@@ -30,8 +30,8 @@ export function useCard(page: Page, id: string | undefined, name: string | null,
   // A page that is leaving stays on screen a little longer. By then name and address are the next one's.
   const shown = on(page, id);
   useEffect(() => {
-    if (shown) card.value = name === null ? null : { at: here, name };
-  }, [shown, here, name]);
+    if (shown) card.value = name === null ? null : { at: here, name, address };
+  }, [shown, here, name, address]);
   useEffect(() => {
     // Whoever goes back quickly may be somewhere else by now. Our own apps find their way back by the address alone.
     if (shown && at.peek() === here && address && reachable()) passable(address);

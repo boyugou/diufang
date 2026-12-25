@@ -4,7 +4,7 @@ import type { Ai } from '../src/engine/ai';
 import { Engine, Phase } from '../src/engine/engine';
 import { presetById } from '../src/engine/rules';
 import { Match, type Far } from '../src/game/match';
-import { records, saved, shelve, type Saved, type Setup } from '../src/game/store';
+import { records, saved, shelve, streak, tally, type Saved, type Setup } from '../src/game/store';
 import { Table } from '../src/game/table';
 import type { Stage } from '../src/scene/stage';
 
@@ -93,9 +93,40 @@ it('goes on with a game that began from a position somebody had set up', async (
   await again.settled;
   expect(records.value[0]).toMatchObject({ start: from, actions: again.table.actions, result: { how: 'resign' } });
 
+  // Broken off after a single move it is in the book as well: from there, that may have been the whole point.
+  const short = begin({ setup: calm, start: from, actions: [], left: [0, 0], hints: 0, undos: 0 });
+  short.play(short.table.options[0]);
+  await short.settled;
+  expect(shelve()).toBe(true);
+  expect(records.value[0]).toMatchObject({ id: short.id, start: from, result: { how: 'open' } });
+
   // One that only another version could begin from is an empty board.
   const odd = begin({ setup: calm, start: [1, 2, 3], actions: [7, 8], left: [0, 0], hints: 0, undos: 0 });
   expect([odd.table.view.value.phase, odd.table.length.value]).toEqual([Phase.Place, 0]);
+});
+
+it('counts no game against the machine that began from a position somebody had set up', async () => {
+  const first = begin();
+  await until(first, () => first.table.view.value.phase === Phase.Move);
+  const start = [...new Uint8Array(first.table['engine'].save())];
+  const alone: Setup = { ...setup, seats: [{ kind: 'human' }, { kind: 'ai', level: 6 }], clock: null };
+  const from: Saved = { setup: alone, start, actions: [], left: [0, 0], hints: 0, undos: 0 };
+  tally.value = {};
+  const m = begin(from);
+  // Once more from there, and not from the empty board.
+  expect(m.again).toEqual(from);
+  m.play(m.table.options[0]);
+  await m.settled;
+  m.resign();
+  await m.settled;
+  expect(records.value[0]).toMatchObject({ start, actions: m.table.actions, result: { winner: 1, how: 'resign' } });
+  expect([tally.value, streak.value.now]).toEqual([{}, 0]);
+
+  const usual = begin({ ...from, start: undefined, actions: first.table.actions });
+  usual.resign();
+  await usual.settled;
+  expect(usual.again).toBeNull();
+  expect(tally.value).toEqual({ 'wufang.6': [0, 1, 0] });
 });
 
 it('has no result in the book any more once the last turn is taken back', async () => {

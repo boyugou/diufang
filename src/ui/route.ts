@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 
-export type Page = 'home' | 'setup' | 'game' | 'rules' | 'story' | 'learn' | 'puzzles' | 'records' | 'review' | 'rubbing' | 'settings' | 'online' | 'moving';
-const PAGES: Page[] = ['home', 'setup', 'game', 'rules', 'story', 'learn', 'puzzles', 'records', 'review', 'rubbing', 'settings', 'online', 'moving'];
+export type Page = 'home' | 'setup' | 'game' | 'rules' | 'story' | 'learn' | 'puzzles' | 'position' | 'records' | 'review' | 'rubbing' | 'settings' | 'online' | 'moving';
+const PAGES: Page[] = ['home', 'setup', 'game', 'rules', 'story', 'learn', 'puzzles', 'position', 'records', 'review', 'rubbing', 'settings', 'online', 'moving'];
 
 export interface Route {
   page: Page;
@@ -39,7 +39,7 @@ function read(): Route {
 export const route = signal<Route>(read());
 
 /** Pages that fill the screen to its edges, with no room for larger text: the menu, and everything that happens on the board. */
-export const fills = ({ page, id }: Route) => page === 'home' || page === 'game' || (!!id && (page === 'learn' || page === 'puzzles' || page === 'review' || page === 'rubbing'));
+export const fills = ({ page, id }: Route) => page === 'home' || page === 'game' || page === 'position' || (!!id && (page === 'learn' || page === 'puzzles' || page === 'review' || page === 'rubbing'));
 
 export function go(page: Page, id?: string, replace = false, about?: unknown) {
   const hash = address(page, id);

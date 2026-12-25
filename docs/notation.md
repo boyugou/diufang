@@ -118,11 +118,40 @@ An English summary follows the Chinese text.
 | `repeat` | 0 | 连着掐：0 随便，1 同一个形不能连掐，2 同一枚子不能连掐 |
 | `surround` | 0 | 1 能把一片子围死提走 |
 
+### 残局
+
+有摆法、没有棋步的，就是一个残局。
+
+```text
+丢方残局
+
+规矩：五方（wufang）
+该谁：先手（走子）
+
+５●＋＋＋●
+４＋○○＋＋
+３＋○＋＋＋
+２＋＋○＋＋
+１●＋＋＋●
+　ａｂｃｄｅ
+
+○ 先手，盘上 4 子
+● 后手，盘上 4 子
+
+摆法：UgGzTQvq15OAFd32SoOvLp
+```
+
+当中的图是给人看的：○ 是先手的子，● 是后手的子，＊ 是丢子时掐死、还没拿走的子，＋ 是空点；英文里两家的子画成 Ｏ 和 Ｘ。读的时候只认“规矩”和“摆法”两行，别的都跳过去。
+
 ## 链接
 
 `#/review/P34k8JPWKgdqg7CVcdGQE2vIRzY2she`
 
 上面那盘棋全在这 31 个字母里，不用服务器。文字里的备注和时分不带，日期带着。
+
+`#/review/PLXIHCHNYQZ6m2tORvRFfbL7PGoj`
+
+残局也是这么写，只是没有棋步。
 
 `P` 开头，末两位是校验，中间是一个 62 进制的大数，数字、大写、小写依次当 0 到 61。读的时候一样一样往外取，取一样就除一回：
 
@@ -195,5 +224,28 @@ Every header line may be missing. Without `Rules`, the game belongs to the first
 Capitals, full-width letters, line breaks, commas and other dashes or crosses do not matter. Whatever stands in brackets, lines without a move, `!`, `?` and a leading `>` are skipped. Anything else that cannot be read, and any turn that breaks a rule, is reported with its line.
 
 House rules are spelled out in the `Rules` line: columns by rows, from 3 to 15 each, both hands, and every field that differs from the usual value in the table above.
+
+A text with a `Position` and no moves is a position for somebody to play from.
+
+```text
+Diufang position
+
+Rules: Little Five (wufang)
+To play: First (Moving)
+
+５Ｘ＋＋＋Ｘ
+４＋ＯＯ＋＋
+３＋Ｏ＋＋＋
+２＋＋Ｏ＋＋
+１Ｘ＋＋＋Ｘ
+　ａｂｃｄｅ
+
+Ｏ First, 4 on the board
+Ｘ Second, 4 on the board
+
+Position: UgGzTQvq15OAFd32SoOvLp
+```
+
+The drawing is for people: Ｏ is a stone of the first player and Ｘ one of the second (○ and ● in Chinese), ＊ a dead stone that is still on the board while stones are placed, ＋ an empty point. Only `Rules` and `Position` are read, everything else is skipped. In a link a position is a game without moves.
 
 The code in a link is one large number in base 62, with `P` in front and two characters behind that show whether it arrived whole. Each choice is taken off the number by division, in the order listed above. The first says which rules: 0 for house rules, 31 for house rules with more than eight lines, whose values have wider ranges, and the numbers from 1 on for the sets in `SETS`. Two people at one board are two names there, and one of them may be empty. A turn is not named but counted among the legal ones, in ascending order of the engine's action numbers, and likely ones cost less. These shares and this order must never change, and neither may a rule set that has been published under a name, or links that people have kept will stop working.

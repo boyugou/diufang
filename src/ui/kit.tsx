@@ -180,6 +180,52 @@ export function Switch({ label, hint, value, onChange }: { label: string; hint?:
   );
 }
 
+/** Goes up and down one by one. Holding a button down runs on, and faster and faster. */
+export function Steps({ can, onStep, children }: { can: (by: 1 | -1) => boolean; onStep: (by: 1 | -1) => void; children: ComponentChildren }) {
+  const latest = useRef({ can, onStep });
+  latest.current = { can, onStep };
+  const timer = useRef(0);
+  const ran = useRef(false);
+  const stop = () => clearTimeout(timer.current);
+  useEffect(() => stop, []);
+  const step = (by: 1 | -1) => {
+    const on = latest.current.can(by);
+    if (on) latest.current.onStep(by);
+    return on;
+  };
+  const hold = (by: 1 | -1, wait: number) => {
+    stop();
+    timer.current = window.setTimeout(() => {
+      ran.current = true;
+      if (step(by)) hold(by, Math.max(30, Math.min(90, wait - 2)));
+    }, wait);
+  };
+  const button = (by: 1 | -1) => (
+    <IconCell
+      icon={by > 0 ? 'plus' : 'minus'}
+      size={18}
+      label={by > 0 ? L('加', 'More') : L('减', 'Less')}
+      disabled={!can(by)}
+      // Letting go after a long press is no further step. Keys and screen readers click without a press (detail 0).
+      onClick={(e) => (!e.detail || !ran.current) && step(by)}
+      onPointerDown={() => {
+        ran.current = false;
+        hold(by, 420);
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+    />
+  );
+  return (
+    <span class="steps">
+      {button(-1)}
+      <output>{children}</output>
+      {button(1)}
+    </span>
+  );
+}
+
 /** A groove along which a pebble can be pushed, from 0 to 1. */
 export function Track({ label, value, step = 0.05, onChange, onDone }: { label?: string; value: number; step?: number; onChange: (v: number) => void; onDone?: () => void }) {
   /** what it stood at before a finger came down, and whether that finger only wanted to scroll */

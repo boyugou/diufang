@@ -23,7 +23,7 @@ vi.stubGlobal('localStorage', {
     shelf.delete(k);
   },
 });
-const NAMES = ['settings', 'choice', 'records', 'remarks', 'game', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily', 'name'];
+const NAMES = ['settings', 'choice', 'records', 'remarks', 'game', 'position', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily', 'name'];
 type Things = Record<string, unknown>;
 
 /** Opens the game on a device where all this lies in the store. */
@@ -95,6 +95,7 @@ const full = {
   records: [game('c', 1, { kept: true }), game('b', 2, { setup: { ...setup, ruleId: null, rule: own, seats: [{ kind: 'remote', name: '王二' }, { kind: 'human' }], clock: { game: 300_000, turn: 0, byStones: false } }, foreign: true, start: [0, 2, 255], left: [299_123.4, 0] }), game('a', 9, { setup: { ...setup, seats: [{ kind: 'human', name: '王二' }, { kind: 'human' }] } })],
   remarks: { c: '正月初二，在舅家下的', b: 'c3!' },
   game: saved('d', [0, 6, 12, 18, 24], { turn: 12_000.5 }),
+  position: { ruleId: 'wufang', rule: rule('wufang'), cells: Array.from({ length: 25 }, (_, p) => (p % 4 ? 0 : 1 + (p % 3))), side: 1, placing: false, gone: null },
   past: { 'far 王二': { won: 1, lost: 2, drawn: 0, at: NOW - 400 * DAY } },
   tally: { 'wufang.2': [3, 1, 0], 'own.6': [0, 9, 1] },
   streak: { now: -3, best: 5 },
@@ -339,6 +340,16 @@ describe('on a device with things of its own', () => {
     expect(there.came.stays).toBe(true);
     // What each machine says for itself does not count.
     expect((await move(full, { settings: { ...full.settings, ...QUALITY } })).came.stays).toBe(false);
+  });
+
+  it('brings the position that was laid out there, unless there is one here', async () => {
+    const mine = { ...full.position, cells: full.position.cells.map((c) => c && 3 - c) };
+    const empty = { ...full.position, cells: full.position.cells.map(() => 0) };
+    const both = async (here: Things) => (await move(full, here)).store.draft.value;
+    expect(await both({})).toEqual(full.position);
+    expect(await both({ position: empty })).toEqual(full.position);
+    expect(await both({ position: mine })).toEqual(mine);
+    expect((await move({}, { position: mine })).store.draft.value).toEqual(mine);
   });
 });
 

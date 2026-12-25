@@ -13,7 +13,7 @@ import { useView } from './app';
 import { MiniBoard, ShapeBoard } from './board';
 import { Chapter, Chapters, useReading } from './book';
 import { useEscape } from './keys';
-import { Choices, IconCell, Item, Pick, Scroll, Seal, Switch, Track } from './kit';
+import { Choices, IconCell, Item, Pick, Scroll, Seal, Steps, Switch, Track } from './kit';
 import { back, go, later } from './route';
 import { hush, show } from './show';
 import { toast } from './toast';
@@ -186,43 +186,9 @@ function Control({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
 /** More values than anybody wants to step through. */
 const MANY = 40;
 
-/** Steps through the values that make sense. Holding a button down runs on, and where there are many of them a pebble goes all the way in one move. */
+/** Steps through the values that make sense. Where there are many of them a pebble goes all the way in one move. */
 function Counter({ f, label, hint, image, onSet }: { f: Field; label: string; hint?: string; image?: ComponentChildren; onSet: (v: number) => void }) {
   const i = f.values.indexOf(f.value);
-  const next = useRef<(by: number) => boolean>(() => false);
-  next.current = (by) => {
-    const on = i + by in f.values;
-    if (on) onSet(f.values[i + by]);
-    return on;
-  };
-  const timer = useRef(0);
-  const ran = useRef(false);
-  const stop = () => clearTimeout(timer.current);
-  useEffect(() => stop, []);
-  const hold = (by: number, wait: number) => {
-    stop();
-    timer.current = window.setTimeout(() => {
-      ran.current = true;
-      if (next.current(by)) hold(by, 90);
-    }, wait);
-  };
-  const button = (by: 1 | -1) => (
-    <IconCell
-      icon={by > 0 ? 'plus' : 'minus'}
-      size={18}
-      label={by > 0 ? L('加', 'More') : L('减', 'Less')}
-      disabled={!(i + by in f.values)}
-      // Letting go after a long press is no further step. Keys and screen readers click without a press (detail 0).
-      onClick={(e) => (!e.detail || !ran.current) && next.current(by)}
-      onPointerDown={() => {
-        ran.current = false;
-        hold(by, 420);
-      }}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
-    />
-  );
   const last = f.values.length - 1;
   return (
     <div class="row stepper" role="group" aria-label={label} data-long={last >= MANY || undefined}>
@@ -231,11 +197,9 @@ function Counter({ f, label, hint, image, onSet }: { f: Field; label: string; hi
         <span>{label}</span>
         {hint && <small>{hint}</small>}
       </span>
-      <span class="steps">
-        {button(-1)}
-        <output>{tr(f.text(f.value))}</output>
-        {button(1)}
-      </span>
+      <Steps can={(by) => i + by in f.values} onStep={(by) => onSet(f.values[i + by])}>
+        {tr(f.text(f.value))}
+      </Steps>
       {last >= MANY && <Track label={label} value={i / last} step={1 / last} onChange={(k) => onSet(f.values[Math.round(k * last)])} />}
     </div>
   );

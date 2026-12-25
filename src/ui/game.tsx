@@ -217,12 +217,12 @@ function Ending({ m }: { m: Match }) {
   const foe = seats[1 - m.me];
   const box = useRef<HTMLDivElement>(null);
   useFocus(box, '.seal');
-  /** Whoever began comes second now, and two people take their names along. */
+  /** Whoever began comes second now, unless one tries a position again. Two people take their names along. */
   const again = () => {
-    const next: Setup['seats'] = m.watching ? seats : [seats[1], seats[0]];
+    const next: Setup['seats'] = m.watching || m.again ? seats : [seats[1], seats[0]];
     const names = next.map((s) => (s.kind === 'human' && s.name) || '') as [string, string];
     if (names.some(Boolean)) choice.value = { ...choice.value, names };
-    startMatch({ ...m.setup, seats: next });
+    startMatch({ ...m.setup, seats: next }, m.again);
   };
   // Whoever beats a level is shown to the next one.
   const up = m.alone && r.winner === m.me && foe.kind === 'ai' && foe.level < 6 ? ((foe.level + 1) as Level) : null;
@@ -238,7 +238,7 @@ function Ending({ m }: { m: Match }) {
           <Cell
             onClick={() => {
               choice.value = { ...choice.value, level: up };
-              startMatch({ ...m.setup, seats: seats.map((s) => (s.kind === 'ai' ? { ...s, level: up } : s)) as Setup['seats'] });
+              startMatch({ ...m.setup, seats: seats.map((s) => (s.kind === 'ai' ? { ...s, level: up } : s)) as Setup['seats'] }, m.again);
             }}
           >
             {L('会会{who}', 'Meet {who}', { who: LEVELS[up].who })}
