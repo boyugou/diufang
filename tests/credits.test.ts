@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { dependencies, license } from '../package.json';
-import { NOTICES } from '../src/content/credits';
+import { LETTERS, NOTICES } from '../src/content/credits';
 
 const file = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -16,8 +16,22 @@ it('names whose work it brings along, in the game and beside the code', () => {
       expect(text.replace(/\s+/g, ' '), name).toContain(terms);
     }
   }
-  for (const font of ['zcoolxiaowei', 'notosanssc', 'mashanzheng'])
-    expect(list).toContain(file(`src/assets/fonts/licenses/${font}-OFL.txt`).split('\n')[0].trim());
+});
+
+it('names the fonts of every language', () => {
+  const list = file('THIRD_PARTY_NOTICES.md');
+  const licences = readdirSync(new URL('../src/assets/fonts/licenses', import.meta.url));
+  for (const licence of licences) {
+    expect(list, licence).toContain(`(src/assets/fonts/licenses/${licence})`);
+    expect(list, licence).toContain(file(`src/assets/fonts/licenses/${licence}`).split('\n')[0].trim());
+  }
+  // The two files of a script are there as soon as a language uses them, and so has to be their licence.
+  const cut = readdirSync(new URL('../src/assets/fonts', import.meta.url)).flatMap((f) => /^(\w+)-(display|sans)\.woff2$/.exec(f)?.[1] ?? []);
+  for (const script of new Set(cut))
+    for (const font of LETTERS[script as keyof typeof LETTERS]) {
+      expect(licences, font).toContain(`${font.replace(/ /g, '').toLowerCase()}-OFL.txt`);
+      expect(list).toContain(`**${font}**`);
+    }
 });
 
 it('is under the Apache licence, wherever it says so', () => {

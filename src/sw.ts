@@ -1,8 +1,10 @@
 // Keeps the whole game on the device, so that it opens without a connection. A new version is
 // fetched while the old one is being played, and waits until no window uses that any more or
-// until the player asks for it. scripts/web.mjs puts the two constants in front.
+// until the player asks for it. scripts/web.mjs puts the three constants in front.
 declare const VERSION: string;
 declare const FILES: string[];
+/** What only some players need: the words and letters of other languages. They are kept from the first time that a page asks for them. */
+declare const LATER: string[];
 declare const self: ServiceWorkerGlobalScope;
 export {};
 
@@ -27,7 +29,13 @@ self.addEventListener('fetch', (e) => {
     const kept = await find(what);
     // Something has emptied the store since. While there is a connection, it is filled again.
     if (!kept && FILES.includes(name)) e.waitUntil((filling ??= refill()));
-    return kept ?? fetch(what);
+    if (kept || !LATER.includes(name)) return kept ?? fetch(what);
+    const came = await fetch(what);
+    if (came.ok) {
+      const copy = came.clone();
+      e.waitUntil(caches.open(NAME).then((cache) => cache.put(name, copy)));
+    }
+    return came;
   };
   e.respondWith(answer());
 });
@@ -36,7 +44,7 @@ let filling: Promise<void> | null = null;
 async function fetchAll() {
   const cache = await caches.open(NAME);
   // One after the other, for the game may be fetching something it needs sooner.
-  for (const file of FILES) {
+  for (const file of [...(await wanted()), ...FILES]) {
     // The name of a built file changes with its content, so any copy of it will do.
     const built = file.startsWith('assets/');
     const copy = built && (await caches.match(file, ANY));
@@ -48,6 +56,14 @@ async function fetchAll() {
   if (page.match(/assets\/[\w.-]+/g)?.every((file) => FILES.includes(file))) return;
   await cache.delete('./');
   throw new Error('This page belongs to another version');
+}
+
+/** The languages that were kept with the version before are wanted in this one, too. */
+async function wanted() {
+  const plain = (url: string) => url.replace(/^.*\/|-[\w-]{8}(?=\.\w+$)/g, '');
+  const had = new Set<string>();
+  for (const name of await caches.keys()) if (name.startsWith(PREFIX)) for (const { url } of await (await caches.open(name)).keys()) had.add(plain(url));
+  return LATER.filter((file) => had.has(plain(file)));
 }
 
 async function refill() {

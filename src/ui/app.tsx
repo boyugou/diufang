@@ -3,7 +3,7 @@ import { audio } from '../audio';
 import { comeBack } from '../game/friend';
 import { settings } from '../game/store';
 import { naming, setVolume, stage } from '../game/world';
-import { L, lang } from '../i18n';
+import { dense, L, lang } from '../i18n';
 import { languageOf } from '../languages';
 import type { Reach } from '../scene/camera';
 import type { View } from '../scene/stage';
@@ -83,7 +83,7 @@ export function App() {
   useEffect(sounds, []);
   useEffect(() => void comeBack(), []);
   return (
-    <div class="ui" data-lang={lang.value}>
+    <div class="ui" data-words={dense() ? 'dense' : 'spaced'} data-script={languageOf(lang.value).script}>
       {pages.map(({ key, route: r, leaving }) => {
         const P = PAGES[r.page];
         return (

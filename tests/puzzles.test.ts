@@ -11,7 +11,7 @@ import type { Position } from '../src/engine/worker';
 import { better, dayOf, nextFor, puzzleFor, puzzleOf, runOn, skill, Solve } from '../src/game/solve';
 import { daily, learned, solved, tried } from '../src/game/store';
 import { Table } from '../src/game/table';
-import { setLang } from '../src/i18n';
+import { lang } from '../src/i18n';
 import type { Stage } from '../src/scene/stage';
 import { after, promptOf, question } from '../src/ui/puzzle-words';
 
@@ -62,7 +62,7 @@ it('has no puzzle twice, not even as a mirror image', () => {
 });
 
 it.each(['zh', 'en'] as const)('asks its questions in one line of %s', (l) => {
-  setLang(l);
+  lang.value = l;
   for (const p of PUZZLES) {
     // The display face draws 一 as nothing but a dash.
     expect(question(p)).not.toMatch(/undefined|一/);

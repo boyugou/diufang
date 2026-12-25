@@ -10,7 +10,7 @@ import { isUnplayed, NotationError, pack, replay, turnsOf, unpack, write, type G
 import { Review, type Knot } from '../game/review';
 import { choice, newId, records, remark, remarkOn, remember, settings, type Draft, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
-import { dense, joint, L, lang, percent, same, tr, type Text } from '../i18n';
+import { joint, L, lang, percent, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
 import { canFile, canShare } from '../wechat';
 import { useNames, useView } from './app';
@@ -414,7 +414,7 @@ function Strand({ w, near }: { w: Walk; near: Side }) {
 
   const phases = turns.map((t, i) => ({ ...t, i })).filter((t) => t.phase !== turns[t.i - 1]?.phase);
   /** what the longest name of a phase needs */
-  const least = 8 + Math.max(...PHASES.map((p) => tr(p).length)) * (dense() ? 13 : 7.25);
+  const least = 8 + Math.max(...PHASES.map((p) => [...tr(p)].reduce((n, c) => n + (c < '\u1100' ? 7.25 : 13), 0)));
   const aside = w.aside.value;
   const knot = aside ?? w.knot;
   const first = chances[k ? turns[k - 1].to : 0];

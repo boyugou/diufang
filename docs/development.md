@@ -6,6 +6,7 @@ For everybody who changes the code, people and agents alike. The conventions in 
 - [What has to be made again after which change](#what-has-to-be-made-again-after-which-change)
 - [Where things are](#where-things-are)
 - [The interface](#the-interface)
+- [Languages](#languages)
 - [Slow machines](#slow-machines)
 - [The engine](#the-engine)
 - [Releasing](#releasing)
@@ -24,7 +25,7 @@ Node 22 or later. Rust ([rustup.rs](https://rustup.rs) and `rustup target add wa
 | `npm install` | fetches what is needed |
 | `npm run dev` | the game, reloading as you edit |
 | `npm test` | all tests in TypeScript, about a minute |
-| `npm run texts` | how many texts the game has, and which of them are not written the way that other languages need |
+| `npm run texts` | how far every language is, and which texts are not written the way that translations need. The rest of what it does is in [src/texts/README.md](../src/texts/README.md) |
 | `npm run test:engine` | the rules engine step by step against a second one that was written independently, about half a minute |
 | `npm run build` | the web version, in `dist/` |
 | `npm run build:single` | the whole game as one file, `dist/diufang.html` |
@@ -43,7 +44,8 @@ Generated files are committed together with what they come from.
 | `engine/src` | `npm run wasm`, `npm run test:engine` |
 | `pack` or `unpack` in `eval.rs` | `npm run wasm` and `node scripts/pack-nets.mjs`. `src/nets/` and `src/engine/diufang.wasm` have to be made and committed together |
 | the lines or diagonals that count in a rule set | the networks get another shape: delete that set from `models/` and `src/nets/`, then train again |
-| text of the interface | `npm run fonts`, or new characters come out in a system font. First `pip install fonttools brotli` |
+| text of the interface | `npm run texts update` brings the other languages in line, `npm run fonts` the characters, or new ones come out in a system font. First `pip install fonttools brotli` |
+| a translation in `src/texts/` | `npm run fonts` |
 | text of the website, or of what it quotes from `src/content/` | `npm run site:fonts`. A test says if a character is missing |
 | a sheet to print, `site/sheet.tsx` or its text | `node site/boards.mjs`: each sheet as a PDF and as a picture, in every language. A test says if they are out of date |
 | what the website asks about local ways of playing, `ASKED` in `site/pages/yours.tsx` or its text | `node site/boards.mjs`, and by hand `.github/ISSUE_TEMPLATE/local.yml`, which asks the same. A test says where they differ |
@@ -80,7 +82,8 @@ Generated files are committed together with what they come from.
 | `src/net/` | two devices, directly connected: codes, QR codes, coming back after a break, the messages. `session.ts` guards one principle: each side decides only what is its own to decide. A move, a resignation or a clock in the other one's name is not accepted |
 | `src/ui/` | pages and controls. All controls are in `kit.tsx`, the ground of all styles in `ui.css`. `moving.tsx` takes everything to another device; `arrive.ts` unpacks it on the home screen of an iPhone |
 | `src/i18n.ts` | `L('中文', 'English')`, `T` for the same in data, and `tr()`; messages with values in them, their plurals and lists |
-| `src/languages.ts` | the languages of the game |
+| `src/languages.ts`, `src/texts/` | the languages of the game, and what all but Chinese and English say, one file per language. `speak.ts` fetches a language when it is chosen |
+| `scripts/texts.mjs` | the tool for translators, `npm run texts`. `pairs.ts` finds the pairs in the source by its syntax, `notes.ts` has what one cannot see in a text, `check.ts` judges a translation, `translations.ts` reads and writes the files |
 | `src/readers.ts` | checks what comes from outside: messages of the other device, invitations, what lies in the browser's store |
 | `src/wechat.ts` | what WeChat's own browser cannot do, see [wechat.md](wechat.md) |
 | `src/old.ts` | two functions that older browsers lack |
@@ -125,6 +128,20 @@ They are drawn on the same piece of ground, with their lines closer together. Ho
 - One tap is enough for a pen, for a finger that has rested under the glass for half a second, where only one point can be chosen, and for a stone that goes one step along a line.
 - Two fingers bring one closer, and so does a wheel (`src/scene/closer.ts`): a part of the picture fills the window, so what lies under a finger stays there. Nobody needs that in order to play. One finger means what it always does, and two place nothing: whatever the first had begun is taken back when the second comes (`src/scene/fingers.ts`). The way back is in the corner on every page (`Whole` in `src/ui/app.tsx`). The board also comes back by itself: for a new game, at the end of one, on another page, when a phone is turned, and as soon as something happens or can be done where one does not see it.
 - Marks are the stronger, the closer the lines are (`uFirm` in `src/scene/marks.ts`), for on so many points nobody finds a faint one.
+
+## Languages
+
+Chinese and English stand in the source, side by side. Every other language is a file in `src/texts/`, written with the tool for translators ([src/texts/README.md](../src/texts/README.md)), never by hand. What a language does not have is shown in English.
+
+- **When a text changes**, both texts together lead to its translations, so in the other languages it is a new one. `npm run texts update` takes a translation over if only the Chinese or only the English has changed, and keeps in mind that somebody has to look at it. Run it with `npm run fonts` and commit the files together with the source. Nothing breaks if something stays untranslated; `npm run release` mentions it.
+- **Whoever translates sees one text after the other, and not the page.** What the tool can find out it says by itself: what sort of place it is, how much room there is, what stands beside it. The rest is written down in `scripts/notes.ts`: what each file is about, what the values are, and a note on every short text that means nothing without its place. A test says when a new file or value is not in there; whether a new short text needs a note, only its author knows.
+- **Another language** begins with a line in `src/languages.ts`. There it can have a name of its own for the game (`game`), and look after neighbours who have no file (`also`: a browser in Kazakh is offered Russian). From then on `npm run texts <id> next` hands out what there is to translate, and once there is a file, the game offers the language. Then `npm run fonts` and `npm test`, and somebody has to look at every page on a phone of 360×640.
+- **What can be written**: the languages of Europe in Latin and Cyrillic letters, Vietnamese, Japanese, Korean and Traditional Chinese. `SCRIPTS` in `scripts/fonts.py` has two fonts for each of these, one for the large lines and one for the small ones, both under the SIL Open Font License; a new one needs its name in `src/content/credits.ts` and in the notices. Philosopher lacks some letters of Central Europe, so `compose` puts them together from its own letters and accents. Greek, Thai and the scripts of India would need fonts that nobody has looked for yet, and those written from right to left also a layout.
+- **A language is fetched when somebody chooses it**: about 45 KB of words, and the fonts of its script, 40 KB for Latin letters, some 400 KB for Japanese. Nothing changes before all of it is there. From then on it is kept for playing without a connection, and a new version brings it along (`LATER` in `src/sw.ts`). The single file and the apps have all languages in them.
+- **Styles never ask for one language.** `data-words` on the page says how words behave: `spaced` as in English, or `dense` as in Chinese, without spaces, and set in columns on the title page. `data-script` is there for what depends on the letters alone.
+- **Words do not break**, so where fields stand side by side, the longest word decides how large all of them are written. `together` in `src/ui/kit.tsx` counts its letters, and `ui.css` explains what is made of them. How much room a place has is written down in `KINDS` in `scripts/pairs.ts`; the tool passes it on to translators.
+- What only one of the two source languages needs may be missing in the other: a value in curly brackets counts as missing from a translation only if both have it.
+- The website has texts of its own, in `site/texts/`.
 
 ## Slow machines
 
@@ -255,6 +272,6 @@ Four things hold from the first release on:
 ## What could come next
 
 - Ask old players in Guanzhong to play it, and to say what is wrong with the rules and the words.
-- More languages. Texts are written in pairs now, `L('中文', 'English')`; a third language needs a table that finds a text by its pair, and sentences are never put together from pieces, so that they can be translated.
+- More languages. It takes somebody who speaks one, and [one page to read](../src/texts/README.md).
 - Verify camera scanning and direct play on physical iPhones and iPads.
 - A mini game for WeChat; [wechat.md](wechat.md) says what that would take.

@@ -1,6 +1,8 @@
 @font-face { font-family: Display; src: url(../assets/fonts/display.woff2) format('woff2'); font-display: block; }
 @font-face { font-family: Sans; src: url(../assets/fonts/sans.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: Earth; src: url(../assets/fonts/earth.woff2) format('woff2'); font-display: block; }
+/* What the names of the languages need beyond that. */
+@font-face { font-family: Names; src: url(../assets/fonts/names.woff2) format('woff2'); font-display: swap; }
 
 /*
  * Two materials carry the whole interface: a black rubbing on its margin of xuan paper,
@@ -16,8 +18,9 @@
   --rule: rgb(245 241 233 / 0.22);
   --red: #d1145c;
   --red-lit: #ff6da3;
-  --display: Display, 'Songti SC', 'Noto Serif SC', serif;
-  --text: Sans, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  /* The first of each are the letters of the language that is on, if it has its own: see speak.ts. */
+  --display: 'Own Display', Display, 'Songti SC', 'Noto Serif SC', serif;
+  --text: 'Own Sans', Sans, Names, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
   --out: cubic-bezier(0.2, 0.75, 0.2, 1);
   --gap: 20px;
   /* How much the Android app enlarges all text, for people who read large type. What has to stay in one row divides by it. */
@@ -29,6 +32,8 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
 }
+/* What is Chinese in every language has the fonts for it, even if some of its characters are in others as well. */
+[lang='zh-CN'] { --display: Display, 'Songti SC', 'Noto Serif SC', serif; --text: Sans, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground, #2a2017); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 /* In WeChat a finger that rests brings up menus for text and pictures, and the page gives way when it is pulled. */
@@ -40,8 +45,22 @@ body { font: 400 15px/1.55 var(--text); color: var(--white); -webkit-font-smooth
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 h1, h2, h3, p { margin: 0; font-weight: 400; }
 ::selection { color: var(--ink); background: var(--white); }
+/* How words behave is one question, and which language it is another. Where they stand without spaces, a line may break
+   between any two characters, and words can be set in columns: `dense`. All others are `spaced`. */
 /* Unasked, the font draws curly quotes as wide as a Chinese character. */
-[data-lang='en'] * { font-variant-east-asian: proportional-width !important; }
+[data-words='spaced'] * { font-variant-east-asian: proportional-width !important; }
+/* In narrow fields side by side all of them are as small as the longest word needs, because a word does not break: --long
+   is how many letters that has (see `together` in kit.tsx), --em how wide a letter is, --cols how many fields there are,
+   and --page how wide the page is. Where there are no words, a long label goes on in a second line. */
+.ui { --em: 0.5; --least: 11px; --page: 352px; overflow-wrap: break-word; }
+.ui[data-words='dense'] { --em: 1.04; --least: 16px; }
+.ui[data-script='cyrillic'] { --em: 0.57; }
+.ui[data-script='korean'] { --em: 0.96; --least: 13px; }
+.pick, .lessons b, .lessons small { --fit: max(var(--least), ((var(--page) - 62px) / var(--cols) - 4px) / (var(--long) * var(--em))); }
+/* Korean has both, spaces and syllables between which a browser would break. A Japanese line breaks between phrases,
+   where the browser knows them. */
+:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+:lang(ja), .bar .prompt b:lang(ja) { word-break: normal; word-break: auto-phrase; }
 small { font-size: 13px; line-height: 1.45; color: var(--soft); }
 b { font-weight: 400; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -129,7 +148,7 @@ b { font-weight: 400; }
 a.seal { display: flex; align-items: center; justify-content: center; }
 a.seal, a.cell { text-decoration: none; }
 a.cell { color: inherit; }
-[data-lang='en'] .seal { letter-spacing: 0.02em; text-indent: 0; }
+[data-words='spaced'] .seal { letter-spacing: 0.02em; text-indent: 0; }
 @media (hover: hover) {
   .seal:hover { filter: brightness(1.09) saturate(1.04); }
 }
@@ -143,11 +162,11 @@ a.cell { color: inherit; }
 /* ---- controls ---- */
 
 .pick { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); padding: 0 1px 1px 0; }
-.pick .cell { border: 1px solid var(--rule); margin: 0 -1px -1px 0; padding: 8px 6px; text-align: center; }
+.pick .cell { border: 1px solid var(--rule); margin: 0 -1px -1px 0; padding: 8px 2px; text-align: center; font-size: min(19px, var(--fit)); }
 .pick .cell[aria-checked='true'] { z-index: 1; }
-.pick.tight .cell { font-size: calc(17px / var(--zoom)); letter-spacing: 0; padding: 6px 2px; }
-[data-lang='en'] .pick .cell { font-size: calc(17px / var(--zoom)); letter-spacing: 0; }
-[data-lang='en'] .pick.tight .cell { font-size: calc(14.5px / var(--zoom)); line-height: 1.12; }
+.pick.tight .cell { font-size: calc(min(17px, var(--fit)) / var(--zoom)); letter-spacing: 0; padding: 6px 2px; }
+[data-words='spaced'] .pick .cell { font-size: calc(min(17px, var(--fit)) / var(--zoom)); letter-spacing: 0; }
+[data-words='spaced'] .pick.tight .cell { font-size: calc(min(14.5px, var(--fit)) / var(--zoom)); line-height: 1.12; }
 .pieces .cell { min-height: 72px; }
 .pair { position: relative; display: block; width: 66px; height: 54px; }
 .pair img { position: absolute; width: 48px; height: 48px; left: -4px; top: -3px; }
@@ -211,14 +230,14 @@ a.cell { color: inherit; }
 /* In the corner of what the page leaves to the board, in line with the plaques of a game. */
 .whole { position: absolute; right: calc(var(--in-r) - var(--in-gap) + var(--gap) + var(--safe-r)); bottom: max(calc(var(--in-b) - var(--in-gap) + 14px), calc(var(--gap) + var(--safe-b))); z-index: 1; pointer-events: auto; animation: appear 0.2s var(--out) backwards; }
 .whole .cell { gap: 10px; min-height: 50px; padding: 4px 18px 4px 13px; font-size: 20px; }
-[data-lang='en'] .whole .cell { font-size: 19px; }
+[data-words='spaced'] .whole .cell { font-size: 19px; }
 /* In the space that the page leaves to the board. */
 .toasts { position: absolute; left: var(--in-l, 0); right: var(--in-r, 0); top: calc(var(--in-t, var(--gap)) + var(--safe-t)); display: flex; justify-content: center; pointer-events: none; z-index: 9; }
 .toast { display: flex; align-items: center; gap: 6px; max-width: min(480px, 100%); padding: 7px 14px; pointer-events: auto; animation: appear 0.26s var(--out) backwards; }
 .toast > span { text-wrap: balance; }
-[data-lang='zh'] .toast > span { word-break: keep-all; overflow-wrap: anywhere; }
+.toast > span:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
 /* Safari would tear such a line between a quotation mark and what it encloses. */
-@supports (font: -apple-system-body) { [data-lang='zh'] .toast > span { word-break: normal; } }
+@supports (font: -apple-system-body) { .toast > span:lang(zh) { word-break: normal; } }
 /* On the title page nothing stands at the top, and beside the menu there may be little room. */
 .page[data-page='home']:not([data-leaving]) ~ .toasts { left: var(--gap); right: var(--gap); }
 .toast.by-hand { flex-direction: column; align-items: stretch; width: 480px; padding: 9px 14px; }
@@ -231,13 +250,14 @@ a.cell { color: inherit; }
   top: calc(var(--gap) + var(--safe-t));
   right: calc(var(--gap) + var(--safe-r));
   bottom: calc(var(--gap) + var(--safe-b));
-  width: min(452px, max(44vw, 352px));
+  --page: min(452px, max(44vw, 352px));
+  width: var(--page);
   display: flex;
   flex-direction: column;
 }
 .panel > header { display: flex; align-items: center; justify-content: space-between; padding: 8px 6px 8px 20px; border-bottom: 1px solid var(--rule); }
 .panel h1 { font: 400 30px/1.2 var(--display); letter-spacing: 0.06em; }
-[data-lang='en'] .panel h1 { letter-spacing: 0; }
+[data-words='spaced'] .panel h1 { letter-spacing: 0; }
 .panel > footer { padding: 14px 18px 12px; border-top: 1px solid var(--rule); }
 .panel > footer .seal { width: 100%; font-size: calc(24px / var(--zoom)); }
 /* Beside the seal is room for a second way on. */
@@ -252,7 +272,7 @@ a.cell { color: inherit; }
 .below .icon { position: absolute; left: calc(50% - 9px); bottom: 3px; color: var(--soft); }
 .group { padding-top: 18px; }
 .group h2 { font: 500 13px/1.4 var(--text); color: var(--soft); letter-spacing: 0.08em; margin-bottom: 8px; }
-[data-lang='en'] .group h2 { letter-spacing: 0.01em; }
+[data-words='spaced'] .group h2 { letter-spacing: 0.01em; }
 .about { padding-top: 9px; color: var(--soft); font-size: 14px; min-height: 31px; }
 .about + .wide, .about + .item, .item + .wide { margin-top: 14px; }
 .about em { font-style: normal; color: var(--faint); }
@@ -289,27 +309,36 @@ a.cell { color: inherit; }
 .stele .cell + .cell { border-left: 1px solid var(--rule); }
 /* The writing mode sits on what is inside: older Chromium ignores it on a button. Without nowrap,
    Safari on the iPhone gives every character a column of its own, and the words read backwards. */
-[data-lang='zh'] .stele .cell { flex-direction: column; letter-spacing: 0.16em; padding: 24px 17px 20px; min-height: 176px; justify-content: flex-start; gap: 10px; }
-[data-lang='zh'] .stele .cell > * { writing-mode: vertical-rl; white-space: nowrap; }
-[data-lang='zh'] .stele .resume { flex-direction: row-reverse; align-items: flex-start; justify-content: center; gap: 5px; padding-left: 11px; padding-right: 13px; }
-[data-lang='zh'] .stele .resume small { max-height: 172px; padding-top: 5px; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; letter-spacing: 0; }
+[data-words='dense'] .stele .cell { flex-direction: column; letter-spacing: 0.16em; padding: 24px 17px 20px; min-height: 176px; justify-content: flex-start; gap: 10px; }
+[data-words='dense'] .stele .cell > * { writing-mode: vertical-rl; white-space: nowrap; }
+[data-words='dense'] .stele .resume { flex-direction: row-reverse; align-items: flex-start; justify-content: center; gap: 5px; padding-left: 11px; padding-right: 13px; }
+[data-words='dense'] .stele .resume small { max-height: 172px; padding-top: 5px; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; letter-spacing: 0; }
 .stele .first { color: #fff; font-size: 36px; }
 .stele .first::before { inset: -4px 0 -4px -4px; background: linear-gradient(rgb(209 26 93), rgb(209 26 93)) padding-box, var(--paper) border-box; border-image-source: url(../assets/ui/red.webp); opacity: 1; }
 @media (hover: hover) {
   .stele .first:hover::before { opacity: 1; filter: brightness(1.1); }
 }
 .stele .first small { color: rgb(255 255 255 / 0.86); font: 400 13px/1.3 var(--text); letter-spacing: 0.08em; }
-.colophon { white-space: pre; color: var(--soft); }
-[data-lang='zh'] .colophon { writing-mode: vertical-rl; border-left: 1px solid var(--rule); padding: 24px 12px 0 10px; font: 400 14.5px/1.75 var(--display); letter-spacing: 0.22em; }
-[data-lang='en'] .stele h1 { font: 400 46px/1 var(--display); padding: 14px 20px 16px; }
-[data-lang='en'] .colophon { border-top: 1px solid var(--rule); padding: 13px 20px 12px; font-size: 13px; line-height: 1.5; }
-[data-lang='en'] .stele { flex-direction: column; min-width: 232px; }
-[data-lang='en'] .stele .cell { justify-content: flex-start; font-size: 25px; min-height: 52px; padding: 10px 20px; letter-spacing: 0; }
-[data-lang='en'] .stele .cell + .cell { border-left: 0; border-top: 1px solid var(--rule); }
-[data-lang='en'] .stele .first { font-size: 31px; min-height: 66px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; }
-[data-lang='en'] .stele .first::before { inset: 0 -4px; }
+.colophon { white-space: pre-line; color: var(--soft); }
+[data-words='dense'] .colophon { writing-mode: vertical-rl; white-space: pre; border-left: 1px solid var(--rule); padding: 24px 12px 0 10px; font: 400 14.5px/1.75 var(--display); letter-spacing: 0.22em; }
+[data-words='spaced'] .stele h1 { font: 400 46px/1 var(--display); padding: 14px 20px 16px; }
+[data-words='spaced'] .colophon { border-top: 1px solid var(--rule); padding: 13px 20px 12px; font-size: 13px; line-height: 1.5; }
+[data-words='spaced'] .stele { flex-direction: column; min-width: 232px; }
+[data-words='spaced'] .stele .cell { justify-content: flex-start; font-size: 25px; min-height: 52px; padding: 10px 20px; letter-spacing: 0; }
+[data-words='spaced'] .stele .cell + .cell { border-left: 0; border-top: 1px solid var(--rule); }
+[data-words='spaced'] .stele .first { font-size: 31px; min-height: 66px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; }
+[data-words='spaced'] .stele .first::before { inset: 0 -4px; }
 .tag-button { font: 500 15px/1 var(--text); padding: 15px 16px; color: #fff; text-shadow: 0 1px 8px rgb(30 15 0 / 0.75), 0 0 2px rgb(30 15 0 / 0.7); }
-.lang { position: absolute; top: calc(8px + var(--safe-t)); right: calc(10px + var(--safe-r)); }
+.tongues { position: absolute; z-index: 1; top: calc(8px + var(--safe-t)); right: calc(10px + var(--safe-r)); display: flex; align-items: center; }
+.tongues > .icon-cell { width: 48px; height: 48px; margin-left: -6px; color: #fff; filter: drop-shadow(0 1px 3px rgb(30 15 0 / 0.75)); }
+.tongues > [data-busy] { animation: breathe 0.5s ease-in-out infinite alternate; }
+/* The names of the languages are always in the same letters, whichever is on. */
+.speech .cell, .tongues .tag-button { font-family: Sans, Names, system-ui, sans-serif; }
+.speech .cell { font-size: 17px; letter-spacing: 0; }
+.tongues > .menu-pop.speech { top: 52px; right: 0; display: block; width: max-content; min-width: 190px; max-width: calc(100vw - 20px); }
+.speech .items { display: grid; max-height: calc(100vh - 92px); overflow-y: auto; }
+.tongues:not([data-cols='1']) .items { grid-template-columns: auto auto; }
+.tongues > .menu-pop.speech .items .cell { min-height: 46px; padding: 6px 16px; border: 0; font-size: 17px; white-space: nowrap; }
 
 /* ---- in a game ---- */
 
@@ -370,16 +399,16 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 @keyframes write { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } }
 .bar .prompt strong { display: flex; align-items: center; min-height: 1.22em; }
 .bar .prompt b { flex: 1; min-width: 0; font: inherit; line-height: 1.16; white-space: nowrap; word-break: keep-all; overflow-wrap: anywhere; }
-[data-lang='en'] .prompt strong { font-size: 29px; letter-spacing: 0; }
+[data-words='spaced'] .prompt strong { font-size: 29px; letter-spacing: 0; }
 .prompt span { display: block; color: var(--soft); font-size: 14.5px; text-wrap: balance; }
 /* The longest line of the game keeps its place, so that the bar does not change its height from turn to turn. */
 .small { display: grid; }
 .small > * { grid-area: 1 / 1; min-width: 0; }
 .room { visibility: hidden; }
 /* Chinese sentences break after a comma, not in the middle of a phrase. */
-[data-lang='zh'] .prompt span, q[data-short] { word-break: keep-all; overflow-wrap: anywhere; }
+.prompt span:lang(zh), q[data-short] { word-break: keep-all; overflow-wrap: anywhere; }
 /* Safari does not, and would cut them where the line is full, even before the last character. */
-@supports (font: -apple-system-body) { [data-lang='zh'] .prompt span, q[data-short] { word-break: normal; } }
+@supports (font: -apple-system-body) { .prompt span:lang(zh), q[data-short] { word-break: normal; } }
 /* Every part has its dot on its left; that of the first in a line lies outside the frame. */
 .parts { display: block; overflow: hidden; }
 .parts span { display: flex; flex-wrap: wrap; margin-left: -1.1em; }
@@ -393,7 +422,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 .acts { display: flex; align-self: stretch; align-items: center; }
 .acts .cell { border-left: 1px solid var(--rule); height: 72px; width: 60px; }
 .act { flex-direction: column; justify-content: center; gap: 3px; padding: 0; }
-.act span { font: 400 12px/1.3 var(--text); letter-spacing: 0; color: var(--soft); white-space: nowrap; }
+.act span { font: 400 min(12px, 58px / (var(--long) * var(--em) * 1.02))/1.3 var(--text); letter-spacing: 0; color: var(--soft); white-space: nowrap; }
 .acts [data-busy] .icon { animation: breathe 0.5s ease-in-out infinite alternate; color: var(--red-lit); }
 
 .thread { position: absolute; left: 0; right: 0; top: -22px; height: 22px; }
@@ -420,8 +449,8 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 .next .seal { margin-right: 10px; }
 /* The end of a game: what to do next in one row, and a way out in the corner. */
 .over { width: min(760px, 100%); flex-wrap: nowrap; padding: 4px 2px 4px 18px; }
-.over .prompt { flex: 1 1 0; }
-.over .next { flex-wrap: nowrap; padding-right: 0; white-space: nowrap; }
+.over .prompt { flex: 1 0 200px; }
+.over .next { padding-right: 0; white-space: nowrap; }
 .over .shut { align-self: center; width: 58px; height: 72px; margin-left: -10px; border-left: 1px solid var(--rule); }
 
 .away { position: fixed; z-index: 2; inset: 0; }
@@ -435,20 +464,20 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 
 @media (max-aspect-ratio: 21/20) {
   :root { --gap: 12px; }
-  .panel { top: auto; left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); bottom: calc(8px + var(--safe-b)); width: auto; max-height: 64vh; max-height: 64dvh; max-width: 640px; margin: 0 auto; animation: rise 0.36s var(--out) backwards; }
+  .panel { top: auto; left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); bottom: calc(8px + var(--safe-b)); --page: min(640px, 100vw - 16px); width: auto; max-height: 64vh; max-height: 64dvh; max-width: 640px; margin: 0 auto; animation: rise 0.36s var(--out) backwards; }
   @keyframes rise { from { transform: translateY(40%); opacity: 0; } }
   .menu { left: 0; right: 0; bottom: calc(26px + var(--safe-b)); display: flex; justify-content: center; }
   .page[data-page='home'] ~ .toasts { top: calc(58px + var(--safe-t)); }
-  [data-lang='zh'] .stele .cell { padding: 20px 5px 16px; font-size: 26px; min-width: 0; min-height: 150px; }
-  [data-lang='zh'] .stele .first { padding-left: 8px; padding-right: 8px; font-size: 31px; }
-  [data-lang='zh'] .colophon { padding: 20px 3px 0 4px; font-size: 13px; line-height: 1.55; }
-  [data-lang='en'] .stele { display: grid; grid-template-columns: 1fr 1fr; width: min(340px, calc(100vw - 44px)); }
-  [data-lang='en'] .stele h1, [data-lang='en'] .colophon { grid-column: 1 / -1; }
-  [data-lang='en'] .stele .cell { font-size: 22px; }
-  [data-lang='en'] .stele .first { grid-column: 1 / -1; }
-  [data-lang='en'] .stele .cell:not(.first):nth-of-type(even) { border-right: 1px solid var(--rule); }
-  [data-lang='en'] .stele .resume ~ .cell:last-of-type { grid-column: 1 / -1; border-right: 0; }
-  [data-lang='en'] .stele h1 { font-size: 40px; padding: 10px 20px 12px; }
+  [data-words='dense'] .stele .cell { padding: 20px 5px 16px; font-size: 26px; min-width: 0; min-height: 150px; }
+  [data-words='dense'] .stele .first { padding-left: 8px; padding-right: 8px; font-size: 31px; }
+  [data-words='dense'] .colophon { padding: 20px 3px 0 4px; font-size: 13px; line-height: 1.55; }
+  [data-words='spaced'] .stele { display: grid; grid-template-columns: 1fr 1fr; width: min(340px, calc(100vw - 44px)); }
+  [data-words='spaced'] .stele h1, [data-words='spaced'] .colophon { grid-column: 1 / -1; }
+  [data-words='spaced'] .stele .cell { font-size: 22px; }
+  [data-words='spaced'] .stele .first { grid-column: 1 / -1; }
+  [data-words='spaced'] .stele .cell:not(.first):nth-of-type(even) { border-right: 1px solid var(--rule); }
+  [data-words='spaced'] .stele .resume ~ .cell:last-of-type { grid-column: 1 / -1; border-right: 0; }
+  [data-words='spaced'] .stele h1 { font-size: 40px; padding: 10px 20px 12px; }
   .hud-top { height: auto; display: flex; align-items: stretch; gap: 14px; }
   .hud-bottom { flex-direction: column; align-items: stretch; gap: 16px; }
   .hud-top .tag, .hud-top .corner { position: relative; }
@@ -457,9 +486,10 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .hud-bottom .tag { position: relative; align-self: flex-end; width: min(100%, 420px); max-width: none; }
   .hud-bottom .bar { width: 100%; min-height: 92px; gap: 10px; padding-left: 12px; }
   .prompt strong { font-size: 27px; }
-  [data-lang='en'] .prompt strong { font-size: 23px; }
+  [data-words='spaced'] .prompt strong { font-size: 23px; }
   .prompt span { font-size: 13px; line-height: 1.35; }
   .acts .cell { width: 52px; }
+  .act span { font-size: min(12px, 51px / (var(--long) * var(--em) * 1.02)); }
   .thread { top: -20px; }
   .hud-bottom .ending { flex-direction: column; align-items: stretch; padding: 10px 10px 8px; }
   .ending .prompt { flex: none; text-align: center; }
@@ -484,30 +514,30 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .corner .icon-cell { width: 46px; height: 38px; }
   .hud-bottom .bar { min-height: 78px; }
   .prompt strong { font-size: 25px; }
-  [data-lang='en'] .prompt strong { font-size: 21px; }
+  [data-words='spaced'] .prompt strong { font-size: 21px; }
   .acts .cell { height: 60px; }
 }
 @media (max-width: 430px) {
-  [data-lang='zh'] .resume ~ .colophon { display: none; }
+  [data-words='dense'] .resume ~ .colophon { display: none; }
 }
 @media (max-width: 368px) {
-  [data-lang='zh'] .colophon { display: none; }
+  [data-words='dense'] .colophon { display: none; }
 }
 /* The smallest phones, and larger letters on others. */
 @media (max-width: 352px) {
-  [data-lang='zh'] .stele .resume ~ .cell { padding-left: 3px; padding-right: 3px; font-size: 23px; }
-  [data-lang='zh'] .stele .resume { padding-left: 5px; padding-right: 6px; }
-  [data-lang='en'] .stele .cell:not(.first) { padding: 8px 14px; font-size: 20px; }
-  [data-lang='en'] .colophon { padding: 11px 14px; font-size: 11.5px; }
+  [data-words='dense'] .stele .resume ~ .cell { padding-left: 3px; padding-right: 3px; font-size: 23px; }
+  [data-words='dense'] .stele .resume { padding-left: 5px; padding-right: 6px; }
+  [data-words='spaced'] .stele .cell:not(.first) { padding: 8px 14px; font-size: 20px; }
+  [data-words='spaced'] .colophon { padding: 11px 14px; font-size: 11.5px; }
 }
 @media (max-height: 640px) and (min-aspect-ratio: 21/20) {
-  [data-lang='en'] .colophon { display: none; }
+  [data-words='spaced'] .colophon { display: none; }
 }
 @media (max-width: 400px) {
   .tag[data-timed] { gap: 7px; }
   .tag[data-timed] img { width: 36px; height: 36px; }
   .tag[data-timed] .count b { font-size: 24px; }
-  [data-lang='en'] .tag[data-timed] .two b { font-size: 18px; letter-spacing: 0; white-space: nowrap; }
+  [data-words='spaced'] .tag[data-timed] .two b { font-size: 18px; letter-spacing: 0; white-space: nowrap; }
   .clock { padding-left: 9px; font-size: 17px; }
 }
 @media (max-width: 340px) {
@@ -521,7 +551,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .tag[data-side='near'] { max-width: max(222px, 100% - 530px); }
   .tag[data-side='near'][data-timed]:not([data-over]) { max-width: max(262px, 100% - 530px); }
   .tag[data-timed]:not([data-over]) ~ .bar { width: min(520px, calc(100% - 272px)); }
-  [data-lang='en'] .tag[data-side='near'] .two b { font-size: 18px; letter-spacing: 0; }
+  [data-words='spaced'] .tag[data-side='near'] .two b { font-size: 18px; letter-spacing: 0; }
 }
 @media (min-width: 1081px) and (max-width: 1290px) and (min-aspect-ratio: 21/20) {
   .tag[data-side='near'] { max-width: calc(50% - 270px); }
@@ -537,13 +567,12 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .over .prompt { flex: 1 1 calc(100% - 90px); }
   .over .shut { order: 1; height: 48px; width: 52px; margin: 0; border: 0; }
   .over .next { order: 2; flex: 1 0 100%; min-width: 0; justify-content: space-between; padding-right: 14px; }
-  .over .next .seal { flex: 1 1 100px; max-width: 170px; min-width: 0; margin-right: 6px; }
+  .over .next .seal { flex: 1 1 100px; max-width: 170px; min-width: calc(var(--long) * (var(--em) + 0.12) * 24px + 20px); padding: 0 8px; margin-right: 6px; }
   .over .next .cell { padding: 0 9px; }
 }
 @media (max-width: 720px) and (min-aspect-ratio: 21/20) {
-  .over .next .seal { padding-left: 8px; padding-right: 8px; }
   .over .next .cell { padding: 0 6px; font-size: 16px; letter-spacing: 0.02em; }
-  [data-lang='en'] .over .next .cell { font-size: 15px; letter-spacing: 0; }
+  [data-words='spaced'] .over .next .cell { font-size: 15px; letter-spacing: 0; }
 }
 @media (max-height: 520px) {
   :root { --gap: 10px; }
@@ -575,14 +604,14 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   [data-page='game'] .tag small, [data-page='game'] .tag[data-timed] .two { display: none; }
   [data-page='game'] .tag .two { display: block; overflow: hidden; text-overflow: ellipsis; }
   [data-page='game'] .tag .two b { font-size: 18px; letter-spacing: 0; }
-  [data-lang='en'] [data-page='game'] .tag .two b { font-size: 15.5px; }
+  [data-words='spaced'] [data-page='game'] .tag .two b { font-size: 15.5px; }
   .menu-pop:not(.form) { top: 54px; display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .menu-pop:not(.form) p { grid-column: 1 / -1; padding: 4px 14px 7px; }
   .menu-pop:not(.form) .cell { min-height: 48px; font-size: 18px; }
   .menu-pop:not(.form) .cell:nth-of-type(even) { border-left: 1px solid var(--rule); }
   [data-page='game'] .hud-bottom .bar { min-height: 60px; }
   [data-page='game'] .prompt strong { font-size: 23px; }
-  [data-lang='en'] [data-page='game'] .prompt strong { font-size: 20px; }
+  [data-words='spaced'] [data-page='game'] .prompt strong { font-size: 20px; }
   [data-page='game'] .prompt span { font-size: 12px; }
   [data-page='game'] .act span, [data-page='game'] .parts i + i { display: none; }
   [data-page='game'] .clock { padding-left: 6px; font-size: 15px; }
@@ -591,25 +620,26 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .hud-bottom .over { padding: 4px 6px; }
   .over .next .seal { flex: 1 1 60px; min-height: 44px; margin: 0; font-size: 20px; }
   .over .next .cell { padding: 0 5px; font-size: 16px; letter-spacing: 0.02em; }
-  [data-lang='en'] .over .next .cell { font-size: 14.5px; letter-spacing: 0; }
+  [data-words='spaced'] .over .next .cell { font-size: 14.5px; letter-spacing: 0; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) {
+  .tongues[data-cols='3'] .items { grid-template-columns: auto auto auto; }
   .menu-pop:not(.form) { top: 0; right: 76px; width: min(400px, calc(100% - 330px)); display: grid; grid-template-columns: 1fr 1fr; }
   .menu-pop:not(.form) p { grid-column: 1 / -1; padding: 4px 14px 7px; }
   .menu-pop:not(.form) .cell { padding: 0 12px; min-height: 50px; font-size: 18px; }
   .menu-pop:not(.form) .cell:nth-of-type(even) { border-left: 1px solid var(--rule); }
   .bar { min-height: 70px; }
   .prompt strong { font-size: 23px; }
-  [data-lang='en'] .prompt strong { font-size: 21px; }
+  [data-words='spaced'] .prompt strong { font-size: 21px; }
   .prompt span { font-size: 12.5px; line-height: 1.35; }
   .acts .cell { height: 52px; }
-  [data-lang='zh'] .stele .cell { min-height: 140px; padding: 16px 12px; font-size: 26px; }
-  [data-lang='en'] .stele { display: grid; grid-template-columns: 1fr 1fr; }
-  [data-lang='en'] .stele .resume ~ .cell:last-of-type { grid-column: 1 / -1; }
+  [data-words='dense'] .stele .cell { min-height: 140px; padding: 16px 12px; font-size: 26px; }
+  [data-words='spaced'] .stele { display: grid; grid-template-columns: 1fr 1fr; }
+  [data-words='spaced'] .stele .resume ~ .cell:last-of-type { grid-column: 1 / -1; }
   .stele .colophon { display: none; }
 }
 @media (max-height: 350px) and (min-aspect-ratio: 21/20) {
-  [data-lang='en'] .stele .cell { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+  [data-words='spaced'] .stele .cell { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01s !important; transition-duration: 0.01s !important; }

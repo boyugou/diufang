@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { transformWithEsbuild } from 'vite';
+import { ofTongue } from './tongues.mjs';
 
 /** The files of public/ that an open page asks for. The larger icons are only fetched when installing. */
 const SMALL = ['manifest.webmanifest', 'icons/favicon.svg', 'icons/favicon-32.png'];
@@ -34,11 +35,13 @@ export const web = (site) => ({
   },
   async generateBundle(_, bundle) {
     // The page comes last: if the files it needs have gone from the server, it is not kept without them.
-    const files = [...SMALL, ...Object.keys(bundle).filter((id) => id.startsWith('assets/')).sort(), './'];
+    const built = Object.keys(bundle).filter((id) => id.startsWith('assets/')).sort();
+    const files = [...SMALL, ...built.filter((f) => !ofTongue(f)), './'];
+    const later = built.filter(ofTongue);
     const { code } = await transformWithEsbuild(String(read('src/sw.ts')), 'sw.ts', { minify: true, target: 'chrome86', format: 'esm', sourcemap: false });
-    const hash = createHash('sha256').update(bundle['index.html'].source).update(files.join()).update(code);
+    const hash = createHash('sha256').update(bundle['index.html'].source).update(files.join()).update(later.join()).update(code);
     for (const f of SMALL) hash.update(read('public/' + f));
     const version = hash.digest('hex').slice(0, 10);
-    this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const VERSION=${JSON.stringify(version)},FILES=${JSON.stringify(files)};${code.replace(/export\s*\{\s*\};?/, '')}` });
+    this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const VERSION=${JSON.stringify(version)},FILES=${JSON.stringify(files)},LATER=${JSON.stringify(later)};${code.replace(/export\s*\{\s*\};?/, '')}` });
   },
 });

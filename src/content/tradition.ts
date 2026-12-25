@@ -172,7 +172,7 @@ export const NAMES: { name: string; where: Text; sound: string }[] = [
   { name: '插方', where: T('淮南、阜南', 'Huainan, Funan'), sound: 'chāfāng' },
 ];
 
-/** Word for word, and in our translation. Upright writing begins a new column after every comma, or, if there is a | in the text, only there. */
+/** Word for word, and in our translation. */
 export interface Saying {
   text: Text;
   from: Text;
@@ -226,6 +226,9 @@ export const VOICES: { title: Text; quotes: Saying[] }[] = [
     ],
   },
 ];
+/** Upright writing begins a new column after every comma, or, if there is a | in the text, only there. A Japanese comma is 、, which in Chinese stands between the things of a list. */
+export const columns = (said: string): string[] => (said.includes('|') ? said.split('|') : said.match(said.includes('，') ? /[^，]+，?/g : /[^、]+、?/g)!);
+
 /** How such an evening ends. */
 export const EVENING: Saying = {
   text: T('太阳落山，回家吃饭，端上一大碗油泼辣子面，稀里呼噜地吃进去，何等畅快！', 'The sun goes down, you go home to eat, and there is a big bowl of noodles with chilli oil to be slurped down. What could be better!'),

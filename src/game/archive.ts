@@ -10,10 +10,11 @@
 import { batch } from '@preact/signals';
 import { gunzip } from '../engine/gunzip';
 import { encodeRule, presetById, PRESETS, type RuleSpec } from '../engine/rules';
-import { chosenLang, lang, setLang, type Lang } from '../i18n';
+import { chosenLang, lang, type Lang } from '../i18n';
 import { isLang } from '../languages';
 import { fingerprint } from '../net/fingerprint';
 import { cleanName, MAX_ACTIONS } from '../net/protocol';
+import { speak } from '../speak';
 import { scored, whoIn, type Scores } from './book';
 import { digits, undigits } from './notation';
 import { better, dayOf } from './solve';
@@ -291,14 +292,14 @@ export function merge({ at, lang: tongue, book: b }: Archive): Came | 'full' {
   const taught = !!tongue && !chosenLang();
   const undo = () => {
     turn(both, a);
-    if (taught) setLang(speech);
+    if (taught) void speak(speech);
   };
   turn(a, both);
   if (!changed.every((k) => SHELF[k].isSafe())) {
     undo();
     return 'full';
   }
-  if (taught) setLang(tongue);
+  if (taught) void speak(tongue);
   const had = new Set(a.records.map((r) => `${r.id} ${r.date}`));
   return {
     games: both.records.filter((r) => !had.has(`${r.id} ${r.date}`)).length + (both.game && both.game.id !== a.game?.id && !both.records.some((r) => r.id === both.game!.id) ? 1 : 0),

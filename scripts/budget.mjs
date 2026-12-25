@@ -8,19 +8,25 @@ import { gzipSync } from 'node:zlib';
 const dist = join(dirname(fileURLToPath(import.meta.url)), '../dist');
 const read = (f) => readFileSync(join(dist, f));
 /** What travels: servers pack text, everything else is packed already. */
-const sent = (f) => (/\.(html|js|css|wasm|svg|webmanifest)$/.test(f) ? gzipSync(read(f)).length : read(f).length);
+const sent = (f) => (/\.(html|js|css|wasm|svg|webmanifest|json)$/.test(f) ? gzipSync(read(f)).length : read(f).length);
 const sum = (files) => files.reduce((n, f) => n + sent(f), 0);
 
 const page = String(read('index.html'));
 const linked = [...new Set([...page.matchAll(/(?:href|src)="\.\/(assets\/[^"]+)"/g)].map((m) => m[1]))];
 // "./" is the page itself.
-const kept = JSON.parse(/FILES=(\[.*?\])/.exec(String(read('sw.js')))[1]).map((f) => (f === './' ? 'index.html' : f));
+const listed = (name) => JSON.parse(new RegExp(`${name}=(\\[.*?\\])`).exec(String(read('sw.js')))[1]).map((f) => (f === './' ? 'index.html' : f));
+const kept = listed('FILES');
+// What one more language brings: its words, and the two fonts of its script. The largest of each, together.
+const later = listed('LATER');
+const most = (files) => Math.max(0, ...files.map(sent));
+const language = most(later.filter((f) => f.endsWith('.json'))) + ['display', 'sans'].reduce((n, face) => n + most(later.filter((f) => f.includes(`-${face}-`))), 0);
 const fonts = kept.filter((f) => f.endsWith('.woff2'));
 
 const rows = [
   ['web page, until the first picture', sum(['index.html', ...linked]), 650],
   ['web page, with its fonts', sum(['index.html', ...linked, ...fonts]), 1200],
   ['web page, with everything for offline play', sum(kept), 6000],
+  ['another language, when it is chosen', language, 550],
   ['single file', statSync(join(dist, 'diufang.html')).size, 7500],
 ];
 let over = false;

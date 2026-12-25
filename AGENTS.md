@@ -10,6 +10,7 @@ It also keeps a tradition: what is on record about the game, and where, matters 
 - `npm test`: everything in TypeScript, about a minute. One file: `npx vitest run tests/own.test.ts`
 - `npm run test:engine`: rules engine against an independent reference implementation (about 30 s)
 - `npm run wasm`: rebuild `src/engine/diufang.wasm`. Run it after any change in `engine/src`; the output is committed
+- `npm run texts`: how far the languages in `src/texts/` are. After changing interface text, `npm run texts update`
 - `npm run fonts`: re-subset the fonts. Run it after adding interface text, or new characters will fall back to a system font
 - `npm run apk`, `npm run release`: the Android app, and the folder for people who just want to play
 - `npm run mac`, `npm run ios`: the Apple apps, on a Mac with Xcode. [docs/apple.md](docs/apple.md) says who may publish them, and how
@@ -28,6 +29,8 @@ It also keeps a tradition: what is on record about the game, and where, matters 
 - In rule texts, say plainly which details are recorded and which are our own additions.
 - Every string for people is written in Chinese and English: `L('中文', 'English')` or a `Text` with `tr()`. Terms follow `src/content/glossary.ts`.
 - Other languages find their words by that pair, so it is always a whole sentence written out as it is, never a template or glued from parts. What changes in it is a value: `L('还有{n}步', '{n} to go', { n })`. `npm run texts` says where that is not so.
+- Translating: read `src/texts/README.md` and nothing else. The files beside it are written by `npm run texts`, never by hand.
+- Styles never ask for one language, only for `data-words='spaced'` or `'dense'`.
 - No control may look like a browser default. Use what is in `src/ui/kit.tsx`.
 - The oldest browsers supported are Chromium 86, Firefox 101 and Safari 15. No `:has()`, `:is()`, regex lookbehind, `findLast` or `structuredClone`.
 - Runtime dependencies are three, preact and @preact/signals. Pictures and sounds are made by the code or by `scripts/`; nothing from third parties except the fonts.

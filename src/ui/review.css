@@ -2,15 +2,15 @@
 .talk { position: relative; display: grid; grid-template: 'strand strand strand' auto 'words ways steps' minmax(92px, auto) / 1fr auto auto; width: min(1000px, 100%); }
 .talk > .prompt { grid-area: words; align-self: center; padding: 16px 14px 8px 18px; }
 .talk .prompt strong { font-size: 31px; line-height: 1.15; }
-[data-lang='en'] .talk .prompt strong { font-size: 27px; }
+[data-words='spaced'] .talk .prompt strong { font-size: 27px; }
 .talk .prompt span { font-size: 14px; line-height: 1.42; }
 .ways, .steps-row { display: flex; align-items: center; }
 .ways { grid-area: ways; }
 .steps-row { grid-area: steps; }
 .talk .ways .cell, .steps-row .cell { height: 60px; margin-top: 10px; border-left: 1px solid var(--rule); }
-.talk .ways .cell { min-width: 112px; padding: 0 16px; white-space: nowrap; }
+.talk .ways .cell { min-width: 112px; padding: 0 16px; text-wrap: balance; text-align: center; }
 .talk .way { min-width: 158px; }
-.talk .ways .seal { min-height: 52px; margin: 10px 14px 0 0; padding: 0 16px; font-size: 21px; letter-spacing: 0.08em; text-indent: 0.08em; white-space: nowrap; }
+.talk .ways .seal { min-height: 52px; margin: 10px 14px 0 0; padding: 0 16px; font-size: 21px; letter-spacing: 0.08em; text-indent: 0.08em; }
 .talk .ways .seal + .cell { border-left: 0; }
 .steps-row .cell { width: 52px; }
 /* On a wide screen the board stands in the middle, as high as the screen lets it. This much is free beside the number of its farthest line. */
@@ -65,7 +65,7 @@
   .pull, .spans { left: 42px; right: 18px; }
   .talk > .prompt { padding: 15px 12px 6px; min-height: 92px; align-self: start; }
   .talk .prompt strong { font-size: 27px; }
-  [data-lang='en'] .talk .prompt strong { font-size: 23px; }
+  [data-words='spaced'] .talk .prompt strong { font-size: 23px; }
   .talk .prompt span { font-size: 13px; }
   .talk .ways .cell, .steps-row .cell { flex: 1; min-width: 0; height: 50px; margin: 0; border-top: 1px solid var(--rule); }
   .talk .ways .cell:first-child, .steps-row .cell:first-child { border-left: 0; }
@@ -79,11 +79,11 @@
   .strand, .steps-row .cell:first-child, .steps-row .cell:last-child { display: none; }
   .talk > .prompt { min-height: 66px; padding: 7px 12px 4px; }
   .talk .prompt strong { font-size: 22px; }
-  [data-lang='en'] .talk .prompt strong { font-size: 20px; }
+  [data-words='spaced'] .talk .prompt strong { font-size: 20px; }
   .talk .ways .cell, .steps-row .cell { height: 46px; min-height: 0; padding: 0 4px; }
   .talk .ways { min-width: 0; border-left: 1px solid var(--rule); }
   .talk .ways .seal { min-height: 42px; margin: 3px 0 1px 3px; padding: 0 4px; font-size: 19px; letter-spacing: 0.04em; text-indent: 0.04em; }
-  [data-lang='en'] .talk .ways .seal, [data-lang='en'] .talk .ways .cell { font-size: 16px; letter-spacing: 0; text-indent: 0; }
+  [data-words='spaced'] .talk .ways .seal, [data-words='spaced'] .talk .ways .cell { font-size: 16px; letter-spacing: 0; text-indent: 0; }
 }
 
 /* ---- phones lying on their side ---- */
@@ -102,7 +102,7 @@
 [data-flat] .pull, [data-flat] .spans { left: 40px; right: 16px; }
 [data-flat] > .prompt { padding: 13px 12px 5px; min-height: 80px; align-self: start; }
 [data-flat] .prompt strong { font-size: 22px; }
-[data-lang='en'] [data-flat] .prompt strong { font-size: 20px; }
+[data-words='spaced'] [data-flat] .prompt strong { font-size: 20px; }
 [data-flat] .prompt span { font-size: 12.5px; line-height: 1.35; }
 .talk[data-flat] .ways .cell, .talk[data-flat] .steps-row .cell { flex: 1; min-width: 0; min-height: 0; height: 44px; margin: 0; border-top: 1px solid var(--rule); font-size: 17px; }
 [data-flat] .ways .cell:first-child, [data-flat] .steps-row .cell:first-child { border-left: 0; }

@@ -24,7 +24,7 @@ import { back, go, on } from './route';
 import { useBoard } from './solving';
 import { Counted, Fared, Others, withoutEngine } from './story';
 import { toast } from './toast';
-import { called, goOn, LEVELS, ruleName, size } from './words';
+import { called, goOn, levelOptions, LEVELS, ruleName, size } from './words';
 
 // ---- what a game looks like in a list ----
 
@@ -538,7 +538,7 @@ function Story() {
           mine.length > 0 && (
             <Group key={id} title={setName(id)} class="beaten">
               {mine.map((r) => (
-                <Counted key={r.level} name={tr(LEVELS[r.level].name)} n={r.won}>
+                <Counted key={r.level} name={tr(LEVELS[r.level].name)} among={levelOptions.map((l) => tr(LEVELS[l].name))} n={r.won}>
                   <Fared {...r} />
                 </Counted>
               ))}

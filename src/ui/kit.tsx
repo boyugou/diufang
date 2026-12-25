@@ -1,6 +1,6 @@
-import type { ButtonHTMLAttributes, ComponentChildren, HTMLAttributes, Ref } from 'preact';
+import type { ButtonHTMLAttributes, ComponentChildren, HTMLAttributes, Ref, VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { L } from '../i18n';
+import { dense, L } from '../i18n';
 import { Icon, type IconName } from './icons';
 import { useEscape, useFocus, walk } from './keys';
 import { hush } from './toast';
@@ -8,6 +8,17 @@ import { hush } from './toast';
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'icon' | 'class'> & { children?: ComponentChildren; class?: string };
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+
+/**
+ * How many letters of a label have to stay on one line. A word does not break, so in a narrow field this decides how
+ * large the label can be: see `--long` in ui.css. Small print below it does not count.
+ */
+export const together = (label: ComponentChildren): number => {
+  if (typeof label === 'string') return Math.max(1, ...(dense() ? [label] : label.split(/[\s\-\u00ad]/)).map((word) => word.length));
+  if (Array.isArray(label)) return Math.max(1, ...label.map(together));
+  const { type, props } = (label || {}) as Partial<VNode<{ children?: ComponentChildren }>>;
+  return props && type !== 'small' ? together(props.children) : 1;
+};
 
 /** A sheet of black rubbing on its margin of paper. */
 export function Plaque({ class: c, children, ...rest }: Omit<HTMLAttributes<HTMLDivElement>, 'class'> & { class?: string; children?: ComponentChildren }) {
@@ -21,7 +32,7 @@ export function Plaque({ class: c, children, ...rest }: Omit<HTMLAttributes<HTML
 /** The one action that matters most on a page, printed in magenta. */
 export function Seal({ class: c, children, ...rest }: ButtonProps) {
   return (
-    <button type="button" class={cx('seal', c)} data-sound="stamp" {...rest}>
+    <button type="button" class={cx('seal', c)} data-sound="stamp" style={{ '--long': together(children) }} {...rest}>
       <span>{children}</span>
     </button>
   );
@@ -29,7 +40,7 @@ export function Seal({ class: c, children, ...rest }: ButtonProps) {
 
 /** The same where it leads out of the app. */
 export const SealLink = ({ href, children }: { href: string; children: ComponentChildren }) => (
-  <a class="seal" data-sound="stamp" href={href} target="_blank" rel="noopener">
+  <a class="seal" data-sound="stamp" style={{ '--long': together(children) }} href={href} target="_blank" rel="noopener">
     <span>{children}</span>
   </a>
 );
@@ -59,7 +70,7 @@ export function Act({ icon, name, says = name, letter, ...rest }: ButtonProps & 
   return (
     <button type="button" class="cell act" aria-label={says} title={letter ? `${says} (${letter})` : says} aria-keyshortcuts={letter} {...rest}>
       <Icon name={icon} />
-      <span>{name}</span>
+      <span style={{ '--long': together(name) }}>{name}</span>
     </button>
   );
 }
@@ -146,7 +157,7 @@ export function Pick<T extends string | number>({
     (box.current?.children[i] as HTMLElement).focus();
   };
   return (
-    <div ref={box} class={cx('pick', c)} role="radiogroup" aria-label={label} style={{ '--cols': cols ?? options.length }} onKeyDown={step}>
+    <div ref={box} class={cx('pick', c)} role="radiogroup" aria-label={label} style={{ '--cols': cols ?? options.length, '--long': together(options.map((o) => o.label)) }} onKeyDown={step}>
       {options.map((o) => (
         <button
           key={o.value}

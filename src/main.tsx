@@ -5,11 +5,13 @@ import earth from './assets/fonts/earth.woff2?inline';
 import { forgotten } from './game/store';
 import { rulesModule } from './game/wasm';
 import { boot, shown, stage } from './game/world';
-import { L } from './i18n';
+import { chosenLang, L } from './i18n';
 import { keep } from './pwa';
+import { speak } from './speak';
 import { App } from './ui/app';
 import { arrive } from './ui/arrive';
 import { toast } from './ui/toast';
+import { missed } from './ui/tongues';
 import './ui/ui.css';
 
 declare global {
@@ -37,7 +39,9 @@ async function start() {
   document.fonts.add(await face.load());
   const host = document.getElementById('stage')!;
   const greet = arrive();
-  await boot(host);
+  const tongue = chosenLang();
+  // Whatever language somebody has chosen, the first thing they see is in it.
+  const [came] = await Promise.all([!tongue || speak(tongue), boot(host)]);
   render(<App />, document.getElementById('app')!);
   // While the graphics card gets ready, the page lays out its stones.
   await Promise.all([stage.ready(), stage.drawn()]);
@@ -53,6 +57,7 @@ async function start() {
     toast(L('都清掉了，跟头一回来一样', 'Everything is erased'), { label: L('拿回来', 'Bring it back'), run: again }, 15_000);
   }
   greet?.();
+  if (tongue && !came) missed(tongue);
   if (!remembers()) {
     toast(L('这里存不住东西，关了页面，下过的棋就没了。', 'Nothing can be stored here, so your games are gone once you close the page.'), { label: L('知道了', 'Fine'), run: () => {} });
   }

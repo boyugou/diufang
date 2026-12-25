@@ -5,26 +5,26 @@
 
 .past.read > header { padding: 8px 6px 8px 20px; align-items: center; }
 .past .lead > p { font-size: 29px; line-height: 1.35; }
-[data-lang='en'] .past .lead > p { font-size: 27px; }
+[data-words='spaced'] .past .lead > p { font-size: 27px; }
 .past.read .text p { font-size: 15.5px; color: rgb(245 241 233 / 0.86); }
 .past .text small { display: block; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
 .past h3 { font: 400 23px/1.35 var(--display); letter-spacing: 0.04em; }
-[data-lang='en'] .past h3 { letter-spacing: 0; }
+[data-words='spaced'] .past h3 { letter-spacing: 0; }
 .past ol, .past ul { margin: 0; padding: 0; list-style: none; }
 .past ol li { text-align: inherit; }
 
 /* ---- down through the years ---- */
 
 .past .shaft { position: relative; padding-top: 12px; --out-by: 36px; }
-[data-lang='en'] .past .shaft { padding-left: 36px; --out-by: 0px; }
+[data-words='spaced'] .past .shaft { padding-left: 36px; --out-by: 0px; }
 .past .shaft ol { position: relative; }
 .past .shaft li { position: relative; padding: 18px 0 20px; font-size: inherit; color: inherit; }
 /* Filled where something is on record, hollow where there is only a legend, as in the notes on a set of rules. */
 .past .shaft li::before { content: ''; position: absolute; left: calc(var(--at) - 5px); top: 36px; width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid var(--white); background: var(--white); }
 .past .shaft .legends li::before { top: 26px; background: #14120f; border-color: var(--soft); }
 .past .shaft, .past .shaft li { --at: calc(10px - var(--out-by) - var(--gutter, 0px)); }
-[data-lang='en'] .past .shaft { --gutter: 0px; }
-[data-lang='en'] .past .shaft li { --at: -26px; }
+[data-words='spaced'] .past .shaft { --gutter: 0px; }
+[data-words='spaced'] .past .shaft li { --at: -26px; }
 .past .shaft h3 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
 .past .shaft h3 b { font-size: 44px; line-height: 1; font-weight: 400; letter-spacing: 0; }
 .past .shaft .then { padding: 20px 0 6px; font-size: 26px; }
@@ -53,13 +53,15 @@
 .past .voices figure { margin: 0; padding: 0 0 26px; }
 .past .voices blockquote { margin: 0; font: 400 23px/1.35 var(--display); color: var(--white); }
 .past .voices figcaption { padding-top: 6px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
-[data-lang='zh'] .past .voices { display: flex; flex-flow: row-reverse wrap; align-items: flex-start; gap: 34px 16px; }
-[data-lang='zh'] .past .voices h3 { writing-mode: vertical-rl; margin: 0; padding: 12px 4px 10px; line-height: 1.2; letter-spacing: 0.1em; }
-[data-lang='zh'] .past .voices figure { display: flex; flex-direction: row-reverse; padding: 0; }
-[data-lang='zh'] .past .voices blockquote { writing-mode: vertical-rl; white-space: nowrap; line-height: 1.45; letter-spacing: 0.1em; }
-[data-lang='zh'] .past .voices blockquote span { display: block; }
-[data-lang='zh'] .past .voices blockquote i { position: relative; left: 0.56em; top: -0.68em; font-style: normal; }
-[data-lang='zh'] .past .voices figcaption { writing-mode: vertical-rl; white-space: nowrap; padding: 3.6em 0 0; line-height: 1.5; letter-spacing: 0.06em; }
+[data-words='dense'] .past .voices { display: flex; flex-flow: row-reverse wrap; align-items: flex-start; gap: 34px 16px; }
+[data-words='dense'] .past .voices h3 { writing-mode: vertical-rl; margin: 0; padding: 12px 4px 10px; line-height: 1.2; letter-spacing: 0.1em; }
+[data-words='dense'] .past .voices figure { display: flex; flex-direction: row-reverse; padding: 0; }
+[data-words='dense'] .past .voices blockquote { writing-mode: vertical-rl; white-space: nowrap; line-height: 1.45; letter-spacing: 0.1em; }
+[data-words='dense'] .past .voices blockquote span { display: block; }
+[data-words='dense'] .past .voices blockquote i { font-style: normal; }
+/* The fonts of other languages know by themselves where a comma stands there. */
+[data-words='dense']:not([data-script]) .past .voices blockquote i { position: relative; left: 0.56em; top: -0.68em; }
+[data-words='dense'] .past .voices figcaption { writing-mode: vertical-rl; white-space: nowrap; padding: 3.6em 0 0; line-height: 1.5; letter-spacing: 0.06em; }
 
 /* ---- what is missing ---- */
 
@@ -69,7 +71,7 @@
 
 @media (max-aspect-ratio: 21/20) {
   .past.read > header { padding-left: 16px; }
-  .past .lead > p, [data-lang='en'] .past .lead > p { font-size: 26px; }
+  .past .lead > p, [data-words='spaced'] .past .lead > p { font-size: 26px; }
 }
 /* Where there is little height, all of it goes to the page. */
 @media (max-aspect-ratio: 21/20) and (max-height: 740px), (max-height: 520px) and (min-aspect-ratio: 21/20) {

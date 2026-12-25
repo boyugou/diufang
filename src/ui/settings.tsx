@@ -3,16 +3,16 @@ import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { canVibrate } from '../android';
 import { audio } from '../audio';
-import { NOTICES, PRIVACY, SOURCE, version } from '../content/credits';
+import { lettersOf, NOTICES, PRIVACY, SOURCE, version } from '../content/credits';
 import type { Effort } from '../engine/ai';
 import { friend } from '../game/friend';
 import { change, forget, settings } from '../game/store';
 import { ai, setVolume, stage, still, table } from '../game/world';
-import { joint, L, lang, setLang, tr, type Text } from '../i18n';
-import { LANGUAGES } from '../languages';
+import { joint, L, tr, type Text } from '../i18n';
 import { byHand, forgetful, install } from '../pwa';
 import type { Rate, Sharp } from '../scene/pace';
 import type { Quality } from '../scene/types';
+import { OFFERED } from '../speak';
 import { wechat } from '../wechat';
 import { useView } from './app';
 import { Icon } from './icons';
@@ -21,6 +21,7 @@ import { toHome } from './moving';
 import { back, go } from './route';
 import { Scenery } from './scenery';
 import { wrong } from './tell';
+import { TonguePick } from './tongues';
 
 const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -60,15 +61,11 @@ export function SettingsPage() {
   useView('game');
   useEffect(() => () => void (credits.value = false), []);
   const s = settings.value;
+  const fonts = lettersOf(OFFERED);
   return (
     <Panel title={L('设置', 'Settings')} onClose={back} data-inset="right">
       <Group title={L('语言', 'Language')}>
-        <Pick
-          label={L('语言', 'Language')}
-          value={lang.value}
-          onPick={setLang}
-          options={LANGUAGES.map((l) => ({ value: l.id, label: l.name }))}
-        />
+        <TonguePick />
       </Group>
       <Group title={L('声音', 'Sound')}>
         <Slider label={L('落子', 'Stones')} value={s.mute ? 0 : s.effects} onChange={(effects) => setVolume({ effects, mute: false })} onDone={() => audio.play('place', { side: 0, delay: SETTLED })} />
@@ -269,6 +266,7 @@ export function SettingsPage() {
                 '画面靠 three.js，界面靠 Preact。字是站酷小薇体、思源黑体、马善政楷书的子集，按 SIL Open Font License 1.1 使用。',
                 'The picture is drawn with three.js, the interface with Preact. The letters are subsets of ZCOOL XiaoWei, Noto Sans SC and Ma Shan Zheng, used under the SIL Open Font License 1.1.',
               )}
+              {fonts.length > 0 && joint('', ' ') + L('别的语言用的是 {fonts} 的子集，许可一样。', 'Other languages are written in subsets of {fonts, and}, under the same licence.', { fonts })}
             </p>
             <pre class="notices" lang="en">
               {NOTICES}

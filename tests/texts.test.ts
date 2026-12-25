@@ -1,10 +1,20 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { collect, names } from '../scripts/pairs';
-import { fill, listed, named, parse, passage, percent, same, T, type Values } from '../src/i18n';
+import { afterEach, describe, expect, it } from 'vitest';
+import { check, forms, glossary, lacking, review, save, termsIn, tidy } from '../scripts/check';
+import { charactersOf } from '../scripts/letters';
+import { AROUND, NOTES, PAGES, valueOf } from '../scripts/notes';
+import { collect, LINK, names, type Entry, type Kind } from '../scripts/pairs';
+import { read, samples, written, type Owns } from '../scripts/translations';
+import { fill, keyOf, L, lang, learn, listed, named, parse, passage, percent, same, T, tr, type Lang, type Values } from '../src/i18n';
+import { isLang, LANGUAGES } from '../src/languages';
 import { num } from '../src/ui/words';
 
-const { entries, wrong } = collect(fileURLToPath(new URL('..', import.meta.url)));
+const root = fileURLToPath(new URL('..', import.meta.url));
+const { entries, wrong } = collect(root);
+afterEach(() => void (lang.value = 'zh'));
 
 describe('the texts in the source', () => {
   it('are written out as they are, with values for whatever changes in them', () => {
@@ -25,6 +35,301 @@ describe('the texts in the source', () => {
         if (!text.includes('{')) continue;
         for (const [name, forms] of names(parse(text))) if (forms.size) expect(forms, `{${name}} in ${at[0]}`).toContain('other');
       }
+  });
+
+  it('lead to the same places in both languages', () => {
+    const leads = (s: string) => [...s.matchAll(LINK)].map((m) => m[2]).sort();
+    for (const { zh, en, at } of entries) expect(leads(en), at[0]).toEqual(leads(zh));
+  });
+
+  it('come with what a translator has to know', () => {
+    const files = new Set(entries.map((e) => e.at[0].replace(/:[^:]*$/, '')));
+    expect([...files].filter((f) => !PAGES[f]), 'say in PAGES of scripts/notes.ts what these are about').toEqual([]);
+    expect(Object.keys(PAGES).filter((f) => !files.has(f)), 'these have no texts').toEqual([]);
+    const unknown = entries.flatMap((e) => (e.values ? [...names(parse(e.zh)).keys(), ...names(parse(e.en)).keys()] : []).filter((name) => !valueOf(e, name)).map((name) => `{${name}} in ${e.at[0]}`));
+    expect(unknown, 'say in VALUES of scripts/notes.ts what these stand for').toEqual([]);
+    const pairs = new Set(entries.map((e) => `${e.zh} / ${e.en}`));
+    expect(Object.keys(NOTES).filter((pair) => !pairs.has(pair)), 'the texts of these notes in scripts/notes.ts have changed or are gone').toEqual([]);
+    const places = new Set(entries.flatMap((e) => e.within.flat()));
+    expect(Object.keys(AROUND).filter((place) => !places.has(place)), 'these places in scripts/notes.ts have another name now or are gone').toEqual([]);
+  });
+
+  it('know which other texts they call by their name', () => {
+    const calls = (zh: string) => entries.find((e) => e.zh.startsWith(zh))!.calls.map((key) => entries.find((e) => e.key === key)!.en);
+    expect(calls('要接着下，就按“重新接”')).toEqual(['Rejoin']);
+    // Here the word itself is what is talked about.
+    expect(calls('吃子叫“掐”')).toEqual([]);
+  });
+
+  it('have fonts with every character', () => {
+    const fonts = ['display', 'sans'].map((f) => charactersOf(join(root, `src/assets/fonts/${f}.woff2`)));
+    const lost = [...new Set(entries.flatMap((e) => [...e.zh + e.en]))].filter((c) => c > ' ' && !/[\u00ad\u2060]/.test(c) && !fonts.some((f) => f.has(c.codePointAt(0)!)));
+    expect(lost.join(''), 'npm run fonts').toBe('');
+  });
+});
+
+describe('the languages of src/texts', () => {
+  it.each(written(root))('%s has nothing wrong and all its letters', (l) => {
+    if (!isLang(l)) throw new Error(`src/texts/${l}.json needs a line in src/languages.ts`);
+    const own = read(root, l);
+    expect(review(entries, own, l).wrong.map(([e, why]) => `${e.key} ${e.en}: ${why.join('; ')}`)).toEqual([]);
+    expect(lacking(root, l, entries, own), 'npm run fonts').toBe('');
+  });
+
+  it('have a script if their letters are not in the first fonts', () => {
+    for (const { id, tag, ...l } of LANGUAGES) {
+      expect('script' in l || id === 'zh' || id === 'en', id).toBe(true);
+      expect(Intl.getCanonicalLocales(tag)).toEqual([tag]);
+    }
+  });
+});
+
+/** A text that is not in the game. */
+const text = (zh: string, en: string, kind: Kind = 'prose', at = 'src/ui/game.tsx:1'): Entry => ({ key: keyOf(zh, en), zh, en, values: /[{}]/.test(zh + en), at: [at], kinds: [kind], beside: [], within: [], calls: [] });
+
+describe('a translation', () => {
+  const wrongs = (e: Entry, own: string, l: Lang = 'es') => check(e, own, l).wrong.join('; ');
+  const odds = (e: Entry, own: string, l: Lang = 'es') => check(e, own, l).odd.join('; ');
+  const togo = text('还有{n}步', '{n, plural, one {# turn} other {# turns}} to go');
+
+  it('has the values of the text, and a form for every number', () => {
+    expect(wrongs(togo, '{n, plural, one {Falta # turno} other {Faltan # turnos}}')).toBe('');
+    expect(wrongs(togo, '{n, plural, =1 {Falta un turno} other {Faltan # turnos}}')).toBe('');
+    expect(wrongs(togo, 'あと{n}手', 'ja')).toBe('');
+    expect(wrongs(togo, '{n, plural, other {Faltan # turnos}}')).toMatch('no form `one`, which 1 takes');
+    expect(wrongs(togo, '{n, plural, one {Falta # turno}}')).toMatch('no form `other`');
+    expect(wrongs(togo, '{n, plural, one {Falta # turno} few {x} other {Faltan # turnos}}')).toMatch('never `few`');
+    expect(wrongs(togo, 'Faltan turnos')).toMatch('{n} is missing');
+    expect(wrongs(togo, 'Faltan {m} turnos de {n}')).toMatch('there is no {m}');
+    expect(wrongs(togo, 'Faltan {n turnos')).toMatch('is missing');
+    expect(odds(togo, 'Faltan {n} turnos')).toMatch('change with the number');
+    const won = text('{who}赢了', '{Who} {who, select, you {win} pieces {win} other {wins}}');
+    expect(wrongs(won, '{who, select, you {Ganas} pieces {Ganan {who}} name {Gana {who}} other {Gana {who}}}')).toBe('');
+    expect(wrongs(won, '{who, select, me {Gano} other {Gana {who}}}')).toMatch('never `me`');
+    // What only one of the two says.
+    expect(wrongs(text('掐{n}子', 'Take from {who}'), 'Toma {n}', 'es')).toBe('');
+  });
+
+  it('is written as this game writes', () => {
+    const plain = text('成了', 'Make a square on c3, then c4xd4.');
+    expect(wrongs(plain, 'Haz un cuadrado en c3 y luego c4xd4.')).toBe('');
+    expect(wrongs(plain, 'Haz un cuadrado en c3.')).toMatch('c4xd4 is missing');
+    for (const [own, why] of [['¡Bien! c3 c4xd4', 'exclamation'], ['“c3” "c4xd4"', 'for programs'], ['c3... c4xd4', 'one character'], [' c3 c4xd4', 'a space'], ['c3  c4xd4', 'two spaces'], ['c3\nc4xd4', 'line breaks'], ['c3 c4xd4 {x}', 'no values'], ['c3 c4xd4 掐', '掐 is Chinese']])
+      expect(wrongs(plain, own), own).toMatch(why);
+    expect(wrongs(text('丢方', 'Diufang keeps 掐 as a word.'), 'Diufang conserva la palabra.')).toMatch('掐 is missing');
+    expect(wrongs(text('丢方是个好东西', 'Diufang is a good thing.'), 'Es algo bueno.')).toMatch('called Diufang');
+    expect(wrongs(text('丢方是个好东西', 'Diufang is a good thing.'), 'Хорошая игра дю\u00a0фон.', 'ru')).toBe('');
+    expect(wrongs(text('丢方是个好东西', 'Diufang is a good thing.'), 'Diufang — хорошая игра.', 'ru')).toMatch('called Дю фон');
+  });
+
+  it('fits where it stands', () => {
+    const hint = text('支招', 'Hint', 'icon');
+    expect(odds(hint, 'Pista')).toBe('');
+    expect(odds(hint, 'Sugerencia')).toMatch('room for about 9');
+    expect(odds(hint, 'ヒント', 'ja')).toBe('');
+    expect(odds(hint, 'ヒントを見る', 'ja')).toMatch('room for about 4');
+    const long = text('不计时', 'No clock', 'choice');
+    expect(odds(long, 'Descontrolado')).toMatch('too long a word');
+    expect(odds(long, 'Descon\u00adtrolado')).toBe('');
+  });
+
+  it('is asked about where something looks like a slip', () => {
+    const plain = text('一人一子，先后各 13 子', 'Each places 13 stones');
+    expect(odds(plain, 'Cada uno pone 13 piedras')).toBe('');
+    expect(odds(plain, 'Cada uno pone 12 piedras')).toMatch('other numbers');
+    expect(odds(plain, 'Cada uno pone 13 piedras.')).toMatch('it ends with .');
+    expect(odds(plain, 'cada uno pone 13 piedras')).toMatch('capital');
+    expect(odds(plain, plain.en)).toMatch('still the English');
+    expect(odds(plain, 'Cada uno pone the 13 piedras')).toMatch('“the” is still English');
+    expect(odds(plain, 'Каждый ставит 13 stones', 'ru')).toMatch('“stones” is still English');
+    expect(odds(plain, '各自13石头', 'ja')).toMatch('头 is not a Japanese character');
+    expect(odds(plain, '一人13石, 交互に', 'ja')).toMatch('not , ? :');
+    expect(odds(plain, '«Cada uno pone 13 piedras»')).toMatch('all of it stands in quotation marks');
+    expect(odds(plain, 'Cada uno pone «13 piedras')).toMatch('not closed');
+    expect(odds(text('谁先走？', 'Who moves first?'), 'Quién mueve primero?')).toMatch('begins with ¿');
+    expect(odds(text('谁先走？', 'Who moves first?'), '¿Quién mueve primero?')).toBe('');
+  });
+
+  it('is as long as it should be', () => {
+    const three = text('先丢子。再逼子。然后走子。', 'First the stones are placed. Then there is an exchange. After that they move.');
+    expect(odds(three, 'Primero se ponen las piedras. Después hay un cambio. Luego se mueven.')).toBe('');
+    expect(odds(three, 'Primero se ponen las piedras. Luego se mueven.')).toMatch('2 of 3 sentences');
+    expect(odds(three, 'Se ponen piedras.')).toMatch('Is something missing');
+  });
+
+  it('keeps every link, and translates its words', () => {
+    const story = text('新疆。[天山网](@tianshan)，[更多](research)', 'Xinjiang. [Tianshan News](@tianshan), [more](research)');
+    expect(wrongs(story, 'Xinjiang. [Noticias de Tianshan](@tianshan), [más](research)')).toBe('');
+    // Another order is another language's own affair.
+    expect(wrongs(story, '[Más](research) de Xinjiang. [Noticias de Tianshan](@tianshan)')).toBe('');
+    expect(wrongs(story, 'Xinjiang. [Noticias de Tianshan](@tianshan), más')).toMatch('link to research is missing');
+    expect(wrongs(story, 'Xinjiang. [Noticias de Tianshan] (@tianshan), [más](research)')).toMatch('link to @tianshan is missing');
+    expect(wrongs(story, 'Xinjiang. [Noticias](@noticias), [más](research)')).toMatch('one link to @noticias too many: the English has none');
+    expect(wrongs(story, '[Xinjiang](@tianshan). [Noticias de Tianshan](@tianshan), [más](research)')).toMatch('one link to @tianshan too many');
+  });
+
+  it('stands upright in Japanese where the Chinese does', () => {
+    const quote = text('甚至羊粪蛋|都可以', 'Even sheep droppings will do', 'quote');
+    expect(wrongs(quote, 'Hasta las cagarrutas|sirven')).toMatch('Leave it out');
+    expect(wrongs(quote, '羊の糞でも|駒になる', 'ja')).toBe('');
+    expect(odds(quote, '夏は門の前の木陰で、冬は日のあたる塀の下で', 'ja')).toBe('');
+    expect(odds(quote, '羊の糞でも盤の上に置けば立派な駒になる', 'ja')).toMatch('has 19');
+  });
+
+  it('is Russian as it is printed', () => {
+    const ask = text('谁先走', 'Who moves first');
+    expect(odds(ask, 'Кто ходит первым', 'ru')).toBe('');
+    expect(odds(ask, 'Кто пойдет первым', 'ru')).toMatch('“пойдет”: ё is written');
+    // Here it is no slip.
+    expect(odds(ask, 'Кто выйдет, вышел, падает, станет первым. Легко, и все мертвы', 'ru')).not.toMatch('ё');
+    expect(odds(ask, 'Кто “ходит” первым', 'ru')).toMatch('« »');
+    expect(wrongs(ask, 'Ктo ходит первым', 'ru')).toMatch('two alphabets');
+    expect(wrongs(ask, 'Кто - первый', 'ru')).toMatch('A dash');
+    expect(tidy('Игра дю фон — для двоих', 'ru')).toBe('Игра дю\u00a0фон\u00a0— для двоих');
+    expect(tidy('On joue « ici » ?', 'es')).toBe('On joue «\u00a0ici\u00a0»\u00a0?');
+    const some = text('掐{n}子', 'Take {n, plural, one {# stone} other {# stones}}');
+    expect(wrongs(some, '{n, plural, one {Бей # камень} few {Бей # камня} many {Бей # камней} other {Бей # камня}}', 'ru')).toBe('');
+    expect(wrongs(some, '{n, plural, one {Бей # камень} other {Бей # камней}}', 'ru')).toMatch(/no form `many`, which 0 takes; .*no form `few`, which 2 takes/);
+    expect(odds(some, '{n, plural, one {Бей камень} few {Бей # камня} many {Бей # камней} other {Бей # камня}}', 'ru')).toMatch('`one` is for 21, 31');
+    expect(odds(some, '{n, plural, =1 {Бей камень} one {Бей # камень} few {Бей # камня} many {Бей # камней} other {Бей # камня}}', 'ru')).toBe('');
+    expect([...forms('ru').keys()].sort()).toEqual(['few', 'many', 'one']);
+  });
+
+  it('has its own word between the things of a list', () => {
+    const idle = text('没人{idle, "或者", taking {掐子} other {再逼子}}', 'nobody {idle, " or ", taking {taking a stone} other {holding another exchange}}');
+    expect(wrongs(idle, 'nadie {idle, " o ", taking {quita piedra} other {hace otro cambio}}')).toBe('');
+    expect(wrongs(idle, 'nadie {idle, " or ", taking {quita piedra} other {hace otro cambio}}')).toMatch('" or " is still English');
+    expect(wrongs(idle, '誰も{idle, "または", taking {取らず} other {交換せず}}', 'ja')).toBe('');
+  });
+
+  it('begins a sentence with a capital letter, whatever is put in', () => {
+    const plays = text('该{who}了', '{Who} to play');
+    learn('es', { any: { [keyOf('老把式', 'the Old Hand')]: { es: 'el Viejo' }, [keyOf('你', 'you')]: { es: 'tú' } } });
+    expect(odds(plays, 'Juega {who}')).toBe('');
+    expect(odds(plays, '{Who} juega')).toBe('');
+    expect(odds(plays, '{who} juega')).toMatch('write {Who} instead');
+    expect(odds(plays, 'Ahora {Who}')).toMatch('In the middle of one it is {who}');
+    // Here the capital letters are those of the form.
+    expect(odds(text('还有{n}步', '{n, plural, one {One turn} other {# turns}} to go'), '{n, plural, one {Falta # turno} other {Faltan # turnos}}')).toBe('');
+  });
+
+  it('is shown with something in the place of its values', () => {
+    expect(samples(togo, '{n, plural, one {Falta # turno} other {Faltan # turnos}}', 'es')).toEqual(['Falta 1 turno', 'Faltan 2 turnos', 'Faltan 5 turnos']);
+    expect(lang.value).toBe('zh');
+  });
+});
+
+describe('the file of a language', () => {
+  const all = [text('开局', 'Play', 'menu', 'src/ui/home.tsx:3'), text('学棋', 'Learn', 'menu', 'src/ui/home.tsx:9'), text('再走{n}步', '{n} more', 'big', 'src/ui/words.ts:1')];
+  const own: Owns = new Map(all.slice(0, 2).map((e, i) => [e.key, { zh: e.zh, en: e.en, text: ['Jugar', 'Aprender'][i] }]));
+  const inFolder = (run: (folder: string) => void) => {
+    const folder = mkdtempSync(join(tmpdir(), 'texts-'));
+    mkdirSync(join(folder, 'src/texts'), { recursive: true });
+    try {
+      run(folder);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  };
+
+  it('has every text on a line of its own, and those that are missing as empty ones', () =>
+    inFolder((folder) => {
+      save(folder, 'es', all, own);
+      expect(written(folder)).toEqual(['es']);
+      const file = readFileSync(join(folder, 'src/texts/es.json'), 'utf8');
+      expect(file).toContain(`\n    "${all[0].key}": { "zh": "开局", "en": "Play", "es": "Jugar" },\n`);
+      expect(file).toContain(`"en": "{n} more", "es": "" }`);
+      const again = read(folder, 'es');
+      expect([...again.values()].map((o) => o.text)).toEqual(['Jugar', 'Aprender', '']);
+      save(folder, 'es', all, again);
+      expect(readFileSync(join(folder, 'src/texts/es.json'), 'utf8')).toBe(file);
+      expect(review(all, again, 'es')).toMatchObject({ missing: [all[2]], wrong: [], odd: [], gone: 0 });
+    }));
+
+  it('keeps a translation when one of the two texts changes, and says so', () =>
+    inFolder((folder) => {
+      const [play, learnIt, more] = all;
+      const now = [text(play.zh, 'New game', 'menu', play.at[0]), more];
+      expect(review(now, own, 'es')).toMatchObject({ missing: now, gone: 2 });
+      save(folder, 'es', now, own);
+      const again = read(folder, 'es');
+      expect(again.get(now[0].key)).toEqual({ zh: '开局', en: 'New game', text: 'Jugar', was: 'Play' });
+      expect(again.has(learnIt.key)).toBe(false);
+      expect(review(now, again, 'es').odd[0][1][0]).toMatch('“Play”');
+    }));
+});
+
+describe('a language as a whole', () => {
+  const pairs: [string, string, string][] = [
+    ['方', 'square', 'cuadrado'],
+    ['双方', 'double square', 'cuadrado doble'],
+    ['走子', 'move', 'mover'],
+    ['成一方', 'Make a square', 'Forma un cuadrado'],
+    ['成两方', 'Make two squares', 'Forma dos cuadrados'],
+    ['开这个方', 'Open this square', 'Abre esta casilla'],
+    ['一个双方', 'One double square', 'Un cuadrado doble'],
+    ['轮着走子', 'Take turns to move', 'Se mueve por turnos'],
+    ['先围这个格', 'Stay with this box', 'Quédate en esta casilla'],
+  ];
+  const all = pairs.map(([zh, en], i) => text(zh, en, i < 3 ? 'word' : 'prose', i < 3 ? 'src/content/glossary.ts:1' : 'src/ui/game.tsx:1'));
+  const own = (change: Record<string, string> = {}): Owns => new Map(all.map((e, i) => [e.key, { zh: e.zh, en: e.en, text: change[e.en] ?? pairs[i][2] }]));
+  const odd = (o: Owns, some = all) => review(some, o, 'es').odd.map(([e, why]) => `${e.en}: ${why.join('; ')}`);
+
+  it('has one word for one thing', () => {
+    expect(odd(own())).toEqual(['Open this square: “cuadrado” is your word for 方 square, and it is not in here']);
+    expect(odd(own({ 'Open this square': 'Abre este cuadrado' }))).toEqual([]);
+    expect(termsIn(all[6]).map((t) => t.en)).toEqual(['double square']);
+    expect(odd(own({ 'Open this square': 'Abre este cuadrado', 'Stay with this box': 'Quédate en este cuadrado' }))).toMatchObject([expect.stringMatching(/Stay with this box: .*The English speaks of a box/)]);
+  });
+
+  it('is told how a word begins in other forms', () => {
+    const move = (o: Owns) => glossary(all, o, 'es').find((g) => g.term.en === 'move')!;
+    expect(move(own())).toMatchObject({ word: 'mover', without: [all[7]] });
+    const told = own();
+    told.set(all[2].key, { ...told.get(all[2].key)!, also: 'muev' });
+    expect([...move(told).forms.keys()]).toEqual(['mueve']);
+    expect(move(told).without).toEqual([]);
+  });
+
+  it('calls a button by its name, and has two names for two of them', () => {
+    const [rejoin, go, stop, end] = [text('重新接', 'Rejoin', 'button'), text('要接着下，就按“重新接”', 'To go on, press “Rejoin”'), text('不下了', 'Stop here', 'button'), text('认输', 'Resign', 'button')];
+    go.calls = [rejoin.key];
+    const some = [rejoin, go, stop, end];
+    const with_ = (...texts: string[]): Owns => new Map(some.map((e, i) => [e.key, { zh: e.zh, en: e.en, text: texts[i] }]));
+    expect(odd(with_('Reconectar', 'Para seguir, pulsa «Reconectar»', 'Dejarlo', 'Rendirse'), some)).toEqual([]);
+    expect(odd(with_('Reconectar', 'Para seguir, pulsa «Volver»', 'Dejarlo', 'Dejarlo'), some)).toEqual([
+      'To go on, press “Rejoin”: 重新接 Rejoin is called “Reconectar” where it stands, and here it has another name',
+      'Resign: “Dejarlo” is also what you have for 不下了 Stop here. Can one tell them apart where they stand?',
+    ]);
+  });
+
+  it('has the same quotation marks everywhere', () => {
+    const some = [1, 2, 3, 4].map((n) => text(`说“${n}”`, `Say “${n}”`));
+    const quoted: Owns = new Map(some.map((e, i) => [e.key, { zh: e.zh, en: e.en, text: i ? `Di «${i + 1}»` : 'Di “1”' }]));
+    expect(odd(quoted, some)).toEqual(['Say “1”: the quotation mark is “ here, and « in most of your texts']);
+  });
+});
+
+describe('a language that is not in the source', () => {
+  const words = (texts: [string, string, string][]) => learn('es', { any: Object.fromEntries(texts.map(([zh, en, es]) => [keyOf(zh, en), { es }])) });
+
+  it('says a text in its own words, and in English what it does not have', () => {
+    words([['开局', 'Play', 'Jugar'], ['放一遍', 'Play', 'Reproducir'], ['学棋', 'Learn', '']]);
+    lang.value = 'es';
+    expect([L('开局', 'Play'), L('放一遍', 'Play'), L('学棋', 'Learn'), tr({ zh: '设置', en: 'Settings' })]).toEqual(['Jugar', 'Reproducir', 'Learn', 'Settings']);
+    lang.value = 'zh';
+    expect(L('开局', 'Play')).toBe('开局');
+  });
+
+  it('writes digits, and chooses its forms by them', () => {
+    words([['还有{n}步', '{n, plural, one {# turn} other {# turns}} to go', '{n, plural, one {Falta # turno} other {Faltan # turnos}}'], ['{who}赢了', '{Who} won', '{who, select, you {Ganas} other {Gana {who}}}'], ['碎娃', 'the Kid', 'el Crío']]);
+    const togo = (n: number) => L('还有{n}步', '{n, plural, one {# turn} other {# turns}} to go', { n: num(n) });
+    expect(togo(2)).toBe('还有两步');
+    lang.value = 'es';
+    expect([togo(1), togo(2)]).toEqual(['Falta 1 turno', 'Faltan 2 turnos']);
+    const won = (who: Values[string]) => L('{who}赢了', '{Who} won', { who });
+    expect([won({ zh: '你', en: 'you', is: 'you' }), won({ zh: '碎娃', en: 'the Kid' }), won(named('Ana'))]).toEqual(['Ganas', 'Gana el Crío', 'Gana Ana']);
+    expect(tr(listed([same('a'), same('b')], 'or'))).toBe('a o b');
   });
 });
 

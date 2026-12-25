@@ -1,7 +1,7 @@
 // Everything that people read comes through here.
 //
 // Chinese and English stand side by side in the source, at the place where they are used. Every other
-// language is a file in src/texts that gives its own words for each such pair.
+// language is a file in src/texts that gives its own words for each such pair; speak.ts fetches it.
 //
 // A text with values in it is written as a message, in all languages alike. The format is a small part of
 // ICU MessageFormat, which people and programs that translate know already:
@@ -12,7 +12,7 @@
 //   {who, select, you {You resign} other {{Who} resigns}}   by what the value is, see `is` below
 //   {shapes, and}   {shapes, or}   {shapes, " or "}         a list and how it is joined; the words for each may follow as in a select
 import { signal } from '@preact/signals';
-import { isLang, languageOf, type Lang } from './languages';
+import { isLang, isSource, languageOf, type Lang } from './languages';
 
 export type { Lang };
 
@@ -42,17 +42,17 @@ export const chosenLang = (): Lang | null => {
     return null;
   }
 };
-/** Chinese until the visitor chooses otherwise, whatever the browser speaks. */
-export const lang = signal<Lang>(chosenLang() ?? 'zh');
-
-export function setLang(l: Lang) {
-  lang.value = l;
+export function choose(l: Lang) {
   try {
     localStorage.setItem('diufang.lang', l);
   } catch {
     // private browsing: the choice lasts until the page closes
   }
 }
+
+const chosen = chosenLang() ?? 'zh';
+/** The language that is on. Chinese until the visitor chooses otherwise, whatever the browser speaks; any but these two is English until its words are there. */
+export const lang = signal<Lang>(isSource(chosen) ? chosen : 'en');
 
 /**
  * Every visible string goes through here, with both languages side by side, so a missing translation is a
@@ -79,13 +79,27 @@ export const tr = (t: Text): string => {
   return !other ? translated(t.zh, t.en) : typeof other === 'function' ? other() : tr(other);
 };
 
-/** What the language that is on makes of a pair: `words` is filled by whoever loads one. */
-export const words = new Map<string, string>();
-/** What a pair is called in the files. */
-export const pair = (zh: string, en: string) => `${zh}\n${en}`;
+/** What a file in src/texts holds: for every file of the source its texts, by their keys, in each language that it gives. */
+export type Words = Record<string, Record<string, Partial<Record<string, string>>>>;
+
+/** What a pair is called in there: FNV-1a over both, in 32 bits. */
+export function keyOf(zh: string, en: string): string {
+  let h = 0x811c9dc5;
+  for (const s of [zh, '\n', en]) for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+const known = new Map<Lang, Map<string, string>>();
+/** Whether the words of a language are there. */
+export const knows = (l: Lang) => isSource(l) || known.has(l);
+export function learn(l: Lang, words: Words) {
+  const own = new Map<string, string>();
+  for (const place of Object.values(words)) for (const [key, text] of Object.entries(place)) if (text[l]) own.set(key, text[l]);
+  known.set(l, own);
+}
 
 function translated(zh: string, en: string, values?: Values): string {
-  const own = words.get(pair(zh, en));
+  const own = known.get(lang.value)?.get(keyOf(zh, en));
   if (own === undefined) return values ? fill(en, values, 'en') : en;
   return values ? fill(own, values, lang.value) : own;
 }
@@ -197,7 +211,7 @@ function say(parts: Part[], values: Values, l: Lang): string {
     }
     const v = values[p.name];
     const form = (x: One): string => {
-      if (typeof x === 'object' && typeof x.other === 'object' && l !== 'zh' && l !== 'en') return form(x.other);
+      if (typeof x === 'object' && typeof x.other === 'object' && !isSource(l)) return form(x.other);
       if (!p.cases) return word(x, l);
       const known = typeof x === 'object';
       const n = known ? x.n! : (x as number);
@@ -216,7 +230,7 @@ function chain(names: string[], how: string | undefined, l: Lang): string {
   if (how?.[0] === '"') return names.join(how.slice(1, -1));
   const comma = l === 'zh' || languageOf(l).dense ? '、' : ', ';
   if (names.length < 2 || (how !== 'and' && how !== 'or')) return names.join(comma);
-  if (l !== 'zh' && l !== 'en') return new Intl.ListFormat(locale(l), { type: how === 'and' ? 'conjunction' : 'disjunction' }).format(names);
+  if (!isSource(l)) return new Intl.ListFormat(locale(l), { type: how === 'and' ? 'conjunction' : 'disjunction' }).format(names);
   const last = l === 'zh' ? { and: '和', or: '或' }[how] : ` ${how} `;
   return names.slice(0, -1).join(comma) + last + names[names.length - 1];
 }

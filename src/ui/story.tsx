@@ -9,7 +9,7 @@ import { dayOf, runOn } from '../game/solve';
 import { daily, learned, past, records, solved } from '../game/store';
 import { L, named, tr } from '../i18n';
 import { Tallied } from './icons';
-import { Group, Item } from './kit';
+import { Group, Item, together } from './kit';
 import { EFFORT } from './puzzle-words';
 import { ruleName } from './words';
 
@@ -22,9 +22,9 @@ const Strokes = ({ n }: { n: number }) => (
   </span>
 );
 
-/** Somebody or something, strokes for how often, and the rest in figures. */
-export const Counted = ({ name, n, children }: { name: string; n: number; children: ComponentChildren }) => (
-  <div class="row" data-many={n > 15 || undefined}>
+/** Somebody or something, strokes for how often, and the rest in figures. The strokes stand below each other, behind the longest name `among` all of them. */
+export const Counted = ({ name, among = [name], n, children }: { name: string; among?: string[]; n: number; children: ComponentChildren }) => (
+  <div class="row" data-many={n > 15 || undefined} style={{ '--long': together(among) }}>
     <b title={name}>{name}</b>
     <Strokes n={n} />
     <small>{children}</small>
@@ -103,11 +103,12 @@ export function Others() {
   const puzzles = LEVELS.map((level) => PUZZLES.filter((p) => p.level === level)).map((all, i) => ({ name: tr(EFFORT[LEVELS[i]]), all: all.length, done: all.filter((p) => solved.value[p.id]).length }));
   const { best } = daily.value;
   const run = runOn(dayOf(new Date()));
-  const part = (rows: typeof lessons) =>
+  const everyDay = L('天天做', 'Every day');
+  const part = (rows: typeof lessons, ...more: string[]) =>
     rows.map(
       ({ name, all, done }) =>
         done > 0 && (
-          <Counted key={name} name={name} n={done}>
+          <Counted key={name} name={name} among={[...rows.map((r) => r.name), ...more]} n={done}>
             <span>
               {done} / {all}
             </span>
@@ -120,9 +121,9 @@ export function Others() {
       {here.length > 0 && <People title={L('坐在一搭下的', 'Around one board')} all={here} />}
       {puzzles.some((p) => p.done) && (
         <Group title={L('做出来的残局', 'Puzzles solved')} class="beaten solved">
-          {part(puzzles)}
+          {part(puzzles, everyDay)}
           {best > 1 && (
-            <Counted name={L('天天做', 'Every day')} n={best}>
+            <Counted name={everyDay} among={[...puzzles.map((p) => p.name), everyDay]} n={best}>
               {run > 1 && run < best && <span>{L('眼下 {n} 天', '{n} so far', { n: run })}</span>}
               <span>{run === best ? L('连着 {n} 天', '{n} in a row', { n: best }) : L('最长 {n} 天', '{n} at best', { n: best })}</span>
             </Counted>
