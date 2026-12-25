@@ -42,6 +42,7 @@ export function woodMaterial(kit: Kit, name: string, o: { pale: string; dark: st
   return kit.surface({
     name: `wood-${name}`,
     relief: true,
+    crisp: true,
     vertexPars: 'attribute vec2 aRound; attribute vec3 aWood; varying vec2 vRound; varying vec3 vWood;',
     vertex: 'vRound = aRound; vWood = aWood;',
     fragment: /* glsl */ `

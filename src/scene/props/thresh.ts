@@ -76,7 +76,8 @@ export function heap(kit: Kit, o: { many: number; radius: number; height: number
   };
   if (o.height > 0.5) all.core(o.radius, mound, kit.fine(8, 3), kit.fine(20, 8));
   const steps = kit.fine(2);
-  const many = Math.round(o.many * (kit.light ? 0.6 : 1));
+  const many = kit.count(o.many);
+  const broad = Math.sqrt(o.many / many);
   for (let i = 0; i < many; i++) {
     const [a, r] = [rand.next() * 6.283, o.radius * Math.pow(rand.next(), 0.62)];
     const [cx, cz] = [Math.cos(a) * r, Math.sin(a) * r];
@@ -93,7 +94,7 @@ export function heap(kit: Kit, o: { many: number; radius: number; height: number
       const low = mound(x, z);
       path.push(V(x, Math.max(0.014, low * (1 - sunk) + lift * Math.min(1, 0.4 + low * 4) + tilt * u * length + wild * length * 0.45), z));
     }
-    all.add(path, rand.range(0.009, 0.0175) * (kit.light ? 1.3 : 1), rand.next(), (p) => THREE.MathUtils.clamp((mound(p.x, p.z) + 0.05 - p.y) / 0.22 + 0.18, 0, 1) * Math.min(1, o.height * 3));
+    all.add(path, rand.range(0.009, 0.0175) * broad, rand.next(), (p) => THREE.MathUtils.clamp((mound(p.x, p.z) + 0.05 - p.y) / 0.22 + 0.18, 0, 1) * Math.min(1, o.height * 3));
   }
   return all.build();
 }
@@ -104,11 +105,12 @@ export function heap(kit: Kit, o: { many: number; radius: number; height: number
  */
 export function stubble(kit: Kit, plants: number, rand: Rand): THREE.BufferGeometry {
   const all = new Stalks();
+  const share = kit.count(100) / 100;
   for (let i = 0; i < plants; i++) {
     const foot = V(((i + rand.range(0.1, 0.9)) / plants - 0.5) * 2.2, 0, rand.near(0, 0.22));
     const [a, lean, high] = [rand.next() * 6.283, rand.range(0.05, 0.38), rand.range(0.85, 1.4)];
     const slant = V(rand.near(0, 0.5), 0, rand.near(0, 0.5));
-    const many = Math.round(rand.range(3.5, 7.5) * (kit.light ? 0.6 : 1));
+    const many = Math.max(2, Math.round(rand.range(3.5, 7.5) * share));
     for (let k = 0; k < many; k++) {
       const [b, r] = [rand.next() * 6.283, 0.12 * Math.sqrt(rand.next())];
       const out = V(Math.cos(b) * r, 0, Math.sin(b) * r);
@@ -117,7 +119,7 @@ export function stubble(kit: Kit, plants: number, rand: Rand): THREE.BufferGeome
       const luck = rand.next();
       top.y = luck < 0.12 ? high * rand.range(0.2, 0.55) : luck > 0.96 ? high * 1.35 : high + out.dot(slant) * 4 + rand.near(0, 0.07);
       if (luck < 0.05) top.add(V(Math.cos(b) * 0.8, 0, Math.sin(b) * 0.8));
-      all.add([foot.clone().add(out), top], rand.range(0.017, 0.027) * (kit.light ? 1.4 : 1), rand.next(), (p) => 0.75 - 0.75 * Math.min(1, p.y / 0.8));
+      all.add([foot.clone().add(out), top], rand.range(0.017, 0.027) / Math.sqrt(share), rand.next(), (p) => 0.75 - 0.75 * Math.min(1, p.y / 0.8));
     }
     // dry leaves still hang on some
     if (rand.next() < 0.7) {

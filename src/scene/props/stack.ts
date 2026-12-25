@@ -16,9 +16,9 @@ export const clear = () => sheet(4).canvas;
 /** … but the top of a straw stack on one side, as the sun sees it, with the ends that stick out of it. */
 export function stack(n: number, r: () => number): HTMLCanvasElement {
   const x = sheet(n);
-  const [cx, cz, round] = [-1.5, 5.53, 3.75]; // a canvas counts downwards
+  const [cx, cz, round] = [0.4, 4.02, 2.25]; // a canvas counts downwards
   const edge = (a: number) => round * (1 + 0.012 * Math.sin(a * 9 + 1) + 0.008 * Math.sin(a * 23 + 4));
-  const ends = Array.from({ length: 520 }, () => ({ a: r() * 3.6 - 3.37, lean: (r() - 0.5) * 1.7, long: 0.05 + 0.34 * r() ** 3, wide: 0.02 + 0.05 * r() }));
+  const ends = Array.from({ length: 330 }, () => ({ a: r() * 3.6 - 3.37, lean: (r() - 0.5) * 1.7, long: 0.05 + 0.34 * r() ** 3, wide: 0.02 + 0.05 * r() }));
   x.fillStyle = '#000';
   x.scale(n / TILE, n / TILE);
   // it lies across the edge where the tile repeats

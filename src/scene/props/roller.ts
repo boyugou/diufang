@@ -19,7 +19,7 @@ function stone(kit: Kit): THREE.BufferGeometry {
   const pos: number[] = [];
   const at: number[] = [];
   const index: number[] = [];
-  const [per, steps] = [kit.fine(6, 3), kit.fine(20, 7)];
+  const [per, steps] = [kit.fine(5, 3), kit.fine(20, 7)];
   const sides = RIBS * per;
   const row = (points: [x: number, r: number, a: number, worn: number, deep: number, end: number][]) => {
     const from = pos.length / 3;
@@ -94,6 +94,7 @@ function stoneMaterial(kit: Kit) {
   return kit.surface({
     name: 'roller',
     relief: true,
+    crisp: true,
     vertexPars: 'attribute vec3 aStone; varying vec3 vStone;',
     vertex: 'vStone = aStone;',
     fragment: /* glsl */ `
@@ -105,15 +106,22 @@ function stoneMaterial(kit: Kit) {
         return smoothstep(.55,.95, sin(u*6.283)*.5+.5)*smoothstep(.42,.60, noise(vec3(p*3.1, floor(u))));
       }
       // small and ragged, where a harder grain fell out
-      float pocks(vec3 q){ return smoothstep(.60,.78, .62*noise(q*19.+3.)+.38*noise(q*41.))*smoothstep(.42,.62, noise(q*2.3+5.)); }
+      float pocks(vec3 q){ return smoothstep(.60,.78, .62*noise(q*19.+3.)+.38*noise(q*41.))*smoothstep(.42,.62, noise(q*2.3+5.))*seen(24.*length(fwidth(vQ))); }
       float relief(vec3 q){
         float rough_ = 1.-.8*vStone.x;
-        return .030*fbm(q*3.1)*rough_ + .016*noise(q*13.)*rough_ + .006*noise(q*31.)*rough_ - .014*hewn(q)*rough_ - .012*pocks(q);
+        // the ends are broken off in facets, with an edge between any two of them
+        float facets = abs(noise(q*5.5+2.)-.5)+.5*abs(noise(q*12.5)-.5);
+        float h = .055*facets*vStone.z + .030*fbm(q*3.1)*rough_;
+        #ifndef LIGHT
+        h += .016*noise(q*13.)*rough_ + .006*noise(q*31.)*rough_*seen(31.*length(fwidth(vQ))) - .014*hewn(q)*rough_ - .012*pocks(q);
+        #endif
+        return h;
       }
       void surf(inout Surf s){
-        vec3 q = vQ; float n = fbm(q*1.3), m = fbm(q*5.+4.), g = noise(q*46.);
+        vec3 q = vQ; float n = fbm(q*1.3), m = fbm(q*5.+4.), g = .45*noise(q*46.)+.55*noise(q*21.+7.);
         vec3 c = mix(${rgb('#74716a')}, ${rgb('#a8a294')}, smoothstep(.25,.75, .6*n+.5*m));
-        c *= .84+.30*g;
+        c *= .74+.50*g;
+        c = mix(c, ${rgb('#d8d2c2')}, .28*smoothstep(.70,.92, noise(q*23.+4.))*smoothstep(.35,.65, noise(q*1.7+1.)));
         c = mix(c, ${rgb('#5f635f')}, .5*smoothstep(.62,.8, noise(q*vec3(1.6,5.,5.)+2.)));
         c = mix(c, c*1.22+.02, vStone.x*.7);
         c *= 1.-.22*hewn(q)*(1.-vStone.x);

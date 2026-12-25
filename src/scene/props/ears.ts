@@ -18,8 +18,8 @@ function tell(g: THREE.BufferGeometry, part: number, seed: number) {
 /** A husk with the grain in it: a pointed boat with a keel, its tip at +x. */
 function husk(kit: Kit) {
   const g = tube([V(0, 0, 0), V(0.08, 0.009, 0), V(0.17, 0.008, 0), V(0.245, 0, 0)], {
-    steps: kit.fine(6, 3),
-    sides: kit.fine(6, 4),
+    steps: kit.fine(5, 3),
+    sides: kit.fine(5, 4),
     radius: (t) => 0.004 + Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94)), 0.75) * 0.5,
   });
   const p = g.attributes.position;
@@ -53,7 +53,9 @@ function ear(kit: Kit, line: THREE.Vector3[], o: { long: number; roll: number; l
       const root = at.clone().addScaledVector(over, side * 0.024).addScaledVector(out, lift * 0.075);
       const seed = rand.next();
       const g = boat.clone().applyQuaternion(q.setFromUnitVectors(AHEAD, way)).scale(size, size, size).translate(root.x, root.y, root.z);
-      parts.push(tell(g, 0, seed));
+      // of those on the underside only the awns show
+      if (lift < 0) g.dispose();
+      else parts.push(tell(g, 0, seed));
       if (rand.next() > 0.86) continue;
       const tip = root.clone().addScaledVector(way, 0.23 * size);
       const reach = rand.range(0.85, 1.15) * (0.8 + 0.3 * Math.sin(Math.PI * t));
@@ -61,7 +63,7 @@ function ear(kit: Kit, line: THREE.Vector3[], o: { long: number; roll: number; l
       const end = tip.clone().addScaledVector(straight, reach).addScaledVector(over, side * rand.range(0, 0.16)).add(V(0, rand.near(0.02, 0.09), 0));
       end.y = Math.max(0.012, end.y);
       const middle = tip.clone().lerp(end, 0.5).addScaledVector(over, -side * rand.range(0, 0.035));
-      parts.push(tell(tube([tip, middle, end], { steps: kit.fine(4, 2), sides: 3, radius: (u) => 0.0068 * (1 - 0.8 * u) }), 1, seed));
+      parts.push(tell(tube([tip, middle, end], { steps: kit.fine(3, 2), sides: 3, radius: (u) => 0.0068 * (1 - 0.8 * u) }), 1, seed));
     }
   }
   boat.dispose();

@@ -4,7 +4,7 @@ import { chaff } from './chaff';
 import { earMaterial, ears } from './ears';
 import { fork, grain, grainMaterial } from './fork';
 import { Rand, type Kit, type Part } from './kit';
-import type { Spot } from './layout';
+import { field as waver, type Spot } from './layout';
 import { Litter } from './litter';
 import { roller } from './roller';
 import { straw, strawMaterial } from './straw';
@@ -36,7 +36,7 @@ interface Pile extends Spot {
 }
 
 /** The straw that has been forked aside: thin along the swept ground, then in heaps. It lies where it lies, whatever the board. */
-function piles(): Pile[] {
+function piles(light: boolean): Pile[] {
   const p = new Rand(61);
   const all: (Pile & { r: number })[] = [];
   const drop = (x: number, z: number, shape: number, size: number, r: number) => {
@@ -51,15 +51,17 @@ function piles(): Pile[] {
   for (let i = 0; i < 900; i++) {
     const [x, z] = [p.range(-13, 20), p.range(-19, 9.5)];
     const out = afield(x, z);
-    if (out < 0.5 || z < edge(x) + 1 || p.next() > Math.exp(-Math.max(0, out - 3) / 5)) continue;
+    if (out < 0.5 || z < edge(x) + 2.6 || p.next() > Math.exp(-Math.max(0, out - 3) / 5)) continue;
     drop(x, z, out < 1.6 ? 3 : 2 + (p.next() < 0.5 ? 1 : 0), p.range(0.7, 1.1), out < 1.6 ? 1.05 : 1.35);
   }
+  // On a weak machine the ground this near to the eye is only painted roughly, so more of it is covered.
+  if (light) for (let i = 0; i < 150; i++) drop(p.range(-7, 8), p.range(9.2, 12), 2, p.range(0.8, 1.2), 0.6);
   return all;
 }
 
 export function wheat(kit: Kit): Part[] {
   const time = { value: 0 };
-  const layer = piles();
+  const layer = piles(kit.light);
   const heaps = new Litter(
     kit,
     [
@@ -72,7 +74,9 @@ export function wheat(kit: Kit): Part[] {
     layer.length,
     { strewn: true, tall: true },
   );
-  const field = new Litter(kit, [0, 1, 2].map((i) => stubble(kit, 5, new Rand(81 + i))), threshed(kit, 'field', time), 400, { strewn: true });
+  const field = new Litter(kit, kit.shapes([81, 82, 83]).map((seed) => stubble(kit, 5, new Rand(seed))), threshed(kit, 'field', time), 400, { strewn: true });
+  // the shadows of things are only worked out near the board
+  for (const m of field.meshes) m.castShadow = false;
   const straws = new Litter(kit, kit.shapes(STALKS).map((o, i) => straw(kit, o.long, o, new Rand(35 + i))), strawMaterial(kit, DUST), 30, { strewn: true });
   const grains = new Litter(kit, [grain(kit)], grainMaterial(kit), 40, { strewn: true });
   const bunch = kit.mesh(ears(kit, new Rand(25)), earMaterial(kit));
@@ -86,7 +90,7 @@ export function wheat(kit: Kit): Part[] {
       object: stone.object,
       place(l) {
         const turn = l.tall ? 0.3 : 0.6;
-        const at = l.tall ? l.stand(stone.object, 2.9, -l.clear.z - 2.8, turn, 2.7) : l.stand(stone.object, -l.clear.x + 2.85, -l.clear.z - 3.8, turn, 2.7);
+        const at = l.tall ? l.stand(stone.object, 3.1, -l.clear.z - 2.3, turn, 2.7) : l.stand(stone.object, -l.clear.x + 2.85, -l.clear.z - 3.8, turn, 2.7);
         l.touch(at, stone.half + 0.5, 1.5, turn, 0.85, 0.35);
       },
     },
@@ -107,7 +111,8 @@ export function wheat(kit: Kit): Part[] {
       object: bunch,
       place(l) {
         const turn = l.tall ? 0.1 : 0.12;
-        const at = l.stand(bunch, -l.clear.x + (l.tall ? 1.4 : 2.2), l.clear.z + (l.tall ? 0.85 : 0.72), turn, 0.75);
+        const at = l.stand(bunch, -l.clear.x + (l.tall ? 1.4 : 2.2), l.clear.z + (l.tall ? 0.85 : 0.72), turn, 1.3);
+        bunch.visible = at.size > 0;
         l.touch(at, 1.3, 0.55, turn, 0.4);
       },
     },
@@ -138,7 +143,7 @@ export function wheat(kit: Kit): Part[] {
       place(l) {
         const p = new Rand(23);
         straws.begin(l);
-        for (const at of l.scatter(p, 26, { size: 0.4, swept: 0.75, reach: 3 })) {
+        for (const at of l.scatter(p, 20, { size: 0.4, swept: 0.75, reach: 3 })) {
           const shape = Math.floor(p.next() * STALKS.length) % straws.meshes.length;
           const { long, joint } = STALKS[shape];
           straws.put(shape, at, { turn: p.next() * 6.28 }, [p.next(), p.next() * 0.6, joint, p.next()], [Math.min(1, 0.5 * long), 0.055, 0.3]);
@@ -151,10 +156,14 @@ export function wheat(kit: Kit): Part[] {
       place(l) {
         const p = new Rand(91);
         field.begin(l);
-        for (let row = 0; row < 7; row++) for (let x = -17; x < 34; x += 1.9) {
-          const z = edge(x) - 0.7 - row * 2.2 + p.near(0, 0.12);
-          const turn = -Math.atan2(edge(x + 1) - edge(x - 1), 2) + (p.next() < 0.5 ? Math.PI : 0);
-          field.put(Math.floor(p.next() * 3), { x: x + p.near(0, 0.3), z }, { turn, size: p.range(0.85, 1.12) }, [p.next(), 0.2 + 0.5 * p.next(), 0, 0]);
+        // the picture ends the sooner the further to the right one looks
+        for (let row = 0; row < 7; row++) for (let x = -15; x < 30 - 3 * row; x += 1.9) {
+          const spot = { x: x + p.near(0, 0.9), z: edge(x) - 0.7 - row * 2.2 + p.near(0, 0.45) };
+          const turn = -Math.atan2(edge(x + 1) - edge(x - 1), 2) + p.near(0, 0.2) + (p.next() < 0.5 ? Math.PI : 0);
+          const [shape, high, kind] = [Math.floor(p.next() * 3), p.range(0.9, 1.1), p.next()];
+          // it did not come up equally well everywhere, and here and there not at all
+          const grown = waver(spot.x * 0.42 + 40, spot.z * 0.5);
+          if (grown > 0.2) field.put(shape, spot, { turn, size: high * (0.66 + 0.56 * grown) }, [kind, 0.2 + 0.5 * p.next(), 0, 0]);
         }
         field.done();
       },
