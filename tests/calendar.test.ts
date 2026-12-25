@@ -12,7 +12,7 @@ const own = all.filter((l) => beforeLast(l, 'and'));
 
 describe('a date', () => {
   it('is what Unicode says, where a browser may not know it', () => {
-    expect(own).toEqual(['uz', 'kk', 'ky', 'mn']);
+    expect(own).toEqual(['uz', 'ky', 'kk', 'mn']);
     // The words, for how they stand together changes now and then.
     const words = (s: string) => s.toLowerCase().match(/[\p{L}\d]+(-р)?/gu)!.sort().join(' ');
     for (const l of own)

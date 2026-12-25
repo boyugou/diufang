@@ -8,7 +8,7 @@
 .seat { display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; }
 /* A long name first goes on in a second line, and only then does the picture become smaller. */
 .seat span { flex: 0 1000 auto; }
-.seat img { min-width: 14px; width: 30px; height: 30px; margin: -5px 0 -5px -7px; object-fit: contain; }
+.seat img { min-width: 14px; width: 30px; height: 30px; margin: -5px 0; margin-inline-start: -7px; object-fit: contain; }
 .play-on .cell:not([aria-checked='true']) img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
 [data-words='spaced'] .play-on .pick { --size: 16px; }
 /* Beside the picture of a stone there is less room. */

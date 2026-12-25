@@ -16,11 +16,15 @@ const linked = [...new Set([...page.matchAll(/(?:href|src)="\.\/(assets\/[^"]+)"
 // "./" is the page itself.
 const listed = (name) => JSON.parse(new RegExp(`${name}=(\\[.*?\\])`).exec(String(read('sw.js')))[1]).map((f) => (f === './' ? 'index.html' : f));
 const kept = listed('FILES');
-// What one more language brings: its words, the two fonts of its script, and two small files. The largest of each, together.
+// What one more language brings: its words, the two fonts of its script, and two small files. This is the one that brings most.
 const later = listed('LATER');
-const most = (files) => Math.max(0, ...files.map(sent));
-const language = [/^assets.*\.json$/, /^early/, /^manifest/].reduce((n, kind) => n + most(later.filter((f) => kind.test(f))), 0) + ['display', 'sans'].reduce((n, face) => n + most(later.filter((f) => f.includes(`-${face}-`))), 0);
-const fonts = kept.filter((f) => f.endsWith('.woff2'));
+const languages = [...String(read('../src/languages.ts')).matchAll(/^ *\{ id: '([\w-]+)'.* script: '(\w+)'/gm)].map(([, id, script]) =>
+  later.filter((f) => new RegExp(`^assets/(${id}-[\\w-]{8}\\.json|${script}-(display|sans)-[\\w-]{8}\\.woff2)$|^(early|manifest)\\.${id}\\.`).test(f)),
+);
+if (!languages.length || languages.some((files) => files.length !== 5)) throw new Error('A language has other files than this knows of.');
+const language = Math.max(...languages.map(sum));
+// The letters of two names wait until somebody opens the list of languages.
+const fonts = kept.filter((f) => f.endsWith('.woff2') && !f.includes('/names.'));
 
 // Packing comes out a few KB larger on some machines than on others. A limit leaves room for that.
 const rows = [
@@ -28,7 +32,7 @@ const rows = [
   ['web page, with its fonts', sum(['index.html', ...linked, ...fonts]), 1240],
   ['web page, with everything for offline play', sum(kept), 6000],
   ['another language, when it is chosen', language, 550],
-  ['single file', statSync(join(dist, 'diufang.html')).size, 8800],
+  ['single file', statSync(join(dist, 'diufang.html')).size, 10300],
 ];
 let over = false;
 for (const [name, bytes, limit] of rows) {

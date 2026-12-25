@@ -1,10 +1,10 @@
 /* ---- where two people meet ---- */
 
 /* Where the phone enlarges all text, what is large already stays as it is, so that the code to scan stays in view. */
-.meet h2 { padding: 14px 0 8px; font: 400 calc(27px / var(--zoom))/1.25 var(--display); letter-spacing: 0.03em; text-wrap: balance; }
+.meet h2 { padding: 14px 0 8px; font: 400 calc(27px / var(--zoom))/max(1.25, var(--lines)) var(--display); letter-spacing: 0.03em; text-wrap: balance; }
 [data-words='spaced'] .meet h2 { letter-spacing: 0; }
 .meet p { text-wrap: pretty; }
-.meet .group h2 { padding: 0; font: 500 13px/1.4 var(--text); letter-spacing: 0.08em; }
+.meet .group h2 { padding: 0; font: 500 13px/max(1.4, var(--lines)) var(--text); letter-spacing: 0.08em; }
 [data-words='spaced'] .meet .group h2 { letter-spacing: 0.01em; }
 .meet .field { padding-top: 14px; }
 [data-words='spaced'] .meet > footer .seal { font-size: calc(21px / var(--zoom)); }
@@ -42,19 +42,22 @@
 /* A long name gives way. The mark beside it does not. */
 .called { display: flex; align-items: baseline; min-width: 0; max-width: 100%; }
 .called > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.presence { flex: none; width: 8px; height: 8px; margin-left: 9px; border: 2px solid currentColor; background: currentColor; transform: rotate(8deg); vertical-align: 2px; }
+.presence { flex: none; width: 8px; height: 8px; margin-inline-start: 9px; border: 2px solid currentColor; background: currentColor; transform: rotate(8deg); vertical-align: 2px; }
 .presence[data-away] { background: none; opacity: 0.7; }
 .tag[data-away] img { opacity: 0.45; }
 
 .said { position: absolute; pointer-events: none; z-index: 2; }
-.said .plaque { padding: 3px 14px 4px; font: 400 23px/1.3 var(--display); letter-spacing: 0.03em; white-space: nowrap; animation: appear 0.24s var(--out) backwards; }
+.said .plaque { padding: 3px 14px 4px; font: 400 23px/max(1.3, var(--lines)) var(--display); letter-spacing: 0.03em; white-space: nowrap; animation: appear 0.24s var(--out) backwards; }
 .said[data-side='far'] { left: 0; top: 74px; }
+[dir='rtl'] .said[data-side='far'] { left: auto; right: 0; }
 .said[data-side='near'] { right: 0; bottom: 76px; }
+[dir='rtl'] .said[data-side='near'] { left: 0; right: auto; }
 
 .phrases { position: absolute; right: -9px; bottom: calc(100% + 18px); z-index: 4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(420px, calc(var(--wide) - 24px)); animation: appear 0.2s var(--out) backwards; }
+[dir='rtl'] .phrases { left: -9px; right: auto; }
 .phrases .cell { justify-content: flex-start; min-height: 46px; border-top: 1px solid var(--rule); }
 .phrases .cell:nth-child(-n + 2) { border-top: 0; }
-.phrases .cell:nth-child(even) { border-left: 1px solid var(--rule); }
+.phrases .cell:nth-child(even) { border-inline-start: 1px solid var(--rule); }
 [data-words='spaced'] .phrases .cell { font-size: 17px; letter-spacing: 0; }
 
 .asked .acts .cell { width: auto; min-width: 72px; }
@@ -91,7 +94,7 @@
 }
 @media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
   .code { max-width: 44vh; }
-  .presence { width: 6px; height: 6px; margin-left: 5px; }
+  .presence { width: 6px; height: 6px; margin-inline-start: 5px; }
 }
 @media (max-width: 380px) {
   [data-words='spaced'] .meet > footer .cell { padding: 0 8px; font-size: calc(17.5px / var(--zoom)); }

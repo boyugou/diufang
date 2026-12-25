@@ -1,10 +1,10 @@
 // How the game talks about shapes. The rules page and the prompt line both take their words from here.
 import type { Effect, Shape, ShapeKind } from '../engine/engine';
 import type { RuleSpec } from '../engine/rules';
-import { listed, T, type Text } from '../i18n';
+import { begun, listed, T, type Text } from '../i18n';
 import { TERMS } from './glossary';
 
-export const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+export const capital = (s: string) => begun(s);
 
 const DIGITS = '零一两三四五六七八九';
 /** 两百零五, 一百一十三: a number the way one says it, up to 999. */

@@ -1,26 +1,47 @@
-import type { ButtonHTMLAttributes, ComponentChildren, HTMLAttributes, Ref, VNode } from 'preact';
+import { toChildArray, type ButtonHTMLAttributes, type ComponentChildren, type HTMLAttributes, type Ref, type VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { dense, L } from '../i18n';
+import { dense, L, rtl } from '../i18n';
 import { Icon, type IconName } from './icons';
-import { useEscape, useFocus, walk } from './keys';
+import { arrow, useEscape, useFocus, walk } from './keys';
 import { hush } from './toast';
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'icon' | 'class'> & { children?: ComponentChildren; class?: string };
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
+/** How many letters of a text stand side by side. Marks above and below them take no room, nor do signs that nobody sees. */
+export const across = (text: string) => text.replace(/[\p{Mn}\p{Cf}]/gu, '').length;
+
+/** Thai has no spaces between its words. A browser knows them all the same, but the older ones do not tell. */
+const thai = 'Segmenter' in Intl ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+function apiece(word: string): string[] {
+  if (!thai || !/[\u0e00-\u0e7f]/.test(word)) return [word];
+  // The sign that holds a name together does so here as well.
+  const cuts = [...thai.segment(word)].map((s) => s.index).filter((i) => i && word[i] !== '\u2060' && word[i - 1] !== '\u2060');
+  return [0, ...cuts].map((from, i) => word.slice(from, cuts[i]));
+}
+/**
+ * The words of a label, each with what stands behind it: between two of them a line may end. A hyphen is where one ends,
+ * unless the sign after it says that it goes on, as in Wi-Fi. Chinese and Japanese labels break only at the sign for a
+ * space of no width.
+ */
+export const wordsOf = (label: string): string[] => (dense() ? label.split('\u200b') : (label.match(/(?:[^\s\u00ad-]|-\u2060)+(?:[\s\u00ad]|-(?!\u2060))*/g) ?? []).flatMap(apiece));
+
 /**
  * How many letters of a label have to stay on one line. A word does not break, so in a narrow field this decides how
- * large the label can be: see `--long` in ui.css. A hyphen is where one ends, unless the sign after it says that it goes
- * on, as in Wi-Fi. Where there are no spaces, a label breaks only at the sign for a space of no width. Small print below
- * the label does not count.
+ * large the label can be: see `--long` in ui.css. Small print below the label does not count.
  */
 export const together = (label: ComponentChildren): number => {
-  if (typeof label === 'string') return Math.max(1, ...label.split(dense() ? '\u200b' : /[\s\u00ad]|-(?!\u2060)/).map((word) => word.replace('\u2060', '').length));
+  if (typeof label === 'string') return Math.max(1, ...wordsOf(label).map((word) => across(word.replace(/[\s-]+$/, ''))));
   if (Array.isArray(label)) return Math.max(1, ...label.map(together));
   const { type, props } = (label || {}) as Partial<VNode<{ children?: ComponentChildren }>>;
   return props && type !== 'small' ? together(props.children) : 1;
 };
+
+/** The place of something on a line that is followed as one reads. */
+export const fromStart = (at: string) => (rtl() ? { right: at } : { left: at });
+/** Buttons that wind a game back and on. Time runs from left to right in every language, as in all players of films and on the thread of the review. */
+export const InTime = ({ children }: { children: ComponentChildren }) => <>{rtl() ? toChildArray(children).reverse() : children}</>;
 
 /** A sheet of black rubbing on its margin of paper. */
 export function Plaque({ class: c, children, ...rest }: Omit<HTMLAttributes<HTMLDivElement>, 'class'> & { class?: string; children?: ComponentChildren }) {
@@ -72,7 +93,7 @@ export function Act({ icon, name, says = name, letter, ...rest }: ButtonProps & 
   return (
     <button type="button" class="cell act" aria-label={says} title={letter ? `${says} (${letter})` : says} aria-keyshortcuts={letter} {...rest}>
       <Icon name={icon} />
-      <span style={{ '--long': name.length - 0.6 * (name.split(' ').length - 1) }}>{name}</span>
+      <span style={{ '--long': across(name) - 0.6 * (name.split(' ').length - 1) }}>{name}</span>
     </button>
   );
 }
@@ -149,7 +170,7 @@ export function Pick<T extends string | number>({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const step = (e: KeyboardEvent) => {
-    const by = { ArrowRight: 1, ArrowDown: cols ?? 1, ArrowLeft: -1, ArrowUp: -(cols ?? 1) }[e.key];
+    const by = arrow(e.key, cols ?? 1);
     if (!by) return;
     e.preventDefault();
     e.stopPropagation();
@@ -275,7 +296,7 @@ export function Slider({ label, ...track }: { label: string; value: number; onCh
 }
 
 /** What the player has written about something, in red ink. Between two lines, phrases of up to ten characters stay whole. */
-export const Written = ({ text }: { text: string }) => <q data-short={!/[^\s\p{P}]{11}/u.test(text) || undefined}>{text}</q>;
+export const Written = ({ text }: { text: string }) => <q dir="auto" data-short={!/[^\s\p{P}]{11}/u.test(text) || undefined}>{text}</q>;
 
 /** Something to write on: a line carved under the text. With `lines` it is a sheet for longer text. */
 export function Field({
@@ -301,10 +322,12 @@ export function Field({
     <label class="field">
       <span>{label}</span>
       {lines ? (
-        <textarea rows={lines} value={value} spellcheck={false} placeholder={placeholder} readOnly={readOnly} onInput={(e) => onChange?.(e.currentTarget.value)} />
+        <textarea rows={lines} dir={value ? 'auto' : undefined} value={value} spellcheck={false} placeholder={placeholder} readOnly={readOnly} onInput={(e) => onChange?.(e.currentTarget.value)} />
       ) : (
         <input
           type="text"
+          // In whatever direction somebody writes. As long as nothing stands there, in that of the page.
+          dir={value ? 'auto' : undefined}
           value={value}
           spellcheck={false}
           autocomplete="off"

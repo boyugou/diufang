@@ -1,7 +1,7 @@
 /* ---- laying out a position ---- */
 
 .which { --size: 19px; --room: 104px; white-space: nowrap; }
-.corner .which { height: 48px; padding: 0 14px 0 11px; gap: 9px; }
+.corner .which { height: 48px; padding: 0 14px; padding-inline-start: 11px; gap: 9px; }
 .which .mini { opacity: 0.85; }
 /* The rule sets, below the button that asks for them */
 .menu-pop.sets { display: block; width: 380px; max-width: 100%; max-height: calc(100vh / var(--grown) - 230px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
@@ -9,46 +9,46 @@
 .sets .item:first-child { border-top: 0; }
 
 /* The bar: what to do, what a tap puts down, whose turn it is, and on. */
-.bar.laying { display: grid; grid-template: 'words kinds turns seal' minmax(96px, auto) / minmax(170px, 1fr) auto auto minmax(min-content, auto); gap: 0; width: min(1060px, 100%); min-height: 0; padding: 0 0 0 18px; }
+.bar.laying { display: grid; grid-template: 'words kinds turns seal' minmax(96px, auto) / minmax(170px, 1fr) auto auto minmax(min-content, auto); gap: 0; width: min(1060px, 100%); min-height: 0; padding: 0; padding-inline-start: 18px; }
 /* The words on its fields are as large as --size, unless the longest needs more than the --room there is: see ui.css. What a tap puts down shares its --room, so there --long is all its words together. */
 .which, .laying > .seal, .kinds, .turns .phase, .turns > span, .holding > span:first-child, .laid .acts .onward { --fit: min(var(--size), max(var(--least), var(--room) / (var(--long) * var(--em)))); }
-.laying > .seal, .laying .kinds > .cell, .laying .kinds .pick .cell, .laying .turns .phase .cell, .laid .acts .onward { font-size: var(--fit); line-height: 1.12; text-align: center; }
+.laying > .seal, .laying .kinds > .cell, .laying .kinds .pick .cell, .laying .turns .phase .cell, .laid .acts .onward { font-size: var(--fit); line-height: max(1.12, var(--lines)); text-align: center; }
 .corner .which, header .which { font-size: var(--fit); }
-.laying .prompt { grid-area: words; align-self: center; padding-right: 14px; }
+.laying .prompt { grid-area: words; align-self: center; padding-inline-end: 14px; }
 .laying .prompt strong { font-size: 27px; }
 [data-words='spaced'] .laying .prompt strong { font-size: 24px; }
 .laying .prompt[data-warn] strong { font-size: 25px; }
-.laying .prompt span { font-size: 13.5px; line-height: 1.4; }
+.laying .prompt span { font-size: 13.5px; line-height: max(1.4, var(--lines)); }
 .laying > .seal { --size: 24px; --room: 108px; grid-area: seal; align-self: center; min-width: 124px; max-width: 156px; margin: 0 16px; padding: 0 12px; }
 
-.kinds { --size: 20px; --room: 250px; grid-area: kinds; display: flex; align-self: stretch; border-left: 1px solid var(--rule); }
+.kinds { --size: 20px; --room: 250px; grid-area: kinds; display: flex; align-self: stretch; border-inline-start: 1px solid var(--rule); }
 [data-words='spaced'] .kinds { --size: 17px; }
 .kinds .pick { --fit: inherit; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(92px, 1fr); padding: 0; }
-.kinds .pick .cell, .turns .pick .cell { min-height: 0; margin: 0; border-width: 0 1px 0 0; }
+.kinds .pick .cell, .turns .pick .cell { min-height: 0; margin: 0; border-width: 0; border-inline-end-width: 1px; }
 .kinds .pick .cell { max-width: 108px; gap: 3px; padding: 0 8px; }
-.kinds img { width: 58px; height: 58px; margin: 0 -6px 0 -10px; }
+.kinds img { width: 58px; height: 58px; margin: 0 -6px; margin-inline-start: -10px; }
 .kinds b { min-width: 0.6em; font: 400 26px/1 var(--display); font-variant-numeric: tabular-nums; }
 .laying .cell:not([aria-checked='true']) img, .holding img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
-.kinds > .cell { min-width: 72px; min-height: 0; padding: 0 10px; border-right: 1px solid var(--rule); }
+.kinds > .cell { min-width: 72px; min-height: 0; padding: 0 10px; border-inline-end: 1px solid var(--rule); }
 [data-words='spaced'] .kinds .cell { letter-spacing: 0; }
 
-.turns { grid-area: turns; align-self: stretch; display: grid; grid-template: 'ask who' 48px 'phase phase' 48px / 1fr auto; border-right: 1px solid var(--rule); }
-.turns > span, .holding > span:first-child { --size: 15px; --room: 76px; align-self: center; padding: 0 10px 0 16px; font-size: var(--fit); line-height: 1.2; color: var(--soft); }
+.turns { grid-area: turns; align-self: stretch; display: grid; grid-template: 'ask who' 48px 'phase phase' 48px / 1fr auto; border-inline-end: 1px solid var(--rule); }
+.turns > span, .holding > span:first-child { --size: 15px; --room: 76px; align-self: center; padding: 0 10px; padding-inline-start: 16px; font-size: var(--fit); line-height: max(1.2, var(--lines)); color: var(--soft); }
 .turns .pick { padding: 0; }
-.turns .pick .cell { padding: 0 14px; border-width: 0 0 0 1px; letter-spacing: 0; }
+.turns .pick .cell { padding: 0 14px; border-width: 0; border-inline-start-width: 1px; letter-spacing: 0; }
 .turns .who { --seat: 70px; grid-template-columns: repeat(2, minmax(min(54px, var(--seat)), var(--seat))); }
 .turns .who .cell { min-width: 0; padding: 0; }
 .turns .who img { width: 46px; height: 46px; }
 .turns .phase { --size: 18px; --room: 94px; grid-area: phase; border-top: 1px solid var(--rule); }
 [data-words='spaced'] .turns .phase { --size: 17px; }
 .turns .phase .cell { max-width: 122px; }
-.turns .phase .cell:first-child { border-left: 0; }
+.turns .phase .cell:first-child { border-inline-start: 0; }
 
 /* Only where the board does not tell how many are still in hand */
-.holding { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; height: 46px; margin-left: -18px; padding-right: 10px; border-top: 1px solid var(--rule); }
+.holding { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; height: 46px; margin-inline-start: -18px; padding-inline-end: 10px; border-top: 1px solid var(--rule); }
 .holding > [role='group'] { display: flex; align-items: center; }
-.holding > [role='group'] + [role='group'] { margin-left: 10px; }
-.holding img { width: 42px; height: 42px; margin-right: -4px; }
+.holding > [role='group'] + [role='group'] { margin-inline-start: 10px; }
+.holding img { width: 42px; height: 42px; margin-inline-end: -4px; }
 .holding .steps { border: 0; }
 .holding .steps output { min-width: 34px; padding: 0; font-size: 20px; text-align: center; }
 .holding .steps .icon-cell { width: 44px; height: 44px; min-height: 0; }
@@ -61,7 +61,7 @@
   .kinds b { min-width: 2ch; text-align: center; }
   .kinds[data-hundreds] img { width: 42px; height: 42px; }
   .kinds[data-hundreds] b { min-width: 3ch; }
-  .turns > span { --room: 52px; padding: 0 8px 0 12px; }
+  .turns > span { --room: 52px; padding: 0 8px; padding-inline-start: 12px; }
   .turns .phase { --room: 76px; }
   .turns .pick .cell { padding: 0 8px; }
   .turns .who { --seat: 54px; }
@@ -70,19 +70,19 @@
 /* On an upright screen, and on small ones, in rows. The words keep their height, so that the camera has no reason to move. */
 @media (max-aspect-ratio: 21/20), (max-width: 960px), (max-height: 520px) {
   .page .bar.laying { grid-template: 'words seal' minmax(76px, auto) 'kinds kinds' 56px 'turns turns' 48px / minmax(0, 1fr) auto; width: min(640px, 100%); min-height: 0; gap: 0; padding: 0; }
-  .laying .prompt { padding: 2px 4px 2px 12px; }
+  .laying .prompt { padding: 2px 4px; padding-inline-start: 12px; }
   .laying .prompt strong { font-size: 24px; }
   [data-words='spaced'] .laying .prompt strong { font-size: 21px; }
   .laying .prompt[data-warn] strong { font-size: 22px; }
-  .laying .prompt span { font-size: 13px; line-height: 1.32; }
-  .laying > .seal { --size: 22px; --room: 94px; min-width: 104px; max-width: 132px; min-height: 52px; margin: 0 10px 0 4px; padding: 0 8px; }
+  .laying .prompt span { font-size: 13px; line-height: max(1.32, var(--lines)); }
+  .laying > .seal { --size: 22px; --room: 94px; min-width: 104px; max-width: 132px; min-height: 52px; margin: 0 10px; margin-inline-start: 4px; padding: 0 8px; }
   .kinds { --room: calc(var(--wide) - 186px); border: 0; border-top: 1px solid var(--rule); }
   .kinds .pick { flex: 1; grid-auto-columns: minmax(min-content, 1fr); }
   .kinds .pick .cell { max-width: none; padding: 0 1px; }
   .kinds .pick .cell:nth-child(-n + 2) { min-width: 60px; }
   .kinds img { width: 50px; height: 50px; }
   .kinds b { font-size: 24px; }
-  .kinds > .cell { min-width: 64px; padding: 0 3px; border-right: 0; }
+  .kinds > .cell { min-width: 64px; padding: 0 3px; border-inline-end: 0; }
   /* Numbers of three digits need more room than the words, from the first stone on, so that nothing moves meanwhile. */
   .kinds[data-hundreds] { --room: calc(var(--wide) - 210px); }
   .kinds[data-hundreds] .pick { grid-auto-columns: minmax(min-content, auto); }
@@ -91,17 +91,17 @@
   .kinds[data-hundreds] > .cell { min-width: 56px; }
   .kinds[data-hundreds] .pick .cell:nth-child(-n + 2) { min-width: 72px; }
   .turns { grid-template: 'ask who phase' 100% / auto max-content minmax(min-content, 1fr); border: 0; border-top: 1px solid var(--rule); }
-  .turns > span { --size: 14px; --room: 52px; padding: 0 9px 0 12px; }
+  .turns > span { --size: 14px; --room: 52px; padding: 0 9px; padding-inline-start: 12px; }
   .turns .who { --seat: 50px; }
   .turns .who img { width: 42px; height: 42px; }
   .turns .phase { --size: 17px; --room: 76px; border-top: 0; }
   [data-words='spaced'] .turns .phase { --size: 16px; --room: 64px; grid-template-columns: repeat(2, minmax(min-content, auto)); }
   .turns .phase .cell { max-width: none; padding: 0 3px; }
-  .turns .phase .cell:first-child { border-left: 1px solid var(--rule); }
-  .holding { justify-content: space-between; margin: 0; padding-right: 0; }
-  .holding > [role='group'] + [role='group'] { margin-left: 0; }
-  .holding > span:first-child { --size: 14px; --room: 50px; max-width: 74px; padding: 0 4px 0 12px; }
-  .holding img { width: 38px; height: 38px; margin: 0 -7px 0 -3px; }
+  .turns .phase .cell:first-child { border-inline-start: 1px solid var(--rule); }
+  .holding { justify-content: space-between; margin: 0; padding-inline-end: 0; }
+  .holding > [role='group'] + [role='group'] { margin-inline-start: 0; }
+  .holding > span:first-child { --size: 14px; --room: 50px; max-width: 74px; padding: 0 4px; padding-inline-start: 12px; }
+  .holding img { width: 38px; height: 38px; margin: 0 -7px; margin-inline-start: -3px; }
   .holding .steps .icon-cell { width: 40px; min-width: 0; }
   .holding .steps output { min-width: 30px; }
 }
@@ -116,8 +116,8 @@
   .page .bar.laying { grid-template: 'words words seal' minmax(80px, auto) 'kinds turns turns' 60px / minmax(min-content, 1fr) auto auto; width: min(860px, 100%); }
   .kinds, .kinds[data-hundreds] { --room: 200px; }
   .holding { justify-content: flex-start; }
-  .holding > [role='group'] { margin-left: 14px; }
-  .turns { border-left: 1px solid var(--rule); }
+  .holding > [role='group'] { margin-inline-start: 14px; }
+  .turns { border-inline-start: 1px solid var(--rule); }
   .turns .phase .cell { max-width: 112px; padding: 0 12px; }
 }
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
@@ -129,8 +129,8 @@
   .laid .acts { display: grid; grid-template-columns: repeat(3, minmax(min-content, 1fr)) minmax(min-content, 2.4fr); }
   .bar.laid .acts .act { min-width: 0; padding: 0 3px; }
   .laid .act span { font-size: min(12px, 64px / (var(--long) * var(--em) * 1.02)); }
-  [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 19px; line-height: 1.12; letter-spacing: 0; }
-  .page[data-page='position'] .title-tag { padding-right: 6px; }
+  [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 19px; line-height: max(1.12, var(--lines)); letter-spacing: 0; }
+  .page[data-page='position'] .title-tag { padding-inline-end: 6px; }
 }
 @media (max-width: 400px) {
   [data-words='spaced'] .page[data-page='position'] .hud-top { gap: 8px; }
@@ -139,19 +139,19 @@
   [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 17px; }
   [data-words='spaced'] .page[data-page='position'] .title-tag small { font-size: 12px; }
   [data-words='spaced'] .kinds { --size: 16px; }
-  .corner .which { --size: 18px; padding: 0 9px 0 6px; gap: 7px; }
-  .turns > span { padding: 0 7px 0 10px; }
+  .corner .which { --size: 18px; padding: 0 9px; padding-inline-start: 6px; gap: 7px; }
+  .turns > span { padding: 0 7px; padding-inline-start: 10px; }
   .turns .who { --seat: 48px; }
   [data-words='spaced'] .turns .phase { --size: 14.5px; }
 }
 /* The narrowest phones there are, 320 pixels */
 @media (max-width: 340px) {
-  .corner .which { --size: 17px; --room: 84px; padding: 0 8px 0 3px; gap: 5px; }
-  .page[data-page='position'] .title-tag .icon-cell { width: 42px; margin-right: 5px; }
+  .corner .which { --size: 17px; --room: 84px; padding: 0 8px; padding-inline-start: 3px; gap: 5px; }
+  .page[data-page='position'] .title-tag .icon-cell { width: 42px; margin-inline-end: 5px; }
   [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 15px; }
   [data-words='spaced'] .page[data-page='position'] .title-tag small { font-size: 11px; }
-  .laying .prompt span { font-size: 12px; line-height: 1.25; }
-  .laying > .seal { --size: 20px; --room: 84px; min-width: 94px; max-width: 118px; margin: 0 8px 0 2px; }
+  .laying .prompt span { font-size: 12px; line-height: max(1.25, var(--lines)); }
+  .laying > .seal { --size: 20px; --room: 84px; min-width: 94px; max-width: 118px; margin: 0 8px; margin-inline-start: 2px; }
   [data-words='spaced'] .corner .which img, [data-words='spaced'] .corner .which svg { display: none; }
   .kinds { --room: calc(var(--wide) - 174px); }
   .kinds[data-hundreds] { --room: calc(var(--wide) - 186px); }
@@ -164,7 +164,7 @@
   .kinds[data-hundreds] .pick .cell:nth-child(-n + 2) { min-width: 60px; }
   .kinds > .cell { min-width: 54px; }
   .kinds[data-hundreds] > .cell { min-width: 46px; }
-  .turns > span { --size: 13px; --room: 46px; padding: 0 3px 0 7px; }
+  .turns > span { --size: 13px; --room: 46px; padding: 0 3px; padding-inline-start: 7px; }
   .turns .who { --seat: 40px; }
   .turns .phase { --size: 15.5px; --room: 70px; }
   [data-words='spaced'] .turns .phase { --size: 13.5px; --room: 58px; }
@@ -176,25 +176,26 @@
 
 .page .bar.laid { width: min(860px, 100%); }
 .bar.laid .menu-pop.play-on { top: auto; right: 0; bottom: calc(100% + 14px); width: 340px; max-width: 100%; }
+[dir='rtl'] .bar.laid .menu-pop.play-on { left: 0; right: auto; }
 /* The button that asks who plays stands where it stood when it is no longer the one to press. */
-.laid .acts .onward { --size: 24px; --room: 180px; order: 9; min-width: 128px; margin: 0 16px 0 10px; padding: 0 12px; }
-.laid .acts .onward.cell { --size: 22px; width: auto; margin: 0 16px 0 0; border-left: 1px solid var(--rule); }
+.laid .acts .onward { --size: 24px; --room: 180px; order: 9; min-width: 128px; margin: 0 16px; margin-inline-start: 10px; padding: 0 12px; }
+.laid .acts .onward.cell { --size: 22px; width: auto; margin: 0; margin-inline-end: 16px; border-inline-start: 1px solid var(--rule); }
 [data-page='position'] .hud-bottom { justify-content: center; }
 /* A small window that is wider than high has all of it in one row, and the words need most of that. */
 @media (min-aspect-ratio: 21/20) and (min-width: 541px) and (max-width: 760px) {
-  .laid .acts .onward { --size: 21px; --room: 96px; min-width: 112px; margin: 0 10px 0 4px; padding: 0 8px; }
+  .laid .acts .onward { --size: 21px; --room: 96px; min-width: 112px; margin: 0 10px; margin-inline-start: 4px; padding: 0 8px; }
   [data-words='spaced'] .laid .prompt strong { font-size: 18px; }
 }
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
   .page[data-page='position'] .hud-bottom { align-items: center; }
-  .laid .acts .onward { --size: 22px; --room: 86px; min-width: 0; margin: 0 10px 0 8px; padding: 0 4px; }
+  .laid .acts .onward { --size: 22px; --room: 86px; min-width: 0; margin: 0 10px; margin-inline-start: 8px; padding: 0 4px; }
   .laid .acts .onward.cell { margin: 0; }
 }
 @media (max-width: 380px) {
-  .laid .acts .onward { margin: 0 8px 0 4px; }
+  .laid .acts .onward { margin: 0 8px; margin-inline-start: 4px; }
 }
 @media (max-width: 340px) {
-  .laid .acts .onward { --room: 72px; margin: 0 7px 0 3px; }
+  .laid .acts .onward { --room: 72px; margin: 0 7px; margin-inline-start: 3px; }
 }
 [data-page='position'] .menu-pop:not(.form) .cell:first-child { border-top: 0; }
 @media (max-height: 520px) {
@@ -204,7 +205,7 @@
 @media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
   .laid .act span { display: none; }
   .laid .acts .onward { --size: 19px; }
-  .page[data-page='position'] .title-tag .two { flex-wrap: wrap; height: 24px; overflow: hidden; }
+  .page[data-page='position'] .title-tag .two { flex-wrap: wrap; height: calc(20px * max(1.2, var(--lines))); overflow: hidden; }
   .page[data-page='position'] .title-tag small { white-space: nowrap; }
   .page[data-page='position'] .title-tag h1 { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .corner .which { height: 42px; min-height: 0; }
@@ -212,7 +213,7 @@
 
 /* ---- beside the board, on a phone lying on its side ---- */
 
-.beside > header .which { --size: 17px; height: 44px; min-height: 0; padding: 0 10px 0 6px; gap: 8px; border-left: 1px solid var(--rule); }
+.beside > header .which { --size: 17px; height: 44px; min-height: 0; padding: 0 10px; padding-inline-start: 6px; gap: 8px; border-inline-start: 1px solid var(--rule); }
 .page .beside .menu-pop.sets { top: 50px; bottom: 0; max-height: none; }
 /* Where the words need more lines, the rows below them become a little lower. If that is not enough, one can scroll. */
 .beside { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
@@ -222,7 +223,7 @@
 .beside.laying .prompt strong { font-size: 22px; }
 [data-words='spaced'] .beside.laying .prompt strong { font-size: 20px; }
 .beside.laying .prompt strong b { text-wrap: balance; }
-.beside.laying .prompt span { font-size: 12.5px; line-height: 1.35; }
+.beside.laying .prompt span { font-size: 12.5px; line-height: max(1.35, var(--lines)); }
 .beside.laying > .seal { --size: 21px; --room: 240px; max-width: none; min-height: 48px; margin: 9px 10px 6px; }
 .beside .kinds { --size: 18px; --room: 157px; }
 [data-words='spaced'] .beside .kinds { --size: 15px; }
@@ -234,22 +235,22 @@
 .beside .kinds[data-hundreds] .pick .cell:nth-child(-n + 2) { min-width: 60px; }
 .beside .kinds[data-hundreds] > .cell { min-width: 54px; }
 .beside .turns { grid-template-rows: minmax(0, 1fr); }
-.beside .turns > span { padding: 0 7px 0 10px; }
+.beside .turns > span { padding: 0 7px; padding-inline-start: 10px; }
 .beside .turns .who { --seat: 42px; }
 .beside .turns .phase { --size: 15.5px; }
 [data-words='spaced'] .beside .turns .phase { --size: 14px; --room: 60px; }
 .beside .turns .phase .cell { padding: 0; }
 .beside .turns .who img { max-height: 100%; object-fit: contain; }
 .beside .holding { grid-area: holding; height: auto; overflow: hidden; }
-.beside .holding > span:first-child { padding: 0 2px 0 10px; }
+.beside .holding > span:first-child { padding: 0 2px; padding-inline-start: 10px; }
 /* Where there is room for it, whose turn it is and whether placing is over have a row each. */
 @media (min-height: 346px) {
   .beside:not(.lifting) .turns { grid-template: 'ask who' minmax(0, 1fr) 'phase phase' minmax(0, 1fr) / 1fr auto; }
-  .beside:not(.lifting) .turns > span { --room: 120px; padding: 0 9px 0 12px; }
+  .beside:not(.lifting) .turns > span { --room: 120px; padding: 0 9px; padding-inline-start: 12px; }
   .beside:not(.lifting) .turns .who { --seat: 72px; }
   .beside:not(.lifting) .turns .phase { --size: 17px; --room: 136px; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule); }
   [data-words='spaced'] .beside:not(.lifting) .turns .phase { --size: 16px; --room: 136px; }
-  .beside:not(.lifting) .turns .phase .cell:first-child { border-left: 0; }
+  .beside:not(.lifting) .turns .phase .cell:first-child { border-inline-start: 0; }
 }
 @media (max-height: 380px) {
   .beside.laying > .seal { min-height: 46px; margin: 5px 10px 3px; }
@@ -257,11 +258,11 @@
 /* Where there is little, the button moves up beside the words. */
 @media (max-height: 345px) {
   .beside.laying { grid-template: 'head head' auto 'words seal' minmax(min-content, 1fr) 'kinds kinds' 42px 'turns turns' 40px 'holding holding' auto / minmax(0, 1fr) auto; }
-  .beside.laying > .prompt { padding: 0 4px 0 12px; }
+  .beside.laying > .prompt { padding: 0 4px; padding-inline-start: 12px; }
   .beside.laying .prompt strong { font-size: 20px; }
   [data-words='spaced'] .beside.laying .prompt strong { font-size: 18px; }
-  .beside.laying .prompt span { font-size: 12px; line-height: 1.25; }
-  .beside.laying > .seal { --size: 19px; --room: 74px; min-width: 88px; max-width: 108px; min-height: 40px; margin: 0 8px 0 2px; }
+  .beside.laying .prompt span { font-size: 12px; line-height: max(1.25, var(--lines)); }
+  .beside.laying > .seal { --size: 19px; --room: 74px; min-width: 88px; max-width: 108px; min-height: 40px; margin: 0 8px; margin-inline-start: 2px; }
   .beside .kinds img { width: 44px; height: 44px; }
   .beside .turns, .beside .holding { height: 40px; }
   .beside .holding .steps .icon-cell { height: 40px; }
@@ -273,19 +274,19 @@
   .beside.laying > header .two { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .beside > header .which { grid-area: which; justify-self: start; height: 40px; }
   .page .beside .menu-pop.sets { top: 0; }
-  .beside.laying > .prompt { padding: 1px 10px 1px 12px; border-top: 1px solid var(--rule); }
-  .beside.laying .prompt strong, [data-words='spaced'] .beside.laying .prompt strong { font-size: 17px; line-height: 1.15; }
+  .beside.laying > .prompt { padding: 1px 10px; padding-inline-start: 12px; border-top: 1px solid var(--rule); }
+  .beside.laying .prompt strong, [data-words='spaced'] .beside.laying .prompt strong { font-size: 17px; line-height: max(1.15, var(--lines)); }
   .beside.laying > .seal { min-height: 36px; margin: 0 5px; }
   .beside .turns, .beside .holding { height: 37px; }
   .beside .holding img { width: 36px; height: 36px; }
   .beside .holding .steps .icon-cell { height: 37px; }
 }
 .beside.laid { display: grid; grid-template: 'head head' auto 'face words' 1fr 'acts acts' auto / auto 1fr; }
-.beside.laid > img { align-self: center; width: 56px; height: 56px; margin: 0 -4px 0 4px; }
-.beside.laid > .prompt { align-self: center; min-height: 0; padding: 4px 12px 4px 8px; }
+.beside.laid > img { align-self: center; width: 56px; height: 56px; margin: 0 -4px; margin-inline-start: 4px; }
+.beside.laid > .prompt { align-self: center; min-height: 0; padding: 4px 12px; padding-inline-start: 8px; }
 .beside.laid .acts { grid-area: acts; display: grid; grid-template-columns: repeat(3, minmax(min-content, 1fr)) minmax(min-content, 2.1fr); border-top: 1px solid var(--rule); }
 .beside.laid .acts .act { min-width: 0; height: 58px; padding: 0 2px; }
 .beside.laid .act span { font-size: min(12px, 58px / (var(--long) * var(--em) * 1.02)); }
-.beside.laid .acts .act:first-child { border-left: 0; }
+.beside.laid .acts .act:first-child { border-inline-start: 0; }
 .beside.laid .acts .onward { --size: 21px; --room: 78px; min-width: 0; min-height: 48px; margin: 4px 6px 2px; padding: 0 4px; }
 .beside.laid .acts .onward.cell { --size: 22px; height: 58px; margin: 0; }

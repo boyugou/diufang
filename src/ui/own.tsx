@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio';
 import { familiar, fieldsOf, isOwn, LEAST, MOST, paired, parted, tidy, type Field, type Part } from '../content/own';
 import { describeRule } from '../content/rules';
+import { capital } from '../content/say';
 import { encodeRule, netFor, PRESETS, type RuleSpec } from '../engine/rules';
 import type { Chapter as Scene } from '../game/demo';
 import { challenge } from '../game/friend';
@@ -196,7 +197,7 @@ function Counter({ f, label, hint, image, onSet }: { f: Field; label: string; hi
     <div class="row stepper" role="group" aria-label={label} data-shape={image && (wordy ? 'words' : 'signs')}>
       {image}
       <span class="row-text">
-        <span>{label}</span>
+        <span>{capital(label)}</span>
         {hint && <small>{hint}</small>}
       </span>
       <Steps can={(by) => i + by in f.values} onStep={(by) => onSet(f.values[i + by])}>
@@ -281,7 +282,7 @@ function Lattice({ f, rule, onSet }: { f: Field; rule: RuleSpec; onSet: (v: numb
         <i class="pebble" />
       </div>
       <p>
-        <b data-room="10 × 10">{`${cols} × ${rows}`}</b>
+        <b data-room="10 × 10">{size({ cols, rows })}</b>
         <span data-room={L('横{n}道', '{n} across', { n: MOST })}>{L('横{n}道', '{n} across', { n: rows })}</span>
         <span data-room={L('竖{n}道', '{n} down', { n: MOST })}>{L('竖{n}道', '{n} down', { n: cols })}</span>
         <span data-room={L('{n}个点', '{n} points', { n: MOST * MOST })}>{L('{n}个点', '{n} points', { n: cols * rows })}</span>

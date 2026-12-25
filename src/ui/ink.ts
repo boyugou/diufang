@@ -32,6 +32,10 @@ export interface Subject {
   cells: ArrayLike<number>;
   pieces: PieceId;
   writing: [string, string, string];
+  /** It is written from right to left, and the seal comes at the end of it. */
+  rtl: boolean;
+  /** Its letters have marks above and below them, and lines need more room. */
+  high: boolean;
   /** the same number always gives the same hand */
   seed: number;
 }
@@ -144,9 +148,10 @@ export interface Rubbing {
   paper: HTMLCanvasElement;
   ink: HTMLCanvasElement;
   seal: HTMLCanvasElement;
+  rtl: boolean;
 }
 
-export async function rub({ rule, cells, pieces, writing, seed }: Subject): Promise<Rubbing> {
+export async function rub({ rule, cells, pieces, writing, rtl, high, seed }: Subject): Promise<Rubbing> {
   const roll = dice(seed);
   const [texture, first, second] = await Promise.all([load(field), relief(pieces, 0), relief(pieces, 1), document.fonts.load('40px Display', writing.join('')), document.fonts.load('40px Earth', '丢方')]);
 
@@ -240,14 +245,15 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
 
   // Written below by hand, once the ink is dry.
   d.globalCompositeOperation = 'source-over';
-  d.textAlign = 'left';
+  d.textAlign = rtl ? 'right' : 'left';
+  d.direction = rtl ? 'rtl' : 'ltr';
   d.textBaseline = 'alphabetic';
   const ROOM = 730;
   /** As large as the longest of these lines allows. */
   const write = (px: number, ...lines: [text: string, y: number][]) => {
     d.font = `${px}px ${HAND}`;
     d.font = `${Math.min(px, (px * ROOM) / Math.max(...lines.map(([text]) => d.measureText(text).width)))}px ${HAND}`;
-    for (const [text, y] of lines) d.fillText(text, 62, y);
+    for (const [text, y] of lines) d.fillText(text, rtl ? WIDE - 62 : 62, y);
   };
   const [said, ...rest] = writing;
   d.font = `46px ${HAND}`;
@@ -256,9 +262,11 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
   const two = long(said) > ROOM;
   if (two) {
     const [a, b] = halves(said, long);
-    write(46, [a, 1236], [b, 1288]);
-  } else write(66, [said, 1262]);
-  rest.forEach((text, i) => write(35, [text, (two ? 1338 : 1324) + i * (two ? 48 : 52)]));
+    if (high) write(42, [a, 1222], [b, 1283]);
+    else write(46, [a, 1236], [b, 1288]);
+  } else write(66, [said, high ? 1256 : 1262]);
+  const [under, on] = high ? [two ? 1338 : 1327, 51] : two ? [1338, 48] : [1324, 52];
+  rest.forEach((text, i) => write(35, [text, under + i * on]));
 
   const grain: [Float32Array, Float32Array, Float32Array] = [noise(seed + 1, 32, 8, 2), noise(seed + 2, 32, 8, 2), noise(seed + 3, 2, 4)];
   const black = sheet();
@@ -267,7 +275,7 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
   const ink = press(d, black, grain, 0.72);
 
   const stamp = sheet();
-  const [sx, sy, s] = [876, 1206, 150];
+  const [sx, sy, s] = [rtl ? 54 : 876, 1206, 150];
   stamp.fillStyle = INK;
   stamp.fillRect(sx, sy, s, s);
   stamp.globalCompositeOperation = 'destination-out';
@@ -293,7 +301,7 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
       plain.data[i + 3] = 255;
     }
   paper.putImageData(plain, 0, 0);
-  return { paper: paper.canvas, ink, seal };
+  return { paper: paper.canvas, ink, seal, rtl };
 }
 
 /** All of it on one sheet, ready to be sent. */

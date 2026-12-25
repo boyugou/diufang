@@ -456,7 +456,8 @@ function Copying({ got }: { got: Game | NotationError | null }) {
     <div class="copying" ref={box}>
       <label class="field">
         <span>{matchMedia('(hover: hover)').matches ? L('把棋谱或者链接粘到这搭，拖个文件进来也行', 'Paste a game or a link here, or drop a file') : L('把棋谱或者链接粘到这搭', 'Paste a game or a link here')}</span>
-        <textarea ref={area} value={text} spellcheck={false} placeholder={EXAMPLE[chinese() ? 'zh' : 'en']} onInput={(e) => (isArchive(e.currentTarget.value) ? bring(e.currentTarget.value) : (draft.value = e.currentTarget.value))} />
+        {/* The signs of the notation and links run from left to right in every language. */}
+        <textarea ref={area} dir="ltr" value={text} spellcheck={false} placeholder={EXAMPLE[chinese() ? 'zh' : 'en']} onInput={(e) => (isArchive(e.currentTarget.value) ? bring(e.currentTarget.value) : (draft.value = e.currentTarget.value))} />
       </label>
       <div class="verdict" role="status">
         {!got && canFile && (

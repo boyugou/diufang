@@ -1,5 +1,5 @@
 // The words the interface speaks. Terms follow src/content/glossary.ts.
-import { L, named, T, tr, type Text } from '../i18n';
+import { apart, L, named, T, tr, type Text } from '../i18n';
 import { aShape, capital, families, madeText, odd, safeText, shapeName } from '../content/say';
 import type { Level } from '../engine/ai';
 import { fromOf, kindOf, MOVE, Phase, TAKE, toOf, type Refusal, type Side, type View } from '../engine/engine';
@@ -79,7 +79,7 @@ export const ruleName = (id: string | null) => {
   const p = id && presetById(id);
   return p ? presetText(p, 'name') : L('自家规矩', 'House rules');
 };
-export const size = (r: RuleSpec) => `${r.cols} × ${r.rows}`;
+export const size = ({ cols, rows }: Pick<RuleSpec, 'cols' | 'rows'>) => apart(`${cols} × ${rows}`);
 
 /** What somebody takes along to another device. */
 export function luggage({ games, puzzles }: { games: number; puzzles: number }) {

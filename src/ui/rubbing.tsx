@@ -7,7 +7,7 @@ import { meIn } from '../game/book';
 import { layout, replay, turnsOf } from '../game/notation';
 import { records, settings, type GameRecord } from '../game/store';
 import { desk, still } from '../game/world';
-import { chinese, dateText, joint, L, lang, type Text } from '../i18n';
+import { chinese, dateText, joint, L, lang, rtl, type Text } from '../i18n';
 import { languageOf } from '../languages';
 import { wechat } from '../wechat';
 import { useView } from './app';
@@ -81,6 +81,8 @@ function subject(g: GameRecord): Subject {
     cells,
     pieces: settings.value.pieces,
     seed: Math.floor(g.date / 1000) % 1e6,
+    rtl: rtl(),
+    high: Number(getComputedStyle(document.querySelector('.ui')!).getPropertyValue('--lines')) > 1.3,
     writing: [
       said,
       L('盘上剩{a}比{b}，走了{n}手', '{a, plural, one {# stone} other {# stones}} to {b} after {n, plural, one {# turn} other {# turns}}', { a: many(left[0]), b: many(left[1]), n: many(turns) }),
@@ -95,8 +97,10 @@ function subject(g: GameRecord): Subject {
 const SMALL = 0.7;
 
 /** The pad goes over the paper row by row and the ink comes up under it; then the writing, then the seal. */
-async function make(canvas: HTMLCanvasElement, { paper, ink, seal }: Rubbing, alive: () => boolean) {
+async function make(canvas: HTMLCanvasElement, { paper, ink, seal, rtl }: Rubbing, alive: () => boolean) {
   const [w, h] = [Math.round(WIDE * SMALL), Math.round(HIGH * SMALL)];
+  /** how far from the left something is, by how far from where a line begins */
+  const from = (x: number) => (rtl ? w - x : x);
   const [sheet, black, red] = await Promise.all([paper, ink, seal].map((c) => createImageBitmap(c)));
   const c = canvas.getContext('2d')!;
   const wet = Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -141,7 +145,7 @@ async function make(canvas: HTMLCanvasElement, { paper, ink, seal }: Rubbing, al
       }
       if (t > DRY) {
         const x = Math.min(1.2, (t - DRY) / WRITE) * w;
-        const g = m.createLinearGradient(x - 70, 0, x, 0);
+        const g = m.createLinearGradient(from(x - 70), 0, from(x), 0);
         g.addColorStop(0, '#000');
         g.addColorStop(1, 'transparent');
         m.fillStyle = g;
@@ -161,9 +165,9 @@ async function make(canvas: HTMLCanvasElement, { paper, ink, seal }: Rubbing, al
         c.save();
         c.globalCompositeOperation = 'multiply';
         c.globalAlpha = Math.min(1, s);
-        c.translate(w * 0.881, h * 0.889);
+        c.translate(from(w * 0.881), h * 0.889);
         c.scale(big, big);
-        c.drawImage(red, -w * 0.881, -h * 0.889, w, h);
+        c.drawImage(red, -from(w * 0.881), -h * 0.889, w, h);
         c.restore();
       }
       if (s > 1.2) finish();

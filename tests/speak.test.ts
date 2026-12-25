@@ -24,7 +24,8 @@ vi.stubGlobal('fetch', async (url: string) => {
 
 const { chosenLang, keyOf, L, lang } = await import('../src/i18n');
 const { isSource, languageOf, LANGUAGES } = await import('../src/languages');
-const { coming, OFFERED, speak, theirs } = await import('../src/speak');
+const { coming, inOrder, OFFERED, speak, theirs } = await import('../src/speak');
+const { inOrder: onTheWebsite } = await import('../site/languages');
 type Lang = (typeof OFFERED)[number];
 const others = OFFERED.filter((l) => !isSource(l));
 const hello = () => L('你好', 'Hello');
@@ -80,6 +81,24 @@ describe('the language that a visitor most likely wants', () => {
   it('is English for a while, where the file of a language is not there', () => {
     expect(theirs(['kk-KZ', 'kk', 'en'], few)).toBe('en');
     expect(theirs(['uk-UA', 'uk', 'en-US'], more)).toBe('en');
+  });
+});
+
+describe('a list of all languages', () => {
+  const list = (...asked: string[]) => (({ first, others }) => [first, [...first, ...others]] as const)(inOrder(asked));
+
+  it('stands in the same order as on the website, after Chinese and English', () => {
+    expect(OFFERED.slice(0, 2)).toEqual(['zh', 'en']);
+    expect(others).toEqual(onTheWebsite(LANGUAGES).flatMap((l) => (isSource(l.id) ? [] : [l.id])));
+    expect(list()).toEqual([[], OFFERED]);
+  });
+
+  it('begins with those that the browser asks for, and has each of them once', () => {
+    for (const [asked, first] of [[['de-AT', 'de', 'en-US', 'en'], ['de', 'en']], [['zh-HK', 'zh', 'en'], ['hant', 'zh', 'en']], [['sk-SK', 'cs', 'da', '?'], ['cs']]] as const) {
+      const [top, all] = list(...asked);
+      expect([top, all.slice(0, first.length)]).toEqual([first, first]);
+      expect(all.slice(first.length)).toEqual(OFFERED.filter((l) => !(first as readonly Lang[]).includes(l)));
+    }
   });
 });
 

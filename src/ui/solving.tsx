@@ -13,7 +13,7 @@ import { copy } from './copy';
 import { Announcer, BoardGrid } from './grid';
 import { Big, Hud, PromptBar, TitleTag } from './hud';
 import { Tallied } from './icons';
-import { Act, Cell, IconCell, Plaque, Pop, Seal } from './kit';
+import { Act, Cell, fromStart, IconCell, InTime, Plaque, Pop, Seal } from './kit';
 import { dayIn } from './month';
 import { portrait } from './portrait';
 import { after, dateOf, EFFORT, inARow, praise, promptOf, question, report } from './puzzle-words';
@@ -202,7 +202,7 @@ function Cord({ found, goal, done }: { found: number; goal: number; done: boolea
   return (
     <div class="cord" data-done={done || undefined} role="img" aria-label={L('走对了 {n} 步，共 {all} 步', '{n} of {all, plural, one {# move} other {# moves}} found', { n: found, all: goal })} style={{ '--k': found / goal }}>
       {Array.from({ length: goal }, (_, i) => (
-        <i key={i} data-tied={i < found || undefined} style={{ left: `${((i + 1) / goal) * 100}%` }} />
+        <i key={i} data-tied={i < found || undefined} style={fromStart(`${((i + 1) / goal) * 100}%`)} />
       ))}
     </div>
   );
@@ -211,10 +211,10 @@ function Cord({ found, goal, done }: { found: number; goal: number; done: boolea
 /** Walks through the line, once there is nothing left to find. */
 function Steps({ s }: { s: Solve }) {
   return (
-    <>
+    <InTime>
       <Act icon="prev" name={L('退一步', 'Back')} disabled={!table.at.value} onClick={() => void s.step(-1)} />
       <Act icon="next" name={L('走一步', 'On')} disabled={table.at.value === s.puzzle.line.length && !s.stray.value} onClick={() => void s.step(1)} />
-    </>
+    </InTime>
   );
 }
 

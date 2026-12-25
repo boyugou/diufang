@@ -1,6 +1,6 @@
 .leaves { margin-top: 16px; }
 
-.records .item { gap: 14px; padding: 9px 14px 9px 11px; min-height: 74px; }
+.records .item { gap: 14px; padding: 9px 14px; padding-inline-start: 11px; min-height: 74px; }
 .records .item > .mini { width: 54px; }
 /* The day stands beside the title only, so that the line below has the whole width. */
 .records .game { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 0 14px; }
@@ -18,12 +18,13 @@
 .records [aria-selected='true'] .end { color: rgb(21 18 15 / 0.72); }
 /* A page to keep has its corner turned down. */
 .item[data-kept]::after { content: ''; position: absolute; top: 0; right: 0; width: 17px; height: 17px; background: linear-gradient(to top right, currentColor 50%, transparent 51%); }
-.records .item[data-kept] .end { padding-right: 9px; }
+[dir='rtl'] .item[data-kept]::after { left: 0; right: auto; background: linear-gradient(to top left, currentColor 50%, transparent 51%); }
+.records .item[data-kept] .end { padding-inline-end: 9px; }
 
 .chooser { padding-top: 14px; }
 .records .chooser .item { align-items: center; min-height: 44px; padding: 7px 14px; }
 .records .chooser .item b, [data-words='spaced'] .records .chooser .item b { font-size: 17px; }
-.chooser .item .end span { padding-right: 14px; }
+.chooser .item .end span { padding-inline-end: 14px; }
 .chooser .items .next-lot { border-top-width: 1px; margin-top: 8px; }
 
 /* In one row if there is room, or else the seal has a row of its own. */
@@ -31,17 +32,17 @@
 .panel > footer .tools .seal { flex: 99 1 auto; width: auto; min-width: 0; padding: 0 4px; white-space: nowrap; }
 .tools > div { flex: 1 1 auto; display: flex; }
 .tools .tool { flex: 1 1 auto; flex-direction: column; gap: 3px; min-width: 54px; height: 58px; padding: 0 1px; }
-.tools .tool span { font: 400 12px/1.2 var(--text); letter-spacing: 0; opacity: 0.8; white-space: nowrap; }
+.tools .tool span { font: 400 12px/max(1.2, var(--lines)) var(--text); letter-spacing: 0; opacity: 0.8; white-space: nowrap; }
 [data-words='spaced'] .tools .tool { padding: 0 3px; }
 .writing { margin: -4px 0 12px; animation: appear 0.2s var(--out) backwards; }
 /* Three, four or five ways, in one row or in two that are both full. */
-.passing { display: grid; grid-template-columns: repeat(6, 1fr); margin: -2px 0 12px; padding: 0 1px 1px 0; animation: appear 0.2s var(--out) backwards; }
-.passing .cell { grid-column: span 2; min-width: 0; margin: 0 -1px -1px 0; padding: 8px 4px; border: 1px solid var(--rule); font-size: 18px; letter-spacing: 0; white-space: nowrap; }
+.passing { display: grid; grid-template-columns: repeat(6, 1fr); margin: -2px 0 12px; padding: 0 0 1px; padding-inline-end: 1px; animation: appear 0.2s var(--out) backwards; }
+.passing .cell { grid-column: span 2; min-width: 0; margin: 0 0 -1px; margin-inline-end: -1px; padding: 8px 4px; border: 1px solid var(--rule); font-size: 18px; letter-spacing: 0; white-space: nowrap; }
 .passing .cell:first-child:nth-last-child(4), .passing .cell:first-child:nth-last-child(4) ~ .cell, .passing .cell:first-child:nth-last-child(5) ~ .cell:nth-child(n + 4) { grid-column: span 3; }
 [data-words='spaced'] .passing .cell { font-size: 15.5px; }
 
 .words { padding: 22px 2px 6px; }
-.words strong { display: block; font: 400 29px/1.25 var(--display); letter-spacing: 0.04em; text-wrap: balance; }
+.words strong { display: block; font: 400 29px/max(1.25, var(--lines)) var(--display); letter-spacing: 0.04em; text-wrap: balance; }
 .words strong:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
 [data-words='spaced'] .words strong { font-size: 27px; letter-spacing: 0; }
 .words p { padding-top: 9px; color: var(--soft); line-height: 1.75; }
@@ -62,9 +63,9 @@
 /* ---- won and lost ---- */
 
 .beaten .row { justify-content: flex-start; gap: 14px; padding: 9px 2px; }
-.beaten b { flex: none; width: max(74px, min(var(--long) * 21px, 132px)); font: 400 20px/1.2 var(--display); letter-spacing: 0.03em; }
+.beaten b { flex: none; width: max(74px, min(var(--long) * 21px, 132px)); font: 400 20px/max(1.2, var(--lines)) var(--display); letter-spacing: 0.03em; }
 [data-words='spaced'] .beaten b { width: max(104px, var(--long) * var(--em) * 19px); font-size: 18px; letter-spacing: 0; }
-.beaten small { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 11px; font-variant-numeric: tabular-nums; }
+.beaten small { margin-inline-start: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 11px; font-variant-numeric: tabular-nums; }
 .beaten small span { white-space: nowrap; }
 .strokes { display: flex; flex: none; flex-wrap: wrap; gap: 4px 7px; max-width: 45%; }
 /* A long name has what the strokes and the figures leave, and many strokes have a line to themselves. */
@@ -80,7 +81,7 @@
   .panel.records { bottom: auto; max-height: calc(100% - 2 * var(--gap) - var(--safe-t) - var(--safe-b)); }
 }
 @media (max-aspect-ratio: 21/20), (max-width: 540px) {
-  .records .item { gap: 12px; padding-left: 9px; }
+  .records .item { gap: 12px; padding-inline-start: 9px; }
   .records .game { gap: 0 12px; }
   .records .item > .mini { width: 48px; }
   [data-words='spaced'] .records .item b { font-size: 17px; }

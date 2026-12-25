@@ -203,10 +203,16 @@ def save(font, to, opt, text, missing):
     print(f"{to.stem:20} {len(text)} characters, {to.stat().st_size // 1024} KB", f"missing: {missing}" if missing else "")
 
 
+# These bring hundreds of other shapes for the same characters, and no style asks for them: every way to write one, Latin
+# letters half as wide as Chinese ones or just as wide, and words that become a single sign.
+UNUSED = {"aalt", "dlig", "fwid", "hwid"}
+
+
 def cut(name, text, to, weights):
     """Writes one of the fonts with nothing but the characters of `text`."""
     font = original(FONTS[name], name)
-    missing, opt = keep(font, text, ["*"])
+    every = {r.FeatureTag for t in ("GSUB", "GPOS") if t in font for r in font[t].table.FeatureList.FeatureRecord}
+    missing, opt = keep(font, text, sorted(every - UNUSED))
     if name == "display":
         for char, path in (("手", HAND), ("千", THOUSAND), ("于", AT), ("己", SELF), ("一", ONE)):
             mend(font, char, lambda old, pen: parse_path(path, pen))
@@ -475,6 +481,9 @@ def names(languages, single):
     print(f"{'names':20} {''.join(c for c in glyphs if len(c) == 1)} {(OUT / 'names.woff2').stat().st_size} bytes")
 
 
+# What stands in one is not to be seen in the game. Neither an address nor a pattern for the names of files begins one.
+COMMENT = re.compile(r"(?:^|(?<=\s))//.*$|(?:^|(?<=[\s({]))/\*[\s\S]*?\*/", re.M)
+
 if __name__ == "__main__":
     plain = set(map(chr, range(0x20, 0x7F))) | set("\u00a0·×—–…“”‘’")
     rows = re.findall(r"\{ id: '([\w-]+)', name: '([^']+)', tag: '([\w-]+)'(.*)\}", (ROOT / "src/languages.ts").read_text("utf8"))
@@ -485,11 +494,13 @@ if __name__ == "__main__":
     told = subprocess.run(["node", "--experimental-strip-types", "-e", ask, *locales], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
     dates = {id: set(all) for (id, *_), all in zip(rows, json.loads(told))}
 
-    chars = plain | set("、。，：；！？（）《》「」→←↑↓°½№") | dates["zh"]
+    # © stands in the licences.
+    chars = plain | set("、。，：；！？（）《》「」→←↑↓°½№©") | dates["zh"]
     for pat in ("src/**/*.ts", "src/**/*.tsx", "rules/*.json", "index.html"):
         for f in ROOT.glob(pat):
             # The names of the languages have a font of their own, and what a phone says it says in its letters.
-            chars |= {c for c in f.read_text("utf8") if ord(c) > 0x7F and f.name not in ("languages.ts", "phone.ts")}
+            if f.name not in ("languages.ts", "phone.ts"):
+                chars |= {c for c in COMMENT.sub("", f.read_text("utf8")) if ord(c) > 0x7F}
     OUT.mkdir(parents=True, exist_ok=True)
     cut("display", "".join(sorted(chars)), OUT / "display.woff2", None)
     cut("sans", "".join(sorted(chars)), OUT / "sans.woff2", (400, 700))

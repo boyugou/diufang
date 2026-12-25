@@ -87,9 +87,12 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+/** They lead from page to page, take something back or are a page, and turn round where one reads from right to left. Those that wind a game do not. */
+const TURNS: IconName[] = ['back', 'forward', 'undo', 'keep'];
+
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   return (
-    <svg class="icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+    <svg class="icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" data-turns={TURNS.includes(name) || undefined}>
       <path d={ICONS[name].join('')} />
     </svg>
   );

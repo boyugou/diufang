@@ -10,7 +10,7 @@ import { isUnplayed, NotationError, pack, replay, turnsOf, unpack, write, type G
 import { Review, type Knot } from '../game/review';
 import { choice, newId, records, remark, remarkOn, remember, settings, type Draft, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, furnish, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
-import { chinese, joint, L, listed, percent, same, tr, type Text } from '../i18n';
+import { apart, chinese, joint, L, listed, percent, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
 import { canFile, canShare } from '../wechat';
 import { useNames, useView } from './app';
@@ -20,7 +20,7 @@ import { BoardGrid } from './grid';
 import { Big, Heading, Hud, TitleTag } from './hud';
 import { grown } from './grown';
 import { useWayOut } from './keys';
-import { Cell, IconCell, Plaque, Pop, Seal } from './kit';
+import { Cell, IconCell, InTime, Plaque, Pop, Seal } from './kit';
 import { FLAT, HALF, useMedia } from './media';
 import { PlayOn } from './playon';
 import { portrait } from './portrait';
@@ -325,7 +325,7 @@ function say(w: Walk, bare: boolean): Prompt {
   const aside = w.aside.value;
   if (aside) {
     const done = table.actions.slice(aside.at);
-    const played = turnsOf(table.steps.value.slice(aside.at)).map((t) => notate(done.slice(t.from, t.to), game.setup.rule));
+    const played = turnsOf(table.steps.value.slice(aside.at)).map((t) => apart(notate(done.slice(t.from, t.to), game.setup.rule)));
     const side = r.sideOf(aside.at);
     const chance = aside.before >= SURE ? L('这么下就赢定了', 'That was a win') : L('这么下，{who}有{chance}赢面', '{chance} for {who}', { chance: share(aside.before), who: called(setup.seats, side) });
     return { big: L('该这么下', 'Like this instead'), small: [played.join(joint('，', ', ')), w.rests.value && chance].filter(Boolean).join(joint('。', '. ')) };
@@ -614,11 +614,13 @@ function Talk({ w, id, flat }: { w: Walk; id: string; flat: boolean }) {
         </Cell>
       </div>
       <div class="steps-row">
-        <IconCell icon="first" label={L('回到开头', 'To the start')} disabled={!k && !aside} onClick={() => void w.to(0)} />
-        <IconCell icon="prev" label={L('退一步', 'Back')} disabled={!k && !aside} onClick={() => void w.to(aside ? k : k - 1)} />
-        <IconCell icon={w.playing.value ? 'pause' : 'play'} label={w.playing.value ? L('停一下', 'Pause') : L('放一遍', 'Play')} onClick={() => void w.play()} />
-        <IconCell icon="next" label={L('走一步', 'On')} disabled={k === w.last} onClick={() => void w.to(k + 1)} />
-        <IconCell icon="last" label={L('到末尾', 'To the end')} disabled={k === w.last} onClick={() => void w.to(w.last)} />
+        <InTime>
+          <IconCell icon="first" label={L('回到开头', 'To the start')} disabled={!k && !aside} onClick={() => void w.to(0)} />
+          <IconCell icon="prev" label={L('退一步', 'Back')} disabled={!k && !aside} onClick={() => void w.to(aside ? k : k - 1)} />
+          <IconCell icon={w.playing.value ? 'pause' : 'play'} label={w.playing.value ? L('停一下', 'Pause') : L('放一遍', 'Play')} onClick={() => void w.play()} />
+          <IconCell icon="next" label={L('走一步', 'On')} disabled={k === w.last} onClick={() => void w.to(k + 1)} />
+          <IconCell icon="last" label={L('到末尾', 'To the end')} disabled={k === w.last} onClick={() => void w.to(w.last)} />
+        </InTime>
       </div>
       {asking.value && <Fork w={w} />}
     </>
