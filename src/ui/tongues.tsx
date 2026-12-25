@@ -25,13 +25,13 @@ const nameOf = (l: Lang) => (
 /** How many of them stand below each other in two, three or five columns. The page takes what it has room for. */
 const BELOW = Object.fromEntries(Object.entries({ '--two': 2, '--three': 3, '--five': 5 }).map(([name, columns]) => [name, Math.ceil(OFFERED.length / columns)]));
 
-/** All of them, one column after the other. A line ends those that the browser asks for. */
+/** All of them, one column after the other, and first those that the browser asks for. */
 function All({ onPick }: { onPick: (l: Lang) => void }) {
   const { first, others } = inOrder(navigator.languages ?? []);
   return (
     <Choices label={L('语言', 'Language')} class="speech" style={BELOW}>
-      {[...first, ...others].map((l, i) => (
-        <Cell key={l} class={i === first.length - 1 ? 'asked' : ''} role="option" aria-selected={l === (coming.value ?? lang.value)} onClick={() => (onPick(l), void pick(l))}>
+      {[...first, ...others].map((l) => (
+        <Cell key={l} role="option" aria-selected={l === (coming.value ?? lang.value)} onClick={() => (onPick(l), void pick(l))}>
           {nameOf(l)}
         </Cell>
       ))}

@@ -377,8 +377,6 @@ a.cell { color: inherit; }
 }
 .tongues .scroll { padding: 0; }
 .tongues .speech .cell { border: 0; }
-/* The last of those that the browser asks for. */
-.tongues .speech .asked { border-bottom: 1px solid var(--rule); }
 /* Two columns where a phone is high enough for them, three where it is not, and five where there is more room beside than
    below. In a low window the list covers the button that it came from. */
 @media (max-width: 540px) {
