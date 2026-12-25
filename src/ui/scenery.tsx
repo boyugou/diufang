@@ -4,7 +4,7 @@ import { capital } from '../content/say';
 import { ABOUT_PIECES, ABOUT_PLACES } from '../content/scenery';
 import { placeFor } from '../game/season';
 import { change, settings } from '../game/store';
-import { follow, furnish, stage, still } from '../game/world';
+import { follow, furnish, moveTo, still, take } from '../game/world';
 import { dense, L, tr } from '../i18n';
 import type { PieceId, SceneId } from '../scene/types';
 import { useView } from './app';
@@ -132,9 +132,9 @@ function Places() {
       most={Math.max(...Object.values(SCENES).map((name) => wide(tr(name))))}
       value={season ? SEASON : scene}
       onPick={(v) => {
-        change(v === SEASON ? { season: true } : { scene: v, season: false });
+        change({ season: v === SEASON });
         if (v === SEASON) follow();
-        else void stage.setScene(v);
+        else void moveTo(v);
       }}
       options={[
         {
@@ -174,10 +174,7 @@ function Sets() {
       class="sets"
       most={Math.max(...(Object.keys(PIECES) as PieceId[]).map((set) => half(both(set))))}
       value={settings.value.pieces}
-      onPick={(pieces) => {
-        change({ pieces });
-        void stage.setPieces(pieces);
-      }}
+      onPick={(pieces) => void take(pieces)}
       options={(Object.keys(PIECES) as PieceId[]).map((set) => ({
         value: set,
         label: (
@@ -228,7 +225,8 @@ function Film<T extends string>({
     centre(there.current && !still() ? 'smooth' : 'auto');
     there.current = true;
   }, [value]);
-  useEffect(() => {
+  // Not `useEffect`, which only leaves off some time after the page has gone.
+  useLayoutEffect(() => {
     const watch = new ResizeObserver(() => {
       centre('auto');
       look();

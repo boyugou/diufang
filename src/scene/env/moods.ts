@@ -1,11 +1,9 @@
-import type { GroundKind } from '../ground';
 import type { SceneId } from '../types';
 import type { LanternLight } from './lanterns';
 import type { Sky } from './sky';
 
 /** One hour of one day in one place. */
 export interface Mood {
-  ground: GroundKind;
   /** towards the sun or moon */
   sun: [number, number, number];
   /** how far from the playing area things still throw a shadow */
@@ -41,7 +39,6 @@ export interface Mood {
 }
 
 const loess: Mood = {
-  ground: 'loess',
   sun: [-0.62, 0.66, -0.42],
   room: 3,
   sunlight: '#ffecce',
@@ -62,7 +59,6 @@ const loess: Mood = {
 };
 
 const snow: Mood = {
-  ground: 'snow',
   sun: [-0.6, 0.46, -0.52],
   room: 10,
   sunlight: '#fff0d6',
@@ -84,7 +80,6 @@ const snow: Mood = {
 
 /** The same earth by night: one flame, and a low moon from the side for whatever turns its back on it. */
 const lamp: Mood = {
-  ground: 'loess',
   sun: [0.85, 0.42, 0.1],
   room: 0,
   sunlight: '#7f9fe6',
@@ -106,7 +101,6 @@ const lamp: Mood = {
 };
 
 const slate: Mood = {
-  ground: 'slate',
   sun: [-0.42, 0.85, -0.32],
   room: 3,
   sunlight: '#fff6e4',
@@ -127,7 +121,6 @@ const slate: Mood = {
 };
 
 const brick: Mood = {
-  ground: 'brick',
   sun: [-0.74, 0.4, -0.42],
   room: 4.5,
   sunlight: '#ffd39e',
@@ -150,7 +143,6 @@ const brick: Mood = {
 
 /** Noon in June, with nothing between the floor and the sun but a stack of straw on one side. */
 const wheat: Mood = {
-  ground: 'wheat',
   sun: [-0.46, 0.84, -0.28],
   room: 4,
   sunlight: '#fff3dc',
@@ -172,7 +164,6 @@ const wheat: Mood = {
 
 /** Indoors, on a clear morning in the depth of winter. There is no tree: the light comes through the window in the wall. */
 const kang: Mood = {
-  ground: 'kang',
   sun: [-0.454, 0.515, -0.727],
   room: 3,
   sunlight: '#ffedcf',
@@ -194,7 +185,6 @@ const kang: Mood = {
 
 /** A clear morning in April. */
 const shore: Mood = {
-  ground: 'shore',
   sun: [-0.52, 0.5, -0.69],
   room: 6,
   sunlight: '#fff0d8',
@@ -216,7 +206,6 @@ const shore: Mood = {
 
 /** Rain has been falling for days. What light there is comes in from the open side of the eaves. */
 const rain: Mood = {
-  ground: 'rain',
   sun: [-0.34, 0.62, -0.7],
   room: 3,
   sunlight: '#e4ecf2',
@@ -238,7 +227,6 @@ const rain: Mood = {
 
 /** After dusk on an evening of the New Year: lanterns from two sides, and the last blue of the sky wherever they do not reach. */
 const lantern: Mood = {
-  ground: 'lantern',
   sun: [0.3, 0.85, 0.42],
   room: 3,
   sunlight: '#95a1b8',

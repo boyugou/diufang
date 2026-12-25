@@ -17,6 +17,7 @@ export const PAGES: Record<string, string> = {
   'src/content/tradition.ts': 'where the game comes from: down through the years, what it is called from place to place, what people say about it, and what nobody knows. Sober and exact. What is on record, what is only told and who says so stays apart, just as it is in the English',
   'src/game/friend.ts': 'messages while two people play from two devices',
   'src/game/notation.ts': 'what is wrong with a game that somebody has pasted in as text',
+  'src/game/world.ts': 'somebody has chosen another place to sit at, or other things to play with, and that is fetched now',
   'src/main.tsx': 'messages at the start',
   'src/net/protocol.ts': 'why a game between two devices cannot go on',
   'src/net/scan.ts': 'why the camera cannot read a code',

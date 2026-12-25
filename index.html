@@ -156,7 +156,8 @@
           }
           document.body.appendChild(box);
         };
-        window.addEventListener('error', function (e) { if (/SCRIPT|LINK/.test(e.target.tagName)) window.trouble('load'); }, true);
+        // Without its program or its style there is no game. What the program fetches later is its own affair.
+        window.addEventListener('error', function (e) { if (e.target.tagName === 'SCRIPT' || e.target.rel === 'stylesheet') window.trouble('load'); }, true);
       })();
     </script>
   </head>
