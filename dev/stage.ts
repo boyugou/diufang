@@ -1,16 +1,20 @@
 // The stage on its own. Hash: #scene=loess&pieces=stone&view=game&n=30&act=place|move|form|take|bury&marks=1
+import { sets } from '../src/scene/pieces';
+import { places } from '../src/scene/places';
 import { Stage, type BoardState } from '../src/scene/stage';
 import type { PieceId, SceneId } from '../src/scene/types';
 
 const h = new URLSearchParams(location.hash.slice(1));
 const get = (k: string, d: string) => h.get(k) ?? d;
+const [scene, pieces] = [get('scene', 'loess') as SceneId, get('pieces', 'stone') as PieceId];
+await Promise.all([places.bring(scene), sets.bring(pieces)]);
 const stage = new Stage(document.getElementById('app')!, {
   quality: 'high',
   sharp: 'full',
   rate: 60,
   still: h.has('still'),
-  scene: get('scene', 'loess') as SceneId,
-  pieces: get('pieces', 'stone') as PieceId,
+  scene,
+  pieces,
 });
 const cols = +get('cols', '7');
 const rows = +get('rows', '7');

@@ -5,6 +5,8 @@ import { pose } from '../src/scene/camera';
 import { MOODS } from '../src/scene/env/moods';
 import { wordTexture } from '../src/scene/ground';
 import type { MarkKind } from '../src/scene/marks';
+import { sets } from '../src/scene/pieces';
+import { places } from '../src/scene/places';
 import { shadeUniforms } from '../src/scene/shade';
 import { Stage } from '../src/scene/stage';
 import type { PieceId, SceneId } from '../src/scene/types';
@@ -62,6 +64,7 @@ async function open(f: Frame) {
   }
   document.querySelector('#host')?.remove();
   const { scene = 'loess', pieces = 'stone' } = f;
+  await Promise.all([places.bring(scene), sets.bring(pieces)]);
   Object.assign(MOODS[scene], KEPT[scene], f.mood);
   push = f.shade ?? [0, 0];
   // The window has two pixels to a point, so the picture is taken twice as large and scaled down.

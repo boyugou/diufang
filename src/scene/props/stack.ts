@@ -1,21 +1,13 @@
 /** The tile that shade is painted on is so many units wide. Four of the ground go into one of them, for a stack is larger than a tree is drawn. */
 const TILE = 16;
 
-function sheet(n: number) {
+/** The top of a straw stack, as the sun sees it, with the ends that stick out of it. */
+export function stack(n: number, r: () => number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = n;
   const x = canvas.getContext('2d')!;
   x.fillStyle = '#fff';
   x.fillRect(0, 0, n, n);
-  return x;
-}
-
-/** Nothing stands between the sun and the threshing floor … */
-export const clear = () => sheet(4).canvas;
-
-/** … but the top of a straw stack on one side, as the sun sees it, with the ends that stick out of it. */
-export function stack(n: number, r: () => number): HTMLCanvasElement {
-  const x = sheet(n);
   const [cx, cz, round] = [0.4, 4.02, 2.25]; // a canvas counts downwards
   const edge = (a: number) => round * (1 + 0.012 * Math.sin(a * 9 + 1) + 0.008 * Math.sin(a * 23 + 4));
   const ends = Array.from({ length: 330 }, () => ({ a: r() * 3.6 - 3.37, lean: (r() - 0.5) * 1.7, long: 0.05 + 0.34 * r() ** 3, wide: 0.02 + 0.05 * r() }));
@@ -41,5 +33,5 @@ export function stack(n: number, r: () => number): HTMLCanvasElement {
     }
     x.restore();
   }
-  return x.canvas;
+  return canvas;
 }
