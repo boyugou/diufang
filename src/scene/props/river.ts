@@ -3,7 +3,7 @@ import { MOODS } from '../env/moods';
 import { ORDER, Rand, rgb, type Kit, type Part } from './kit';
 
 /** How far the waterline is from the edge of the playing area when the water is at rest. */
-const MARGIN = 1.32;
+export const MARGIN = 1.32;
 /** Where the other bank is, how long a stretch of it repeats, and how high its trees may be. */
 const BANK = { z: -52, long: 84, high: 14 };
 /** Seconds from one wave to the next but one: two are always on their way. */
@@ -16,8 +16,15 @@ export function shoreline(x: number) {
   const u = x - 6.5;
   return 0.42 - 3.1 * Math.log(1 + u * u * (u < 0 ? 0.0036 : 0.0021)) + 0.11 * Math.sin(x * 0.61 + 0.6) + 0.05 * Math.sin(x * 1.43 + 2);
 }
+/** The same for a shader. */
+export const SHORELINE = /* glsl */ `
+float shoreline(float x) {
+  float u = x - 6.5;
+  return .42 - 3.1 * log(1. + u * u * (u < 0. ? .0036 : .0021)) + .11 * sin(x * .61 + .6) + .05 * sin(x * 1.43 + 2.);
+}
+`;
 
-/** A tile of small waves, painted once: which way the water leans, how high it stands, and the lace of foam. */
+/** A tile of small waves, painted once: which way the water leans, and the lace of foam. */
 function ripples(kit: Kit): THREE.DataTexture {
   const n = 256;
   const r = new Rand(77);
@@ -65,7 +72,7 @@ function ripples(kit: Kit): THREE.DataTexture {
     const i = y * n + x;
     // crests are sharper than troughs
     const peak = Math.exp((0.45 * high[i]) / tall);
-    data.set([byte((lean[0][i] / steep) * peak * 0.3), byte((lean[1][i] / steep) * peak * 0.3), byte((high[i] / tall) * 0.36), Math.round(255 * lace(x, y))], i * 4);
+    data.set([byte((lean[0][i] / steep) * peak * 0.3), byte((lean[1][i] / steep) * peak * 0.3), 0, Math.round(255 * lace(x, y))], i * 4);
   }
   const t = kit.keep(new THREE.DataTexture(data, n, n));
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -140,6 +147,7 @@ varying vec2 vAt; varying vec3 vWorld;
 
 float sq(float x) { return x * x; }
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+float n1(float x) { float i = floor(x), f = x - i; return mix(h1(i), h1(i + 1.), f * f * (3. - 2. * f)); }
 
 // The edge of a wave that runs out on sand is a row of rounded lobes. How far up it gets at x, 0 to 1.
 float lobes(float x, float n) {
@@ -164,9 +172,12 @@ void wash(float x, float v, float turn, inout Wash o) {
     float since = max(age - pow(1. - clamp((v + ${EBB}) / whole, 0., 1.), .588), 0.);
     o.shine = max(o.shine, exp(-since * 3.4) * (1. - smoothstep(.75, 1., age)) * smoothstep(0., .03, top - v));
   }
-  float line = k < .28 ? edge : mix(top, edge, .12), broad = mix(.13, .05, min(age * 3., 1.));
-  o.foam = max(o.foam, smoothstep(broad, 0., abs(v - line + .4 * broad)) * smoothstep(0., .10, k) * (1. - age * 1.15));
-  o.foam = max(o.foam, .50 * smoothstep(edge - .9, edge, v) * step(v, edge) * smoothstep(.05, .28, k) * (1. - smoothstep(.0, .55, age)));
+  // Foam gathers in some places and not in others, and more gaps open as it goes out.
+  float some = .62 * n1(x * .47 + n * 7.3) + .38 * n1(x * 1.7 + n * 3.1);
+  float here = smoothstep(.22 + .30 * age, .66 + .16 * age, some);
+  float line = k < .28 ? edge : mix(top, edge, .12), broad = mix(.15, .075, min(age * 3., 1.)) * (.45 + 1.2 * some);
+  o.foam = max(o.foam, here * exp(-sq((v - line + .45 * broad) / (.55 * broad))) * smoothstep(0., .10, k) * (1. - smoothstep(.25, 1., age)));
+  o.foam = max(o.foam, .55 * some * smoothstep(edge - .9, edge, v) * step(v, edge) * smoothstep(.05, .28, k) * (1. - smoothstep(.0, .55, age)));
 }
 
 vec3 mirrored(vec3 at, vec3 r) {
@@ -200,26 +211,27 @@ void main() {
   float fresnel = .035 + .965 * pow(1. - facing, 3.7);
 
   // Loess hangs in the water: the bed is soon lost in it.
-  vec3 body = mix(${rgb('#958a68')}, ${rgb('#767a60')}, smoothstep(1., 12., deep)) * uLit;
-  body *= 1. + 1.5 * dot(lean, -uSun.xz) + .10 * (a.b - .5);
-  float murk = water * (1. - exp(-max(deep, 0.) * .85));
-  float light = water * (1. - murk) * .55 * smoothstep(.55, .95, .5 * a.b + .5 * b.b + .12) * smoothstep(.0, .5, deep);
+  vec3 body = mix(${rgb('#8f8562')}, ${rgb('#6c7158')}, smoothstep(1., 11., deep)) * uLit;
+  body *= 1. + 1.5 * dot(lean, -uSun.xz);
+  float murk = water * (1. - exp(-max(deep, 0.) * .62));
+  float net = min(texture2D(uWaves, p * .135 + .30 * lean + uTime * vec2(.010, .006)).a, texture2D(uWaves, p.yx * .115 - .22 * lean - uTime * vec2(.004, .011)).a);
+  float light = water * (1. - murk) * smoothstep(.0, .6, deep) * (1.5 * sq(smoothstep(.30, 1., net)) - .16);
 
-  float damp = max(1. - smoothstep(-.10, .75, v - .50 - .16 * sin(x * .9) - .30 * (a.b - .5)), 0.);
-  float keep = mix(1., mix(.80, .70, max(o.shine, water)), damp);
-  float gloss = max(water, o.shine * .85 + .10 * damp) * fresnel;
-  gloss = mix(gloss, max(gloss, .06 + .12 * o.shine), 1. - water);
+  float damp = 1. - smoothstep(-.15, .80, v - .42 - .16 * sin(x * .9));
+  float keep = mix(1., mix(.80, .66, max(o.shine, water)), damp);
+  float gloss = max(water, .9 * o.shine + .12 * damp) * fresnel;
 
   vec3 sky = mirrored(vWorld, r);
   vec3 slant = normalize(vec3(-lean.x * 3.6, 1., -lean.y * 3.6));
   float glint = pow(max(dot(slant, normalize(uSun + eye)), 0.), 420.) * water * smoothstep(.2, 2.5, deep);
 
   float lace = texture2D(uWaves, p * .43 + .02 * a.xy).a * .6 + texture2D(uWaves, p * 1.07 + .37).a * .4;
-  float foam = smoothstep(1. - o.foam, 1.25 - .75 * o.foam, lace);
+  float foam = o.foam * smoothstep(.10, .95, lace + .50 * o.foam);
+  foam = max(foam, .13 * water * smoothstep(.07, .0, deep));
 
   // what is added over the ground, and how much of the ground is left
   float left_ = keep * (1. - murk) * (1. - gloss);
-  vec3 c = body * murk * (1. - gloss) + sky * gloss + vec3(1., .93, .80) * light * .10 + uLit * vec3(1., .95, .85) * glint * 3.;
+  vec3 c = body * murk * (1. - gloss) + sky * gloss + vec3(1., .93, .80) * light * .16 + uLit * vec3(1., .95, .85) * glint * 3.;
   float rest = 1. - left_;
   c = mix(c, vec3(.86, .85, .80) * uLit, foam * .85); rest = mix(rest, 1., foam * .85);
   float air = smoothstep(uAir.x, uAir.y, length(p)) * uAir.z;
