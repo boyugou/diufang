@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Simpan ke telefon</string>
+  <string name="missing">Diufang melukis papannya dengan “%1$s”. Ia tiada pada telefon ini, atau sedang dikemas kini sekarang. Cuba lagi sebentar nanti. Jika itu tak membantu, pasang ia daripada gedung aplikasi.</string>
+  <string name="outdated">Diufang melukis papannya dengan “%1$s”, yang sudah ada pada telefon kamu. Versi %2$s terlalu lama untuk itu; versi %3$s atau lebih baharu diperlukan. Kemas kini di gedung aplikasi atau, jika tiada di sana, kemas kini sistem telefon. Kemudian buka permainan semula.</string>
+  <string name="graphics">Tanah dan buah permainan ini dilukis dalam 3D dengan OpenGL ES 3.0, yang tidak ada pada cip grafik telefon ini. Permainan ini memerlukan telefon yang lebih baharu.</string>
+  <string name="broken">Permainan tidak dapat dibuka. Tutup dan buka semula. Jika itu tak membantu, mulakan semula telefon, atau kemas kini “%1$s” di gedung aplikasi.</string>
+  <string name="update">Kemas kini</string>
 </resources>

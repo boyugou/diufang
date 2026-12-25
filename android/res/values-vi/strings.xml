@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Lưu vào điện thoại</string>
+  <string name="missing">Diufang vẽ bàn cờ bằng “%1$s”. Điện thoại này không có nó, hoặc nó đang được cập nhật. Đợi một lát rồi mở lại. Nếu vẫn không được, hãy cài nó từ cửa hàng ứng dụng.</string>
+  <string name="outdated">Diufang vẽ bàn cờ bằng “%1$s”, có sẵn trong điện thoại của bạn. Phiên bản %2$s đã quá cũ, phải từ %3$s trở lên. Hãy cập nhật nó trong cửa hàng ứng dụng, hoặc nếu ở đó không có thì cập nhật hệ thống của điện thoại. Rồi mở lại trò chơi.</string>
+  <string name="graphics">Mặt đất và quân cờ được vẽ ba chiều bằng OpenGL ES 3.0, mà chip đồ họa của điện thoại này không có. Phải có điện thoại đời mới hơn mới chơi được.</string>
+  <string name="broken">Trò chơi không mở được. Hãy đóng lại rồi mở lần nữa. Nếu vẫn không được, khởi động lại điện thoại, hoặc cập nhật “%1$s” trong cửa hàng ứng dụng.</string>
+  <string name="update">Cập nhật</string>
 </resources>
