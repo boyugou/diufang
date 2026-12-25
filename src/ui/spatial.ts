@@ -1,7 +1,7 @@
 import { effect } from '@preact/signals';
 import { fromOf, kindOf, MOVE, Phase, toOf } from '../engine/engine';
 import type { Match } from '../game/match';
-import { lang } from '../i18n';
+import { chinese } from '../i18n';
 import { promptFor, ruleName } from './words';
 
 declare global {
@@ -35,7 +35,7 @@ function position(m: Match, revision: number) {
   }
   return {
     revision, cols, rows, palace, picked, aimed: t.aimed.value, side: v.side,
-    english: lang.value !== 'zh', name: ruleName(m.setup.ruleId), big, small,
+    english: !chinese(), name: ruleName(m.setup.ruleId), big, small,
     cells: Array.from(t.board.cells), ready, available: [...available], taking: v.pending > 0,
     last: t.last.value ? toOf(t.last.value.action) : null,
     tip: tip === undefined ? [] : kindOf(tip) === MOVE ? [fromOf(tip), toOf(tip)] : [toOf(tip)],

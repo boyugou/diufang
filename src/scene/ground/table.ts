@@ -34,7 +34,7 @@ const wave = (s: number, f: number, seed: number) => {
 };
 
 /** Half the size of the slab, and how far its middle lies in front of the board's. */
-function extent(c: Clear) {
+export function extent(c: Clear) {
   const { x, z } = tableHalf(c);
   const front = Math.max(z, c.z > c.x ? FRONT.tall : FRONT.wide);
   return { x, z: (front + z) / 2, mid: (front - z) / 2 };

@@ -1,11 +1,12 @@
 import { signal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { L } from '../i18n';
 import { Cell, Field, Plaque } from './kit';
 
 interface Message {
   text: string;
-  action?: { label: string; run: () => void };
+  action?: { label: ComponentChildren; run: () => void };
   /** what the player has to copy by hand */
   copy?: string;
 }

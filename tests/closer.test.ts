@@ -4,21 +4,22 @@ import { apply, fit, pose, type Reach } from '../src/scene/camera';
 import { Closer } from '../src/scene/closer';
 import { Fingers, type Hands } from '../src/scene/fingers';
 import { Layout } from '../src/scene/layout';
-import type { Spot } from '../src/scene/loupe';
+import type { Loupe, Spot } from '../src/scene/loupe';
+import { Pointer } from '../src/scene/pointer';
 
 const [W, H] = [390, 844];
 const FREE = { top: 83, right: 8, bottom: 197, left: 8 };
 const [MID, CORNER] = [{ x: 195, y: 365 }, { w: 200, h: 84 }];
 
-/** Fifteen lines by fifteen in the window of a phone. */
-function look() {
-  const layout = Object.assign(new Layout(), { board: { cols: 15, rows: 15 }, portrait: true });
+/** Fifteen lines by fifteen, or fewer, in the window of a phone. */
+function look(n = 15) {
+  const layout = Object.assign(new Layout(), { board: { cols: n, rows: n }, portrait: true });
   const closer = new Closer();
   const { camera } = closer;
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   apply(camera, fit(layout.extent(), pose(0, 0, 16, 0, 66, 32), W, H, FREE));
-  const corners = [0, 14, 210, 224].map((p) => layout.point(p));
+  const corners = [0, n - 1, n * (n - 1), n * n - 1].map((p) => layout.point(p));
   closer.fit(W, H, FREE, CORNER, corners, layout.pitch);
   return {
     closer,
@@ -279,5 +280,84 @@ describe('one finger and two', () => {
     up(2);
     up(1);
     expect(told()).toEqual(['press 1', 'cancel', 'press 2', 'release 2']);
+  });
+});
+
+describe('a thumb that holds the phone', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Fingers on the glass above a board with so many lines, and what the game is told of them. */
+  function glass(n: number) {
+    const { layout, closer, seen } = look(n);
+    const on: Record<string, (e: PointerEvent) => void> = {};
+    const target = { addEventListener: (type: string, f: (e: PointerEvent) => void) => void (on[type] = f) };
+    vi.stubGlobal('window', target);
+    vi.stubGlobal('document', { documentElement: { addEventListener() {} } });
+    const canvas = { ...target, style: {}, setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: W, height: H }) } as unknown as HTMLCanvasElement;
+    const loupe = { shown: false, follow() {}, through: () => null } as unknown as Loupe;
+    const pointer = new Pointer({ canvas, camera: closer.camera, layout, closer, loupe, size: () => ({ w: W, h: H }), board: () => true, close: () => n > 8, wake() {} });
+    const told: string[] = [];
+    pointer.input = {
+      hover() {},
+      press: (p) => void told.push(`press ${p}`),
+      drag: (p) => void told.push(`drag ${p}`),
+      release: (p, sure) => !!told.push(`${sure ? 'mean' : 'aim at'} ${p}`),
+      cancel: (back) => void told.push(back ? 'as before' : 'put back'),
+      pull: () => 0,
+    };
+    const say = (type: string) => (pointerId: number, { x, y }: Spot) =>
+      on[type]({ pointerId, pointerType: 'touch', button: 0, clientX: x, clientY: y, timeStamp: Date.now(), target: canvas } as unknown as PointerEvent);
+    const [down, move, up] = ['pointerdown', 'pointermove', 'pointerup'].map(say);
+    const tap = (id: number, at: Spot) => {
+      down(id, at);
+      vi.advanceTimersByTime(90);
+      up(id, at);
+    };
+    return { at: (p: number) => seen(layout.point(p)), down, move, up, tap, told: () => told.splice(0) };
+  }
+
+  it('leaves the board to the other hand', () => {
+    const { at, down, up, tap, told } = glass(15);
+    // On a narrow phone the outermost lines are so close to the side that it lies on one of them.
+    const rim = { x: 5, y: at(165).y };
+    down(1, rim);
+    vi.advanceTimersByTime(500);
+    expect(told()).toEqual(['press 165']);
+    tap(2, at(112));
+    tap(3, at(40));
+    up(1, rim);
+    expect(told()).toEqual(['as before', 'press 112', 'aim at 112', 'press 40', 'aim at 40']);
+  });
+
+  it('means nothing when it has lain there for a while', () => {
+    const { at, down, move, up, tap, told } = glass(15);
+    const rim = { x: W - 5, y: at(179).y };
+    down(1, rim);
+    vi.advanceTimersByTime(900);
+    up(1, rim);
+    expect(told()).toEqual(['press 179', 'as before']);
+    // A tap in the same place does, and so does a finger that has taken a stone there.
+    tap(2, rim);
+    down(3, at(177));
+    vi.advanceTimersByTime(600);
+    move(3, rim);
+    up(3, rim);
+    expect(told()).toEqual(['press 179', 'aim at 179', 'press 177', 'drag 179', 'mean 179']);
+  });
+
+  it('lets a stone stay in the other hand', () => {
+    const { at, down, tap, told } = glass(5);
+    down(1, { x: 5, y: at(15).y });
+    vi.advanceTimersByTime(500);
+    tap(2, at(12));
+    expect(told()).toEqual(['press -1', 'as before', 'press 12', 'mean 12']);
+    // Two fingers on the board still do nothing.
+    down(3, at(6));
+    down(4, at(8));
+    expect(told()).toEqual(['press 6', 'as before']);
   });
 });

@@ -1,11 +1,12 @@
-import type { Texts } from '../languages';
+import type { Texts } from './index';
 
 const en: Texts = {
   name: 'Diufang',
   skip: 'Skip to the text',
   menu: 'Contents',
   play: 'Play',
-  resume: 'Play on',
+  resume: 'Resume',
+  offer: 'This page is also in English',
   pages: { how: 'How to play', rules: 'Local rules', story: 'Origins', yours: 'Tell us', take: 'Take it home' },
 
   front: {
@@ -37,7 +38,7 @@ const en: Texts = {
     },
 
     story: {
-      title: 'Where it comes from',
+      title: 'Where the game comes from',
       lead: 'Nobody can say who thought of it, or how long ago. The county gazetteers give it a few lines; the rest lives with the people who play. We have copied out what we could find, and say where each piece comes from.',
       quotes: [
         { text: 'The two squat down, and it is war', from: 'Qianxian. Xu Yingshe, 2026' },
@@ -59,7 +60,7 @@ const en: Texts = {
       web: { title: 'On the web', text: 'Open it and play. Once it has been open in a browser, it works there without a connection, too.', tongues: 'The game speaks these languages, too:', link: 'Play' },
       file: { title: 'On a computer', text: 'The whole game is one file of {size}\u00a0MB. Double-click it, and it opens in your browser, ready to play. Keep it on a stick, or send it on.', link: 'Download diufang.html' },
       apk: { title: 'Android phone or tablet', text: 'Download it, tap it and follow the steps. It is {size}\u00a0MB, and goes online only when you play somebody elsewhere.', link: 'Download diufang.apk' },
-      android: { title: 'Android phone or tablet', text: 'Open the [web version](play/) in Chrome, tap\u00a0⋮ at the top right, then “Add to Home screen”. After that it opens from its icon, without a connection, too.' },
+      android: { title: 'Android phone or tablet', text: 'Open the [web version](play/) in Chrome, tap\u00a0⋮ at the top right, then “Install and create shortcut”, or “Add to Home screen” in an older Chrome. After that it opens from its icon, without a connection, too.' },
       apple: { title: 'iPhone or iPad', text: 'Open the [web version](play/) in Safari, tap\u00a0…, Share, View More and Add to Home Screen in turn, and skip what is not there. The first time you open it from the home screen, be online; from then on it plays without a connection. Safari itself throws away what you have played when you have been away for a while. If you have played there already, start from Settings in the game, “To the home screen”, and your games come along.' },
       mac: { title: 'Mac', text: 'On macOS 12 or later, open the disk image and drag Diufang into Applications. To bring over games from your browser, choose “Move to another device” in the game settings.', link: 'Download diufang.dmg' },
       wechat: 'If you are reading this inside WeChat, tap\u00a0… at the top right first, then the line that names a browser or Safari.',
@@ -67,7 +68,7 @@ const en: Texts = {
     },
 
     yours: {
-      title: 'How did you play it?',
+      title: 'And how did you play it?',
       text: 'Does a full line take a stone, or three? Who loses when nobody can move? What was it called in your village? Most of this was never written down. If you have played it, you know. One sentence is enough.',
       link: 'Tell us',
       picture: 'At night, an oil lamp lights the board on the ground. Peanut shells lie beside it.',
@@ -180,7 +181,7 @@ const en: Texts = {
       dabian: 'A board of five lines by five drawn in the snow. One red date holds the centre and four more hold the points diagonal to it, all inside a red thread. Three ginkgo nuts are ringed to be taken.',
     },
     key: {
-      title: 'Find yours',
+      title: 'Which one is yours?',
       lead: 'How much do you remember? See which of the eleven gives the same answers.',
       none: 'None of them?',
       questions: {
@@ -193,7 +194,7 @@ const en: Texts = {
       },
     },
     set: {
-      title: '{name}: the rules, where they come from, and a board to play on',
+      title: '{name}, a kind of Diufang: rules, sources, and a board to play on',
       play: 'Play this set',
       compare: 'Compare it with the others',
       story: 'The story',
@@ -240,7 +241,7 @@ const en: Texts = {
     },
     said: {
       title: 'What you said',
-      none: 'Every answer above adds a line here.',
+      none: 'Every answer adds a line here.',
       copy: 'Copy it',
       copied: 'Copied. Paste it into a message to whoever gave you the link.',
       hand: 'Copying is not allowed here. Hold the text below, select all of it, and copy it.',
@@ -287,7 +288,7 @@ const en: Texts = {
 
   footer: {
     line: 'The game belongs to everybody. Play it, and pass it on.',
-    source: 'The [source](source) is open under the [Apache-2.0](licence) licence. The typefaces are ZCOOL XiaoWei, Ma Shan Zheng, Noto Sans SC, Philosopher and Source Sans 3, all under the SIL Open Font License.',
+    source: 'The [source](source) is open under the [Apache-2.0](licence) licence. The typefaces are {fonts, and}, all under the SIL Open Font License.',
     pictures: 'The photographs were taken in the game’s own scenes. This site sets no cookies and does not count its visitors.',
     tell: 'Found a mistake? [Tell us](issues).',
   },

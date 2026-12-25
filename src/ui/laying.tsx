@@ -121,8 +121,7 @@ function Lay() {
       if (gone) return;
       if (!isHere()) {
         gone = true;
-        l.letGo();
-        // Whoever has the board next has it from here on.
+        l.leave();
         stage.input = table;
         listing.value = false;
         return;
@@ -352,8 +351,9 @@ function Position({ id, g }: { id: string; g: Game }) {
       table.refresh();
     } catch (e) {
       if ((e as Error).name !== 'AbortError') throw e;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
   const latest = useRef(ask);
   latest.current = ask;

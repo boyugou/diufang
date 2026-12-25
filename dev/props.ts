@@ -18,6 +18,7 @@ import { Environment } from '../src/scene/env';
 import { wordTexture } from '../src/scene/ground';
 import { Layout } from '../src/scene/layout';
 import { createPieces } from '../src/scene/pieces';
+import { places } from '../src/scene/places';
 import type { Quality, SceneId } from '../src/scene/types';
 
 /** As in the stage: the camera of the home page, and the middle and half the width of the title. */
@@ -62,7 +63,9 @@ addEventListener('hashchange', () => location.reload());
 frame();
 
 env.setClear(layout.clear());
-env.setScene((opt.get('scene') ?? 'loess') as SceneId);
+const place = (opt.get('scene') ?? 'loess') as SceneId;
+await places.bring(place);
+env.setScene(place);
 if (cam === 'home') {
   document.fonts.add(await new FontFace('Earth', `url(${earth})`).load());
   void env.setWords({ tex: wordTexture('丢方', 'Earth').tex, box: [home.x, home.z, home.w, home.w * 0.64], turn: home.from.azimuth });

@@ -6,7 +6,7 @@ import { decodeView, END_FEW, END_STUCK, kindOf, Phase, PLACE, TAKE, type Side }
 import type { RuleSpec } from '../engine/rules';
 import type { Solve, Turn, Why } from '../game/solve';
 import type { Solved } from '../game/store';
-import { joint, L, lang, locale, percent, tr, type Text } from '../i18n';
+import { dateText, joint, L, lang, percent, tr, type Lang, type Text } from '../i18n';
 import { refusal, sideOf, type Prompt } from './words';
 
 /** How hard a puzzle is, in the measures of somebody with an afternoon to spare. */
@@ -204,16 +204,18 @@ const DAYS = '零一二三四五六七八九';
 /** 1 to 31 the way dates are read out. */
 const spoken = (n: number) => (n > 9 ? `${n > 19 ? DAYS[Math.floor(n / 10)] : ''}十` : '') + (n % 10 ? DAYS[n % 10] : '');
 const dateFrom = (day: number) => new Date(day * 86_400_000);
-const written = (day: number, how: Intl.DateTimeFormatOptions) => dateFrom(day).toLocaleDateString(locale(), { ...how, timeZone: 'UTC' });
+const written = (day: number, how: Intl.DateTimeFormatOptions) => dateText(dateFrom(day), { ...how, timeZone: 'UTC' });
 
 /** The date of a day counted from 1970. */
 export const dateOf = (day: number) =>
   lang.value === 'zh' ? `${spoken(dateFrom(day).getUTCMonth() + 1)}月${spoken(dateFrom(day).getUTCDate())}` : written(day, { day: 'numeric', month: 'long' });
 export const weekdayOf = (day: number) => (lang.value === 'zh' ? `礼拜${'天一二三四五六'[dateFrom(day).getUTCDay()]}` : written(day, { weekday: 'long' }));
+/** The short names are whole words there, so calendars have letters. */
+const BY_LETTER: Lang[] = ['ar', 'th', 'vi'];
 /** What stands at the head of a calendar, from Monday on. */
 export const weekdays = () =>
   // The fifth day of 1970 was a Monday.
-  Array.from({ length: 7 }, (_, i) => (lang.value === 'zh' ? '一二三四五六日'[i] : lang.value === 'en' ? weekdayOf(i + 4).slice(0, 2) : written(i + 4, { weekday: 'short' })));
+  Array.from({ length: 7 }, (_, i) => (lang.value === 'zh' ? '一二三四五六日'[i] : lang.value === 'en' ? weekdayOf(i + 4).slice(0, 2) : written(i + 4, { weekday: BY_LETTER.includes(lang.value) ? 'narrow' : 'short' })));
 /** The month a day is in. */
 export const monthOf = (day: number) => (lang.value === 'zh' ? `${spoken(dateFrom(day).getUTCMonth() + 1)}月` : written(day, { month: 'long' }));
 

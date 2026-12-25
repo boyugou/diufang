@@ -11,12 +11,12 @@ import { speak } from './speak';
 import { App } from './ui/app';
 import { arrive } from './ui/arrive';
 import { toast } from './ui/toast';
-import { missed } from './ui/tongues';
+import { ask, missed } from './ui/tongues';
 import './ui/ui.css';
 
 declare global {
   interface Window {
-    /** Defined in index.html: covers the page with a plain message in both languages. */
+    /** Defined in index.html: covers the page with a plain message, in the language of whoever reads it. */
     trouble(kind: 'old' | 'gl' | 'load'): void;
   }
 }
@@ -30,6 +30,24 @@ function remembers() {
   } catch {
     return false;
   }
+}
+
+/**
+ * A graphics card is taken away from a page when the system wants its memory, or when its driver has crashed, and the
+ * browser gives it back by itself. Where it does not, the ground stays empty, and somebody has to say why.
+ */
+function minded() {
+  let timer = 0;
+  const wait = () => {
+    clearTimeout(timer);
+    // It is not given back to a page that nobody sees.
+    timer = window.setTimeout(() => (document.hidden ? wait() : window.trouble('gl')), 5000);
+  };
+  stage.canvas.addEventListener('webglcontextlost', wait);
+  stage.canvas.addEventListener('webglcontextrestored', () => {
+    clearTimeout(timer);
+    document.getElementById('trouble')?.remove();
+  });
 }
 
 async function start() {
@@ -47,6 +65,8 @@ async function start() {
   await Promise.all([stage.ready(), stage.drawn()]);
   host.dataset.ready = '';
   shown.value = true;
+  minded();
+  ask();
   setTimeout(() => document.getElementById('cover')!.remove(), 1000);
   const recall = forgotten();
   if (recall) {

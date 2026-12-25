@@ -4,6 +4,7 @@ export const outCubic: Ease = (k) => 1 - (1 - k) ** 3;
 export const inCubic: Ease = (k) => k ** 3;
 export const inOut: Ease = (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 export const inOutSine: Ease = (k) => 0.5 - Math.cos(Math.PI * k) / 2;
+export const outSine: Ease = (k) => Math.sin((Math.PI * k) / 2);
 /** Overshoots a little, then settles. */
 export const outBack: Ease = (k) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 
@@ -21,7 +22,7 @@ interface Clip {
  * to jump to the end when the player undoes a move or is faster than the animation.
  */
 export class Timeline {
-  private now = 0;
+  now = 0;
   private clips: Clip[] = [];
   speed = 1;
   /** true while jumping to the end, so that callbacks can skip sounds and dust */

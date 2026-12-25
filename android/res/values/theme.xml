@@ -38,18 +38,18 @@
     <item name="android:colorBackground">#a08d7c</item>
   </style>
   <style name="wheat" parent="loess">
-    <item name="android:colorBackground">#cdae84</item>
+    <item name="android:colorBackground">#dcbe9b</item>
   </style>
   <style name="shore" parent="loess">
-    <item name="android:colorBackground">#b9a88a</item>
+    <item name="android:colorBackground">#b2a395</item>
   </style>
   <style name="rain" parent="loess">
-    <item name="android:colorBackground">#6f7377</item>
+    <item name="android:colorBackground">#8c8d8a</item>
   </style>
   <style name="kang" parent="lamp">
-    <item name="android:colorBackground">#7d4a30</item>
+    <item name="android:colorBackground">#8a6045</item>
   </style>
   <style name="lantern" parent="lamp">
-    <item name="android:colorBackground">#5a3230</item>
+    <item name="android:colorBackground">#97755e</item>
   </style>
 </resources>

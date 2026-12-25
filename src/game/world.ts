@@ -3,8 +3,10 @@ import { audio } from '../audio';
 import { createAi, type Ai, type Level } from '../engine/ai';
 import { Engine } from '../engine/engine';
 import { PRESETS, presetById, type RuleSpec } from '../engine/rules';
+import { sets } from '../scene/pieces';
+import { places } from '../scene/places';
 import { Stage } from '../scene/stage';
-import type { BoardSpec } from '../scene/types';
+import type { BoardSpec, PieceId, SceneId } from '../scene/types';
 import { L } from '../i18n';
 import { toast } from '../ui/toast';
 import { Match, type Ended, type Far } from './match';
@@ -36,21 +38,43 @@ export function setVolume(s: Partial<Pick<Settings, 'effects' | 'ambience' | 'mu
   audio.setVolume(mute ? 0 : effects, mute ? 0 : ambience);
 }
 
+/** Moves to another place. If that cannot be fetched one stays, and says so. */
+export async function moveTo(scene: SceneId) {
+  change({ scene });
+  // Somebody may have chosen again since.
+  if ((await stage.setScene(scene)) || settings.value.scene !== scene) return;
+  change({ scene: stage.place });
+  missing();
+}
+
+/** The same with other pieces. */
+export async function take(pieces: PieceId) {
+  const before = settings.value.pieces;
+  change({ pieces });
+  if ((await stage.setPieces(pieces)) || settings.value.pieces !== pieces) return;
+  change({ pieces: before });
+  missing();
+}
+
+const missing = () => toast(L('没取下来，多半是网断了', 'Nothing arrived. The connection may be down'));
+
 /** Moves to the place that suits the hour, if the player wants that. */
 export function follow() {
   const { season, scene } = settings.value;
   const now = season ? placeFor(new Date()) : scene;
   if (now === scene) return;
-  change({ scene: now });
-  stage?.setScene(now);
+  if (stage) void moveTo(now);
+  else change({ scene: now });
 }
 
 export async function boot(host: HTMLElement) {
   follow();
   const { scene, pieces, quality, sharp, rate, help, aim } = settings.value;
   setVolume({});
-  const module = await rulesModule();
-  stage = new Stage(host, { quality, sharp, rate, still: still(), scene, pieces });
+  const [module, here, there] = await Promise.all([rulesModule(), places.bring(scene), sets.bring(pieces)]);
+  // Without the place or the pieces that were chosen one begins with those that are always there. The choice stays for the next time.
+  stage = new Stage(host, { quality, sharp, rate, still: still(), scene: here ? scene : 'loess', pieces: there ? pieces : 'stone' });
+  if (!here || !there) shown.subscribe((now) => now && missing());
   table = new Table(stage, await Engine.open(module));
   table.help.value = help;
   table.aim.value = aim;
@@ -158,12 +182,20 @@ export function takeUp(r: GameRecord) {
   startMatch(g.setup, g);
 }
 
-/** A slow game of the engine against itself, for the home page. */
+/** Seconds in which one may look at how the game behind the title has ended. */
+const SEEN = 6;
+/** A slow game of the engine against itself, for the home page. Once it is over, the next one begins. */
 export function startIdle() {
-  if (match.value?.idle) return;
+  const before = match.value;
+  if (before?.idle && !before.result.value) return;
   const rule = PRESETS[0];
-  lay(rule.engine);
-  open(alone({ ruleId: rule.id, rule: rule.engine, seats: [{ kind: 'ai', level: 4 }, { kind: 'ai', level: 4 }], clock: null }));
+  // With the first picture everything is there. After that one sees how the board is drawn.
+  lay(rule.engine, shown.value ? 0.9 : 0);
+  const m = alone({ ruleId: rule.id, rule: rule.engine, seats: [{ kind: 'ai', level: 4 }, { kind: 'ai', level: 4 }], clock: null });
+  open(m);
+  effect(() => {
+    if (m.result.value) setTimeout(() => match.value === m && startIdle(), SEEN * 1000);
+  });
 }
 /** For pages that show nothing of their own on the ground: whoever opens one of them first finds the same game there, and not bare earth. */
 export const furnish = () => void (drawn || startIdle());

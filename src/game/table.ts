@@ -190,6 +190,11 @@ export class Table implements StageInput {
     const n = this.engine.lead();
     return n ? (n > 0 ? 0 : 1) : null;
   }
+  /** Whether nothing loose is left to take, so that shapes no longer protect what stands in them. */
+  get bare(): boolean {
+    const formed = this.engine.formed((1 - this.view.value.side) as Side);
+    return this.legal.every((a) => formed.includes(toOf(a)));
+  }
   /** What speaks for an action. */
   why(action: number): Why | null {
     return why(this.engine, action);
@@ -235,7 +240,7 @@ export class Table implements StageInput {
     this.moving.value = true;
     const done = this.stage.play(eventsOf(step, before));
     // The thread stays around what was made until the last stone for it has been taken.
-    if (step.view.pending === 0) this.stage.untie(kindOf(action) === TAKE ? 0.25 : 0.9);
+    if (step.view.pending === 0) this.stage.untie(kindOf(action) === TAKE ? 0.25 : 0.4);
     this.quiet = done;
     await done;
     if (this.quiet !== done) return;
@@ -295,7 +300,6 @@ export class Table implements StageInput {
     // One step ahead is played properly.
     this.view.value = step.view;
     this.ask();
-    this.stage.time.finish();
     this.stage.untie();
     const done = this.stage.play(eventsOf(step, before));
     if (kindOf(step.action) === TAKE && step.view.pending === 0) this.stage.untie(0.25);
@@ -501,7 +505,8 @@ export class Table implements StageInput {
     this.picked.value = from;
     if (aimed !== null && this.mine) return this.hang(aimed);
     this.wait(null);
-    if (!this.mine) return;
+    // Nobody holds a stone out of turn, or after the end.
+    if (!this.mine) return this.stage.putBack();
     if (from === null) this.stage.putBack();
     else this.stage.carry({ point: from }, 'rise');
     this.refresh();

@@ -4,7 +4,7 @@
 Originals are fetched from the Google Fonts repository into .cache/fonts and are all
 under the SIL Open Font License. Run again after adding interface text, a translation or a language.
 """
-import json, pathlib, re, subprocess, unicodedata, urllib.request
+import json, pathlib, re, string, subprocess, unicodedata, urllib.request
 from fontTools import subset
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
@@ -29,16 +29,26 @@ FONTS = {
 # which a whole word is always in one hand: "latin-display.woff2" and so on, see src/speak.ts. The letters a to z of
 # XiaoWei were taken from Philosopher, and those of Noto Sans from Source Sans, which is drawn smaller there.
 PHILOSOPHER, SOURCE = "philosopher/Philosopher-Regular.ttf", "sourcesans3/SourceSans3%5Bwght%5D.ttf"
+ARIMA, MIRZA, ECZAR, THASADITH = "arima/Arima%5Bwght%5D.ttf", "mirza/Mirza-Regular.ttf", "eczar/Eczar%5Bwght%5D.ttf", "thasadith/Thasadith-Bold.ttf"
+NOTO_ARABIC = "notosansarabic/NotoSansArabic%5Bwdth,wght%5D.ttf"
 SCRIPTS = {
-    "latin": (PHILOSOPHER, SOURCE, [(0xA1, 0x17F), (0x218, 0x21B)]),
+    "latin": (PHILOSOPHER, SOURCE, [(0xA1, 0x17F), (0x218, 0x21B), (0x2BB, 0x2BC)]),
     "vietnamese": (PHILOSOPHER, SOURCE, [(0xA1, 0x17F), (0x1A0, 0x1B0), (0x1EA0, 0x1EF9)]),
-    # Also what a name may have in Ukrainian, Kazakh, Kyrgyz and Dungan.
-    "cyrillic": (PHILOSOPHER, SOURCE, [(0x401, 0x45F), (0x490, 0x493), (0x496, 0x497), (0x49A, 0x49B), (0x4A2, 0x4A3), (0x4AE, 0x4B1), (0x4BA, 0x4BB), (0x4D8, 0x4D9), (0x4E8, 0x4E9)]),
+    # Russian, Ukrainian, Kazakh, Kyrgyz and Mongolian, and what a name may have in Dungan.
+    "cyrillic": (PHILOSOPHER, SOURCE, [(0x2BC, 0x2BC), (0x401, 0x45F), (0x490, 0x493), (0x496, 0x497), (0x49A, 0x49B), (0x4A2, 0x4A3), (0x4AE, 0x4B1), (0x4BA, 0x4BB), (0x4D8, 0x4D9), (0x4E8, 0x4E9)]),
+    "greek": (ARIMA, SOURCE, [(0x386, 0x3CE)]),
+    # The letters of Arabic with its marks, and those with which it writes p, ch, v and g in the names of others.
+    "arabic": (MIRZA, NOTO_ARABIC, [(0x60C, 0x60C), (0x61B, 0x61B), (0x61F, 0x61F), (0x621, 0x63A), (0x640, 0x652), (0x670, 0x670), (0x67E, 0x67E), (0x686, 0x686), (0x6A4, 0x6A4), (0x6AF, 0x6AF)]),
+    "devanagari": (ECZAR, "notosansdevanagari/NotoSansDevanagari%5Bwdth,wght%5D.ttf", [(0x901, 0x903), (0x905, 0x90B), (0x90D, 0x90D), (0x90F, 0x911), (0x913, 0x928), (0x92A, 0x930), (0x932, 0x933), (0x935, 0x939), (0x93C, 0x945), (0x947, 0x949), (0x94B, 0x94D), (0x958, 0x95E), (0x964, 0x965), (0x970, 0x970)]),
+    "thai": (THASADITH, "notosansthailooped/NotoSansThaiLooped%5Bwdth,wght%5D.ttf", [(0xE01, 0xE3A), (0xE40, 0xE4E)]),
     "japanese": ("kaiseitokumin/KaiseiTokumin-Regular.ttf", "notosansjp/NotoSansJP%5Bwght%5D.ttf", [(0x3041, 0x3096), (0x30A1, 0x30FC)]),
     "korean": ("songmyung/SongMyung-Regular.ttf", "notosanskr/NotoSansKR%5Bwght%5D.ttf", []),
     "traditional": ("lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf", "notosanstc/NotoSansTC%5Bwght%5D.ttf", []),
 }
-LARGER = {SOURCE: 1.117}
+# Fonts are drawn in sizes of their own. These bring their small letters to the height of the others.
+LARGER = {SOURCE: 1.117, ARIMA: 0.91, MIRZA: 1.2, NOTO_ARABIC: 1.08, THASADITH: 0.96}
+# Where a large font comes in all weights: the one whose strokes are as thick as those of XiaoWei and Philosopher.
+WEIGHT = {ARIMA: 540, ECZAR: 400}
 # With so many characters a second weight would add more than a hundred KB, for nothing but a few small headings.
 ONE_WEIGHT = ("japanese", "korean", "traditional")
 
@@ -195,6 +205,8 @@ AT_FOOT = {"a": 396, "e": 330, "i": 150, "u": 440, "A": 630, "E": 440, "I": 200,
 BARS = {"ł": ("l", "M6 236V286L224 432V382Z"), "Ł": ("L", "M6 216V268L322 448V396Z")}
 # The caron of these is an apostrophe beside them: how far to the right, and how much wider they are.
 BESIDE = {"ď": (440, 74), "ť": (290, 70), "ľ": (172, 78), "Ľ": (290, 0)}
+# In Uzbek and Ukrainian these two are letters, and look like the quotation marks.
+ALIKE = {"ʻ": "‘", "ʼ": "’"}
 
 
 def compose(font, text):
@@ -206,6 +218,8 @@ def compose(font, text):
             middle.update((g, m.MarkAnchor.XCoordinate) for g, m in zip(s.MarkCoverage.glyphs, s.MarkArray.MarkRecord))
     for c in text:
         base, *marks = BARS[c][0] if c in BARS else unicodedata.normalize("NFD", c)
+        if ord(c) not in there and c in ALIKE:
+            enter(font, c, there[ord(ALIKE[c])])
         if ord(c) in there or ord(base) not in there or len(marks) > 1 or not (marks or c in BARS):
             continue
         name, width = there[ord(base)], widths[there[ord(base)]][0]
@@ -246,9 +260,14 @@ def compose(font, text):
         font["glyf"][new] = pen.glyph()
         font["glyf"][new].recalcBounds(font["glyf"])
         widths[new] = (width, font["glyf"][new].xMin)
-        for table in font["cmap"].tables:
-            if table.isUnicode():
-                table.cmap[ord(c)] = new
+        enter(font, c, new)
+
+
+def enter(font, c, glyph):
+    """From now on the font draws a character with this glyph."""
+    for table in font["cmap"].tables:
+        if table.isUnicode():
+            table.cmap[ord(c)] = glyph
 
 
 def lend(font, text):
@@ -272,9 +291,7 @@ def lend(font, text):
         if "vmtx" in font:
             height, top = font["vmtx"][own]
             font["vmtx"][new] = (height, top + font["glyf"][own].yMax - glyph.yMax)
-        for table in font["cmap"].tables:
-            if table.isUnicode():
-                table.cmap[ord(c)] = new
+        enter(font, c, new)
 
 
 def middle(font, name):
@@ -302,6 +319,30 @@ def fit(font, path, model):
 
 # Kerning, accents, the shapes of one country, words in columns, and figures of one width.
 FEATURES = ["kern", "mark", "mkmk", "ccmp", "locl", "vert", "vrt2", "tnum", "pwid"]
+# In these a letter looks different beside another one, joins it, melts into it or stands above it, and a font without
+# its rules for that writes something that nobody can read.
+JOINED = ("arabic", "devanagari", "thai")
+JOINING = """
+    init medi fina isol rlig rtlm curs
+    nukt akhn rphf rkrf pref blwf half pstf vatu cjct pres abvs blws psts haln abvm blwm
+    dist calt clig liga rclt rvrn
+""".split()
+
+
+def common(c):
+    """Latin letters and figures. Those three leave them to the first fonts, so that Diufang and every number look as they do everywhere else."""
+    return c in string.digits or unicodedata.name(c, "").startswith("LATIN ")
+
+
+def features(script):
+    """What a font of this script needs of its rules."""
+    return FEATURES + JOINING if script in JOINED else FEATURES
+
+
+def weigh(font, weight):
+    """Leaves a font a single weight or a range of them, and its usual width."""
+    usual = {axis.axisTag: axis.defaultValue for axis in font["fvar"].axes}
+    instancer.instantiateVariableFont(font, {**usual, "wght": weight}, inplace=True)
 
 
 def wide(font, chars):
@@ -329,12 +370,18 @@ def letters(script, text, sounds):
         if script == "japanese" and face == "display":
             lend(font, text)
         there = font.getBestCmap()
-        whole = "".join(sorted(set(text) | {chr(c) for a, b in alphabet for c in range(a, b + 1) if c in there} | (sounds if face == "sans" else set())))
-        missing, opt = keep(font, whole, FEATURES)
+        whole = set(text) | {chr(c) for a, b in alphabet for c in range(a, b + 1) if c in there} | (sounds if face == "sans" else set())
+        if script in JOINED:
+            whole = {c for c in whole if not common(c)}
+            enter(font, "\u00a0", there[ord(" ")])
+        whole = "".join(sorted(whole))
+        missing, opt = keep(font, whole, features(script))
         if marks := wide(font, "‘’“”"):
             narrow(font, marks)
         if face == "sans":
-            instancer.instantiateVariableFont(font, {"wght": 400 if script in ONE_WEIGHT else (400, 700)}, inplace=True)
+            weigh(font, 400 if script in ONE_WEIGHT else (400, 700))
+        elif path in WEIGHT:
+            weigh(font, WEIGHT[path])
         fit(font, path, original(FONTS[face], face))
         save(font, OUT / f"{script}-{face}.woff2", opt, whole, missing)
         licence = OUT / f"licenses/{path.split('/')[0]}-OFL.txt"
@@ -349,6 +396,8 @@ def names(languages, single):
     its own country. A small font has these, and nobody fetches it before one of them is to be seen. It also has the
     single letters that a language quotes and its small font lacks, such as three of the Dungans' in Japanese. The
     letters of all these fonts were taken from Source Sans, so they go together.
+
+    Letters that join or melt into one another cannot be taken one by one. Those names have a font each, with its rules.
     """
     model = original(FONTS["sans"], "sans")
     # The box for what is not there is drawn: a font without a single line in it is broken to Android's WebView.
@@ -359,8 +408,18 @@ def names(languages, single):
             box.lineTo(point)
         box.closePath()
     glyphs, widths, whose = {".notdef": box.glyph()}, {".notdef": (500, 50)}, {}
+    alone = []
+    for name, script in languages.values():
+        if script in ("arabic", "devanagari"):
+            font = original(SCRIPTS[script][1])
+            missing, opt = keep(font, name, features(script))
+            weigh(font, 500)
+            fit(font, SCRIPTS[script][1], model)
+            save(font, OUT / f"names.{script}.woff2", opt, name, missing)
+        elif script:
+            alone.append((name, SCRIPTS[script][1], 500))
     # The names stand on the ground by themselves, the letters in the middle of other words.
-    for text, path, weight in [*((name, SCRIPTS[script][1], 500) for name, script in languages.values() if script), (single, SOURCE, 400)]:
+    for text, path, weight in [*alone, (single, SOURCE, 400)]:
         font = original(path)
         there = font.getGlyphSet(location={"wght": weight})
         for c in text:
@@ -398,7 +457,8 @@ if __name__ == "__main__":
     languages = {id: (name, (re.search(r"script: '(\w+)'", rest) or [0, None])[1]) for id, name, _, rest in rows}
     # Days, months and lists, which a browser writes by itself.
     ask = "import('./scripts/letters.ts').then(({ unwritten }) => console.log(JSON.stringify(process.argv.slice(1).map(unwritten))))"
-    told = subprocess.run(["node", "--experimental-strip-types", "-e", ask, *(tag for _, _, tag, _ in rows)], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
+    locales = [(re.search(r"locale: '([\w-]+)'", rest) or [0, tag])[1] for _, _, tag, rest in rows]
+    told = subprocess.run(["node", "--experimental-strip-types", "-e", ask, *locales], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
     dates = {id: set(all) for (id, *_), all in zip(rows, json.loads(told))}
 
     chars = plain | set("、。，：；！？（）《》「」→←↑↓°½№") | dates["zh"]
@@ -420,7 +480,8 @@ if __name__ == "__main__":
         used[script] = used.get(script, plain) | set("".join(texts)) | dates[f.stem]
     quoted, chinese = set(), set(map(chr, original(FONTS["sans"], "sans").getBestCmap())) & chars
     for script, own in used.items():
-        quoted |= {c for c in own - chinese if c.isalpha() and ord(c) not in original(SCRIPTS[script][1]).getBestCmap()}
+        there = original(SCRIPTS[script][1]).getBestCmap()
+        quoted |= {c for c in own - chinese if c.isalpha() and (ord(c) not in there or script in JOINED and common(c))}
     names(languages, "".join(sorted(quoted)))
     for old in OUT.glob("*-*.woff2"):
         if old.stem.split("-")[0] not in used:

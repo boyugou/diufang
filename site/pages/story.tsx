@@ -1,5 +1,6 @@
-import { BEGIN, DIG, EVENING, LEAD, MISSING, VOICES } from '../../src/content/tradition';
-import { tr } from '../../src/i18n';
+import { BEGIN, CALLED, DIG, EVENING, LEAD, MISSING, VOICES } from '../../src/content/tradition';
+import { lang, tr } from '../../src/i18n';
+import { Shaanxi } from '../map';
 import { Onward, Opening, Quote, Seal, Shell, Slip } from '../parts';
 import { Photo, play, say, t, to } from '../site';
 
@@ -52,6 +53,40 @@ export function Story() {
           </ol>
           <p>{say(tr(DIG.rest))}</p>
           <p class="d bottom">{tr(DIG.end)}</p>
+        </div>
+      </section>
+      <section class="lands wrap">
+        <div class="lead">
+          <h2 class="big">{tr(CALLED.title)}</h2>
+          <div>
+            <p>{tr(CALLED.lead)}</p>
+            <p>{tr(CALLED.reach)}</p>
+          </div>
+        </div>
+        <figure>
+          <div class="plaque">
+            <Shaanxi />
+          </div>
+          <figcaption>{tr(CALLED.map)}</figcaption>
+        </figure>
+        <div class="called">
+          {CALLED.lands.map(({ land, names }) => (
+            <section>
+              <h3>{tr(land)}</h3>
+              <ul>
+                {names.map(({ name, sound, where }) => (
+                  <li>
+                    <b class="d" lang="zh-CN">
+                      {name}
+                    </b>
+                    <span>
+                      {lang.value !== 'zh' && <i>{sound}</i>} {tr(where)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </section>
       <section class="black voices">

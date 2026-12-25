@@ -56,12 +56,16 @@ export interface Audio {
   suspend(hidden: boolean): void;
 }
 
-/** Browsers stay silent until someone touches the page, so everything set before that is only remembered. */
+/**
+ * Browsers stay silent until someone touches the page, so everything set before that is only remembered.
+ * With the sound switched off it stays that way: nothing is set up, and nothing made.
+ */
 class Live implements Audio {
   private player: Player | null = null;
   private ctx: AudioContext | null = null;
   private scene: [SceneId, PiecesId] = ['loess', 'stone'];
   private volume: [number, number] = [1, 1];
+  private touched = false;
   private hidden = false;
   private closing = 0;
   private woken = 0;
@@ -71,20 +75,23 @@ class Live implements Audio {
   }
 
   unlock() {
-    if (!this.ctx) {
-      if (typeof AudioContext === 'undefined') return;
-      // On iPhones, sit alongside music that is already playing and obey the mute switch.
-      const session = (navigator as { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = 'ambient';
-      this.ctx = new AudioContext();
-      this.player = new Player(this.ctx, openWorkshop(), (navigator.hardwareConcurrency || 4) > 4);
-      this.player.setVolume(...this.volume);
-      this.player.setScene(...this.scene);
-      setInterval(() => this.player!.pump(), 1000);
-      // A phone call or a locked screen can stop the sound for good, until the next touch.
-      for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => this.wake(), { capture: true, passive: true });
-    }
+    this.touched = true;
+    this.begin();
     this.wake();
+  }
+
+  private begin() {
+    if (this.ctx || !this.touched || this.quiet || typeof AudioContext === 'undefined') return;
+    // On iPhones, sit alongside music that is already playing and obey the mute switch.
+    const session = (navigator as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'ambient';
+    this.ctx = new AudioContext();
+    this.player = new Player(this.ctx, openWorkshop, (navigator.hardwareConcurrency || 4) > 4);
+    this.player.setScene(...this.scene);
+    this.player.setVolume(...this.volume);
+    setInterval(() => this.player!.pump(), 1000);
+    // A phone call or a locked screen can stop the sound for good, until the next touch.
+    for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => this.wake(), { capture: true, passive: true });
   }
 
   private wake() {
@@ -115,6 +122,7 @@ class Live implements Audio {
   setVolume(effects: number, ambience: number) {
     this.volume = [effects, ambience];
     this.player?.setVolume(effects, ambience);
+    this.begin();
     this.settle(0.4);
   }
 

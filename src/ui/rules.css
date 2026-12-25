@@ -111,6 +111,8 @@
 .rules .size { display: flex; align-items: center; gap: 26px; padding: 18px 0 20px 13px; }
 .rules .size p { display: flex; flex-direction: column; font-size: 14px; line-height: 1.7; color: var(--soft); }
 .rules .size b { font: 400 calc(40px / var(--zoom))/1.2 var(--display); color: var(--white); white-space: nowrap; }
+/* As wide as for the widest figures. Or else the lattice beside it changes its size while its stone is dragged, and with it the line that lies under the hand. */
+.rules .size [data-room]::after { content: attr(data-room); display: block; height: 0; overflow: hidden; visibility: hidden; }
 .rules .lattice { position: relative; flex: 1; min-width: 0; max-width: 280px; touch-action: pan-y; cursor: grab; }
 /* As high as wide. */
 .rules .lattice::before { content: ''; display: block; padding-top: 100%; }

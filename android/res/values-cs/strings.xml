@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="save">Uložit do telefonu</string>
+  <string name="missing">Diufang kreslí desku přes aplikaci „%1$s“. V tomhle telefonu chybí, nebo se právě aktualizuje. Zkus to za chvilku znovu. Když to nepomůže, nainstaluj ji z obchodu s aplikacemi.</string>
+  <string name="outdated">Diufang kreslí desku přes aplikaci „%1$s“, kterou už v telefonu máš. Verze %2$s je na to moc stará, je potřeba aspoň %3$s. Aktualizuj ji v obchodu s aplikacemi, a když tam není, aktualizuj systém telefonu. Potom hru otevři znovu.</string>
+  <string name="graphics">Zem a kameny se kreslí trojrozměrně přes OpenGL ES 3.0 a to grafický čip tohohle telefonu neumí. Na hru je potřeba novější telefon.</string>
+  <string name="broken">Hra se nespustila. Zavři ji a otevři znovu. Když to nepomůže, restartuj telefon, nebo v obchodu s aplikacemi aktualizuj „%1$s“.</string>
+  <string name="update">Aktualizovat</string>
+</resources>
