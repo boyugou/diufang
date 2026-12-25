@@ -287,14 +287,22 @@ const columns = (text: string) =>
   text
     .replace(/“/g, '『')
     .replace(/”/g, '』')
-    .split(text.includes('|') ? '|' : /(?<=，)/)
-    .map((column) => <span>{column.split(/([，、])/).map((part, i) => (i % 2 ? <i class="comma">{part}</i> : part))}</span>);
+    .split(text.includes('|') ? '|' : /(?<=，)/);
+const Upright = ({ text }: { text: string }) => <span>{text.split(/([，、])/).map((part, i) => (i % 2 ? <i class="comma">{part}</i> : part))}</span>;
 /** What somebody said, and who. */
 export const Quote = ({ text, from }: { text: string; from: string }) => (
   <figure>
-    <blockquote class="d">{page().language.dense ? columns(text) : <span>{text}</span>}</blockquote>
+    <blockquote class="d">{page().language.dense ? columns(text).map((column) => <Upright text={column} />) : <span>{text}</span>}</blockquote>
     <figcaption>{say(from)}</figcaption>
   </figure>
+);
+/** Several of them beside each other. Upright ones know how many columns have to find room. */
+export const Quotes = ({ of }: { of: { text: string; from: string }[] }) => (
+  <div class="quotes" style={page().language.dense ? `--columns:${of.flatMap((q) => columns(q.text)).length}` : undefined}>
+    {of.map((q) => (
+      <Quote {...q} />
+    ))}
+  </div>
 );
 
 /** The one thing to press in a view, printed in magenta. */

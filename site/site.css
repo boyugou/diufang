@@ -32,6 +32,8 @@
   --room: var(--all);
   /* the least that lines of the display face are apart */
   --lines: 1;
+  /* In short texts a line of Chinese ends only with a comma or a full stop. */
+  --keep: keep-all;
 }
 /* Letters with marks above and below them. */
 [data-script='vietnamese'] { --lines: 1.2; }
@@ -50,7 +52,10 @@ body { margin: 0; overflow-x: hidden; color: var(--ink); background: var(--paper
 [data-words='spaced'] body :not([lang='zh-CN']) { font-variant-east-asian: proportional-width; }
 /* Korean has spaces, and no line ends within a word. Japanese has none, and where a browser knows how, lines end where a reader would pause. */
 [data-script='korean'] body { word-break: keep-all; }
-[data-script='japanese'] body { word-break: auto-phrase; }
+[data-script='japanese'] { --keep: auto-phrase; }
+[data-script='japanese'] body { word-break: auto-phrase; line-break: strict; }
+/* Beside an upright heading there is no room for whole phrases. */
+[data-script='japanese'] .lead { word-break: normal; }
 /* Letters that are joined stay joined. */
 [data-script='arabic'] :not([lang='zh-CN']), [data-script='devanagari'] :not([lang='zh-CN']) { letter-spacing: 0 !important; }
 [data-script] [lang='zh-CN'] span { letter-spacing: inherit !important; }
@@ -210,7 +215,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 [data-words='dense'] .big { --size: 66px; writing-mode: vertical-rl; white-space: nowrap; line-height: 1; letter-spacing: 0.08em; }
 [data-words='dense'] .lead { display: flex; align-items: flex-start; gap: 24px; }
 /* See .begin: in Safari a link that breaks only after a comma would make the page wider than a telephone. */
-[data-words='dense'] .lead > div { min-width: 0; }
+[data-words='dense'] .lead > div, [data-words='dense'] .lead > p { min-width: 0; }
 [data-words='dense'] .lead > p, [data-words='dense'] .dig .lead p { padding-top: 4px; }
 [data-words='spaced'] .lead > p, [data-words='spaced'] .dig .lead p { margin-top: 18px; max-width: 34em; }
 [data-words='spaced'] .printed .lead > div { margin-top: 18px; }
@@ -394,7 +399,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .quotes figcaption { color: var(--soft); font-size: 14px; }
 [data-words='dense'] .quotes { display: flex; flex-direction: row-reverse; justify-content: space-between; }
 [data-words='dense'] .quotes figure { writing-mode: vertical-rl; }
-[data-words='dense'] .quotes blockquote { writing-mode: vertical-rl; white-space: nowrap; font-size: clamp(25px, 7.2vw, 31px); line-height: 1.36; letter-spacing: 0.1em; }
+[data-words='dense'] .quotes blockquote { writing-mode: vertical-rl; white-space: nowrap; font-size: min(clamp(25px, 7.2vw, 31px), calc((100vw - 118px) / 1.36 / var(--columns, 5))); line-height: 1.36; letter-spacing: 0.1em; }
 /* Where a face knows how to write upright it does this by itself. Ours does not. */
 /* not mirrored */ .comma { position: relative; left: 0.56em; top: -0.68em; }
 [data-words='dense'] .quotes figcaption { writing-mode: vertical-rl; white-space: nowrap; padding-top: 4em; line-height: 1.5; letter-spacing: 0.08em; }
@@ -407,7 +412,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 30px 6px; margin-top: 46px; }
 .names li { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 13px; line-height: 1.5; color: var(--pale); }
 .names .slip { --size: 28px; margin-bottom: 14px; }
-.foot .last, .onward { word-break: keep-all; }
+.foot .last, .onward { word-break: var(--keep); }
 .names li:first-child .slip { font-family: Earth, var(--display); }
 [data-words='spaced'] .names { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); }
 [data-words='spaced'] .names.few { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
@@ -469,11 +474,12 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .drawing .last { fill: var(--red-lit); }
 .shapes { display: grid; grid-template-columns: repeat(2, minmax(0, 230px)); gap: 24px 22px; padding: 18px 5px 14px; }
 .shapes li { display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; column-gap: 10px; line-height: 1.5; }
+[data-words='dense'] .shapes .tail { white-space: normal; }
 .shapes .plaque { flex: 1 0 100%; margin-bottom: 16px; padding: 3px; }
 .shapes b { font-size: min(21px, 5.8vw); }
 .shapes b::first-letter { text-transform: uppercase; }
 .shapes .worth { font-size: 15px; }
-.shapes small { flex: 1 0 100%; padding-top: 3px; color: var(--pale); font-size: 14px; line-height: 1.55; }
+.shapes small { flex: 1 0 100%; min-width: 0; padding-top: 3px; color: var(--pale); font-size: 14px; line-height: 1.55; }
 
 /* ---- the sheet to print ---- */
 
@@ -529,7 +535,8 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .leaf .where { margin-top: 10px; color: var(--soft); font-size: 14.5px; line-height: 1.6; }
 .leaf .seal { margin: 30px 3px 0; }
 /* Names of places are not broken, nor other words that stand in a narrow column. */
-[data-words='dense'] .where, [data-words='dense'] .called span, [data-words='dense'] .tag small, [data-words='dense'] .take h3, [data-words='dense'] .take .lead > p { min-width: 0; word-break: keep-all; }
+[data-words='dense'] .where, [data-words='dense'] .tag small, [data-words='dense'] .take h3, [data-words='dense'] .take .lead > p { min-width: 0; word-break: var(--keep); }
+[data-words='dense'] .called span { min-width: 0; word-break: keep-all; }
 @media (max-width: 359px) {
   .leaf .seal, .night .seal { padding: 0 14px; }
   .leaf .seal { --room: calc(var(--all) - 50px); }
@@ -573,7 +580,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 
 /* ---- down through the years: the figures lose their ink as the evidence gets thin ---- */
 
-.begin > .keep { word-break: keep-all; }
+.begin > .keep { word-break: var(--keep); }
 .begin > .loud { font-size: clamp(24px, 7.6vw, 32px) !important; }
 .dig { padding: 84px 0 80px; }
 .dig .onward { margin-top: 26px; font-size: 20px; }
@@ -658,12 +665,12 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   [data-words='dense'] .asks .slip > span { writing-mode: horizontal-tb; padding: 5px 6px 6px 9px; }
 }
 .asked { padding-bottom: 44px; }
-.asked h3 { --size: 25px; line-height: max(1.35, var(--lines)); word-break: keep-all; }
+.asked h3 { --size: 25px; line-height: max(1.35, var(--lines)); word-break: var(--keep); }
 .asked small { display: block; padding-top: 4px; color: var(--pale); font-size: 15px; line-height: 1.6; }
 .picks { display: none; }
 .js .picks { display: flex; flex-wrap: wrap; gap: 9px; padding: 14px 0 4px; }
 /* A slip of blank paper. Pressed, it takes the ink. */
-.pick { position: relative; z-index: 0; min-width: 0; min-height: 48px; padding: 9px 15px; font-size: 19px; line-height: max(1.35, var(--lines)); letter-spacing: 0.02em; word-break: keep-all; text-align: left; background: rgb(250 248 243); box-shadow: 0 0 0 1px rgb(38 20 4 / 0.13), 0 1px 3px rgb(38 20 4 / 0.32); transition: transform 0.12s var(--out), color 0.14s; }
+.pick { position: relative; z-index: 0; min-width: 0; min-height: 48px; padding: 9px 15px; font-size: 19px; line-height: max(1.35, var(--lines)); letter-spacing: 0.02em; word-break: var(--keep); text-align: left; background: rgb(250 248 243); box-shadow: 0 0 0 1px rgb(38 20 4 / 0.13), 0 1px 3px rgb(38 20 4 / 0.32); transition: transform 0.12s var(--out), color 0.14s; }
 .pick::before { content: ''; position: absolute; z-index: -1; top: 4px; right: 4px; bottom: 4px; left: 4px; border: 5px solid transparent; background: url(assets/field.webp) border-box 0 0 / 384px; border-image: url(assets/ink.webp) 48 / 24px / 4px repeat; opacity: 0; transition: opacity 0.14s; }
 .pick:active { transform: translateY(1px); }
 .pick[aria-pressed='true'] { color: var(--white); }
@@ -867,7 +874,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   [data-words='dense'] .voices .wrap { display: flex; flex-flow: row-reverse wrap; gap: 76px 38px; }
   [data-words='dense'] .voices .quotes { display: contents; }
   [data-words='dense'] .voices .lead { flex-direction: row-reverse; gap: 24px; margin-left: 18px; }
-  [data-words='dense'] .voices .lead > p { writing-mode: vertical-rl; word-break: keep-all; max-height: 19em; padding: 6px 0 0; line-height: 2; letter-spacing: 0.08em; }
+  [data-words='dense'] .voices .lead > p { writing-mode: vertical-rl; word-break: var(--keep); max-height: 19em; padding: 6px 0 0; line-height: 2; letter-spacing: 0.08em; }
   [data-words='dense'] .voices section > div { gap: 34px; }
   [data-words='dense'] .voices .quotes blockquote { font-size: 33px; }
   [data-words='spaced'] .voices .wrap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 44px; }
@@ -987,6 +994,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   [data-words='dense'] .big { --size: 84px; }
   [data-words='dense'] .lead { gap: 26px; }
   [data-words='dense'] .lead > p { font-size: 17.5px; }
+  [data-words='dense'] .lead .tail, [data-words='dense'] .legends .tail { white-space: normal; }
 }
 /* The button beside its text, once there is room for both. Chinese needs less. */
 @media (min-width: 1200px) {

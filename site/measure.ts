@@ -46,7 +46,7 @@ export function widthOfName(text: string): number {
 
 const THAI = new Intl.Segmenter('th', { granularity: 'word' });
 /** Nothing stands between the words of Thai. A browser finds them like this, except where a sign that nobody sees holds a name together. */
-function thai(text: string): string[] {
+export function thai(text: string): string[] {
   const out: string[] = [];
   for (const { segment, isWordLike } of THAI.segment(text)) {
     if (out.length && (!isWordLike || /[\u2060(“]$/.test(out[out.length - 1]))) out[out.length - 1] += segment;

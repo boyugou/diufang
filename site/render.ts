@@ -1,6 +1,6 @@
 import { Fragment, h, type ComponentChildren, type VNode } from 'preact';
 import type { Script } from '../src/languages';
-import { longest } from './measure';
+import { longest, thai } from './measure';
 
 const VOID = new Set(['area', 'br', 'col', 'hr', 'img', 'input', 'link', 'meta', 'source']);
 /** What is written in the display face: headings, and whatever has the class `d` and not `s`. Nothing else may ask for it. */
@@ -17,12 +17,13 @@ const flat = (x: ComponentChildren): ComponentChildren[] => (Array.isArray(x) ? 
 const INLINE = /^(a|b|em|i|span)$/;
 /** Whether a text ends in Chinese or Japanese. English ones may well have Chinese words in them. */
 const CHINESE = /(?:[\u3040-\u30ff\u4e00-\u9fff][^\p{L}\p{N}]*|[。？！）》])$/u;
+const THAI = /\p{Script=Thai}[^\p{L}\p{N}]*$/u;
 const WORDS = new Intl.Segmenter('zh', { granularity: 'word' });
 
 /**
  * The last words of a paragraph stay together, or its last line would now and then hold a single character: in Chinese
- * the last clauses if they are short and otherwise as many words as make three characters, elsewhere two words, or three
- * if they are no longer than one. A link at the end counts like the words around it.
+ * the last clauses if they are short and otherwise as many words as make three characters, in Thai as many as make six
+ * letters, elsewhere two words, or three if they are no longer than one. A link at the end counts like the words around it.
  */
 export function together(children: ComponentChildren): ComponentChildren {
   const parts = flat(children);
@@ -60,6 +61,14 @@ export function together(children: ComponentChildren): ComponentChildren {
       end.unshift(kept);
       need -= letters(kept);
       if (kept.length < text.length) break;
+    } else if (THAI.test(text)) {
+      const words = thai(text);
+      let kept = '';
+      while (words.length && letters(kept) < 6) kept = words.pop() + kept;
+      if (letters(kept) > MOST || (!words.length && !parts.length)) return children;
+      if (words.length) parts.push(words.join(''));
+      end.unshift(kept);
+      break;
     } else {
       const words = text.replace(/([^ ]*) ([^ ]{0,9})$/, (both, before: string, last: string) => (both.length > MOST ? both : `${before}\u00a0${last}`));
       return [...parts, words.replace(/ (?=[^ ]+ [^ ]+$)(?=.{1,12}$)([^ ]+) /, ' $1\u00a0'), ...end];
@@ -103,8 +112,12 @@ const CLOSE: Record<string, Rule[]> = {
   // The sign that ends a sentence, and the one that says a word twice.
   hi: [[/ (?=[।॥])/g, STAY]],
   th: [[/ (?=ๆ)/g, STAY]],
+  // A Chinese word and how it is read, in brackets.
+  ja: [[/(?<=（[^（）]*) (?=[^（）]*）)/g, STAY]],
 };
 export const close = (text: string, tongue: string) => [...EVERYWHERE, ...(CLOSE[tongue.split('-')[0]] ?? [])].reduce((s, [what, by]) => s.replace(what, by), text);
+/** Where Chrome looks for the end of a phrase in Japanese it now and then finds one before a small letter, and in large type everybody sees it. */
+const SMALL = /(?<=\p{L})(?=[っゃゅょッャュョー])/gu;
 /**
  * Words that no line parts at their hyphen: where the texts say so with a sign that nobody sees (U+2060), and where one
  * or two letters would be left alone, кто-то, по-своему, 1870-х. That sign does the same without a hyphen, inside of a
@@ -155,7 +168,8 @@ export function render(root: VNode): Page {
     if (x === null || x === undefined || typeof x === 'boolean') return '';
     if (Array.isArray(x)) return x.map((y) => write(y, before, tongue, script)).join('');
     if (typeof x !== 'object') {
-      const text = close(String(x), tongue);
+      const closed = close(String(x), tongue);
+      const text = before === 'display' && tongue === 'ja' ? closed.replace(SMALL, '\u2060') : closed;
       if (!/^(?:zh|ja)/.test(tongue) && WORD.test(text)) return write(foreign(text), before, tongue, script);
       if (before === 'display' && READING.test(text)) return write(readings(text), before, tongue, script);
       note(text.replace(UNSEEN, ''), before, script);

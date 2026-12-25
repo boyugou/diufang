@@ -2,7 +2,7 @@ import { NAMES } from '../../src/content/tradition';
 import { lang, tr } from '../../src/i18n';
 import { SPOKEN } from '../languages';
 import { widthOf } from '../measure';
-import { Onward, Quote, Seal, Shell, Slip } from '../parts';
+import { Onward, Quotes, Seal, Shell, Slip } from '../parts';
 import { LANGUAGES, Photo, SHOTS, file, megabytes, page, placeOf, placing, play, say, srcset, t, to, up } from '../site';
 
 /** Which photograph of the ground fits a window: how wide it may be for its height. */
@@ -169,11 +169,7 @@ function Story() {
           <h2 class="big">{story.title}</h2>
           <p>{story.lead}</p>
         </div>
-        <div class="quotes">
-          {story.quotes.map((q) => (
-            <Quote {...q} />
-          ))}
-        </div>
+        <Quotes of={story.quotes} />
         <p class="more">
           <Onward href={to('story/')}>{story.more}</Onward>
         </p>
