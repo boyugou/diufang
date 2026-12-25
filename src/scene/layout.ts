@@ -438,8 +438,8 @@ export class Layout {
     return { pos: pos.clone().multiplyScalar(size).add(new THREE.Vector3(h.x, 0, h.z)), rot: rot.clone() };
   }
 
-  /** Points that must be visible while playing. */
-  extent(piles = true, named = this.named): THREE.Vector3[] {
+  /** Points that must be visible while playing. Without `taken`, the heaps of what was taken from the other side are left out. */
+  extent(piles = true, named = this.named, taken = true): THREE.Vector3[] {
     const { cols, rows } = this.board;
     const { pitch, size } = this;
     const x = ((cols - 1) / 2 + 0.55) * pitch;
@@ -453,7 +453,7 @@ export class Layout {
     const rim = RIM * size;
     if (piles)
       for (const s of [0, 1] as Side[])
-        for (const t of [false, true]) {
+        for (const t of taken ? [false, true] : [false]) {
           const h = this.heap(s, t);
           for (const k of [-1, 1]) out.push(new THREE.Vector3(h.x + k * (h.w + rim), 0.2 * size, h.z), new THREE.Vector3(h.x, k < 0 ? high : 0, h.z + k * (h.d + rim)));
         }

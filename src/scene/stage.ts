@@ -626,9 +626,9 @@ export class Stage {
       const more = this.tall ? [new THREE.Vector3(0, 0, 0)] : [];
       return fit([...title, ...more], from, w, h, this.insets, { low: true, nearest: from.distance, farthest });
     }
-    const points = this.layout.extent();
     // The board in front, and all that stands behind it above.
-    if (this.view === 'place') return fit(points, from, w, h, this.insets, { low: true, farthest });
+    if (this.view === 'place') return fit(this.layout.extent(true, this.layout.named, false), from, w, h, this.insets, { low: true, farthest });
+    const points = this.layout.extent();
     // The board comes first in these: its left side, then its right one.
     return fit(points, this.layout.portrait ? GAME.tall : GAME.wide, w, h, this.insets, { sides: [points.slice(0, 2), points.slice(2, 4)] });
   }
