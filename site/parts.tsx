@@ -3,7 +3,7 @@ import { lettersOf } from '../src/content/credits';
 import { fill, L } from '../src/i18n';
 import { Icon } from '../src/ui/icons';
 import { inOrder } from './languages';
-import { longest, widthOf, widthOfName } from './measure';
+import { longest, thai, widthOf, widthOfName } from './measure';
 import { close, together } from './render';
 import { LANGUAGES, Photo, file, page, play, say, spoken, styles, t, to, up, type ShotName } from './site';
 
@@ -237,16 +237,20 @@ export function Opening({ name, alt, title, children }: { name: 'brick' | 'slate
   );
 }
 
-/** A name in two lines that come out as even as they can, without a short word such as «из» at the end of the first; none if it is a single word. One without spaces is divided at its hyphen. */
-function halves(name: string): string[] | undefined {
-  const words = name.split(name.includes(' ') ? ' ' : /(?<=-)(?!\u2060)/);
-  const half = (some: string[]) => some.join(name.includes(' ') ? '\u00a0' : '').replace(/-(?=\p{L})/gu, '-\u2060');
-  const all = words.slice(0, -1).flatMap((word, i) => (word.length > 2 ? [[half(words.slice(0, i + 1)), half(words.slice(i + 1))]] : []));
+/**
+ * A name in two lines that come out as even as they can, without a short word such as «из» at the end of the first; none
+ * if it is a single word. One without spaces is divided at its hyphen, or between two words of Thai. What stands between
+ * the lines comes last.
+ */
+function halves(name: string): [first: string, second: string, between: string] | undefined {
+  const [words, within, between] = name.includes(' ') ? [name.split(' '), '\u00a0', ' '] : /\p{Script=Thai}/u.test(name) ? [thai(name), '\u2060', '\u200b'] : [name.split(/(?<=-)(?!\u2060)/), '', ''];
+  const half = (some: string[]) => some.join(within).replace(/-(?=\p{L})/gu, '-\u2060');
+  const all = words.slice(0, -1).flatMap((word, i): [string, string, string][] => (word.length > 2 ? [[half(words.slice(0, i + 1)), half(words.slice(i + 1)), between]] : []));
   const uneven = ([a, b]: string[]) => Math.abs(wide(a) - wide(b));
   return all.sort((a, b) => uneven(a) - uneven(b))[0];
 }
 /** How wide a slip is at least. */
-export const least = (name: string) => Math.max(...(halves(name) ?? [name]).map(unbroken));
+export const least = (name: string) => Math.max(...(halves(name)?.slice(0, 2) ?? [name]).map(unbroken));
 /**
  * A name on a strip of its own. Where there is no room for one line it is set in two. The styles know how much room
  * there is, and are told what one line needs.
@@ -255,7 +259,7 @@ export function Slip({ on: Tag = 'h3', id, children: name }: { on?: 'b' | 'h2' |
   const even = halves(name);
   return (
     <Tag class={even ? 'slip two' : 'slip'} id={id} style={even && `--wide:${wide(name, 0.02).toFixed(1)}`}>
-      <span class={Tag === 'b' ? 'd' : undefined}>{even ? even.join(even[0].endsWith('-') ? '' : ' ') : name}</span>
+      <span class={Tag === 'b' ? 'd' : undefined}>{even ? even[0] + even[2] + even[1] : name}</span>
     </Tag>
   );
 }
