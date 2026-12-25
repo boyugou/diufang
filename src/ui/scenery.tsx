@@ -120,7 +120,7 @@ export function SceneryPage({ id }: { id?: string }) {
   const parts = [L('在哪搭下', 'Where'), L('拿啥当子', 'Pieces')];
   return (
     <section class="plaque scenery" aria-label={parts[+second]} data-inset={flat ? 'right' : 'bottom'}>
-      <nav style={{ '--wide': wide(parts[0]) + wide(parts[1]) }}>
+      <nav style={{ '--ems': wide(parts[0]) + wide(parts[1]) }}>
         {parts.map((part, i) => (
           <Cell key={i} aria-current={i === +second || undefined} onClick={() => go('scenery', i ? 'pieces' : undefined, true)}>
             {part}
@@ -138,11 +138,13 @@ const SEASON = 'season';
 function Places() {
   const { scene, season } = settings.value;
   const [now, ...later] = ahead();
+  const follows = L('跟着时令换', 'Follow the season');
   const told = L('六月上麦场，冬天在雪地，天黑了点灯。这会儿是“{place}”。', 'The threshing floor in June, snow in winter, a lamp after dark. Right now: {place}.', { place: SCENES[now] });
   return (
     <Film<SceneId | typeof SEASON>
       label={L('在哪搭下', 'Where')}
-      most={Math.max(...Object.values(SCENES).map((name) => wide(tr(name))))}
+      // The season has twice the room.
+      most={Math.max(wide(follows) / 2, ...Object.values(SCENES).map((name) => wide(tr(name))))}
       value={season ? SEASON : scene}
       onPick={(v) => {
         change({ season: v === SEASON });
@@ -160,7 +162,7 @@ function Places() {
                   <Photograph key={p} of={p} />
                 ))}
               </span>
-              <b>{L('跟着时令换', 'Follow the season')}</b>
+              <b>{follows}</b>
             </>
           ),
           about: told,
@@ -261,7 +263,7 @@ function Film<T extends string>({
       </p>
       <div
         class={`film ${c}`}
-        style={{ '--wide': most }}
+        style={{ '--ems': most }}
         ref={box}
         data-more={more || undefined}
         onScroll={look}
