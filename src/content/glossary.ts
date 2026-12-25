@@ -14,8 +14,8 @@ export const TERMS = {
     en: 'Diufang',
     pinyin: 'diū fāng',
     gloss: {
-      zh: '“丢”是把子放下去，“方”是四子占住一格。关中各县写法不一，丁方、顶方、填方、搭方、纠方、掐方，说的都是它。',
-      en: '丢 is to put a stone down, 方 is a square. Other counties say dingfang, dafang, jiufang or qiafang.',
+      zh: '“丢”是把子放下去，“方”是四子占住一格。关中各县叫法不一，填方、丁方、顶方、搭方、搁方、栽方、掐方，说的都是它。',
+      en: '丢 is to put a stone down, 方 is a square. Other counties say tianfang, dingfang, dafang, gefang, zaifang or qiafang.',
     },
   },
   point: {

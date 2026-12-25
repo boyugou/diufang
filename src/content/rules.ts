@@ -539,26 +539,37 @@ const COUNT_RUNS_ON = ours(
   'A shape that finds nothing to take does not start the count again. The Ningxia rules speak only of twenty moves without a square, and do not say whether such a square counts. This is our own choice: otherwise two sides could open and close their shapes for ever.',
 );
 
-const GAZETTEERS = 'http://dfz.shaanxi.gov.cn/sqzlk';
 const ARCHIVE = 'https://web.archive.org/web';
 
 const WIKIPEDIA = source('维基百科“方棋”', 'Wikipedia, “Fangqi” (in Chinese)', 'https://zh.wikipedia.org/wiki/方棋');
-const ZHOUZHI = source(
-  '《周至县志》农民体育（网站已打不开，只见到摘录）',
-  'Zhouzhi county gazetteer, “Farmers’ sports” (site down, seen only in extract)',
-  `${GAZETTEERS}/xbsxz/sxdyl/xas_16198/zouzhixz/201610/t20161025_715223.html`,
-);
-/** Where the scanned county gazetteers of Shaanxi are listed, one PDF for each. */
+/** Where the province's gazetteer office lists its scans of the county gazetteers, one PDF for each. */
 const SHELF = 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/';
+/** The same list; newer browsers go straight to the name of the book. */
+const onShelf = (book: string) => `${SHELF}#:~:text=${book}`;
+const ZHOUZHI = source(
+  '《周至县志》第471页，1993年，扫描本',
+  'Zhouzhi county gazetteer, p. 471, 1993 (scan, in Chinese)',
+  onShelf('周至县志'),
+);
 const QIANXIAN = source(
-  '《乾县志》第660页，2003年，陕西省地方志网站上有扫描本',
-  'Qianxian county gazetteer, p. 660, 2003, scanned by the province’s gazetteer office (in Chinese)',
-  SHELF,
+  '《乾县志》第660页，2003年，扫描本',
+  'Qianxian county gazetteer, p. 660, 2003 (scan, in Chinese)',
+  onShelf('乾县志'),
 );
 const BAOJI = source(
-  '《宝鸡县志》农民体育，1996年，也在那个网站上',
-  'Baoji county gazetteer, “Farmers’ sports”, 1996, on the same site (in Chinese)',
-  SHELF,
+  '《宝鸡县志》第904页，1996年，扫描本',
+  'Baoji county gazetteer, p. 904, 1996 (scan, in Chinese)',
+  onShelf('宝鸡县志'),
+);
+const QINGJIAN = source(
+  '《清涧县志》第656页，2001年，扫描本',
+  'Qingjian county gazetteer, p. 656, 2001 (scan, in Chinese)',
+  onShelf('清涧县志'),
+);
+const TONGGUAN = source(
+  '《潼关县志》第641页，1992年，扫描本',
+  'Tongguan county gazetteer, p. 641, 1992 (scan, in Chinese)',
+  onShelf('潼关县志'),
 );
 const BLOG = source(
   '博客《丢方-中国方棋介绍》，2014年',
@@ -599,8 +610,8 @@ export const LORE: Partial<Record<string, Lore>> = {
         'To 丢 (diū) is to put something down, and a 方 (fāng) is a square. Farmers in the Guanzhong plain squat at the edge of a field, spread their fingers and draw seven lines each way in the dirt. One drops clods, the other apricot stones. When the game is over they wipe it out and draw the next.',
       ),
       t(
-        '边上总要围一圈人。丢得好，有人喝彩；丢臭了，有人喝倒彩，还抢着支招，看的比下的还费力。几个老哥们儿能争得面红耳赤，直到太阳落山，才回家端起一大碗油泼辣子面。',
-        'A ring of onlookers soon gathers. A good stone gets a cheer, a bad one gets a groan, and there is plenty of advice. Watching is harder work than playing. Old friends will argue over the board, red in the face, until the sun goes down and it is time to go home for a big bowl of noodles in chilli oil.',
+        '边上总要围一圈人。丢得好，有人喝彩；丢臭了，有人喝倒彩，还抢着支招，多半帮着弱的那一家，看的比下的还费力。几个老哥们儿能争得面红耳赤，直到太阳落山，才回家端起一大碗油泼辣子面。',
+        'A ring of onlookers soon gathers. A good stone gets a cheer, a bad one gets a groan, and there is plenty of advice, most of it for the weaker side. Watching is harder work than playing. Old friends will argue over the board, red in the face, until the sun goes down and it is time to go home for a big bowl of noodles in chilli oil.',
       ),
       t(
         '一百多年前，一支陕甘人迁到中亚，把丢方也带了去。2011年，哈萨克斯坦“陕西村”的一位老人来西安，蹲在文昌门外，跟户县来的乡党下丢方，一个用木棍，一个用石子。他笑着说：“真个是国际游戏。”',
@@ -613,20 +624,24 @@ export const LORE: Partial<Record<string, Lore>> = {
         'From one blog that sets out the whole game: the first stone on the centre, pinched stones marked and left on their points, a stone off each side once the board is full, two for a double square, loose stones first, and a blocked side losing.',
       ),
       recorded(
-        '先丢的多一子、后走，见《周至县志》。走几格要开局前讲好：走到底叫“长腿”，走一格叫“短腿”。这里用长腿。',
-        'The first player has the extra stone and moves second, says the Zhouzhi county gazetteer. How far a stone may go is agreed beforehand: “long legs” for any distance, “short legs” for one step. This set uses long legs.',
+        '先丢的多一子、后走，见《周至县志》。走几格，周至、户县都是开局前讲好：走到底叫“长腿”，走一格叫“短腿”。蓝田也这么叫。这里用长腿。',
+        'The first player has the extra stone and moves second, says the Zhouzhi county gazetteer. In Zhouzhi and in Huxian it is agreed beforehand how far a stone may go: “long legs” for any distance, “short legs” for one step. Lantian has the same two names. This set uses long legs.',
       ),
       ours(
-        '一溜掐几子，各地不一样：陇县掐一子，周至掐两子或三子；那篇博客一处说连几子掐几子，一处说掐三子；《安康文化》说最常见的下法“不带周、线”，看来是干脆不算。这里取三子。',
-        'What a full line takes differs from place to place: one stone in Longxian, two or three in Zhouzhi. The blog has as many as the line is long in one passage and three in another. Ankang Culture calls the commonest form today one “without lines”, so there they seem to take nothing at all. Three is our choice.',
+        '丢子时成了方，陇县是当场就吃，白水是等丢满了再按方数一起掐。这里照那篇博客，当场就掐。',
+        'When a square comes up while placing, Longxian takes a stone at once, while Baishui waits until the board is full and then pinches one for every square. This set does as the blog says and pinches at once.',
       ),
       ours(
-        '那篇博客写的是少于三子才输，理由是“不可能成方”。可三子也成不了方，所以这里不够四子就输。',
-        'The blog has you lose with fewer than three stones, because a square is then impossible. It is just as impossible with three, so here the line is four.',
+        '一溜掐几子，各地不一样：陇县掐一子，潼关掐两子，周至掐两子或三子；那篇博客一处说连几子掐几子，一处说掐三子；《安康文化》说最常见的下法“不带周、线”，看来是干脆不算。这里取三子。',
+        'What a full line takes differs from place to place: one stone in Longxian, two in Tongguan, two or three in Zhouzhi. The blog has as many as the line is long in one passage and three in another. Ankang Culture calls the commonest form today one “without lines”, so there they seem to take nothing at all. Three is our choice.',
+      ),
+      ours(
+        '那篇博客写的是少于三子才输，理由是“不可能成方”。可三子也成不了方，所以这里不够四子就输。白水的县志说，下到一家“无力成方”就完，也是这个意思。宝鸡县、武功不一样，吃光才算。',
+        'The blog has you lose with fewer than three stones, because a square is then impossible. It is just as impossible with three, so here the line is four. In Baishui, too, a game ends when one side can no longer make a square. In Baoji county and in Wugong it goes on until every stone is gone.',
       ),
       recorded(
-        '两家都吃不着了，就数子，子多的赢，《陕西省志》讲的“搭方”是这样。宝鸡人下丁方，末了也看子多子少；千阳2024年的比赛限时，剩子多的赢。',
-        'When neither side can take any more, count the stones, and whoever has more of them wins. So says the Shaanxi provincial gazetteer of 搭方 (dā fāng), a form of the game. Around Baoji, too, the numbers decide in the end, and a contest held against the clock in Qianyang in 2024 went to whoever had more stones left.',
+        '两家都吃不着了，就数子，子多的赢，《陕西省志》讲的“成方”是这样；千阳2024年的比赛限时，也是剩子多的赢。宝鸡、咸阳的好几本志书只说末了看子多子少，没说数的是剩下的，还是掐到手的。陇县又是一样：比谁成的方和溜多。',
+        'When neither side can take any more, count the stones, and whoever has more of them wins. So says the provincial gazetteer of 成方 (chéng fāng), its name for the game, and a contest held against the clock in Qianyang in 2024 went to whoever had more stones left. Several gazetteers around Baoji and Xianyang only say that the numbers decide in the end, not whether that means stones left or stones taken. In Longxian it is the squares and lines made that count.',
       ),
       ours(
         '等几步才数，没有查到。这里等两家接连各走二十步，谁也没成形。二十步见宁夏的比赛规则，那篇博客的字句跟它一样，判的却是和棋。',
@@ -639,19 +654,25 @@ export const LORE: Partial<Record<string, Lore>> = {
       LU_ON_THE_GAME,
       LU_ON_THE_STYLES,
       source(
-        '《陕西省志·体育志》，讲搭方（网站已打不开，只见到摘录）',
-        'Shaanxi provincial gazetteer, on 搭方 (site down, seen only in extract)',
-        `${GAZETTEERS}/xbsxsz/szdyl/tyz/201004/t20100417_700552.html`,
+        '《陕西省志·体育志》第154页，1995年，讲“成方”，扫描本',
+        'Shaanxi provincial gazetteer, volume on sports, p. 154, 1995, on 成方 (scan, in Chinese)',
+        'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsz/#:~:text=体育志',
       ),
       source(
-        '《陇县志》农村体育（网站已打不开，只见到摘录）',
-        'Longxian county gazetteer (site down, seen only in extract)',
-        `${GAZETTEERS}/xbsxz/sxdyl/bjs_16199/longxz/201004/t20100417_735163.html`,
+        '《陇县志》第863页，1993年，扫描本',
+        'Longxian county gazetteer, p. 863, 1993 (scan, in Chinese)',
+        onShelf('陇县志'),
+      ),
+      TONGGUAN,
+      source(
+        '户县（第477页）、蓝田（第609页）、白水（第627页）、武功（第759页）、宝鸡县（第904页）的县志，也都有扫描本',
+        'The gazetteers of Huxian (p. 477), Lantian (p. 609), Baishui (p. 627), Wugong (p. 759) and Baoji county (p. 904), in the same place (scans, in Chinese)',
+        SHELF,
       ),
       source(
-        '《安康文化》“浅谈陕西民间棋种——丢方（二）”（网站已打不开，只见到摘录）',
-        '“Diufang, a folk game of Shaanxi, part two”, Ankang Culture (site down, seen only in extract)',
-        `${GAZETTEERS}/dqcs/dacswz/aks_16206/akwh20164/201702/t20170221_899100.html`,
+        '《安康文化》“浅谈陕西民间棋种——丢方（二）”（原页已经没了，只见到摘录）',
+        '“Diufang, a folk game of Shaanxi, part two”, Ankang Culture (page gone, seen only in extract)',
+        'http://dfz.shaanxi.gov.cn/sqzlk/dqcs/dacswz/aks_16206/akwh20164/201702/t20170221_899100.html',
       ),
       source(
         '康老三的博客，讲关中人蹲着下丢方',
@@ -707,21 +728,21 @@ export const LORE: Partial<Record<string, Lore>> = {
         'What becomes of a blocked side is not written down. The gazetteer says that the exchange is there to leave both sides a way out, and winning by shutting the other one in would not be in that spirit. Here, as in Five Tigers, there is another exchange.',
       ),
       ours(
-        '各走二十步没成方就停，也照七方；可七方数的是剩下的子，这里比的是谁掐得多。先手多丢一子，盘大不打紧，在这小盘上一子就能定输赢：机器自己跟自己下，数剩下的子，先手十盘赢九盘。',
-        'Stopping after twenty quiet moves each also follows Guanzhong Seven. But there the stones left are counted, and here the stones taken. Whoever begins has one stone more, and on so small a board one stone decides: when the computer played itself and counted what was left, the first player won nine games in ten.',
+        '各走二十步没成方就停，也照七方；可七方数的是剩下的子，这里比的是谁掐得多。先手多丢一子，盘大不打紧，在这小盘上一子就能定输赢：机器自己跟自己下，数剩下的子，先手十盘赢九盘。潼关和陕北的清涧也是比掐到手的子，不过那里下的是七道线、六道线。',
+        'Stopping after twenty quiet moves each also follows Guanzhong Seven. But there the stones left are counted, and here the stones taken. Whoever begins has one stone more, and on so small a board one stone decides: when the computer played itself and counted what was left, the first player won nine games in ten. The stones taken decide in Tongguan, too, and in Qingjian in northern Shaanxi, though on seven lines and on six.',
       ),
     ],
-    sources: [ZHOUZHI, BLOG],
+    sources: [ZHOUZHI, BLOG, TONGGUAN, QINGJIAN],
   },
 
   shiwufang: {
     story: [
       t(
-        '横竖各十五道，两百二十五个点，一家一百一十来个子，是这里头最大的盘。书上还没见过十五道的，是会下的乡党捎话来说：他们那搭丢的就是这么大。',
-        'Fifteen lines each way, 225 points and well over a hundred stones a side: the largest board here. We have not found it in any book. People who play it told us that this is the size where they come from.',
+        '横竖各十五道，两百二十五个点，一家一百一十来个子，是这里头最大的盘。关中的志书我们翻了近八十本，最大的写到十三道，十五道的一本也没有。是会下的乡党捎话来说：他们那搭丢的就是这么大。',
+        'Fifteen lines each way, 225 points and well over a hundred stones a side: the largest board here. We went through nearly eighty gazetteers of Guanzhong, and not one of them goes beyond thirteen lines. We have this size from people who play it: where they come from, they say, the board is that large.',
       ),
       t(
-        '大盘倒是早有记载。《乾县志》数丢方的名目，七方、九方，还有十一方、十三方，后头这两样就叫“大方”。《宝鸡县志》里也有“十二大方”。',
+        '大盘倒是有记载。《乾县志》数丢方的名目，七方、九方，还有十一方、十三方，后头这两样就叫“大方”。《宝鸡县志》里也有“十二大方”。',
         'Large boards as such are on record. The gazetteer of Qianxian county lists the game with seven, nine, eleven and thirteen lines, and calls the last two 大方 (dà fāng), the great squares. The one of Baoji county has a great board of twelve.',
       ),
       t(
@@ -731,8 +752,12 @@ export const LORE: Partial<Record<string, Lore>> = {
     ],
     notes: [
       recorded(
-        '七道、九道、十一道、十三道的盘，见《乾县志》。它还说，下到最后“以数目的多少分胜负”，所以这里末了也是数剩下的子。',
-        'Boards of seven, nine, eleven and thirteen lines are in the Qianxian gazetteer. It adds that in the end the numbers decide, so here, too, the stones left are counted.',
+        '七道、九道、十一道、十三道的盘，见《乾县志》。它还说，下到最后“以数目的多少分胜负”。',
+        'Boards of seven, nine, eleven and thirteen lines are in the Qianxian gazetteer. It adds that in the end the numbers decide.',
+      ),
+      ours(
+        '《乾县志》没说数的是剩下的子，还是掐到手的。这里数剩下的。两样算法只差先手多丢的那一子，盘这么大，一子不打紧。',
+        'The Qianxian gazetteer does not say whether the numbers that decide are those of the stones left or of the stones taken. Here it is the stones left. The two differ only by the one stone more that the first player puts down, and on so large a board that hardly matters.',
       ),
       ours(
         '十五道的盘，书上没有查到。规矩也只听说跟小盘差不多，所以别的都照五方：丢满为止，成方掐一子，先掐散子，不够四子就输，走不动再逼一回子。',
@@ -755,6 +780,10 @@ export const LORE: Partial<Record<string, Lore>> = {
       t(
         '华县就是今天的渭南市华州区。那里的瓜坡镇故城村，以掐方出名。县非遗中心的展板上说，村里四十岁上下的男子，“无人不会”。2011年，“掐方竞技”列进了县里的非遗名录。',
         'Huaxian is now the Huazhou district of Weinan. Its village of Gucheng is known for this game: a display by the county heritage office says there is not a man of forty or so there who cannot play. The county put it on its heritage list in 2011.',
+      ),
+      t(
+        '《华县志》里叫“下方”。它说，清末民初，各村下象棋、下方的人“甚众”，方盘是在地上自己划的，“类似围棋”。',
+        'The county gazetteer calls it 下方 (xià fāng). In the last years of the empire and the first of the Republic, it says, a great many people in the villages played it, on boards that they drew on the ground, much like Go.',
       ),
       t(
         '它的棋盘正中画着“九宫”，跟象棋的一样，子在里头还能走斜线。走子一步一格，急不得。',
@@ -790,6 +819,11 @@ export const LORE: Partial<Record<string, Lore>> = {
         '华县第二批非物质文化遗产名录，2011年',
         'Huaxian’s second heritage list, 2011',
         `${ARCHIVE}/20150402133905/http://www.huaxian.gov.cn/html/20117/n544810831.html`,
+      ),
+      source(
+        '《华县志》第554页，1992年，扫描本',
+        'Huaxian county gazetteer, p. 554, 1992 (scan, in Chinese)',
+        onShelf('华县志'),
       ),
       source(
         '百度百科“关中掐方棋”（只见到摘录）',
@@ -926,8 +960,8 @@ export const LORE: Partial<Record<string, Lore>> = {
         'From the Yan’an local records site: shapes counted while placing and pinched for afterwards; one stone for an edge line and two for an inner one; no pinching of stones in a square or a line; one stone off each side if neither has any; the second player moving first, one step at a time; and conceding once you have too few stones to make a square.',
       ),
       ours(
-        '把对家堵死了，延安地情网写的是“需掐舍自己的一子，才能走步”，没说清是哪一家舍。维基百科读成堵人的一家，安徽界首的方棋也是这么下的，这里照它。',
-        'When a side is blocked, the Yan’an text says that one “must give up a stone of one’s own before moving on”, but not who. Wikipedia takes it to be the side that did the blocking, which is how they play in Jieshou, Anhui, and so does this set.',
+        '把对家堵死了，延安地情网写的是“需掐舍自己的一子，才能走步”，没说清是哪一家舍。维基百科读成堵人的一家，安徽界首的方棋也是这么下的，这里照它。同在陕北的清涧，六道线的叫“放六”，却是走不动的一家拿掉自己的子。',
+        'When a side is blocked, the Yan’an text says that one “must give up a stone of one’s own before moving on”, but not who. Wikipedia takes it to be the side that did the blocking, which is how they play in Jieshou, Anhui, and so does this set. In Qingjian, also in northern Shaanxi and also on six lines, it is the blocked side that lifts stones of its own.',
       ),
       ours(
         '谁先掐，原文没有写。维基百科说，六道线这样的棋盘都是先手先掐，这里照它。各走二十步算和棋，是我们补的。',
@@ -941,6 +975,7 @@ export const LORE: Partial<Record<string, Lore>> = {
         'Yan’an local records, “Folk games”, 2012',
         `${ARCHIVE}/20160304110620/http://www.yadqw.cn/mfms/mfxs/201205/t20120503_377827.htm`,
       ),
+      QINGJIAN,
       COLLECTION,
       WIKIPEDIA,
     ],
@@ -1127,8 +1162,8 @@ export const LORE: Partial<Record<string, Lore>> = {
         'There are two ways to play, and you agree on one before the first stone. In 围方 (wéi fāng) you may surround stones and lift them; in 恬方 (tián fāng), the quiet game, you may not. Lu Yuegang, in his book on Liquan county, knows both tempers: the quiet game is a contest that never crowds you and leaves you some room, and the other is a fight to the death.',
       ),
       t(
-        '可围方到底怎么下，《周至县志》只留了一句：“围方用围棋规则。”几时提，方里的子护不护，都没写。这一套，是我们照着这句话试着拟的。你老家要是还有人这么下，请告诉我们，我们照着改。',
-        'As for how the surrounding works, the Zhouzhi gazetteer leaves a single line: “围方 uses the rules of Go.” When stones come off, and whether a square protects them, it does not say. This set is our attempt to play by that line. If people still play it where you come from, tell us how, and we will put it right.',
+        '可围方到底怎么下，《周至县志》只留了一句：“围方用围棋规则。”几时提，方里的子护不护，都没写。关中别的志书，没有一本提到围方。这一套，是我们照着这句话试着拟的。你老家要是还有人这么下，请告诉我们，我们照着改。',
+        'As for how the surrounding works, the Zhouzhi gazetteer leaves a single line: “围方 uses the rules of Go.” When stones come off, and whether a square protects them, it does not say, and none of the other gazetteers mentions surrounding at all. This set is our attempt to play by that line. If people still play it where you come from, tell us how, and we will put it right.',
       ),
     ],
     notes: [
