@@ -16,10 +16,10 @@ const linked = [...new Set([...page.matchAll(/(?:href|src)="\.\/(assets\/[^"]+)"
 // "./" is the page itself.
 const listed = (name) => JSON.parse(new RegExp(`${name}=(\\[.*?\\])`).exec(String(read('sw.js')))[1]).map((f) => (f === './' ? 'index.html' : f));
 const kept = listed('FILES');
-// What one more language brings: its words, its manifest, and the two fonts of its script. The largest of each, together.
+// What one more language brings: its words, the two fonts of its script, and two small files. The largest of each, together.
 const later = listed('LATER');
 const most = (files) => Math.max(0, ...files.map(sent));
-const language = ['.json', '.webmanifest'].reduce((n, kind) => n + most(later.filter((f) => f.endsWith(kind))), 0) + ['display', 'sans'].reduce((n, face) => n + most(later.filter((f) => f.includes(`-${face}-`))), 0);
+const language = [/^assets.*\.json$/, /^early/, /^manifest/].reduce((n, kind) => n + most(later.filter((f) => kind.test(f))), 0) + ['display', 'sans'].reduce((n, face) => n + most(later.filter((f) => f.includes(`-${face}-`))), 0);
 const fonts = kept.filter((f) => f.endsWith('.woff2'));
 
 // Packing comes out a few KB larger on some machines than on others. A limit leaves room for that.

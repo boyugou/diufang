@@ -75,9 +75,9 @@
         var manifest = document.getElementById('manifest');
         var hand = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
-        // What the page says by itself, until there is a game or if there can be none, comes at its end and in every
-        // language: see scripts/early.ts. One does for whoever has chosen it, or has a browser that speaks it. For all
-        // others the page speaks Chinese and English.
+        // What the page says by itself, until there is a game or if there can be none: see scripts/early.ts. One language does
+        // for whoever has chosen it, or has a browser that speaks it. To all others the page speaks Chinese and English, and
+        // also where the sentences of that language do not come.
         var words, own, waiting;
         function say(to, what, tag) {
           for (var i = 0; i < own.length; i++) {
@@ -97,28 +97,40 @@
             for (var one in tongues) if (one.indexOf(want) === 0) return tongues[one];
           }
         }
-        window.early = function (all, tongues) {
-          words = all;
-          var chosen;
-          try { chosen = words[localStorage.getItem('diufang.lang')]; } catch (e) {}
-          var spoken = chosen ? localStorage.getItem('diufang.lang') : theirs(tongues);
-          own = spoken ? [spoken] : ['zh', 'en'];
-          // The game will come up in it.
-          if (chosen) {
-            html.lang = chosen.tag;
-            document.title = chosen.name || words.en.name;
-          }
+        window.early = function (all, tongues, file) {
+          var chosen, one, ask;
+          try { ask = localStorage.getItem('diufang.lang'); } catch (e) {}
+          for (one in tongues) if (tongues[one] === ask) chosen = ask;
           if (manifest && !hand) {
             var its = manifest.getAttribute('data-own');
-            if (its && chosen && spoken !== 'zh') manifest.href = its.replace('*', spoken);
+            if (its && chosen && chosen !== 'zh') manifest.href = its.replace('*', chosen);
             manifest.rel = 'manifest';
           }
-          var cover = document.getElementById('cover');
-          if (spoken) cover.querySelector('img').alt = words[spoken].name || words.en.name;
-          var lines = cover.querySelectorAll('p');
-          say(lines[0], 'wait', 'span');
-          say(lines[1], 'slow', 'span');
-          if (waiting || !fit) window.trouble(waiting);
+          var spoken = chosen || theirs(tongues);
+          function speak() {
+            words = all;
+            own = all[spoken] ? [spoken] : ['zh', 'en'];
+            // The game will come up in it.
+            if (chosen && all[chosen]) {
+              html.lang = all[chosen].tag;
+              document.title = all[chosen].name || all.en.name;
+            }
+            var cover = document.getElementById('cover');
+            if (all[spoken]) cover.querySelector('img').alt = all[spoken].name || all.en.name;
+            var lines = cover.querySelectorAll('p');
+            say(lines[0], 'wait', 'span');
+            say(lines[1], 'slow', 'span');
+            if (waiting || !fit) window.trouble(waiting);
+          }
+          if (!spoken || all[spoken] || !file) return speak();
+          ask = new XMLHttpRequest();
+          ask.open('GET', file.replace('*', spoken));
+          ask.timeout = 5000;
+          ask.onloadend = function () {
+            try { all[spoken] = JSON.parse(ask.responseText); } catch (e) {}
+            speak();
+          };
+          ask.send();
         };
         var fit = window.WebAssembly && window.WebGL2RenderingContext && window.FontFace;
         try { new Function('a', 'a ??= a?.b; class A { #a = 1n }'); } catch (e) { fit = false; }
@@ -160,6 +172,7 @@
       <!-- still: what there is to read where no script runs -->
     </div>
     <div id="app"></div>
+    <noscript><div id="trouble"><p lang="zh-CN">这个浏览器关着 JavaScript，打开了才能下。</p><p lang="en">JavaScript is switched off in this browser. The game needs it.</p></div></noscript>
     <!-- early: what the page says while there is no game -->
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -34,6 +34,14 @@ class Node {
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const script = /<script>([^]*?)<\/script>/.exec(page)![1];
+/** The page as it is built. */
+const made = (file: boolean, from = page) => (earlyWords('https://diufang.example/play/', file).transformIndexHtml as unknown as { handler: (page: string, about: object) => string }).handler(from, {});
+type Told = [words: Record<string, Record<string, string>>, tongues: Record<string, string>, file?: string];
+/** What it tells that script. */
+const told = (file: boolean): Told => JSON.parse(`[${/<script>early\((.*)\)<\/script>/.exec(made(file))![1]}]`);
+const onWeb = told(false);
+const inFile = told(true);
+const files = early();
 
 interface Where {
   languages?: string[];
@@ -43,8 +51,8 @@ interface Where {
   /** what the browser does not have */
   without?: string;
 }
-/** The page of somebody, as soon as all of it is there. */
-function open({ languages = [], chosen, agent = '', file = false, without }: Where, texts = early(spoken(), file)) {
+/** The page of somebody. `there`: what its server has. */
+function open({ languages = [], chosen, agent = '', file = false, without }: Where, there: Record<string, string> = files, tell: Told = file ? inFile : onWeb) {
   const html = new Node('html');
   const body = new Node('body');
   const img = new Node('img');
@@ -61,11 +69,28 @@ function open({ languages = [], chosen, agent = '', file = false, without }: Whe
   const window: Record<string, unknown> = { WebAssembly, WebGL2RenderingContext: Node, FontFace: Node, addEventListener: () => {} };
   if (without) delete window[without];
   const shelf = { getItem: (key: string) => (key === 'diufang.lang' ? (chosen ?? null) : null) };
-  new Function('window', 'document', 'navigator', 'location', 'localStorage', script)(window, document, { languages, language: languages[0], userAgent: agent, maxTouchPoints: 0 }, { protocol: file ? 'file:' : 'https:' }, shelf);
+  const asked: string[] = [];
+  class Request {
+    responseText = '';
+    onloadend = () => {};
+    open = (_: string, url: string) => void asked.push(url);
+    send = () => {};
+    constructor() {
+      answer = () => {
+        this.responseText = there[asked[0].slice(2)] ?? '<title>404</title>';
+        this.onloadend();
+      };
+    }
+  }
+  let answer = () => {};
+  new Function('window', 'document', 'navigator', 'location', 'localStorage', 'XMLHttpRequest', script)(window, document, { languages, language: languages[0], userAgent: agent, maxTouchPoints: 0 }, { protocol: file ? 'file:' : 'https:' }, shelf, Request);
   const trouble = window.trouble as (kind: string) => void;
   return {
-    /** from here on the page knows its words */
-    arrive: () => (window.early as (...of: unknown[]) => void)(texts.words, texts.tongues),
+    /** the end of the page is there */
+    end: () => (window.early as (...of: unknown[]) => void)(...(structuredClone(tell) as unknown[])),
+    /** and what it has asked for */
+    answer: () => answer(),
+    asked,
     trouble: (kind: string) => (trouble(kind), body.children as Node[]),
     said: () => (body.children as Node[]).flatMap((box) => box.children as Node[]),
     lines,
@@ -75,23 +100,25 @@ function open({ languages = [], chosen, agent = '', file = false, without }: Whe
     html,
   };
 }
-const opened = (where: Where) => {
-  const p = open(where);
-  p.arrive();
+const opened = (...where: Parameters<typeof open>) => {
+  const p = open(...where);
+  p.end();
+  p.answer();
   return p;
 };
 
 describe('what the page says before there is a game', () => {
   it('is in the language of the browser, just as the game would find it', () => {
     const tags = [...LANGUAGES.flatMap((l) => [l.tag, ...('also' in l ? l.also : [])]), ...'uk-UA kk-KZ ky-KG mn-MN uz-Latn-UZ uz-AF kk-CN mn-CN zh-HK zh-TW zh-MO zh-SG zh-Hans-HK yue-HK pt-PT pt-BR ar-EG es-419 in-ID mo ro-MD da-DK he-IL hi-Latn sr-RS en-GB x ?'.split(' ')];
-    const { tongues } = early(spoken(), false);
-    const words = Object.fromEntries(spoken().map((l) => [l, { tag: l, name: l, wait: l, slow: l }]));
+    // Every sentence is the name of its language.
+    const all = Object.fromEntries(spoken().map((l) => [l, { tag: l, name: l, wait: l, slow: l }]));
+    const there = Object.fromEntries(spoken().map((l) => [`early.${l}.json`, JSON.stringify(all[l])]));
     for (const tag of tags)
       for (const languages of [[tag], [tag, 'en-US'], ['da-DK', tag]]) {
-        const p = open({ languages }, { words, tongues });
-        p.arrive();
+        const p = opened({ languages }, there, [{ zh: all.zh, en: all.en }, onWeb[1], onWeb[2]]);
         const l = meant(languages, spoken());
         expect(p.lines[0].text, languages.join()).toBe(l ?? 'zhen');
+        expect(p.asked, 'only what the page does not have').toEqual(l && l !== 'zh' && l !== 'en' ? [`./early.${l}.json`] : []);
       }
     expect(spoken()).toEqual(OFFERED);
   });
@@ -102,17 +129,21 @@ describe('what the page says before there is a game', () => {
     const q = opened({ languages: ['zh-CN'], chosen: 'en' });
     expect(q.lines[0].children[0]).toMatchObject({ lang: 'en', dir: 'ltr' });
     expect([q.lines[0].text, q.document.title, q.html.lang, q.img.alt]).toEqual(['Setting up, one moment.', 'Diufang', 'en', 'Diufang']);
+    const ar = opened({ languages: ['zh-CN'], chosen: 'ar' });
+    expect([ar.asked, ar.html.lang, ar.document.title]).toEqual([['./early.ar.json'], 'ar', 'Diufang']);
     // A first visit begins in Chinese, so the title stays.
     const r = opened({ languages: ['tr-TR'] });
     expect([r.document.title, r.html.lang, r.img.alt]).toEqual(['丢方', '', 'Diufang']);
-    expect(opened({ languages: ['tr-TR'], chosen: 'klingon' }).lines[0].text).toBe(r.lines[0].text);
+    expect(opened({ languages: ['tr-TR'], chosen: 'klingon' }).asked).toEqual(r.asked);
   });
 
-  it('is Chinese and English for everybody else', () => {
-    const p = opened({ languages: ['da-DK'] });
-    expect(p.lines[0].children).toMatchObject([{ lang: 'zh-CN' }, { lang: 'en' }]);
-    const [box] = p.trouble('load');
-    expect(box.all.filter((n) => n.lang).map((n) => n.text)).toEqual(['东西没取全，多半是网断了。', 'Not everything arrived. The connection may be down.', '再试', 'Try again']);
+  it('is Chinese and English for everybody else, and where the sentences of a language do not come', () => {
+    for (const p of [opened({ languages: ['da-DK'] }), opened({ languages: ['tr-TR'], chosen: 'tr' }, {})]) {
+      expect(p.lines[0].children).toMatchObject([{ lang: 'zh-CN' }, { lang: 'en' }]);
+      expect(p.document.title).toBe('丢方');
+      const [box] = p.trouble('load');
+      expect(box.all.filter((n) => n.lang).map((n) => n.text)).toEqual(['东西没取全，多半是网断了。', 'Not everything arrived. The connection may be down.', '再试', 'Try again']);
+    }
   });
 
   it('says what is wrong, and what helps there', () => {
@@ -130,38 +161,37 @@ describe('what the page says before there is a game', () => {
   });
 
   it('waits for its words, and is said once', () => {
-    const p = open({ chosen: 'en' });
+    const p = open({ chosen: 'tr' }, { 'early.tr.json': JSON.stringify({ tag: 'tr', load: 'yok', again: 'yine' }) });
     p.trouble('load');
+    p.end();
     expect(p.said()).toEqual([]);
-    p.arrive();
+    p.answer();
     p.trouble('gl');
-    expect(p.said()[0].text).toBe('Not everything arrived. The connection may be down.');
+    expect(p.said().map((n) => n.text)).toEqual(['yok', 'yine']);
     expect(p.trouble('gl')).toHaveLength(1);
-    const old = open({ chosen: 'en', without: 'WebAssembly' });
-    old.arrive();
+    const old = opened({ chosen: 'en', without: 'WebAssembly' });
     expect(old.said()[0].text).toMatch('too old');
   });
 });
 
 describe('the page itself', () => {
-  const made = (file: boolean) => {
-    const { handler } = earlyWords('https://diufang.example/play/', file).transformIndexHtml as unknown as { handler: (page: string) => string };
-    return handler(page);
-  };
+  it('has Chinese and English, and a small file for every other language', () => {
+    expect(Object.keys(onWeb[0])).toEqual(['zh', 'en']);
+    expect(Object.keys(files)).toEqual(spoken().slice(2).map((l) => onWeb[2]!.slice(2).replace('*', l)));
+    for (const l of spoken().slice(2)) expect(JSON.parse(files[`early.${l}.json`])).toMatchObject({ tag: languageOf(l).tag });
+    expect(made(false)).toMatch(/<noscript>.*JavaScript.*<\/noscript>/);
+    expect(() => made(false, page.replace('<!-- early', '<!-- late'))).toThrow('lost');
+  });
 
-  it('has the sentences in every language, and Chinese and English where no script runs', () => {
-    for (const file of [false, true]) {
-      const html = made(file);
-      const table = /early\((.*), (\{.*?\})\)<\/script>/.exec(html)!;
-      expect(Object.keys(JSON.parse(table[1])), 'one for each').toEqual(spoken());
-      expect(html.includes('<noscript>')).toBe(!file);
-      const part = file ? /<section id="still">.*<\/section>/.exec(html)![0] : /<noscript>.*<\/noscript>/.exec(html)![0];
-      const choices = part.match(/<foreignObject.*?<\/foreignObject>/g)!;
-      expect(choices[0]).toMatch('systemLanguage="zh-CN,zh"');
-      expect(choices.at(-1)).toMatch(/^<foreignObject width.*lang="zh-CN".*lang="en"/);
-      if (file) expect(part).toMatch('<a href="https://diufang.example/play/">diufang.example/play</a>');
-    }
-    expect(() => (earlyWords('', false).transformIndexHtml as unknown as { handler: (page: string) => string }).handler(page.replace('<!-- early', '<!-- late'))).toThrow('lost');
+  it('has all of them inside as a file, and says what to do where it is only looked at', () => {
+    expect(Object.keys(inFile[0])).toEqual(spoken());
+    expect(inFile[2]).toBeUndefined();
+    const html = made(true);
+    expect(html).not.toMatch('<noscript>');
+    const choices = /<section id="still">.*<\/section>/.exec(html)![0].match(/<foreignObject.*?<\/foreignObject>/g)!;
+    expect(choices[0]).toMatch('systemLanguage="zh-CN,zh"');
+    expect(choices.at(-1)).toMatch(/^<foreignObject width.*lang="zh-CN".*lang="en"/);
+    expect(choices.every((c) => c.includes('<a href="https://diufang.example/play/">diufang.example/play</a>'))).toBe(true);
   });
 });
 

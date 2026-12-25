@@ -1,7 +1,7 @@
-// What the page says while there is no game yet, or where there can be none, in every language of the game. Nothing can be
-// fetched at such a moment, so all of it is in the page: the sentences of src/content/phone.ts and their translations. The
-// script in index.html shows the language that somebody has chosen, or the one that their browser speaks. Where no script
-// runs, the browser has to choose by itself, and the <switch> of a picture is the only thing in a page that lets it.
+// What the page says while there is no game yet, or where there can be none, in every language of the game: the sentences of
+// src/content/phone.ts and their translations. The script in index.html shows the language that somebody has chosen, or the
+// one that their browser speaks. Chinese and English are in the page. For any other language a page on the web asks for a
+// small file, so that nobody waits for thirty of them; the game in one file has all of them inside.
 import { existsSync, readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { EARLY, preview } from '../src/content/phone';
@@ -25,17 +25,17 @@ export function inWords<K extends string>(l: Lang, texts: Record<K, Text>): Part
 /** The name of the game and what is on the button. Both stand in the game as well, where they are translated. */
 export const KNOWN = { name: { zh: '丢方', en: 'Diufang' }, again: { zh: '再试', en: 'Try again' } };
 
-/**
- * What the script in the page needs: the sentences of every language, and which one a browser means by what it is asked
- * for in, as `zh Hant`. `file`: the page is a file, which may be opened with a browser that the system chooses.
- */
-export function early(offered: Lang[], file: boolean) {
-  const { script: _, edge, ...all } = EARLY;
+/** What the script in the page needs of a language. `file`: the page is a file, which may be opened with a browser that the system chooses. */
+function sentences(l: Lang, file: boolean): Record<string, string | undefined> {
+  const { edge, ...all } = EARLY;
   const texts: Record<string, Text> = file ? { ...KNOWN, ...all, edge } : { ...KNOWN, ...all };
-  const words = offered.map((l) => [l, { tag: languageOf(l).tag, ...(languageOf(l).rtl && { dir: 'rtl' }), ...inWords(l, texts) }]);
-  const tongues = offered.flatMap((l) => [languageOf(l).tag, ...(languageOf(l).also ?? [])].map((tag) => [written(tag), l]));
-  return { words: Object.fromEntries(words), tongues: Object.fromEntries(tongues) } as { words: Record<string, Record<string, string>>; tongues: Record<string, string> };
+  return { tag: languageOf(l).tag, ...(languageOf(l).rtl && { dir: 'rtl' }), ...inWords(l, texts) };
 }
+/** Which language a browser means by what it is asked for in, as `zh Hant`. */
+const tongues = () => Object.fromEntries(spoken().flatMap((l) => [languageOf(l).tag, ...(languageOf(l).also ?? [])].map((tag) => [written(tag), l])));
+/** The files that a page on the web asks for, by their names. */
+const NAME = 'early.*.json';
+export const early = (): Record<string, string> => Object.fromEntries(spoken().flatMap((l) => (isSource(l) ? [] : [[NAME.replace('*', l), JSON.stringify(sentences(l, false))]])));
 
 const html = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** Countries where a language is spoken besides the first that comes to mind. Some browsers only know a language by them. */
@@ -46,7 +46,7 @@ function tagsOf(l: Lang): string {
   const all = [tag, l === 'hant' ? tag : language, ...[region, ...(ALSO_IN[l]?.split(' ') ?? [])].map((r) => `${language}-${r}`), ...also];
   return [...new Set(all)].join();
 }
-/** One of several things, by the language of the browser, without any script. The last is for all others. */
+/** One of several things, by the language of the browser, without any script: only the <switch> of a picture can do that in a page. The last is for all others. */
 function choice(offered: Lang[], say: (l: Lang) => string | null, others: string): string {
   const part = (what: string, tags = '') => `<foreignObject${tags && ` systemLanguage="${tags}"`} width="100%" height="100%">${what}</foreignObject>`;
   // Safari looks only at the first two letters, so the characters of the mainland come before those of Taiwan.
@@ -54,12 +54,6 @@ function choice(offered: Lang[], say: (l: Lang) => string | null, others: string
   return `<svg width="100%"><switch>${own.join('')}${part(others)}</switch></svg>`;
 }
 const words = (l: Lang) => `lang="${languageOf(l).tag}"${languageOf(l).rtl ? ' dir="rtl"' : ''}`;
-
-/** What there is to read if scripts are switched off. */
-function noscript(offered: Lang[]): string {
-  const one = (l: Lang) => ((s) => (s ? `<p ${words(l)}>${html(s)}</p>` : null))(inWords(l, { script: EARLY.script }).script);
-  return `<noscript><div id="trouble">${choice(offered, one, `${one('zh')}${one('en')}`)}</div></noscript>`;
-}
 
 const STILL = `<style>
       html:not([data-runs]) #cover { overflow: auto; }
@@ -101,17 +95,20 @@ export const earlyWords = (site: string, file: boolean): Plugin => ({
   name: 'early',
   transformIndexHtml: {
     order: 'pre',
-    handler(page) {
+    handler(page, { server }) {
       const offered = spoken();
-      const { words, tongues } = early(offered, file);
+      // Where the page is not built, nobody makes the files.
+      const inside = Object.fromEntries(offered.filter((l) => file || server || isSource(l)).map((l) => [l, sentences(l, file)]));
+      const told = [inside, tongues(), ...(file || server ? [] : [`./${NAME}`])].map((x) => JSON.stringify(x).replace(/</g, '\\u003c'));
       const parts: Record<string, string> = {
         still: file ? `      ${still(offered, site)}\n` : '',
-        early: `    <script>early(${JSON.stringify(words).replace(/</g, '\\u003c')}, ${JSON.stringify(tongues)})</script>\n${file ? '' : `    ${noscript(offered)}\n`}`,
+        early: `    <script>early(${told.join(', ')})</script>\n`,
       };
       const found = new Set<string>();
       const done = page.replace(HERE, (_, name: string) => (found.add(name), parts[name]));
       if (found.size < 2) throw new Error('index.html has lost the places for what it says before the game is there');
-      return done;
+      // The preview of a file says more than that its scripts do not run.
+      return file ? done.replace(/\s*<noscript>[^]*?<\/noscript>/, '') : done;
     },
   },
 });

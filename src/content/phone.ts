@@ -35,7 +35,6 @@ export const EARLY = {
     en: 'This browser is too old for the game. The Edge that comes with Windows will do: right-click this file, choose “Open with”, then Microsoft Edge.',
   },
   wechat: { zh: '微信里摆不开这盘棋。点右上角的“···”，在浏览器里打开。', en: 'The game cannot run inside WeChat here. Tap ··· at the top right and open it in your own browser.' },
-  script: { zh: '这个浏览器关着 JavaScript，打开了才能下。', en: 'JavaScript is switched off in this browser. The game needs it.' },
 } satisfies Record<string, Text>;
 
 /** Where somebody sees the game as a file, but nothing can run: a phone shows a mere preview of it. The first line is a heading. */

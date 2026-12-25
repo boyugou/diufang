@@ -11,10 +11,10 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url));
 
 /**
  * @param {string} site address of the published game, empty if there is none
- * @param {() => Record<string, string>} manifests one for each language that has its own, by the names of the files
+ * @param {() => Record<string, string>} small files beside the page that only some players need, by their names: scripts/early.ts, scripts/manifests.ts
  * @returns {import('vite').Plugin}
  */
-export const web = (site, manifests) => ({
+export const web = (site, small) => ({
   name: 'web',
   apply: 'build',
   enforce: 'post',
@@ -40,7 +40,7 @@ export const web = (site, manifests) => ({
     // The page comes last: if the files it needs have gone from the server, it is not kept without them.
     const built = Object.keys(bundle).filter((id) => id.startsWith('assets/')).sort();
     const files = [...SMALL, ...built.filter((f) => !ofTongue(f)), './'];
-    const own = Object.entries(manifests());
+    const own = Object.entries(small());
     const later = [...built.filter(ofTongue), ...own.map(([fileName]) => fileName)];
     const { code } = await transformWithEsbuild(String(read('src/sw.ts')), 'sw.ts', { minify: true, target: 'chrome86', format: 'esm', sourcemap: false });
     const hash = createHash('sha256').update(bundle['index.html'].source).update(files.join()).update(later.join()).update(code);
