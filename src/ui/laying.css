@@ -1,0 +1,222 @@
+/* ---- laying out a position ---- */
+
+.corner .which { height: 48px; padding: 0 14px 0 11px; gap: 9px; white-space: nowrap; }
+.which .mini { opacity: 0.85; }
+/* The rule sets, below the button that asks for them */
+.menu-pop.sets { display: block; width: 380px; max-width: 100%; max-height: calc(100vh / var(--grown) - 230px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.sets .item { padding: 9px 12px; border-width: 1px 0 0; }
+.sets .item:first-child { border-top: 0; }
+
+/* The bar: what to do, what a tap puts down, whose turn it is, and on. */
+.bar.laying { display: grid; grid-template: 'words kinds turns seal' 96px / minmax(190px, 1fr) auto auto auto; gap: 0; width: min(1060px, 100%); min-height: 0; padding: 0 0 0 18px; }
+.laying .prompt { grid-area: words; align-self: center; padding-right: 14px; }
+.laying .prompt strong { font-size: 27px; }
+[data-lang='en'] .laying .prompt strong { font-size: 24px; }
+.laying .prompt[data-warn] strong { font-size: 25px; }
+.laying .prompt span { font-size: 13.5px; line-height: 1.4; }
+.laying > .seal { grid-area: seal; align-self: center; min-width: 124px; margin: 0 16px; padding: 0 12px; white-space: nowrap; }
+
+.kinds { grid-area: kinds; display: flex; align-self: stretch; border-left: 1px solid var(--rule); }
+.kinds .pick { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(92px, 1fr); padding: 0; }
+.kinds .pick .cell, .turns .pick .cell { min-height: 0; margin: 0; border-width: 0 1px 0 0; white-space: nowrap; }
+.kinds .pick .cell { gap: 3px; padding: 0 8px; font-size: 20px; }
+.kinds img { width: 58px; height: 58px; margin: 0 -6px 0 -10px; }
+.kinds b { min-width: 0.6em; font: 400 26px/1 var(--display); font-variant-numeric: tabular-nums; }
+.laying .cell:not([aria-checked='true']) img, .holding img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
+.kinds > .cell { min-width: 72px; min-height: 0; padding: 0 10px; border-right: 1px solid var(--rule); }
+
+.turns { grid-area: turns; align-self: stretch; display: grid; grid-template: 'ask who' 48px 'phase phase' 48px / 1fr auto; border-right: 1px solid var(--rule); }
+.turns > span, .holding > span:first-child { align-self: center; padding: 0 10px 0 16px; font-size: 15px; color: var(--soft); white-space: nowrap; }
+.turns .pick { padding: 0; }
+.turns .pick .cell { padding: 0 14px; border-width: 0 0 0 1px; font-size: 18px; letter-spacing: 0; }
+.turns .who .cell { width: 70px; padding: 0; }
+.turns .who img { width: 46px; height: 46px; }
+.turns .phase { grid-area: phase; border-top: 1px solid var(--rule); }
+.turns .phase .cell:first-child { border-left: 0; }
+
+/* Only where the board does not tell how many are still in hand */
+.holding { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; height: 46px; margin-left: -18px; padding-right: 10px; border-top: 1px solid var(--rule); }
+.holding > [role='group'] { display: flex; align-items: center; }
+.holding > [role='group'] + [role='group'] { margin-left: 10px; }
+.holding img { width: 42px; height: 42px; margin-right: -4px; }
+.holding .steps { border: 0; }
+.holding .steps output { min-width: 34px; padding: 0; font-size: 20px; text-align: center; }
+.holding .steps .icon-cell { width: 44px; height: 44px; min-height: 0; }
+
+/* On a tablet lying on its side there is just enough room for one row. */
+@media (min-width: 961px) and (max-width: 1080px) and (min-aspect-ratio: 21/20) and (min-height: 521px) {
+  .kinds .pick { grid-auto-columns: auto; }
+  .kinds img { width: 50px; height: 50px; }
+  .kinds b { min-width: 2ch; text-align: center; }
+  .kinds[data-hundreds] b { min-width: 3ch; }
+  .turns > span { padding: 0 8px 0 12px; }
+  .turns .pick .cell { padding: 0 8px; }
+  .turns .who .cell { width: 54px; }
+  .laying > .seal { min-width: 104px; margin: 0 12px; }
+}
+/* On an upright screen, and on small ones, in rows. The words keep their height, so that the camera has no reason to move. */
+@media (max-aspect-ratio: 21/20), (max-width: 960px), (max-height: 520px) {
+  .page .bar.laying { grid-template: 'words seal' 76px 'kinds kinds' 56px 'turns turns' 48px / minmax(0, 1fr) auto; width: min(640px, 100%); min-height: 0; gap: 0; padding: 0; }
+  .laying .prompt { padding: 0 4px 0 12px; }
+  .laying .prompt strong { font-size: 24px; }
+  [data-lang='en'] .laying .prompt strong { font-size: 21px; }
+  .laying .prompt[data-warn] strong { font-size: 22px; }
+  .laying .prompt span { font-size: 13px; line-height: 1.32; }
+  .laying > .seal { min-width: 104px; min-height: 52px; margin: 0 10px 0 4px; padding: 0 8px; font-size: 22px; }
+  .kinds { border: 0; border-top: 1px solid var(--rule); }
+  .kinds .pick { flex: 1; grid-auto-columns: minmax(0, 1fr); }
+  .kinds .pick .cell { padding: 0 2px; }
+  .kinds img { width: 50px; height: 50px; }
+  .kinds b { font-size: 24px; }
+  .kinds > .cell { min-width: 64px; border-right: 0; }
+  /* Numbers of three digits need more room than the words, from the first stone on, so that nothing moves meanwhile. */
+  .kinds[data-hundreds] .pick { grid-auto-columns: auto; }
+  .kinds[data-hundreds] img { width: 44px; height: 44px; margin: 0 -6px; }
+  .kinds[data-hundreds] b { min-width: 3ch; font-size: 20px; text-align: center; }
+  .kinds[data-hundreds] > .cell { min-width: 0; padding: 0 8px; }
+  .turns { grid-template: 'ask who phase' 100% / auto auto 1fr; border: 0; border-top: 1px solid var(--rule); }
+  .turns > span { padding: 0 9px 0 12px; font-size: 14px; }
+  .turns .who .cell { width: 50px; }
+  .turns .who img { width: 42px; height: 42px; }
+  .turns .phase { border-top: 0; }
+  .turns .phase .cell { padding: 0 2px; font-size: 17px; }
+  .turns .phase .cell:first-child { border-left: 1px solid var(--rule); }
+  .holding { justify-content: space-between; margin: 0; padding-right: 0; }
+  .holding > [role='group'] + [role='group'] { margin-left: 0; }
+  .holding > span:first-child { padding: 0 4px 0 12px; font-size: 14px; }
+  .holding img { width: 38px; height: 38px; margin: 0 -7px 0 -3px; }
+  .holding .steps .icon-cell { width: 40px; min-width: 0; }
+  .holding .steps output { min-width: 30px; }
+}
+/* On a phone the buttons reach below the number between them, or they would be too narrow for a finger. */
+@media (max-width: 699px), (max-height: 520px) {
+  .holding > [role='group'], .holding .steps { flex: 1 1 0; min-width: 0; }
+  .holding .steps .icon-cell { flex: 1 1 0; width: auto; padding: 0; }
+  .holding .steps output { margin: 0 -7px; pointer-events: none; }
+}
+/* A tablet has the width to put the two rows of choices into one. */
+@media (max-aspect-ratio: 21/20) and (min-width: 700px) {
+  .page .bar.laying { grid-template: 'words words seal' 80px 'kinds turns turns' 60px / minmax(0, 1fr) auto auto; width: min(860px, 100%); }
+  .holding { justify-content: flex-start; }
+  .holding > [role='group'] { margin-left: 14px; }
+  .turns { border-left: 1px solid var(--rule); }
+  .turns .phase .cell { padding: 0 12px; }
+}
+@media (max-aspect-ratio: 21/20) {
+  .menu-pop.sets { --high: 100vh; max-height: calc(var(--high) / var(--grown) - 312px - var(--safe-t) - var(--safe-b)); }
+  @supports (height: 1dvh) {
+    .menu-pop.sets { --high: 100dvh; }
+  }
+  .laid .acts .onward { flex: 1.7 1 0; min-width: 0; margin: 0 4px 0 6px; padding: 0 6px; }
+  .laid .acts .onward.cell { flex: 1.7 1 0; margin: 0; }
+  [data-lang='en'] .page[data-page='position'] .title-tag h1 { font-size: 19px; letter-spacing: 0; white-space: nowrap; }
+  .page[data-page='position'] .title-tag { padding-right: 6px; }
+  .page[data-page='position'] .title-tag small { white-space: nowrap; }
+  [data-lang='en'] .kinds .cell { font-size: 17px; letter-spacing: 0; }
+  [data-lang='en'] .turns .phase { grid-template-columns: 5fr 6fr; }
+  [data-lang='en'] .turns .phase .cell { font-size: 16px; }
+}
+@media (max-width: 380px) {
+  [data-lang='en'] .page[data-page='position'] .title-tag h1 { font-size: 17px; }
+  [data-lang='en'] .page[data-page='position'] .title-tag small { font-size: 12px; }
+  .corner .which { padding: 0 9px 0 6px; gap: 7px; font-size: 18px; }
+  .turns > span { padding: 0 7px 0 10px; }
+  .turns .who .cell { width: 46px; }
+  [data-lang='en'] .turns .phase .cell { font-size: 14.5px; }
+}
+/* The narrowest phones there are, 320 pixels */
+@media (max-width: 340px) {
+  .corner .which { padding: 0 8px 0 3px; gap: 5px; font-size: 17px; }
+  .page[data-page='position'] .title-tag .icon-cell { width: 42px; margin-right: 5px; }
+  [data-lang='en'] .page[data-page='position'] .title-tag h1 { font-size: 15px; }
+  [data-lang='en'] .page[data-page='position'] .title-tag small { font-size: 10.5px; }
+  .laying .prompt span { font-size: 12px; line-height: 1.25; }
+  .laying > .seal { min-width: 94px; margin: 0 8px 0 2px; font-size: 20px; }
+  .kinds img { width: 44px; height: 44px; }
+  .kinds[data-hundreds] img { width: 34px; height: 34px; margin: 0 -5px; }
+  .kinds[data-hundreds] b { font-size: 18px; }
+  .kinds[data-hundreds] .cell { min-width: 0; }
+  .kinds > .cell { min-width: 54px; padding: 0 4px; }
+  [data-lang='en'] .kinds .cell { font-size: 14.5px; }
+  .turns > span { padding: 0 3px 0 7px; font-size: 13px; }
+  .turns .who .cell { min-width: 0; width: 40px; }
+  .turns .phase .cell { font-size: 15.5px; }
+  [data-lang='en'] .turns .phase .cell { font-size: 13.5px; }
+  .laid .acts .onward { flex-grow: 1.4; }
+}
+
+/* ---- a position that is complete ---- */
+
+.page .bar.laid { width: min(860px, 100%); }
+.laid .menu-pop.play-on { top: auto; right: 0; bottom: calc(100% + 14px); width: 340px; max-width: 100%; }
+/* The button that asks who plays stands where it stood when it is no longer the one to press. */
+.laid .acts .onward { order: 9; min-width: 128px; margin: 0 16px 0 10px; padding: 0 12px; }
+.laid .acts .onward.cell { width: auto; margin: 0 16px 0 0; border-left: 1px solid var(--rule); font-size: 22px; white-space: nowrap; }
+[data-page='position'] .hud-bottom { justify-content: center; }
+@media (max-aspect-ratio: 21/20) {
+  .page[data-page='position'] .hud-bottom { align-items: center; }
+}
+[data-page='position'] .menu-pop:not(.form) .cell:first-child { border-top: 0; }
+@media (max-height: 520px) {
+  [data-page='position'] .menu-pop:not(.form) .cell:nth-child(2) { border-top: 0; }
+}
+/* Half a phone screen has no room for the names below the signs, nor always for the rule set beside the title. */
+@media (max-height: 520px) and (max-aspect-ratio: 21/20) {
+  .laid .act span { display: none; }
+  .page[data-page='position'] .title-tag .two { flex-wrap: wrap; height: 24px; overflow: hidden; }
+  .corner .which { height: 42px; min-height: 0; }
+}
+
+/* ---- beside the board, on a phone lying on its side ---- */
+
+.beside > header .which { height: 44px; min-height: 0; padding: 0 10px 0 6px; gap: 8px; font-size: 17px; border-left: 1px solid var(--rule); }
+.page .beside .menu-pop.sets { top: 50px; bottom: 0; max-height: none; }
+.beside.laying { display: grid; grid-template: 'head' auto 'words' minmax(0, 1fr) 'kinds' 50px 'turns' auto 'holding' auto 'seal' auto / 100%; }
+.beside.laying > .prompt { align-self: center; min-height: 0; padding: 4px 12px; }
+.beside.laying > .seal { min-height: 48px; margin: 9px 10px 6px; font-size: 21px; }
+.beside .kinds .pick .cell { font-size: 18px; }
+.beside .kinds img { width: 48px; height: 48px; }
+.beside .kinds > .cell { min-width: 60px; padding: 0 6px; font-size: 18px; }
+[data-lang='en'] .beside .kinds .cell { font-size: 16px; letter-spacing: 0; }
+.beside .kinds[data-hundreds] img { width: 38px; height: 38px; }
+.beside .kinds[data-hundreds] b { font-size: 19px; }
+.beside .kinds[data-hundreds] .cell { min-width: 0; }
+.beside .kinds[data-hundreds] > .cell { padding: 0 8px; }
+.beside .turns { height: 46px; }
+.beside .turns > span { padding: 0 7px 0 10px; }
+.beside .turns .who .cell { width: 42px; }
+.beside .turns .phase .cell { padding: 0; font-size: 15.5px; }
+[data-lang='en'] .beside .turns .phase { grid-template-columns: 5fr 6fr; }
+[data-lang='en'] .beside .turns .phase .cell { font-size: 14px; }
+.beside .holding { grid-area: holding; }
+.beside .holding > span:first-child { padding: 0 2px 0 10px; }
+/* Where there is room for it, whose turn it is and whether placing is over have a row each. */
+@media (min-height: 346px) {
+  .beside:not(.lifting) .turns { grid-template: 'ask who' 46px 'phase phase' 46px / 1fr auto; height: auto; }
+  .beside:not(.lifting) .turns > span { padding: 0 9px 0 12px; }
+  .beside:not(.lifting) .turns .who .cell { width: 72px; }
+  .beside:not(.lifting) .turns .phase { grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule); }
+  .beside:not(.lifting) .turns .phase .cell { font-size: 17px; }
+  .beside:not(.lifting) .turns .phase .cell:first-child { border-left: 0; }
+  [data-lang='en'] .beside:not(.lifting) .turns .phase .cell { font-size: 16px; }
+}
+/* Where there is little, the button moves up beside the words. */
+@media (max-height: 345px) {
+  .beside.laying { grid-template: 'head head' auto 'words seal' minmax(0, 1fr) 'kinds kinds' 42px 'turns turns' 40px 'holding holding' auto / minmax(0, 1fr) auto; }
+  .beside.laying > .prompt { padding: 0 4px 0 12px; }
+  .beside.laying .prompt strong { font-size: 20px; }
+  [data-lang='en'] .beside.laying .prompt strong { font-size: 18px; }
+  .beside.laying .prompt span { font-size: 12px; line-height: 1.25; }
+  .beside.laying > .seal { min-width: 88px; min-height: 40px; margin: 0 8px 0 2px; font-size: 19px; }
+  .beside .kinds img { width: 44px; height: 44px; }
+  .beside .turns, .beside .holding { height: 40px; }
+  .beside .holding .steps .icon-cell { height: 40px; }
+}
+.beside.laid { display: grid; grid-template: 'head head' auto 'face words' 1fr 'acts acts' auto / auto 1fr; }
+.beside.laid > img { align-self: center; width: 56px; height: 56px; margin: 0 -4px 0 4px; }
+.beside.laid > .prompt { align-self: center; min-height: 0; padding: 4px 12px 4px 8px; }
+.beside.laid .acts { grid-area: acts; border-top: 1px solid var(--rule); }
+.beside.laid .acts .act { flex: 1 1 0; min-width: 0; height: 58px; }
+.beside.laid .acts .act:first-child { border-left: 0; }
+.beside.laid .acts .onward { flex: 1.9 1 0; min-width: 0; min-height: 48px; margin: 4px 6px 2px; }
+.beside.laid .acts .onward.cell { height: 58px; margin: 0; }

@@ -6,7 +6,7 @@ import type { Side } from '../engine/engine';
 import { PRESETS } from '../engine/rules';
 import { isArchive } from '../game/archive';
 import { meIn } from '../game/book';
-import { findCode, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
+import { findCode, isUnplayed, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
 import { KEEP, LONGEST_REMARK, past, records, remark, remarkOn, streak, tally, tearOut, type Ending, type GameRecord } from '../game/store';
 import { desk, lay, stage, still, table, takeUp, waits } from '../game/world';
 import { dense, joint, L, locale, tr, type Text } from '../i18n';
@@ -24,7 +24,7 @@ import { back, go, on } from './route';
 import { useBoard } from './solving';
 import { Counted, Fared, Others, withoutEngine } from './story';
 import { toast } from './toast';
-import { called, goOn, LEVELS, ruleName } from './words';
+import { called, goOn, LEVELS, ruleName, size } from './words';
 
 // ---- what a game looks like in a list ----
 
@@ -52,7 +52,8 @@ const HOW: Record<Ending, Text> = {
 };
 const facts = (g: Game) => {
   const n = look(g).turns;
-  const all = [ruleName(g.setup.ruleId), g.start && L('残局', 'from a position'), L('{n} 手', '{n, plural, one {# turn} other {# turns}}', { n }), tr(HOW[g.result.how])];
+  const name = ruleName(g.setup.ruleId);
+  const all = isUnplayed(g) ? [name, size(g.setup.rule)] : [name, g.start && L('残局', 'from a position'), L('{n} 手', '{n, plural, one {# turn} other {# turns}}', { n }), tr(HOW[g.result.how])];
   // If they need two lines, each stays whole.
   return all.flatMap((s) => (s ? s.replace(/ /g, '\u00a0') : [])).join(joint(' · ', ', '));
 };
@@ -127,6 +128,7 @@ export function RecordsPage() {
   const open = games.find((r) => r.id === chosen.value) ?? inOrder(games)[0] ?? null;
   const shown: Game = open ?? sample!;
   const got = useMemo(() => (draft.value.trim() ? parse(draft.value) : null), [draft.value]);
+  const found = got && 'setup' in got ? got : null;
 
   // The game that lies open in the book lies on the ground as well.
   useEffect(() => {
@@ -177,9 +179,13 @@ export function RecordsPage() {
       class="records"
       foot={
         at === 'copy' ? (
-          <Seal disabled={!got || got instanceof NotationError} onClick={() => add(got as Game)}>
-            {L('抄下来', 'Add it')}
-          </Seal>
+          found && isUnplayed(found) ? (
+            <Seal onClick={() => go('position', pack(desk, found))}>{L('摆出来', 'Set it up')}</Seal>
+          ) : (
+            <Seal disabled={!found} onClick={() => add(found!)}>
+              {L('抄下来', 'Add it')}
+            </Seal>
+          )
         ) : at === 'story' && [records, tally, past].some((x) => Object.keys(x.value).length) ? undefined : open ? (
           <Tools r={open} among={games} />
         ) : (
@@ -470,7 +476,7 @@ function Copying({ got }: { got: Game | NotationError | null }) {
             <div class="cell item found">
               <Picture g={game} />
               <span class="two">
-                <b>{story({ ...game, foreign: !(one && mine.value) })}</b>
+                <b>{isUnplayed(game) ? L('这是个残局', 'This is a position') : story({ ...game, foreign: !(one && mine.value) })}</b>
                 <small>{about(game, game.remark)}</small>
               </span>
             </div>

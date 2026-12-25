@@ -4,10 +4,11 @@ import { madeText } from '../content/say';
 import { handheld } from '../device';
 import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
 import { meIn } from '../game/book';
+import { change, draftOf } from '../game/laying';
 import { suggestion } from '../game/match';
-import { NotationError, pack, replay, turnsOf, unpack, write, type Game } from '../game/notation';
+import { isUnplayed, NotationError, pack, replay, turnsOf, unpack, write, type Game } from '../game/notation';
 import { Review, type Knot } from '../game/review';
-import { choice, newId, records, remark, remarkOn, remember, settings, type GameRecord, type Setup } from '../game/store';
+import { choice, newId, records, remark, remarkOn, remember, settings, type Draft, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
 import { dense, joint, L, lang, percent, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
@@ -28,7 +29,7 @@ import { back, go, on, up } from './route';
 import { consult } from './rules';
 import { useBoard } from './solving';
 import { toast } from './toast';
-import { called, endingText, goOn, notate, num, outcome, pointName, ruleName, seatName, size, standing, SURE, versus, type Prompt, type Shown, type Told } from './words';
+import { called, endingText, goOn, notate, num, outcome, pointName, ruleName, seatName, sideOf, size, standing, SURE, versus, type Prompt, type Shown, type Told } from './words';
 
 // ---- how a game is called ----
 
@@ -44,14 +45,18 @@ export const pairing = (g: Pick<Game, 'setup' | 'foreign'>) => versus(setupOf(g)
 
 /** What it is called in a message, where "me" is whoever sends it. */
 const announced = (g: Game) => {
+  if (isUnplayed(g)) {
+    replay(desk, g);
+    return L('丢方残局：该{who}走，你咋走？', 'A Diufang position: {who} to play. What would you do?', { who: sideOf(desk.view().side) });
+  }
   const { seats } = setupOf(g);
   const [a, b] = ([0, 1] as const).map((s) => (meIn(g) === s ? L('我', 'Me') : seatName(seats, s)));
   return `${ruleName(g.setup.ruleId)} · ${L('{a}对{b}', '{a} v. {b}', { a, b })}`;
 };
-/** The page of a game on any device, also where it is not in the book. */
+/** The page of a game on any device, also where it is not in the book. A position goes by the same one: older versions have none for it, and show the stones here. */
 const pageOf = (g: Game) => `review/${pack(desk, g)}`;
 /** For the pages that show it, which a browser may pass on by itself. */
-export const useGameCard = (page: 'review' | 'rubbing', id: string, g: Game | undefined) => useCard(page, id, g ? announced(g) : null, useMemo(() => g && pageOf(g), [g]));
+export const useGameCard = (page: 'position' | 'review' | 'rubbing', id: string, g: Game | undefined) => useCard(page, id, g ? announced(g) : null, useMemo(() => g && pageOf(g), [g]));
 
 /** Opens on any device. Null in a file and in the Android app, whose addresses mean nothing elsewhere. */
 export const gameLink = (g: Game) => linkTo(pageOf(g));
@@ -491,12 +496,15 @@ export function ReviewPage({ id = '' }: { id?: string }) {
   const ours = useBoard('review');
   // The game stays open, whatever happens to its page in the book.
   const game = useMemo(() => find(id), [id]);
-  const w = useMemo(() => ('setup' in game ? new Walk(new Review(game, desk, ai), places.get(id) ?? Infinity) : null), [game]);
+  // Where nothing has been played yet there is nothing to walk through.
+  const bare = 'setup' in game && isUnplayed(game);
+  const w = useMemo(() => ('setup' in game && !bare ? new Walk(new Review(game, desk, ai), places.get(id) ?? Infinity) : null), [game]);
   const flat = useMedia(FLAT);
   /** the walk whose game lies on the board */
   const [laid, setLaid] = useState<Walk | null>(null);
 
   useEffect(() => {
+    if (bare) go('position', pack(desk, game), true);
     if (!ours || !w || !on('review', id)) return;
     stage.setNear(meIn(w.review.game) ?? 0);
     w.open(0.6);
@@ -518,7 +526,7 @@ export function ReviewPage({ id = '' }: { id?: string }) {
   return w && laid === w ? <Talk key={`${id}${flat}`} w={w} id={id} flat={flat} /> : null;
 }
 
-function Notice({ big, small, label, run }: { big: string; small: string; label: string; run: () => void }) {
+export function Notice({ big, small, label, run }: { big: string; small: string; label: string; run: () => void }) {
   useView('game');
   return (
     <div class="hud-bottom" data-inset="bottom">
@@ -700,6 +708,19 @@ function Fork({ w }: { w: Walk }) {
   );
 }
 
+/** Puts a position where it can be changed by hand. What was laid out there before can be had back. */
+export function layOut(d: Draft) {
+  const undo = change(d);
+  if (undo) toast(L('你先头摆的收起来了', 'What you had laid out was put away'), { label: L('摆回去', 'Put it back'), run: undo });
+}
+/** Whatever is on the board: a moment of the game, or how it might have gone. */
+function rework({ setup }: Game) {
+  const { start, actions } = table.position;
+  replay(desk, { setup, start: start ? [...start] : undefined, actions });
+  layOut(draftOf(setup, desk.save(), table.board));
+  go('position');
+}
+
 function More({ w, id }: { w: Walk; id: string }) {
   const { game } = w.review;
   const r = records.value.find((x) => x.id === id);
@@ -732,6 +753,7 @@ function More({ w, id }: { w: Walk; id: string }) {
       <Cell onClick={run(() => void copyText(game))}>{L('拷成文字', 'Copy as text')}</Cell>
       {canFile && <Cell onClick={run(() => save(game))}>{L('存成文件', 'Save as a file')}</Cell>}
       {canShare() && <Cell onClick={run(() => void send(game))}>{L('发给朋友', 'Send to a friend')}</Cell>}
+      <Cell onClick={run(() => rework(game))}>{L('改摆法', 'Change this position')}</Cell>
       <Cell onClick={() => consult(game.setup)}>{L('看规矩', 'Rules of this game')}</Cell>
     </Pop>
   );

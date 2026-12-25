@@ -3,13 +3,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { PUZZLES, THEMES, type Puzzle, type Theme } from '../content/puzzles';
 import { decodeView } from '../engine/engine';
 import { PRESETS } from '../engine/rules';
+import { lying } from '../game/laying';
 import { dayOf, nextFor, puzzleFor, runOn, skill } from '../game/solve';
-import { choice, daily, solved, tried } from '../game/store';
+import { choice, daily, draft, solved, tried } from '../game/store';
 import { lay, stage, still, table } from '../game/world';
 import { joint, L, tr } from '../i18n';
 import { useView } from './app';
 import { MiniBoard } from './board';
 import { copy } from './copy';
+import { Icon } from './icons';
 import { useEscape } from './keys';
 import { Cell, Choices, Group, IconCell, Item, Panel, Pick, Seal } from './kit';
 import { Month, ringAround, written } from './month';
@@ -110,6 +112,7 @@ function Book() {
     level.value ??= Math.min(5, Math.round(skill(PUZZLES))) as Puzzle['level'];
   }, []);
   const at = chosen.value!;
+  const own = draft.value;
   const pick = (p: Puzzle) => (chosen.value = p);
   // What lies on the white sheet
   const sheet = leaf.value ?? day;
@@ -182,6 +185,15 @@ function Book() {
           </Group>
         )}
         <Collection at={at} onPick={pick} />
+        <Group title={L('考考别人', 'For somebody else to solve')}>
+          <Item
+            image={own?.cells.some(Boolean) && <MiniBoard rule={own.rule} cells={lying(own)} size={54} />}
+            title={L('自己摆个残局', 'Set up your own')}
+            sub={L('摆好了跟机器下，或者发给朋友', 'Then play it against the computer, or send it to a friend')}
+            end={<Icon name="forward" size={20} />}
+            onClick={() => go('position')}
+          />
+        </Group>
       </div>
     </Panel>
   );
