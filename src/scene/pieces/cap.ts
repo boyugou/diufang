@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Quality } from '../types';
 import { drift, pick, tint } from './dress';
+import { covered } from './earth';
 import { Form, type Traits, type Vec } from './form';
 import { MIRROR } from './metal';
 import { between, random, type Rng } from './random';
@@ -179,12 +180,6 @@ void skin(inout Skin s, vec3 p, vec3 n){
   s.slope += a.xyz*.0045 + b.xyz*.0013 + c.xyz*.0003*(1. + 2.*rust) + (1. - 2.*inside)*gone*(1. - gone)*(.55*b.xyz + .75*c.xyz)*-.004;
 }`;
 
-/**
- * Earth fills a buried cup until it is level with the ground around, which nobody was meant to see beneath a piece and which
- * is black there. This expression is worked out before the earth is laid on, and is the one place where corners can be moved.
- */
-const FILLED = '(p.y += traits.z*smoothstep(1.12, 1.03, length(traits.xy))*max(0., uDust*(.06 + .15*v) - (LYING*vec4(p, 1.)).y), 0.)';
-
 /** Which picture, how many rays, the pale colour and the warm one. All of them are our own. */
 const PRINTS = [
   { kind: 0, rays: 10, pale: '#e9ddc0', warm: '#e9ddc0' },
@@ -204,7 +199,8 @@ const caps = (name: string, up: boolean, first: number) =>
       shape: (i) => crown(random(first + i), cuts(q, up), up),
       glsl: CAP(up),
       lit: MIRROR,
-      stiff: up ? undefined : FILLED,
+      // a cup fills up
+      stiff: covered(up ? undefined : '.035*traits.z*smoothstep(1.12, 1.03, length(traits.xy))'),
       dress(seed, shape) {
         const r = random(seed * 7 + first);
         const print = pick(seed, PRINTS);
