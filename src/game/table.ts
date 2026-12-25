@@ -500,7 +500,8 @@ export class Table implements StageInput {
     this.picked.value = from;
     if (aimed !== null && this.mine) return this.hang(aimed);
     this.wait(null);
-    if (!this.mine) return;
+    // Nobody holds a stone out of turn, or after the end.
+    if (!this.mine) return this.stage.putBack();
     if (from === null) this.stage.putBack();
     else this.stage.carry({ point: from }, 'rise');
     this.refresh();

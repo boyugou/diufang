@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Ai } from '../src/engine/ai';
-import { Engine, Phase } from '../src/engine/engine';
+import { Engine, fromOf, Phase } from '../src/engine/engine';
 import { presetById } from '../src/engine/rules';
 import { Match, type Far } from '../src/game/match';
 import { records, saved, shelve, streak, tally, type Saved, type Setup } from '../src/game/store';
@@ -191,6 +191,26 @@ it('ends only once, and not at all if the last turn is taken back at once', asyn
   await m.settled;
   expect(m.result.value!.how).not.toBe('resign');
   expect(records.value.map((r) => r.result)).toEqual([m.result.value]);
+});
+
+it('has nobody hold a stone any more once the game is over, however it ended', async () => {
+  let held = false;
+  for (const end of ['resign', 'agree', 'time'] as const)
+    for (const phase of [Phase.Place, Phase.Move]) {
+      const m = new Match(sit(), { ...setup, clock: { game: 5 * MINUTE, turn: 0, byStones: false } }, ai);
+      Object.assign(m.table.stage, { near: true, carry: () => (held = true), putBack: () => (held = false), play: async () => void (held = false) });
+      m.begin();
+      if (phase === Phase.Move) await until(m, () => m.table.view.value.phase === Phase.Move && !m.table.view.value.pending);
+      const { options } = m.table;
+      m.table.press(phase === Phase.Move ? fromOf(options[0]) : 0);
+      if (phase === Phase.Move) m.table.release(fromOf(options[0]));
+      expect(held).toBe(true);
+      if (end === 'time') await seconds(6 * 60);
+      else m[end]();
+      await m.settled;
+      expect([m.result.value!.how, held, m.table.picked.value]).toEqual([end === 'agree' ? 'agreed' : end, false, null]);
+      m.close();
+    }
 });
 
 it('gives a whole turn to a game that comes out of the book', async () => {
