@@ -83,6 +83,10 @@ describe('the website', () => {
     for (const l of LANGUAGES) for (const page of of(l.path)) expect(/<title>([^<]+)</.exec(text(l.path + page))![1].toLowerCase().replace(/\u00a0/g, ' '), page).toContain(l.texts.name.toLowerCase().replace(/\u00a0/g, ' '));
   });
 
+  it('stays light where a browser would darken it, because its paper is a picture', () => {
+    for (const [name, { html }] of site) expect(html, name).toContain('<meta name="color-scheme" content="only light">');
+  });
+
   it('has texts of the same shape in every language', () => {
     // How many lines something is set in is up to the language.
     const shape = (x: unknown): unknown => (Array.isArray(x) ? (typeof x[0] === 'string' ? 'lines' : x.map(shape)) : typeof x === 'object' ? Object.fromEntries(Object.entries(x!).map(([k, v]) => [k, shape(v)])) : typeof x);

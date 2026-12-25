@@ -36,6 +36,8 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
         <meta name="description" content={about} />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content={open ? '#8d7455' : '#15120f'} />
+        {/* Some browsers darken a page by themselves. The writing would turn white, and the paper, being a picture, stay as it is. */}
+        <meta name="color-scheme" content="only light" />
         <meta name="format-detection" content="telephone=no" />
         {lost && <meta name="robots" content="noindex" />}
         {!lost && <link rel="canonical" href={address()} />}
