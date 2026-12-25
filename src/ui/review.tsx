@@ -350,7 +350,7 @@ function say(w: Walk, bare: boolean): Prompt {
         ? L('要紧的有 {n} 手', '{n, plural, one {One turn} other {# turns}} mattered', { n })
         : n
           ? L('红线上打了结的，是要紧的 {n} 手', '{n, plural, one {The knot in the thread is the turn that mattered} other {The # knots in the thread are the turns that mattered}}', { n })
-          : L('两家都没走出大错', 'Neither side went badly wrong');
+          : L('两家都没走出大错，奏得窝样走', 'Neither side went badly wrong. That’s how you play it');
   return { big: outcome({ result: game.result, setup }), small: [game.result.how !== 'open' && endingText(game.result, setup), more].filter(Boolean).join(joint('。', '. ')) };
 }
 
