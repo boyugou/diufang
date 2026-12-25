@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Ai } from '../src/engine/ai';
-import { Engine, makePosition, Phase, type Side } from '../src/engine/engine';
+import { Engine, makePosition, mkMove, Phase, TAKE, type Side } from '../src/engine/engine';
 import { presetById } from '../src/engine/rules';
 import { Match } from '../src/game/match';
 import { settings, type Ending, type Seat } from '../src/game/store';
 import { Table } from '../src/game/table';
 import { lang, tr } from '../src/i18n';
 import type { Stage } from '../src/scene/stage';
+import { Announcer } from '../src/ui/grid';
 import { called, endingText, outcome, promptFor, seatName, seatNote, versus, type Shown } from '../src/ui/words';
 
 const rule = presetById('wufang')!.engine;
@@ -195,5 +196,46 @@ describe('a stone that has been surrounded while placing', () => {
     lang.value = 'en';
     expect(await small(1)).toBe('The Old Hand surrounded one stone and lifted it');
     expect(await small(2)).toBe('One stone surrounded for the Old Hand');
+  });
+});
+
+describe('what is read aloud after a turn', () => {
+  const aloud = (m: Match) => (Announcer({ table: m.table, seats: m.setup.seats }) as unknown as { props: { children: string } }).props.children;
+
+  it('only counts the stones that are taken for this turn', async () => {
+    const heard = new Set<string>();
+    for (const id of ['ningxia', 'yanan', 'qifang'])
+      for (let seed = 1; seed < 20; seed++)
+        await listen(
+          id,
+          [HERE, HAND],
+          (m) => {
+            const last = m.table.last.value;
+            const v = m.table.view.value;
+            if (!last?.effect.gain) return;
+            const more = v.side === last.side && v.phase === last.phase && v.pending > 0;
+            const text = aloud(m);
+            expect([text, /，掐.+子$/.test(text)]).toEqual([text, more]);
+            heard.add(`${last.phase} ${v.phase} ${more}`);
+          },
+          seed,
+        );
+    // While placing, into the exchange, and while moving.
+    expect([...heard].sort()).toEqual(['0 0 false', '0 0 true', '0 1 false', '2 2 true']);
+  });
+
+  it('does not take a stone that is given up for one that is taken', async () => {
+    const cells = [...'.11....1......1.......11...122...122'].map((c) => (c === '.' ? 0 : +c));
+    const m = sit('yanan', [HERE, HAND], [...makePosition(cells, { side: 0, phase: Phase.Move, placed: 36 })]);
+    m.play(mkMove(14, 8));
+    await m.settled;
+    expect(m.table.view.value).toMatchObject({ side: 0, pending: 1, yielding: true });
+    expect(aloud(m)).toBe('石子 c4 走到 c5，成了一方');
+    m.play(TAKE | 22);
+    await m.settled;
+    expect(aloud(m)).toBe('第 1 手，石子让出 e3');
+    lang.value = 'en';
+    expect(aloud(m)).toBe('Turn 1, pebbles: e3 given up');
+    m.close(false);
   });
 });

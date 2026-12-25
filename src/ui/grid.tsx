@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { capital, madeText } from '../content/say';
 import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
+import { turnsOf } from '../game/notation';
 import type { Table } from '../game/table';
 import { settings } from '../game/store';
 import { joint, L, tr } from '../i18n';
@@ -112,12 +113,15 @@ export function Announcer({ table: t, seats, tip }: { table: Table; seats?: Told
   } else if (s) {
     const point = pointName(toOf(s.action), t.rule);
     const who = seats && twoHere(seats) ? called(seats, s.side) : sideOf(s.side);
-    if (kindOf(s.action) === TAKE) text = L('{point} 被掐', '{point} taken', { point });
+    // Whoever has shut the other side in may have to give up a stone.
+    if (t.viewAt(t.at.value - 1).yielding) text = L('第 {k} 手，{who}让出 {point}', 'Turn {k}, {who}: {point} given up', { k: turnsOf(t.steps.value).length, who, point });
+    else if (kindOf(s.action) === TAKE) text = L('{point} 被掐', '{point} taken', { point });
     else if (kindOf(s.action) === MOVE) text = L('{who} {from} 走到 {point}', '{who} {from} to {point}', { who, from: pointName(fromOf(s.action), t.rule), point });
     else text = `${tr(who)} ${point}`;
     const made = madeText(s.effect, t.rule);
     if (made) text += joint('，', '. ') + capital(tr(made));
-    if (s.view.pending && s.effect.gain) text += joint('，', ', ') + L('掐{n}子', 'takes {n}', { n: num(s.view.pending) });
+    const more = s.view.side === s.side && s.view.phase === s.phase && !s.view.yielding;
+    if (more && s.view.pending && s.effect.gain) text += joint('，', ', ') + L('掐{n}子', 'takes {n}', { n: num(s.view.pending) });
   }
   return (
     <div class="sr" aria-live="polite">
