@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { audio } from '../audio';
 import { handheld } from '../device';
 import type { Side } from '../engine/engine';
+import { sparing } from '../old';
 import { apply, blend, fit, pose, type Insets, type Pose } from './camera';
 import { Closer } from './closer';
 import { Dust } from './dust';
@@ -110,6 +111,7 @@ export class Stage {
     private o: Picture & { scene: SceneId; pieces: PiecesId },
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: o.quality === 'low' ? 'default' : 'high-performance' });
+    sparing(this.renderer.getContext() as WebGL2RenderingContext);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.canvas = this.renderer.domElement;
@@ -129,7 +131,11 @@ export class Stage {
       this.resize();
       if (!this.busy) this.draw();
     }).observe(host);
-    this.canvas.addEventListener('webglcontextrestored', () => (this.awake = 3));
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.awake = 3;
+      // The picture may have been too much for this machine.
+      this.unsure = true;
+    });
     this.resize();
     this.renderer.setAnimationLoop((t) => this.frame(t));
   }
@@ -196,7 +202,8 @@ export class Stage {
   private async tune(finer = true) {
     for (let tries = 0; tries < 8; tries++) {
       const ms = this.measure();
-      if (this.o.quality) return;
+      // Nothing is as fast as drawing with graphics that are gone.
+      if (this.o.quality || this.renderer.getContext().isContextLost()) return;
       if (ms > this.budget) this.slow.add(this.step);
       const to = next(this.step, ms, this.budget, this.slow);
       this.unsure = to < this.step && !finer;
