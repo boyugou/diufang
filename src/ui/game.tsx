@@ -121,6 +121,7 @@ function Tag({ m, side }: { m: Match; side: Side }) {
   const board = m.table.board;
   const active = v.side === side && !m.result.value;
   const placing = v.phase === Phase.Place;
+  const count = placing ? v.hand[side] : v.stones[side];
   const dead = Array.from(board.cells).filter((c) => c === 4 - side).length;
   const taken = board.lost[1 - side] + dead;
   const { clock, seats } = m.setup;
@@ -154,8 +155,8 @@ function Tag({ m, side }: { m: Match; side: Side }) {
           {m.thinking.value === side && <i class="dots" />}
         </small>
       </span>
-      <span class="count">
-        <b key={placing ? 'h' : 's'}>{placing ? v.hand[side] : v.stones[side]}</b>
+      <span class="count" data-many={count > 99 || undefined}>
+        <b key={placing ? 'h' : 's'}>{count}</b>
         <small>{placing ? L('手里', 'in hand') : L('盘上', 'on board')}</small>
       </span>
       {clock && (

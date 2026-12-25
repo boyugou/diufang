@@ -1,8 +1,10 @@
 @font-face { font-family: Display; src: url(../assets/fonts/display.woff2) format('woff2'); font-display: block; }
 @font-face { font-family: Sans; src: url(../assets/fonts/sans.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: Earth; src: url(../assets/fonts/earth.woff2) format('woff2'); font-display: block; }
-/* What the names of the languages need beyond that. */
+/* What the names of the languages need beyond that. For texts it has three letters of Dungan words and no others, so that
+   a name that somebody has typed is not made up of two fonts. */
 @font-face { font-family: Names; src: url(../assets/fonts/names.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Dungan; src: url(../assets/fonts/names.woff2) format('woff2'); font-display: swap; unicode-range: U+497, U+4AF, U+4D9; }
 
 /*
  * Two materials carry the whole interface: a black rubbing on its margin of xuan paper,
@@ -20,7 +22,7 @@
   --red-lit: #ff6da3;
   /* The first of each are the letters of the language that is on, if it has its own: see speak.ts. */
   --display: 'Own Display', Display, 'Songti SC', 'Noto Serif SC', serif;
-  --text: 'Own Sans', Sans, Names, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  --text: 'Own Sans', Sans, Dungan, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
   --out: cubic-bezier(0.2, 0.75, 0.2, 1);
   --gap: 20px;
   /* How much the Android app enlarges all text, for people who read large type. What has to stay in one row divides by it. */
@@ -50,16 +52,17 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
 /* Unasked, the font draws curly quotes as wide as a Chinese character. */
 [data-words='spaced'] * { font-variant-east-asian: proportional-width !important; }
 /* In narrow fields side by side all of them are as small as the longest word needs, because a word does not break: --long
-   is how many letters that has (see `together` in kit.tsx), --em how wide a letter is, --cols how many fields there are,
-   and --page how wide the page is. Where there are no words, a long label goes on in a second line. */
-.ui { --em: 0.5; --least: 11px; --page: 352px; overflow-wrap: break-word; }
-.ui[data-words='dense'] { --em: 1.04; --least: 13px; --side: 2px; }
+   is how many letters that has (see `together` in kit.tsx), --em how wide a letter is on average, --air what is kept free
+   for wider ones, --cols how many fields there are, and --page how wide the page is. Where there are no words, a long
+   label goes on in a second line. */
+.ui { --em: 0.5; --air: 9px; --least: 11px; --page: 352px; overflow-wrap: break-word; }
+.ui[data-words='dense'] { --em: 1.04; --air: 4px; --least: 13px; --side: 2px; }
 .ui[data-script='cyrillic'] { --em: 0.57; }
 .ui[data-script='korean'] { --em: 0.96; --least: 13px; }
-.pick, .lessons b, .lessons small { --fit: max(var(--least), ((var(--page) - 62px) / var(--cols) - 4px) / (var(--long) * var(--em))); }
+.pick, .lessons b, .lessons small { --fit: max(var(--least), ((var(--page) - 62px) / var(--cols) - var(--air)) / (var(--long) * var(--em))); }
 /* Korean has both, spaces and syllables between which a browser would break. A Japanese line breaks between phrases,
    where the browser knows them. */
-:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+:lang(ko) { word-break: keep-all; }
 :lang(ja), .bar .prompt b:lang(ja) { word-break: normal; word-break: auto-phrase; }
 small { font-size: 13px; line-height: 1.45; color: var(--soft); }
 b { font-weight: 400; }
@@ -544,6 +547,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .tag:not(.title-tag) img { width: 38px; height: 38px; margin: 0 -2px 0 2px; }
   .tag:not(.title-tag) .two > small { overflow: hidden; text-overflow: ellipsis; }
   .tag:not([data-timed]) .count { flex-direction: row; align-items: baseline; gap: 6px; }
+  [data-words='spaced'] .tag:not(.title-tag):not([data-timed]) { gap: 6px; }
   .count b { font-size: 26px; }
   .corner .icon-cell { width: 46px; height: 38px; }
   .hud-bottom .bar { min-height: 78px; }
@@ -557,14 +561,20 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 @media (max-width: 368px) {
   [data-words='dense'] .colophon { display: none; }
 }
+@media (max-width: 376px) {
+  /* Beside three digits there is no room for a word. */
+  [data-words='spaced'] .tag:not([data-timed]) .count[data-many] { flex-direction: column; align-items: flex-end; gap: 0; }
+  [data-words='spaced'] .tag:not([data-timed]) .count[data-many] b { font-size: 24px; }
+}
 @media (max-width: 352px) {
   .acts .act { padding: 0 1px; }
   .act span { font-size: min(12px, 51px / (var(--long) * var(--em) * 1.02)); }
   /* What is counted stands below its number, so that a name keeps its room. */
   [data-words='spaced'] .tag:not([data-timed]) .count { flex-direction: column; align-items: flex-end; gap: 0; }
   [data-words='spaced'] .tag:not([data-timed]) .count b { font-size: 24px; }
-  [data-words='spaced'] .tag:not(.title-tag) { gap: 6px; }
   [data-words='spaced'] .tag:not(.title-tag) .two > small { font-size: 12px; }
+  /* Beside a clock there is room for the number alone. */
+  [data-words='spaced'] .tag[data-timed] .count small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* The smallest phones, and larger letters on others. */
 @media (max-width: 352px) {
