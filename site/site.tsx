@@ -64,9 +64,12 @@ export const say = (text: string): ComponentChildren =>
     // A link of a few characters is not broken.
     return link ? <a class={link[1].length < 8 ? 'tail' : undefined} href={lead(link[2])}>{link[1]}</a> : part;
   });
-export const megabytes = (bytes: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(bytes / 1e6);
+/** As the language writes numbers, 5.6 or 5,6, and everywhere with the figures that are on the boards and in the texts. */
+export const megabytes = (bytes: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1, numberingSystem: 'latn' }).format(bytes / 1e6);
+/** The styles of a language: its fonts, and for Arabic everything the other way round. */
+export const styles = ({ script }: Language) => (script ? `site-${script}.css` : 'site.css');
 /** What a page says of its language: the styles ask how it is written and never which it is, the program its name in the game. */
-export const spoken = ({ tag, code, dense, script }: Language) => ({ lang: tag, 'data-lang': code, 'data-words': dense ? 'dense' : 'spaced', 'data-script': script });
+export const spoken = ({ tag, id, dense, rtl, script }: Language) => ({ lang: tag, dir: rtl ? ('rtl' as const) : undefined, 'data-lang': id, 'data-words': dense ? 'dense' : 'spaced', 'data-script': script });
 
 // ---- pictures ----
 

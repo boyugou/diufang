@@ -163,8 +163,32 @@ def original(path, name=None):
     return TTFont(src, recalcTimestamp=False)
 
 
+def dots(font):
+    """The sign of the menu of Chrome, ⋮, which none of these fonts has: three full stops, one above the other."""
+    there = font.getBestCmap()
+    if ord("⋮") in there:
+        return
+    pen, up = TTGlyphPen(font.getGlyphSet()), round(font["head"].unitsPerEm * 0.29)
+    for i in range(3):
+        pen.addComponent(there[ord(".")], (1, 0, 0, 1, 0, i * up))
+    font.setGlyphOrder([*font.getGlyphOrder(), "dots"])
+    font["glyf"]["dots"] = pen.glyph()
+    for table in ("hmtx", "vmtx"):
+        if table in font:
+            font[table]["dots"] = font[table][there[ord(".")]]
+    if "gvar" in font:
+        # It grows bolder with the full stops that it is made of. The widths of all weights are in here, too.
+        font["gvar"].variations["dots"] = []
+        for table in ("HVAR", "VVAR"):
+            if table in font:
+                del font[table]
+    enter(font, "⋮", "dots")
+
+
 def keep(font, text, features):
     """Throws away everything but the characters of `text`. Returns those that are not there, and how to save the rest."""
+    if "⋮" in text:
+        dots(font)
     missing = "".join(c for c in text if ord(c) not in font.getBestCmap())
     opt = subset.Options(layout_features=features, hinting=False, desubroutinize=True, notdef_outline=True)
     opt.flavor = "woff2"

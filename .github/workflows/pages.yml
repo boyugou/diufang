@@ -30,6 +30,13 @@ jobs:
       - run: gh release download --pattern diufang.apk --dir release || echo "::notice::The latest release has no diufang.apk, so the site does not offer it."
         env:
           GH_TOKEN: ${{ github.token }}
+      # The sheets to print and the cards for chats, by what they were made from. Without this they are all made again.
+      - uses: actions/cache@v6
+        with:
+          path: .cache/prints
+          key: prints-${{ github.sha }}
+          restore-keys: prints-
+      # Prints them with the Chrome that comes with this machine, and stops if anything is missing or does not fit.
       - run: npm run site
       - uses: actions/upload-pages-artifact@v5
         with:

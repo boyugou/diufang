@@ -1,6 +1,7 @@
 import { NAMES } from '../../src/content/tradition';
 import { lang, tr } from '../../src/i18n';
-import { LANGUAGES as SPOKEN } from '../../src/languages';
+import { SPOKEN } from '../languages';
+import { widthOf } from '../measure';
 import { Onward, Quote, Seal, Shell, Slip } from '../parts';
 import { LANGUAGES, Photo, SHOTS, file, megabytes, page, placeOf, placing, play, say, srcset, t, to, up } from '../site';
 
@@ -24,7 +25,7 @@ export function Front() {
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
         name: '丢方',
-        alternateName: LANGUAGES.map((l) => l.texts.name.replace('\u00a0', ' ')).slice(1),
+        alternateName: [...new Set(LANGUAGES.map((l) => l.texts.name.replace('\u00a0', ' ')))].slice(1),
         description: front.about,
         applicationCategory: 'GameApplication',
         operatingSystem: 'Any',
@@ -45,6 +46,14 @@ export function Front() {
   );
 }
 
+/** What comes down on the ground while the page opens: four stones that make a square, and the twig that it takes. */
+const Things = () => (
+  <>
+    {['first-shadow', 'second-shadow', 'third-shadow', 'taken-shadow', 'ring', 'first', 'second', 'third', 'taken', 'thread'].map((x) => (
+      <i class={`thing ${x}`} />
+    ))}
+  </>
+);
 function Hero() {
   const { front, name, play: start, resume } = t();
   return (
@@ -57,9 +66,7 @@ function Hero() {
             ))}
             <img src={file('pictures/hero-wide-1600.webp')} srcset={srcset('hero-wide')} sizes="max(100vw, 190vh)" width={SHOTS['hero-wide'].size[0]} height={SHOTS['hero-wide'].size[1]} alt="" />
           </picture>
-          {['first-shadow', 'second-shadow', 'third-shadow', 'taken-shadow', 'ring', 'first', 'second', 'third', 'taken', 'thread'].map((x) => (
-            <i class={`thing ${x}`} />
-          ))}
+          <Things />
         </div>
       </div>
       <div class="plaque stele">
@@ -177,20 +184,23 @@ function Story() {
 
 function Places() {
   const { front } = t();
+  const where = NAMES.map((n) => tr(n.where).split(/[、،,] ?/));
+  /** Whether seven of them fit in a row, by the longest word below them. */
+  const few = Math.max(...where.flat(2).flatMap((w) => w.split(' ')).map((word) => widthOf(word, 'sans', page().language.script))) > 5.4;
   return (
     <section class="places wrap">
       <div class="lead">
         <h2 class="big">{front.rules.title}</h2>
         <p>{front.rules.lead}</p>
       </div>
-      <ul class="names">
-        {NAMES.map(({ name, where, sound }) => (
+      <ul class={few ? 'names few' : 'names'}>
+        {NAMES.map(({ name, sound }, i) => (
           <li>
-            <b class="slip" lang="zh-CN">
-              <span class="d">{name}</span>
+            <b class="slip d" lang="zh-CN">
+              <span>{name}</span>
             </b>
             {lang.value !== 'zh' && <i>{sound}</i>}
-            {tr(where).split(/、|, /).map((w) => (
+            {where[i].map((w) => (
               <span>{w}</span>
             ))}
           </li>
@@ -204,9 +214,9 @@ function Places() {
 }
 
 /** The languages of the game in which there are no pages here. */
-const MORE = SPOKEN.filter((l) => !LANGUAGES.some(({ code }) => code === l.id));
-/** A file is saved under the name that stands on its button. */
-const saved = (button: string) => ({ download: button.slice(button.lastIndexOf(' ') + 1) });
+const MORE = SPOKEN.filter((l) => !LANGUAGES.some(({ id }) => id === l.id));
+/** A file is saved under the name that stands on its button, wherever a language has it there. */
+const saved = (button: string) => ({ download: /[^\s\u2060]+\.(?:html|apk)/.exec(button)![0] });
 
 function Take() {
   const { site } = page();
@@ -231,8 +241,8 @@ function Take() {
             <h3>{title}</h3>
             <div>
               <p>{say(text)}</p>
-              {tongues && (
-                <p class="tongues">
+              {tongues && MORE.length > 0 && (
+                <p class="speech">
                   <span>{tongues}</span>
                   {MORE.map(({ id, name, tag }) => (
                     <a class="own-name" href={`${up()}play/`} lang={tag} data-tongue={id}>
@@ -266,5 +276,28 @@ function Yours() {
         <Seal href={to('yours/')}>{yours.link}</Seal>
       </div>
     </section>
+  );
+}
+
+/** What a chat shows for a link to the site: this page as it looks once the stones have come down, with letters that can be read in a small picture. */
+export function Card() {
+  const { name, front } = t();
+  const { dense } = page().language;
+  return (
+    <div class="link">
+      <style dangerouslySetInnerHTML={{ __html: placing('hero-wide', '.link') }} />
+      <div class="layers">
+        <img src={file('pictures/hero-wide-2560.webp')} alt="" />
+        <Things />
+      </div>
+      <div class="plaque">
+        <div class="words d">
+          {!dense && <h1>{name}</h1>}
+          {(dense ? front.lines : front.lines.slice(0, 1)).map((l) => (
+            <p>{l}</p>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

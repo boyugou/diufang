@@ -33,7 +33,7 @@ Node 22 or later. Rust ([rustup.rs](https://rustup.rs) and `rustup target add wa
 | `npm run apk` | the Android app, in `android/build/`. Needs the Android SDK and a JDK, no Gradle |
 | `npm run mac`, `npm run ios`, `npm run vision` | the apps for Mac, iPhone and iPad, and Apple Vision Pro, in `apple/build/`. Needs a Mac with Xcode 26, see [apple.md](apple.md) |
 | `npm run release` | the folder for people who just want to play, in `release/` |
-| `npm run site` | the website with the game under `play/`, in `site/dist/`. `node site/build.mjs --pages` writes the pages alone, for a quick look |
+| `npm run site` | the website with the game under `play/`, in `site/dist/`. Its sheets to print and the cards that chats show for a link are made with Google Chrome; if one of them is missing or has no room for its words, there is no website. `node site/build.mjs --pages` writes the pages alone, in four seconds and without the game or a browser |
 
 ## What has to be made again after which change
 
@@ -47,9 +47,8 @@ Generated files are committed together with what they come from.
 | text of the interface | `npm run texts update` brings the other languages in line, `npm run fonts` the characters, or new ones come out in a system font. First `pip install fonttools brotli` |
 | what is said about the game outside of it, `src/content/phone.ts`, or a translation of it | `npm run texts update` writes the files of the apps, `*.lproj` for Apple and `res/values-*` for Android. Every build writes what the page says before the game is there |
 | a translation in `src/texts/` | `npm run fonts` |
-| text of the website, or of what it quotes from `src/content/` and `src/texts/` | `npm run site:fonts`. A test says if a character is missing |
-| a sheet to print, `site/sheet.tsx` or its text | `node site/boards.mjs`: each sheet as a PDF and as a picture, in every language. A test says if they are out of date |
-| what the website asks about local ways of playing, `ASKED` in `site/pages/yours.tsx` or its text | `node site/boards.mjs`, and by hand `.github/ISSUE_TEMPLATE/local.yml`, which asks the same. A test says where they differ |
+| text of the website, a translation of it, or what it quotes from `src/content/` and `src/texts/` | `npm run texts update` for the other languages, `npm run site:fonts` for the characters, with the same Python as above. A test says if one is missing |
+| what the website asks about local ways of playing, `ASKED` in `site/pages/yours.tsx` or its text | by hand `.github/ISSUE_TEMPLATE/local.yml`, which asks the same. A test says where they differ |
 | `src/scene/pieces` | `node scripts/portraits.mjs`, the pictures of the stones in the interface. For some of them only, name them behind it |
 | a place, in `src/scene/places`, `ground`, `props` or `env` | `node scripts/places.mjs`, the photographs by which one chooses, or of some places only. A new average colour of the ground goes into `index.html` and `android/res/values/theme.xml` by hand |
 | the ground, the title in it, the look of the stones | `npm run icons`, icons and loading picture, also of the Apple apps; then `node android/icon/pack.mjs` for the Android app |
@@ -92,7 +91,7 @@ Generated files are committed together with what they come from.
 | `src/launch.ts` | the picture that an iPhone or iPad shows while the game starts from its home screen |
 | `android/` | the Android app: a WebView, plus vibration, saving files and the back button |
 | `apple/` | one app for Mac, iPhone, iPad and Apple Vision Pro, with a spatial board on visionOS and a window with the web version in it, see [apple.md](apple.md) |
-| `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, history, sources and glossary come from `src/content/`, for a third language with the words of `src/texts/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx` |
+| `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, and `languages.ts` finds out which languages there are: menu, paths and `hreflang` follow from it. Rules, history, sources and glossary come from `src/content/` with the words of `src/texts/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx`. The sheets to print and the cards for chats are pages, too, which `prints.mjs` prints while the site is built; they are not in the repository |
 | `dev/` | pages to look at one thing alone: ground, stones, props, sound, engine, connection. `npm run dev`, then `/dev/<name>.html` |
 
 The rules exist only in Rust. The interface asks the engine what is allowed. **Never write rules in TypeScript.**
@@ -147,8 +146,11 @@ The game speaks thirty languages. Chinese and English stand in the source, side 
 - **Words do not break**, so where fields stand side by side, the longest word decides how large all of them are written. `together` in `src/ui/kit.tsx` counts its letters, and `ui.css` explains what is made of them. How much room a place has is written down in `KINDS` in `scripts/pairs.ts`; the tool passes it on to translators. A word that is too long is cured with a shorter one, not with smaller letters.
 - **Days, months, lists and percentages are written by the browser.** Their characters stand in no text of ours, so `scripts/fonts.py` asks for them (`unwritten` in `scripts/letters.ts`). Chromium has no months, weekdays or words for “and” in Uzbek, Kazakh, Kyrgyz and Mongolian, so these stand in `src/calendar.ts`. After adding a language, look at its dates in Chrome.
 - What only one of the two source languages needs may be missing in the other: a value in curly brackets counts as missing from a translation only if both have it.
-- **The website** is in Chinese, English and Russian. It has texts of its own, one file per language in `site/texts/`, written by hand and with the words that the game uses in `src/texts/`. A language more is a file there and a line in `site/languages.ts`. Everything else follows from that line: paths, menu, sitemap, the page for lost visitors, the sheets to print, and the language in which the game opens for whoever comes from there, unless they have chosen one that has no pages. The front page also names every language of the game that has no pages (`MORE` in `site/pages/front.tsx`), and opens the game in the one that is tapped.
-- **The fonts of the website** go by the same names as those of the game. A page fetches `cyrillic-display` and `cyrillic-sans` only if it is written in these letters; all the others need `cyrillic-name`, one kilobyte, for the word Русский in the menu. The names of all languages on the front page are set in `names`, the font that the game has for its own list. How a language is set, in which places a line does not end, is written down in `CLOSE` and `WHOLE` in `site/render.ts`, not in the texts. The last lines of `site.css` before those for paper give long words the sizes that their columns allow; whoever adds a language has to look at every page, the one for lost visitors included, because it grows with every language.
+- **The website** is in the languages of the game. It has texts of its own in `site/texts/`: Chinese and English are the source, and all others are written with the tool for translators, like those of the game. A language has pages as soon as nine tenths of these texts are there (`ENOUGH` in `site/languages.ts`); the build says what is still in English. Everything else follows from that: paths, menu, sitemap, the page for lost visitors, sheets, cards, and the language in which the game opens for whoever comes from there. A language of the game that has no pages yet is named on the front page, with a way into the game (`MORE` in `site/pages/front.tsx`). Nobody is sent to another page than the one they asked for. If their browser prefers a language that is there, the page offers it in one line, and it is the one that the game would choose. The game leads to the website in its own language, so a new one needs its pages in the same version; a test says so. What has been published keeps its address: a chat goes on asking for the picture of a link that was sent long ago.
+- **The fonts of the website** are cut to what its pages say; `site/faces.ts` says what is in which file. A page fetches the two of its own script, those of Chinese only for the Chinese words that are on it, and `names`, the font that the game has for its own list, for the names of the languages. Without pictures a first page is 60 to 80 KB in most languages and 190 in Japanese.
+- **How a language is set**, in which places a line does not end, is written down in `CLOSE` and `WHOLE` in `site/render.ts`, not in the texts.
+- **Long words.** No window is known when a page is written, but how long its words are is. `site/measure.ts` measures them in the fonts they are set in, and the renderer writes down how many em the longest word of a heading takes (`--long`). In `site.css` a heading has no `font-size` but a `--size`, and the column it stands in has a `--room`: it is as large as it wants to be, or as lets that word stand in one piece. What else depends on how long words are is decided by the same widths in the components: from which window on the pages stand beside each other at the top, how many names stand in a row, where a button gets a row to itself. So a new language needs no sizes of its own, and a new heading in a narrow column needs a `--room`.
+- **From right to left.** The styles are written once, from left to right, and the build makes a second sheet out of them for Arabic (`site/mirror.ts`). Rules for what lies on a photograph have a comment before them, `not mirrored`, and stay as they are.
 
 ## Slow machines
 
@@ -205,7 +207,7 @@ In `wufang`, `liuzhou`, `wuhu` and `dabian` a side that cannot move has not lost
 
 ## Releasing
 
-The web page follows `main` by itself: every push runs the checks and then publishes the site and the game (`.github/workflows/pages.yml`). The files for downloading are made on the owner's machine, because the key that signs the Android app never leaves it.
+The web page follows `main` by itself: every push runs the checks and then publishes the site and the game (`.github/workflows/pages.yml`). Sheets and cards that have not changed since the last time are kept from then, so it takes a few minutes. The files for downloading are made on the owner's machine, because the key that signs the Android app never leaves it.
 
 1. Raise `version` in `package.json` and write the section in [CHANGELOG.md](../CHANGELOG.md).
 2. `npm test`, `npm run test:engine`, `npm run apk`, `npm run release -- --github`. If there is to be an app for the Mac, `npm run mac` comes before the last one. It has to be signed and checked by Apple, or it is not taken: [apple.md](apple.md#a-version-for-the-mac).
@@ -243,7 +245,7 @@ Four things hold from the first release on:
 ## What has not
 
 - Nobody who grew up with the game has played it here. All strength was measured between engines, and no expert has read the rules.
-- Of the thirty languages, nobody who grew up with one of the twenty-eight beside Chinese and English has read its texts. One language model wrote each of them, another compared all of it with the Chinese and the English. What an iPhone calls its buttons in these languages was written from memory, and no Dungan has been asked about the names in Russian.
+- Of the thirty languages, nobody who grew up with one of the twenty-eight beside Chinese and English has read its texts, in the game or on the website. One language model wrote each of them, another compared all of it with the Chinese and the English. What an iPhone calls its buttons in these languages was written from memory, and no Dungan has been asked about the names in Russian.
 - No real phone, no old laptop, no Windows. A real Chromium 86 was opened and played a whole game; Firefox 101 and Safari 15 were only compared with tables of features.
 - Nobody has installed the web version on an Android phone in a language other than Chinese. Chrome has the name for the icon made on a server, which has to find the page on the internet.
 - The Apple apps have not run on a real iPhone or iPad, on an Intel Mac, on macOS 27 or on any system before 26. On iOS 27 the simulator reached the main menu. The iOS and Mac packages passed upload validation and went to App Review. Spatial board checks are recorded in [apple.md](apple.md#spatial-board).
@@ -253,7 +255,6 @@ Four things hold from the first release on:
 - That Safari erases games after a long absence, and not those of the home screen and the Dock, was read and not waited for.
 - Whether games come along to the home screen of a real iPhone or iPad, or on any system but 26.5. If they do not, copying them as text remains. Nobody has put the game into the Dock of a Mac yet.
 - WeChat's browser was imitated, never opened. What to look at first on a phone is at the end of [wechat.md](wechat.md).
-- The Russian of the website has been read only by the language model that wrote it.
 
 ## Where the rules come from
 

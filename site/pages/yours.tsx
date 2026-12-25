@@ -1,5 +1,5 @@
 import { SOURCE } from '../../src/content/credits';
-import { Arrow, Onward, Opening, Printed, Seal, Shell, Slip } from '../parts';
+import { Arrow, Now, Onward, Opening, Printed, Seal, Shell, Slip } from '../parts';
 import { say, t, to } from '../site';
 
 /**
@@ -106,7 +106,7 @@ export function Yours() {
         </ul>
       </section>
       <Printed name="ask" words={yours.sheet} />
-      <section class="now wrap">
+      <Now seal={now.link} title={now.title}>
         <div>
           <h2>{now.title}</h2>
           <p>{now.text}</p>
@@ -117,7 +117,7 @@ export function Yours() {
             <Onward href={to('rules/')}>{now.rules}</Onward>
           </p>
         </div>
-      </section>
+      </Now>
     </Shell>
   );
 }

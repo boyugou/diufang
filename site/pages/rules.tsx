@@ -3,7 +3,7 @@ import { LORE } from '../../src/content/lore';
 import { describeRule } from '../../src/content/rules';
 import type { RuleSet } from '../../src/engine/rules';
 import { tr } from '../../src/i18n';
-import { Onward, Opening, Seal, Shell, Slip } from '../parts';
+import { least, Now, Onward, Opening, Seal, Shell, Slip, unbroken } from '../parts';
 import { Photo, page, play, say, t, to, type ShotName } from '../site';
 import { QUESTIONS, WAYS, questions, sorted, told, type WayId } from '../ways';
 import { Shapes } from './how';
@@ -29,15 +29,17 @@ function Leaf({ way, sizes, children }: { way: RuleSet; sizes: string; children?
 export function Rules() {
   const { rules, pages } = t();
   const { key, tell } = rules;
-  /** Four are shown large, and the last four smallest. In windows of no great width two of the others stand in a row, and then three: up to a greater one where words are long. */
-  const width = (i: number) => (i < 4 ? '(min-width: 900px) min(56vw, 840px)' : `(min-width: ${page().language.script ? 1321 : 1161}px) min(${i < 7 ? '32vw, 480px' : '24vw, 350px'}), (min-width: 900px) ${i < 8 ? '46vw' : '30vw'}`);
+  // The last four are the smallest, a quarter of the row. Where words are long this has to wait for a window with room for them.
+  const roomy = WAYS.slice(7).some((p) => least(told(p).name) > 6.1 || unbroken(told(p).tag) > 8.3);
+  /** Four are shown large. In windows of no great width two of the others stand in a row, and then three. */
+  const width = (i: number) => (i < 4 ? '(min-width: 900px) min(56vw, 840px)' : `(min-width: ${roomy ? 1321 : 1161}px) min(${i < 7 ? '32vw, 480px' : '24vw, 350px'}), (min-width: 900px) ${i < 8 ? '46vw' : '30vw'}`);
   return (
     <Shell title={rules.title} about={rules.about} open>
       <Opening name="slate" alt={rules.picture} title={pages.rules}>
         <p class="d">{rules.begin}</p>
         <p>{say(rules.lead)}</p>
       </Opening>
-      <ul class="ways wrap">
+      <ul class={roomy ? 'ways roomy wrap' : 'ways wrap'}>
         {WAYS.map((p, i) => (
           <li>
             <Leaf way={p} sizes={`${width(i)}, (min-width: 600px) ${i ? '46vw' : '94vw'}, 100vw`}>
@@ -119,7 +121,7 @@ export function Way({ id }: { id: WayId }) {
           <div>
             <p class="tag">
               <b class="d">{tag}</b>
-              {page().language.code !== 'zh' && (
+              {page().language.id !== 'zh' && (
                 <b class="d" lang="zh-CN">
                   {p.zh.name}
                 </b>
@@ -192,7 +194,7 @@ export function Way({ id }: { id: WayId }) {
           {list(false)}
         </div>
       </section>
-      <section class="now wrap">
+      <Now seal={set.play} title={tell.title}>
         <div>
           <h2>{tell.title}</h2>
           <p>{tell.text}</p>
@@ -212,7 +214,7 @@ export function Way({ id }: { id: WayId }) {
             <Onward href={to('rules/')}>{set.all}</Onward>
           </p>
         </div>
-      </section>
+      </Now>
     </Shell>
   );
 }

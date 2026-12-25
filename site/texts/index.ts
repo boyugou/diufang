@@ -55,16 +55,26 @@ const files = import.meta.glob<Words>(['./*.json', '../../src/texts/*.json'], { 
 /** What the game says in a language. The pages quote it, and some of their own texts are in there, too. */
 export const gameOf = (l: Lang): Words | undefined => files[`../../src/texts/${l}.json`];
 
+/** The words of a language for the pairs of the source, those of the game among them, by their keys. */
+function wordsOf(l: Lang): Map<string, string> {
+  const own = new Map<string, string>();
+  for (const texts of [...Object.values(gameOf(l) ?? {}), ...Object.values(files[`./${l}.json`] ?? {})]) for (const [key, { [l]: text }] of Object.entries(texts)) if (text) own.set(key, text);
+  return own;
+}
+/** What nobody has translated into a language yet. */
+export function missing(l: Lang): Pair[] {
+  const own = wordsOf(l);
+  return isSource(l) ? [] : pairs().filter(({ zh, en }) => !own.has(keyOf(zh, en)));
+}
+
 /**
- * Everything that the pages say in a language, or null if nobody has translated them yet: there are pages in every
- * language with a file here. What is missing in one is English, as in the game, so a new text takes no page away.
+ * Everything that the pages say in a language, or null if nobody has begun to translate them. What is missing is
+ * English, as in the game, so a new text takes no page away. From when on there are pages, languages.ts decides.
  */
 export function textsOf(l: Lang): Texts | null {
   if (isSource(l)) return l === 'zh' ? zh : en;
-  const site = files[`./${l}.json`];
-  if (!site) return null;
-  const own = new Map<string, string>();
-  for (const texts of [...Object.values(gameOf(l) ?? {}), ...Object.values(site)]) for (const [key, { [l]: text }] of Object.entries(texts)) if (text) own.set(key, text);
+  if (!files[`./${l}.json`]) return null;
+  const own = wordsOf(l);
   return through(({ place, zh, en }) => {
     const text = ITSELF[place]?.(languageOf(l)) ?? own.get(keyOf(zh, en)) ?? en;
     return PLAIN.test(place) ? text.replace(/\u00a0/g, ' ').replace(/[\u00ad\u200b\u2060]/g, '') : text;
