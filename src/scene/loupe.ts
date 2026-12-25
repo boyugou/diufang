@@ -11,6 +11,8 @@ export interface Room {
   y0: number;
   x1: number;
   y1: number;
+  /** where the plaques in the two upper corners of a wide window end, the left one and the right one */
+  upper?: Spot[];
 }
 
 /** Its radius, and how far its rim stays from the middle of the finger, in CSS pixels. */
@@ -61,13 +63,21 @@ const { clamp, lerp } = THREE.MathUtils;
 const within = (v: number, from: number, to: number) => (from > to ? (from + to) / 2 : clamp(v, from, to));
 
 /** Where its middle goes when a finger is at `x`, `y`: above it, or to one side (1 is the right one) as far as it cannot be above. */
-export function beside({ x, y }: Spot, { x0, y0, x1, y1 }: Room, side: number) {
+export function beside({ x, y }: Spot, { x0, y0, x1, y1, upper = [] }: Room, side: number) {
   const [all, away] = [R + 6, R + GAP];
   const top = within(y - away, y0 + all, y1 - all);
   const aside = Math.sqrt(Math.max(0, away * away - Math.max(0, y - top) ** 2));
-  const fits = (s: number) => within(x + s * aside, x0 + all, x1 - all) === x + s * aside;
-  if (!fits(side) && fits(-side)) side = -side;
-  return { x: within(x + side * aside, x0 + all, x1 - all), y: top, side };
+  // It goes round the plaques in the corners, and touches neither.
+  const [from, to] = [x0 + all, x1 - all].map((edge, k) => {
+    const under = upper[k] ? Math.max(0, top - upper[k].y) : all;
+    if (under >= all) return edge;
+    const past = Math.sqrt(all * all - under * under);
+    return k ? Math.min(edge, upper[k].x - past) : Math.max(edge, upper[k].x + past);
+  });
+  const off = (s: number) => Math.abs(within(x + s * aside, from, to) - (x + s * aside));
+  // Where there is too little room on both sides, it does not flutter from one to the other.
+  if (off(side) > (off(-side) && off(-side) + 12)) side = -side;
+  return { x: within(x + side * aside, from, to), y: top, side };
 }
 
 /**

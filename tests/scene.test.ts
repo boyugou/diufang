@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Side } from '../src/engine/engine';
 import { Casters } from '../src/scene/env/casters';
 import { Layout, type BoardSize } from '../src/scene/layout';
-import { beside, GAP, R } from '../src/scene/loupe';
+import { beside, GAP, R, type Spot } from '../src/scene/loupe';
 import { Marks } from '../src/scene/marks';
 import { signs } from '../src/scene/names';
 import { createPieces } from '../src/scene/pieces';
@@ -126,6 +126,27 @@ describe('a finger where lines are close together', () => {
           expect(Math.hypot(to.x - x, to.y - y), at).toBeGreaterThanOrEqual(R + GAP - 9);
           if (to.y > y - 20) expect(Math.abs(to.x - x), at).toBeGreaterThanOrEqual(R + 25);
         }
+  });
+
+  it('has it go round the plaques in the upper corners of a low window', () => {
+    // In the smallest of them there is not always enough room between a finger and a plaque. But a fingertip, which reaches 25
+    // pixels to either side, never hides what is in the middle of the glass.
+    for (const [w, h, ...upper] of [[844, 390, { x: 240, y: 83 }, { x: 764, y: 76 }], [667, 375, { x: 240, y: 77 }, { x: 587, y: 70 }], [568, 320, { x: 240, y: 77 }, { x: 488, y: 70 }]] as [number, number, Spot, Spot][]) {
+      const [[left, right], room] = [upper, { x0: 8, y0: 8, x1: w - 8, y1: h - 101, upper }];
+      for (let y = 8; y < room.y1; y += 9) {
+        let side = 1;
+        for (let x = 8; x < room.x1; x += 9) {
+          if ((x < left.x && y < left.y) || (x > right.x && y < right.y)) continue;
+          const to = beside({ x, y }, room, side);
+          const at = `${x}, ${y} of ${w} by ${h}`;
+          side = to.side;
+          expect([to.x - R >= room.x0, to.x + R <= room.x1, to.y - R >= room.y0, to.y + R <= room.y1], at).toEqual([true, true, true, true]);
+          expect(Math.hypot(Math.max(0, to.x - left.x), Math.max(0, to.y - left.y)), at).toBeGreaterThanOrEqual(R);
+          expect(Math.hypot(Math.max(0, right.x - to.x), Math.max(0, to.y - right.y)), at).toBeGreaterThanOrEqual(R);
+          expect(Math.hypot(to.x - x, to.y - y), at).toBeGreaterThanOrEqual(w > 600 ? R + 18 : 40);
+        }
+      }
+    }
   });
 });
 
