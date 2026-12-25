@@ -24,7 +24,7 @@ import type { BoardSpec, PieceId, PieceSet, PiecesId, Quality, SceneId } from '.
 export type { StageInput } from './pointer';
 export type { BoardState, Hold, StageEvent } from './stones';
 
-export type View = 'home' | 'game';
+export type View = 'home' | 'game' | 'place';
 
 export interface Picture {
   /** null finds out by itself what the machine can carry */
@@ -42,7 +42,7 @@ const FORGET = 3 * 24 * 3600_000;
 
 /** Marks that somebody has to see, wherever they are. */
 const NEWS: MarkKind[] = ['hint', 'choice', 'red', 'cursor'];
-/** The home page: where the camera stands, and where the title is carved in front of the board. */
+/** The home page: where the camera stands, and where the title is carved in front of the board. Whoever looks for a place stands there, too. */
 const HOME = {
   wide: { from: pose(-1.75, 2.2, 12.5, -24, 27, 34), x: -1.25, z: 5.95, w: 2.95 },
   tall: { from: pose(-0.1, 3.6, 16, -14, 36, 38), x: -0.5, z: 7.3, w: 3 },
@@ -268,17 +268,19 @@ export class Stage {
     return this.inTurn(() => this.settleIn(false));
   }
   private begun = false;
-  private async settleIn(finer = true) {
+  private async settleIn(finer = true, wanted?: () => boolean) {
     this.busy++;
     // Things that will appear later in the game are compiled now, not when they are needed.
     const spare = new Thread([0, 1, 7, 8].map((p) => this.layout.point(p)), this.layout.point(0), threadTexture());
     spare.mesh.visible = false;
     this.scene.add(spare.mesh);
-    await this.env.ready();
+    await this.env.ready(wanted);
     this.scene.remove(spare.mesh);
-    if (this.close) await this.env.admit(this.loupe.parts);
+    if (!wanted || wanted()) {
+      if (this.close) await this.env.admit(this.loupe.parts);
+      await this.tune(finer);
+    }
     spare.dispose();
-    await this.tune(finer);
     this.busy--;
   }
   /** frames are not worth drawing while this is above 0 */
@@ -295,34 +297,53 @@ export class Stage {
     return this.o.scene;
   }
 
+  /** The place that is being made, until all of it is on the screen. */
+  readonly coming = signal<SceneId | null>(null);
+  /** The canvas shows nothing, and nothing is drawn on it. */
+  private away = false;
+  private changes = 0;
+
   /**
    * Fades out, changes the place, and comes back when everything there is ready. Other pieces, and whatever
-   * else `unseen` changes, are there when the picture comes back.
+   * else `unseen` changes, are there when the picture comes back. Whoever wants yet another place meanwhile
+   * does not wait for this one: it is given up where it stands.
    */
   async setScene(id: SceneId, pieces = this.o.pieces, unseen?: () => void) {
     if (id === this.o.scene) return;
-    this.o.scene = id;
+    // Known from now on, so that pieces which are chosen before the place is there come after these.
+    Object.assign(this.o, { scene: id, pieces });
+    const mine = ++this.changes;
+    const wanted = () => mine === this.changes;
+    this.coming.value = id;
     const { style } = this.canvas;
-    style.transition = 'opacity .3s ease';
+    style.transition = 'opacity .24s ease';
     style.opacity = '0';
-    await new Promise((r) => setTimeout(r, 320));
+    // Where nothing is seen any more, it is only a moment for a finger that is still going on.
+    await new Promise((r) => setTimeout(r, this.away ? 90 : 260));
+    if (!wanted()) return;
+    if (!this.away) this.busy++;
+    this.away = true;
     await this.inTurn(async () => {
-      if (id !== this.o.scene) return;
+      if (!wanted()) return;
       this.env.setScene(id);
       void this.env.setBoard(this.board);
       if (this.titled) void this.setTitle(this.titled);
       this.relight();
       this.stones.soil();
-      this.o.pieces = pieces;
       await this.dress();
       unseen?.();
+      // Nothing is still on its way from the last place.
+      this.time.finish();
       this.slow.clear();
-      await this.settleIn();
+      await this.settleIn(false, wanted);
       this.awake = 3;
     });
-    if (id !== this.o.scene) return;
-    style.transition = 'opacity .7s ease';
+    if (!wanted()) return;
+    this.away = false;
+    this.busy--;
+    style.transition = 'opacity .6s ease';
     style.opacity = '1';
+    setTimeout(() => wanted() && (this.coming.value = null), 650);
   }
 
   setPieces(id: PiecesId): Promise<void> {
@@ -564,18 +585,21 @@ export class Stage {
 
   private goal(): Pose {
     const { w, h } = this.size;
+    const { from, x, z, w: half } = this.tall ? HOME.tall : HOME.wide;
+    // From farther away there would be little to see but bare ground, and the end of it.
+    const farthest = 1.75 * from.distance;
     if (this.view === 'home') {
       // The title just above the menu or beside it, whatever the shape of the screen, and the board behind it.
-      const { from, x, z, w: half } = this.tall ? HOME.tall : HOME.wide;
       const [c, s] = [Math.cos(from.azimuth), Math.sin(from.azimuth)];
       const deep = (half / 2) * TALLER;
       // The strokes do not fill the squares of the two characters.
       const title = [-0.9, 0.88].flatMap((i) => [-0.7, 0.9].map((k) => new THREE.Vector3(x + c * half * i + s * deep * k, 0, z - s * half * i + c * deep * k)));
       const more = this.tall ? [new THREE.Vector3(0, 0, 0)] : [];
-      // From farther away there would be little to see but bare ground, and the end of it.
-      return fit([...title, ...more], from, w, h, this.insets, { low: true, nearest: from.distance, farthest: 1.75 * from.distance });
+      return fit([...title, ...more], from, w, h, this.insets, { low: true, nearest: from.distance, farthest });
     }
     const points = this.layout.extent();
+    // The board in front, and all that stands behind it above.
+    if (this.view === 'place') return fit(points, from, w, h, this.insets, { low: true, farthest });
     // The board comes first in these: its left side, then its right one.
     return fit(points, this.layout.portrait ? GAME.tall : GAME.wide, w, h, this.insets, { sides: [points.slice(0, 2), points.slice(2, 4)] });
   }
