@@ -50,6 +50,6 @@
     <item name="android:colorBackground">#8a6045</item>
   </style>
   <style name="lantern" parent="lamp">
-    <item name="android:colorBackground">#5a3230</item>
+    <item name="android:colorBackground">#97755e</item>
   </style>
 </resources>
