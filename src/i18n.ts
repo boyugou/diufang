@@ -12,6 +12,7 @@
 //   {who, select, you {You resign} other {{Who} resigns}}   by what the value is, see `is` below
 //   {shapes, and}   {shapes, or}   {shapes, " or "}         a list and how it is joined; the words for each may follow as in a select
 import { signal } from '@preact/signals';
+import { beforeLast, byHand } from './calendar';
 import { isLang, isSource, languageOf, type Lang } from './languages';
 
 export type { Lang };
@@ -117,6 +118,9 @@ export const percent = (p: number): Text => {
   return { zh: plain, en: plain, other: () => new Intl.NumberFormat(locale(), { style: 'percent' }).format(p) };
 };
 
+/** A day, a month or a weekday, as the language that is on writes it. */
+export const dateText = (d: Date, how: Intl.DateTimeFormatOptions): string => byHand(lang.value, d, how) ?? d.toLocaleDateString(locale(), how);
+
 /** Several things one after the other, as a text of its own. */
 export const listed = (things: Text[], how: 'and' | 'or'): Text => {
   const say = (l: Lang) => chain(things.map((t) => word(t, l)), how, l);
@@ -134,10 +138,11 @@ export const passage = (...of: (Text | false)[]): Text => {
  * What stands between two parts that are whole in themselves: the first in Chinese, the second in languages with
  * spaces between their words. That follows from how a language is written, so nobody has to translate it.
  */
-export const joint = (zh: '，' | '、' | '。' | ' · ' | '', spaced: ', ' | '. ' | ' '): string => {
-  if (lang.value === 'zh') return zh;
-  return dense() ? { ', ': '、', '. ': '。', ' ': '' }[spaced] : spaced;
-};
+export const joint = (zh: '，' | '、' | '。' | ' · ' | '', spaced: ', ' | '. ' | ' '): string => (lang.value === 'zh' ? zh : mark(spaced, lang.value));
+const DENSE = { ', ': '、', '. ': '。', ' ': '' };
+/** Arabic has a comma of its own, Hindi ends a sentence with another sign, and Thai with none. */
+const MARKS: Partial<Record<Lang, Partial<typeof DENSE>>> = { ar: { ', ': '، ' }, hi: { '. ': '। ' }, th: { '. ': ' ' } };
+const mark = (spaced: keyof typeof DENSE, l: Lang): string => (languageOf(l).dense ? DENSE : MARKS[l])?.[spaced] ?? spaced;
 
 /** Whether the words of the language that is on stand without spaces between them, as Chinese ones do. */
 export const dense = (): boolean => !!languageOf(lang.value).dense;
@@ -229,10 +234,10 @@ const word = (x: One, l: Lang) => (typeof x !== 'object' ? String(x) : l === 'zh
 
 function chain(names: string[], how: string | undefined, l: Lang): string {
   if (how?.[0] === '"') return names.join(how.slice(1, -1));
-  const comma = l === 'zh' || languageOf(l).dense ? '、' : ', ';
+  const comma = mark(', ', l);
   if (names.length < 2 || (how !== 'and' && how !== 'or')) return names.join(comma);
-  if (!isSource(l)) return new Intl.ListFormat(locale(l), { type: how === 'and' ? 'conjunction' : 'disjunction' }).format(names);
-  const last = l === 'zh' ? { and: '和', or: '或' }[how] : ` ${how} `;
+  const last = l === 'zh' ? { and: '和', or: '或' }[how] : l === 'en' ? ` ${how} ` : beforeLast(l, how);
+  if (last === undefined) return new Intl.ListFormat(locale(l), { type: how === 'and' ? 'conjunction' : 'disjunction' }).format(names);
   return names.slice(0, -1).join(comma) + last + names[names.length - 1];
 }
 

@@ -9,7 +9,7 @@ import { meIn } from '../game/book';
 import { EXAMPLE, findCode, isUnplayed, LONGEST, NotationError, pack, read, replay, SAMPLE, turnsOf, unpack, type Game } from '../game/notation';
 import { KEEP, LONGEST_REMARK, past, records, remark, remarkOn, streak, tally, tearOut, type Ending, type GameRecord } from '../game/store';
 import { desk, lay, stage, still, table, takeUp, waits } from '../game/world';
-import { dense, joint, L, lang, locale, tr, type Text } from '../i18n';
+import { dateText, dense, joint, L, lang, locale, tr, type Text } from '../i18n';
 import { canFile, canPaste, canShare } from '../wechat';
 import { useNames, useView } from './app';
 import { MiniBoard } from './board';
@@ -84,7 +84,7 @@ function when(ms: number) {
   // A game that came as a link has a day but no hour, and is put down as noon sharp.
   if (ago(ms) < 2) return d.getHours() === 12 && ms % 3_600_000 === 0 ? undefined : d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   // Without the year, a day is clear for almost as long. After that the day no longer matters.
-  return d.toLocaleDateString(locale(), ago(ms) < 330 ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short' });
+  return dateText(d, ago(ms) < 330 ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short' });
 }
 const AGES: [days: number, name: Text][] = [
   [0, { zh: '今天', en: 'Today' }],
