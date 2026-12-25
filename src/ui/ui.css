@@ -53,7 +53,7 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
    is how many letters that has (see `together` in kit.tsx), --em how wide a letter is, --cols how many fields there are,
    and --page how wide the page is. Where there are no words, a long label goes on in a second line. */
 .ui { --em: 0.5; --least: 11px; --page: 352px; overflow-wrap: break-word; }
-.ui[data-words='dense'] { --em: 1.04; --least: 16px; }
+.ui[data-words='dense'] { --em: 1.04; --least: 16px; --side: 2px; }
 .ui[data-script='cyrillic'] { --em: 0.57; }
 .ui[data-script='korean'] { --em: 0.96; --least: 13px; }
 .pick, .lessons b, .lessons small { --fit: max(var(--least), ((var(--page) - 62px) / var(--cols) - 4px) / (var(--long) * var(--em))); }
@@ -162,11 +162,10 @@ a.cell { color: inherit; }
 /* ---- controls ---- */
 
 .pick { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); padding: 0 1px 1px 0; }
-.pick .cell { border: 1px solid var(--rule); margin: 0 -1px -1px 0; padding: 8px 2px; text-align: center; font-size: min(19px, var(--fit)); }
+.pick .cell { border: 1px solid var(--rule); margin: 0 -1px -1px 0; padding: 8px var(--side, 4px); overflow-wrap: normal; text-align: center; font-size: min(19px, var(--fit)); }
 .pick .cell[aria-checked='true'] { z-index: 1; }
 .pick.tight .cell { font-size: calc(min(17px, var(--fit)) / var(--zoom)); letter-spacing: 0; padding: 6px 2px; }
 [data-words='spaced'] .pick .cell { font-size: calc(min(17px, var(--fit)) / var(--zoom)); letter-spacing: 0; }
-[data-words='spaced'] .pick:not(.tight) .cell { padding-left: 4px; padding-right: 4px; overflow-wrap: normal; }
 [data-words='spaced'] .pick.tight .cell { font-size: calc(min(14.5px, var(--fit)) / var(--zoom)); line-height: 1.12; }
 .pieces .cell { min-height: 72px; }
 .pair { position: relative; display: block; width: 66px; height: 54px; }
