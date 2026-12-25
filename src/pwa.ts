@@ -4,6 +4,7 @@ import { match, shown } from './game/world';
 import { L } from './i18n';
 import { launch } from './launch';
 import { yes } from './readers';
+import { fetched } from './speak';
 import { go } from './ui/route';
 import { toast } from './ui/toast';
 import { wechat } from './wechat';
@@ -88,6 +89,8 @@ export async function keep() {
   const here = navigator.serviceWorker;
   // The Android app and the single file have everything with them.
   if (!import.meta.env.PROD || import.meta.env.MODE === 'single' || window.phone || !here) return;
+  // On the first visit a language may have come before there was anybody to keep it.
+  if (!here.controller) here.addEventListener('controllerchange', () => fetched.forEach((url) => void fetch(url)), { once: true });
   const reg = await here.register('./sw.js');
 
   const next = signal<ServiceWorker | null>(null);

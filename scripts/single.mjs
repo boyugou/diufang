@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { transformWithEsbuild } from 'vite';
 
-const APART = /\.(wasm|gz)$/;
+const APART = /\.(wasm|gz)$|\/texts\/[\w-]+\.json$|\/\w+-(display|sans)\.woff2$/;
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const nameOf = (file) => file.replace(/^.*\//, '').replace(/-[\w-]{8}(?=\.\w+$)/, '');
 

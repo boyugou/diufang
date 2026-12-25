@@ -10,6 +10,8 @@ export const WIDE = 1080;
 export const HIGH = 1440;
 const BLOCK = { x: 54, y: 54, w: 972, h: 1098 };
 const INK = '#000';
+/** As in ui.css. */
+const HAND = "'Own Display', Display, serif";
 
 /** Pieces that ink leaves mostly white; the others stay dark inside a white rim. */
 const PALE: Record<PieceId, [boolean, boolean]> = { stone: [true, true], pit: [true, false], date: [false, true], yunzi: [false, true] };
@@ -233,12 +235,12 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
   const ROOM = 730;
   /** As large as the longest of these lines allows. */
   const write = (px: number, ...lines: [text: string, y: number][]) => {
-    d.font = `${px}px Display, serif`;
-    d.font = `${Math.min(px, (px * ROOM) / Math.max(...lines.map(([text]) => d.measureText(text).width)))}px Display, serif`;
+    d.font = `${px}px ${HAND}`;
+    d.font = `${Math.min(px, (px * ROOM) / Math.max(...lines.map(([text]) => d.measureText(text).width)))}px ${HAND}`;
     for (const [text, y] of lines) d.fillText(text, 62, y);
   };
   const [said, ...rest] = writing;
-  d.font = '46px Display, serif';
+  d.font = `46px ${HAND}`;
   const long = (s: string) => d.measureText(s).width;
   // Long names take two lines, and the rest gives way a little.
   const two = long(said) > ROOM;

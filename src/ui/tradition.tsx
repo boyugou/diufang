@@ -1,9 +1,9 @@
 import { effect } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
-import { BEGIN, DIG, EVENING, LEAD, MISSING, NAMES, SOURCES, VOICES, type Saying, type Trace } from '../content/tradition';
+import { BEGIN, columns, DIG, EVENING, LEAD, MISSING, NAMES, SOURCES, VOICES, type Saying, type Trace } from '../content/tradition';
 import { depart, visit } from '../game/past';
 import { takeBoard } from '../game/world';
-import { L, lang, tr } from '../i18n';
+import { dense, L, lang, tr } from '../i18n';
 import { useView } from './app';
 import { Chapter, Chapters, useReading } from './book';
 import { useCard } from './card';
@@ -142,17 +142,16 @@ const Layer = ({ id, when, where, text, from, ink }: Trace & { ink: number }) =>
 );
 
 /**
- * What was said. Chinese stands upright, in columns that end with a comma or, if the text has any, where there is a |.
- * Upright writing has quotation marks of its own, and its commas stand at the upper right, which our font does not know.
+ * What was said. Where words have no spaces between them it stands upright. Such writing has quotation marks of its own,
+ * and in Chinese its commas stand at the upper right, which our font does not know.
  */
 function Quote({ text, from }: Saying) {
   const said = tr(text);
-  const marked = said.replace(/“/g, '『').replace(/”/g, '』');
-  const columns = marked.includes('|') ? marked.split('|') : marked.match(/[^，]+，?/g)!;
+  const upright = () => columns(said.replace(/“/g, '『').replace(/”/g, '』'));
   return (
     <figure>
       <blockquote>
-        {lang.value === 'zh' ? columns.map((column) => <span key={column}>{column.split(/([，、])/).map((c, i) => (i % 2 ? <i key={i}>{c}</i> : c))}</span>) : `“${said}”`}
+        {dense() ? upright().map((column) => <span key={column}>{column.split(/([，、])/).map((c, i) => (i % 2 ? <i key={i}>{c}</i> : c))}</span>) : L('“{text}”', '“{text}”', { text: said })}
       </blockquote>
       <figcaption>{linked(tr(from))}</figcaption>
     </figure>

@@ -6,13 +6,202 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { pair, parse, type Part } from '../src/i18n';
+import { keyOf, parse, type Part } from '../src/i18n';
 
 export interface Entry {
+  /** what it is called in the files of src/texts */
+  key: string;
   zh: string;
   en: string;
+  /** whether values are put into it */
+  values: boolean;
   /** where it stands, as file:line. The same pair may stand in several places. */
   at: string[];
+  /** what it is there */
+  kinds: Kind[];
+  /** for a short one, what stands beside it in each of these places, with itself in brackets: a word alone may mean many things */
+  beside: string[];
+  /** what holds it in each of these places, from the inside out, as file:name. The name of an object is its `id`. */
+  within: string[][];
+  /** the keys of other texts that this one calls by their name, such as a button to press */
+  calls: string[];
+}
+
+/**
+ * What a text is on the screen. For the narrow ones, how many letters or how many characters of the Chinese sort fit
+ * there, whatever the Chinese and the English have, and how long a single word can be, because words do not break.
+ */
+export const KINDS = {
+  menu: { what: 'a field on the title page', room: [11, 4], word: 11 },
+  icon: { what: 'the word under an icon', room: [9, 4], word: 9 },
+  count: { what: 'a word beside a number', room: [9, 4], word: 9 },
+  chapter: { what: 'one of seven words side by side', room: [8, 3], word: 8 },
+  part: { what: 'one of four words side by side', room: [11, 4], word: 11 },
+  fifth: { what: 'one of five small fields side by side', room: [18, 5], word: 8 },
+  end: { what: 'a word at the end of a line in a list', room: [10, 5], word: 10 },
+  under: { what: 'a few words below a player’s name', room: [18, 8], word: 14 },
+  choice: { what: 'one of a few answers side by side', room: [14, 6], word: 11 },
+  card: { what: 'the name of a lesson', room: [20, 7], word: 9 },
+  below: { what: 'the line below the name of a lesson', room: [40, 14], word: 12 },
+  seal: { what: 'the big red button', room: [20, 8], word: 14 },
+  button: { what: 'a button', room: [18, 8], word: 14 },
+  heading: { what: 'a heading', room: [20, 9], word: 14 },
+  item: { what: 'a line in a list', room: [26, 11], word: 16 },
+  label: { what: 'the name of a setting or a number', room: [26, 11], word: 16 },
+  big: { what: 'the big line under the board', room: [30, 12], word: 18 },
+  small: { what: 'the small line below the big one', room: [88, 36], word: 24 },
+  message: { what: 'a message that goes away by itself', room: [60, 24], word: 24 },
+  note: { what: 'the line that explains the one above it', room: [60, 24], word: 24 },
+  aloud: { what: 'not on the screen, only read aloud' },
+  prose: { what: 'a text to read' },
+  quote: { what: 'a quotation, set apart from everything else' },
+  word: { what: 'a word that goes into other sentences' },
+} satisfies Record<string, { what: string; room?: [spaced: number, dense: number]; word?: number }>;
+export type Kind = keyof typeof KINDS;
+
+/** What the text is that stands in this attribute of a component, or in this component. */
+const PARTS: Record<string, Kind> = {
+  'Act name': 'icon',
+  'Tool name': 'icon',
+  'Item title': 'item',
+  'Way title': 'item',
+  'Item end': 'end',
+  'Item sub': 'note',
+  'Way sub': 'note',
+  'Panel title': 'heading',
+  'Group title': 'heading',
+  'Chapter title': 'heading',
+  'TitleTag title': 'heading',
+  'Switch label': 'label',
+  'Slider label': 'label',
+  'Setting label': 'label',
+  'Field label': 'label',
+  'Field placeholder': 'label',
+  'textarea placeholder': 'prose',
+  'Switch hint': 'note',
+  'Setting about': 'note',
+  'Where about': 'note',
+  'Sure ask': 'button',
+  'Words big': 'big',
+  'Notice big': 'big',
+  'Big text': 'big',
+  'Notice small': 'small',
+  'Notice label': 'button',
+  Seal: 'seal',
+  SealLink: 'seal',
+  Cell: 'button',
+  Sure: 'button',
+  h1: 'heading',
+  h2: 'heading',
+  h3: 'heading',
+  p: 'prose',
+  li: 'prose',
+  Words: 'prose',
+  small: 'note',
+};
+/** The same for a property of an object, and for what a function is called with, one after the other. */
+const PROPERTIES: Record<string, Kind> = { big: 'big', small: 'small', title: 'item', label: 'choice', about: 'note', hint: 'note', brief: 'prose', story: 'prose' };
+const CALLS: Record<string, Kind[]> = {
+  toast: ['message'],
+  copy: ['message', 'message', 'message'],
+  'this.call': ['message', 'message'],
+  'this.follow': ['message', 'message'],
+  say: ['big', 'small'],
+  choose: ['word', 'word', 'label', 'choice'],
+  toggle: ['word', 'word', 'label', 'note'],
+};
+/** What is left in a file, where most of it is of one sort. */
+const OTHERWISE: Record<string, Kind> = {
+  'src/content/glossary.ts': 'word',
+  'src/content/say.ts': 'word',
+  'src/content/puzzles.ts': 'item',
+  'src/game/friend.ts': 'message',
+  'src/ui/puzzle-words.ts': 'small',
+  'src/ui/review.tsx': 'small',
+  'src/ui/words.ts': 'small',
+};
+const SPECIAL: Record<string, Kind> = {
+  'src/content/lessons.ts:title': 'card',
+  'src/content/lessons.ts:about': 'below',
+  'src/content/own.ts:label': 'label',
+  'src/content/tradition.ts:title': 'heading',
+  'src/content/tradition.ts:when': 'heading',
+  'src/content/tradition.ts:what': 'heading',
+  'src/content/tradition.ts:from': 'note',
+  'src/content/tradition.ts:quotes': 'quote',
+  'src/content/tradition.ts:EVENING': 'quote',
+  'src/net/protocol.ts:PHRASES': 'item',
+  'src/ui/browse.tsx:nameOf': 'item',
+  'src/ui/moving.tsx:taps': 'item',
+  'src/ui/online.tsx:title': 'heading',
+  'src/ui/online.tsx:ways': 'button',
+  'src/ui/records.tsx:AGES': 'heading',
+  'src/ui/records.tsx:HOW': 'note',
+  'src/ui/settings.tsx:TIERS': 'choice',
+  'src/ui/words.ts:name': 'choice',
+  'src/ui/rules.tsx:parts': 'chapter',
+  'src/ui/tradition.tsx:parts': 'part',
+  'src/ui/own.tsx:names': 'chapter',
+  'src/ui/puzzle-words.ts:question': 'big',
+  'src/ui/puzzle-words.ts:EFFORT': 'fifth',
+  'src/ui/words.ts:LEVELS': 'word',
+  'src/ui/words.ts:PIECES': 'word',
+  'src/ui/words.ts:SIDES': 'word',
+  'src/ui/words.ts:YOU': 'word',
+  'src/ui/words.ts:FRIEND': 'word',
+  'src/ui/words.ts:SOMEBODY': 'word',
+  'src/ui/words.ts:SCENES': 'fifth',
+  'src/ui/words.ts:SPEEDS': 'choice',
+};
+/** Some stand in a narrower place than one would think, by their English. */
+const NARROW: Record<string, Kind> = {
+  'takes {n}': 'fifth',
+  'in hand': 'count',
+  'on board': 'count',
+  '{n} won': 'count',
+  '{n} lost': 'count',
+  '{n} drawn': 'count',
+  'took {n}': 'under',
+  '{n} to take later': 'under',
+  'Put it back': 'button',
+  'Show me again': 'button',
+  'Key turns': 'button',
+  'Play on': 'button',
+  'Watch on': 'button',
+};
+
+/** The name that `p` gives to its part `c`, or to all that is in it: a property, a variable, a function, or an object by its `id`. */
+function nameOf(p: ts.Node, c: ts.Node): string {
+  if (ts.isObjectLiteralExpression(p)) return constant(property(p, 'id') as ts.Expression | undefined) ?? '';
+  return (ts.isPropertyAssignment(p) && p.initializer === c) || ts.isVariableDeclaration(p) || ts.isFunctionDeclaration(p) || ts.isMethodDeclaration(p) ? p.name!.getText() : '';
+}
+
+/** What the text at `n` is, by what is around it in the source. */
+function kindOf(n: ts.Node, path: string): Kind {
+  for (let p = n.parent, c = n; p; c = p, p = p.parent) {
+    if (ts.isJsxAttribute(p)) return PARTS[`${(p.parent.parent as ts.JsxOpeningLikeElement).tagName.getText()} ${p.name.getText()}`] ?? 'aloud';
+    if (ts.isJsxElement(p)) {
+      const tag = p.openingElement.tagName.getText();
+      if (path === 'src/ui/home.tsx' && tag === 'b') return 'menu';
+      if (PARTS[tag]) return PARTS[tag];
+    }
+    const name = nameOf(p, c);
+    if (SPECIAL[`${path}:${name}`]) return SPECIAL[`${path}:${name}`];
+    if (ts.isPropertyAssignment(p) && PROPERTIES[name]) {
+      if (name !== 'label') return PROPERTIES[name];
+      if (path === 'src/ui/home.tsx') return 'menu';
+      // What stands on the button of a message.
+      for (let up: ts.Node = p; up; up = up.parent) if (ts.isCallExpression(up) && up.expression.getText() === 'toast') return 'button';
+      return 'choice';
+    }
+    if (ts.isCallExpression(p) && p.expression !== c) {
+      const called = CALLS[p.expression.getText()];
+      if (called) return called[Math.min(p.arguments.indexOf(c as ts.Expression), called.length - 1)];
+    }
+    // One of several answers, with a line that explains it.
+    if (ts.isArrayLiteralExpression(p) && path === 'src/content/own.ts' && p.elements.indexOf(c as ts.Expression) === 2) return 'note';
+  }
+  return OTHERWISE[path] ?? 'prose';
 }
 
 /** Has a language of its own: the words of the file format, which knows Chinese and English and no others. */
@@ -70,17 +259,52 @@ function given(n: ts.Expression | undefined): string[] | null {
   return out;
 }
 
+/** `[words](where)`, as on the website: `where` is a page, or a source by its short name. */
+export const LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
+/** What there is to read of a text: of a link its words. */
+export const seen = (text: string) => text.replace(LINK, '$1');
+
+/** Texts longer than this speak for themselves. */
+export const SHORT = 30;
+type Found = { key: string; en: string; node: ts.Node };
+/** The texts of a file that share the smallest part of its source with `one`, and the one above them, which often is their heading. */
+function around(one: Found, all: Found[]): string | null {
+  const within = (p: ts.Node) => all.filter(({ node }) => node.pos >= p.pos && node.end <= p.end);
+  const show = (f: Found) => {
+    const en = seen(f.en);
+    return f === one ? `[${en}]` : en.length > SHORT ? `${en.slice(0, SHORT - 2).trim()}…` : en;
+  };
+  for (let p = one.node.parent; p && !ts.isSourceFile(p); p = p.parent) {
+    const some = within(p);
+    if (new Set(some.map((f) => f.key)).size < 2) continue;
+    const i = some.indexOf(one);
+    const near = some.slice(Math.max(0, i - 3), i + 5).map(show).join(' | ');
+    for (let up = p.parent; up && !ts.isBlock(up) && !ts.isSourceFile(up); up = up.parent) {
+      const [head] = within(up);
+      if (!some.includes(head)) return `${show(head)}:  ${near}`;
+    }
+    return near;
+  }
+  return null;
+}
+
 /** Every text there is, in the order of the source, and what is wrong with the way it is written there. */
 export function collect(root: string): { entries: Entry[]; wrong: string[] } {
   const known = new Map<string, Entry>();
   const wrong: string[] = [];
-  const add = (zh: string, en: string, at: string) => {
+  let found: Found[] = [];
+  const add = (zh: string, en: string, at: string, kind: Kind, node?: ts.Node, values = false) => {
     // One of the two may have nothing to say, both together are no text.
     if (!zh && !en) return;
-    const key = pair(zh, en);
+    const key = keyOf(zh, en);
+    if (node) found.push({ key, en, node });
     const had = known.get(key);
-    if (had) had.at.push(at);
-    else known.set(key, { zh, en, at: [at] });
+    if (!had) known.set(key, { key, zh, en, values, at: [at], kinds: [kind], beside: [], within: [], calls: [] });
+    else {
+      if (had.zh !== zh || had.en !== en) wrong.push(`${at}: “${zh}” would have the same key as “${had.zh}”: change one of them a little`);
+      had.at.push(at);
+      if (!had.kinds.includes(kind)) had.kinds.push(kind);
+    }
   };
 
   const files = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' })
@@ -105,17 +329,19 @@ export function collect(root: string): { entries: Entry[]; wrong: string[] } {
 
     const visit = (n: ts.Node) => {
       if (ts.isVariableDeclaration(n) && APART.includes(`${path}:${n.name.getText()}`)) return;
+      // What the glossary says about a word is for those who write, and not shown in the game.
+      if (ts.isPropertyAssignment(n) && n.name.getText() === 'gloss') return;
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && takers.has(n.expression.text)) {
         const [a, b, values] = n.arguments;
         const both = a && b && ts.isArrayLiteralExpression(a) && ts.isArrayLiteralExpression(b) ? a.elements.map((x, i) => [x, b.elements[i]]) : [[a, b]];
-        for (const [x, y] of both) {
+        for (const [i, [x, y]] of both.entries()) {
           const [zh, en] = [constant(x), constant(y)];
           // Inside a function that takes a pair, it is passed on.
           if (zh === null || en === null) {
             if (!/^zh\b.*,en\b/s.test(`${x?.getText()},${y?.getText()}`)) wrong.push(`${at(n)}: a text is written out as it is, and what changes in it is a value: ${n.getText().slice(0, 80)}`);
             continue;
           }
-          add(zh, en, at(n));
+          add(zh, en, at(n), NARROW[en] ?? (both.length > 1 ? CALLS.say[i] : kindOf(n, path)), both.length > 1 ? x : n, !!values && takers.get(n.expression.text));
           if (!takers.get(n.expression.text)) continue;
           if (!values) {
             if (/[{}]/.test(zh + en)) wrong.push(`${at(n)}: there are no values for “${zh}”`);
@@ -136,18 +362,39 @@ export function collect(root: string): { entries: Entry[]; wrong: string[] } {
         const [x, y] = [property(n, 'zh'), property(n, 'en')];
         const [zh, en] = [constant(x), constant(y)];
         if (x && y && !property(n, 'other')) {
-          if (zh !== null && en !== null) add(zh, en, at(n));
+          if (zh !== null && en !== null) add(zh, en, at(n), kindOf(n, path), n);
           // Both halves of a pair that stands somewhere else.
           else if (x.getText().replace(/\bzh\b/g, 'en') !== y.getText()) wrong.push(`${at(n)}: a text that is put together has to say what \`other\` languages have: ${n.getText().slice(0, 80)}`);
         }
       }
       ts.forEachChild(n, visit);
     };
+    found = [];
     visit(file);
+    for (const f of found) {
+      const { beside, within } = known.get(f.key)!;
+      const near = seen(f.en).length <= SHORT && around(f, found);
+      if (near && !beside.includes(near)) beside.push(near);
+      const chain: string[] = [];
+      for (let p = f.node.parent, c = f.node; p; c = p, p = p.parent) {
+        const name = nameOf(p, c);
+        if (name) chain.push(`${path}:${name}`);
+      }
+      within.push(chain);
+    }
   }
 
   const presets = JSON.parse(readFileSync(join(root, 'rules/presets.json'), 'utf8')) as { presets?: unknown[] };
   for (const p of (Array.isArray(presets) ? presets : presets.presets!) as { id: string; zh: Record<string, string>; en: Record<string, string> }[])
-    for (const what of ['name', 'tag', 'brief']) add(p.zh[what], p.en[what], `rules/presets.json:${p.id}`);
-  return { entries: [...known.values()], wrong };
+    for (const what of ['name', 'tag', 'brief']) add(p.zh[what], p.en[what], `rules/presets.json:${p.id}`, what === 'brief' ? 'prose' : what === 'tag' ? 'note' : 'item');
+
+  // In both languages, with its capital letters. The words of the game stand in texts as words, not as names.
+  const entries = [...known.values()];
+  const words = new Set(entries.filter((e) => e.at[0].startsWith('src/content/glossary.ts')).map((e) => e.zh));
+  const named = entries.filter((e) => e.en.length <= SHORT && !e.values && !words.has(e.zh));
+  for (const e of entries) {
+    const quoted = [...e.zh.matchAll(/“([^”]+)”/g)].map((m) => m[1]);
+    if (quoted.length) e.calls = named.filter((n) => n !== e && quoted.includes(n.zh) && /^\p{Lu}/u.test(n.en) && e.en.includes(n.en)).map((n) => n.key);
+  }
+  return { entries, wrong };
 }

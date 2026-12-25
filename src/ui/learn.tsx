@@ -17,7 +17,7 @@ import { MiniBoard } from './board';
 import { Announcer, BoardGrid } from './grid';
 import { Big, Hud, PromptBar, TitleTag, useNod } from './hud';
 import { Icon } from './icons';
-import { Act, Cell, Group, Panel, Plaque, Seal } from './kit';
+import { Act, Cell, Group, Panel, Plaque, Seal, together } from './kit';
 import './learn.css';
 import { awaited, Invitation } from './newcomer';
 import { portrait } from './portrait';
@@ -126,7 +126,7 @@ function Contents() {
     >
       {['wufang', 'qifang'].map((rule) => (
         <Group key={rule} title={ruleName(rule)}>
-          <div class="lessons">
+          <div class="lessons" style={{ '--title': together(LESSONS.map((l) => tr(l.title))), '--below': together(LESSONS.map((l) => tr(l.about))) }}>
             {LESSONS.filter((l) => l.rule === rule).map((l) => (
               <Cell key={l.id} aria-current={l === next ? 'step' : undefined} onClick={() => go('learn', l.id)} onPointerEnter={() => show(l)} onFocus={() => show(l)}>
                 <Picture card={l} />

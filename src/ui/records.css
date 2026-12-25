@@ -14,7 +14,7 @@
 .item[aria-selected='true'] q { color: var(--red); }
 .item[aria-selected='true'] q, .found q { white-space: normal; }
 .records .item .two { flex: 1; }
-[data-lang='en'] .records .item b { font-size: 18.5px; letter-spacing: 0; }
+[data-words='spaced'] .records .item b { font-size: 18.5px; letter-spacing: 0; }
 .records [aria-selected='true'] .end { color: rgb(21 18 15 / 0.72); }
 /* A page to keep has its corner turned down. */
 .item[data-kept]::after { content: ''; position: absolute; top: 0; right: 0; width: 17px; height: 17px; background: linear-gradient(to top right, currentColor 50%, transparent 51%); }
@@ -22,7 +22,7 @@
 
 .chooser { padding-top: 14px; }
 .records .chooser .item { align-items: center; min-height: 44px; padding: 7px 14px; }
-.records .chooser .item b, [data-lang='en'] .records .chooser .item b { font-size: 17px; }
+.records .chooser .item b, [data-words='spaced'] .records .chooser .item b { font-size: 17px; }
 .chooser .item .end span { padding-right: 14px; }
 .chooser .items .next-lot { border-top-width: 1px; margin-top: 8px; }
 
@@ -37,14 +37,14 @@
 .passing { display: grid; grid-template-columns: repeat(6, 1fr); margin: -2px 0 12px; padding: 0 1px 1px 0; animation: appear 0.2s var(--out) backwards; }
 .passing .cell { grid-column: span 2; min-width: 0; margin: 0 -1px -1px 0; padding: 8px 4px; border: 1px solid var(--rule); font-size: 18px; letter-spacing: 0; white-space: nowrap; }
 .passing .cell:first-child:nth-last-child(4), .passing .cell:first-child:nth-last-child(4) ~ .cell, .passing .cell:first-child:nth-last-child(5) ~ .cell:nth-child(n + 4) { grid-column: span 3; }
-[data-lang='en'] .passing .cell { font-size: 15.5px; }
+[data-words='spaced'] .passing .cell { font-size: 15.5px; }
 
 .words { padding: 22px 2px 6px; }
 .words strong { display: block; font: 400 29px/1.25 var(--display); letter-spacing: 0.04em; text-wrap: balance; }
-[data-lang='zh'] .words strong { word-break: keep-all; overflow-wrap: anywhere; }
-[data-lang='en'] .words strong { font-size: 27px; letter-spacing: 0; }
+.words strong:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
+[data-words='spaced'] .words strong { font-size: 27px; letter-spacing: 0; }
 .words p { padding-top: 9px; color: var(--soft); line-height: 1.75; }
-[data-lang='en'] .words p { line-height: 1.55; }
+[data-words='spaced'] .words p { line-height: 1.55; }
 
 /* ---- copying a game in ---- */
 
@@ -61,18 +61,18 @@
 /* ---- won and lost ---- */
 
 .beaten .row { justify-content: flex-start; gap: 14px; padding: 9px 2px; }
-.beaten b { flex: none; width: 74px; font: 400 20px/1.2 var(--display); letter-spacing: 0.03em; }
-[data-lang='en'] .beaten b { width: 104px; font-size: 18px; letter-spacing: 0; }
+.beaten b { flex: none; width: max(74px, min(var(--long) * 21px, 132px)); font: 400 20px/1.2 var(--display); letter-spacing: 0.03em; }
+[data-words='spaced'] .beaten b { width: max(104px, var(--long) * var(--em) * 19px); font-size: 18px; letter-spacing: 0; }
 .beaten small { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 11px; font-variant-numeric: tabular-nums; }
 .beaten small span { white-space: nowrap; }
 .strokes { display: flex; flex: none; flex-wrap: wrap; gap: 4px 7px; max-width: 45%; }
 /* A long name has what the strokes and the figures leave, and many strokes have a line to themselves. */
-.beaten.people b, [data-lang='en'] .beaten.people b { flex: 0 99 auto; width: auto; min-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beaten.people b, [data-words='spaced'] .beaten.people b { flex: 0 99 auto; width: auto; min-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .people .strokes { flex-wrap: nowrap; }
-.solved b { width: 90px; white-space: nowrap; }
+.beaten.solved b { width: max(90px, min(var(--long) * 21px, 132px)); }
 .people .row[data-many], .solved .row[data-many] { flex-wrap: wrap; gap: 6px 14px; }
 .people [data-many] .strokes, .solved [data-many] .strokes { order: 1; flex: 1 0 100%; max-width: none; }
-[data-lang='en'] .beaten.solved b { width: 136px; }
+[data-words='spaced'] .beaten.solved b { width: max(138px, var(--long) * var(--em) * 19px); }
 
 /* Beside the board the sheet is only as long as what is written on it. */
 @media (min-aspect-ratio: 21/20) {
@@ -82,8 +82,8 @@
   .records .item { gap: 12px; padding-left: 9px; }
   .records .game { gap: 0 12px; }
   .records .item > .mini { width: 48px; }
-  [data-lang='en'] .records .item b { font-size: 17px; }
-  [data-lang='en'] .beaten b { width: 82px; font-size: 17px; }
+  [data-words='spaced'] .records .item b { font-size: 17px; }
+  [data-words='spaced'] .beaten b { width: max(82px, var(--long) * var(--em) * 18px); font-size: 17px; }
   .copying textarea { height: 100px; }
   .verdict { min-height: 118px; }
   .wrong p { flex-basis: 140px; }
@@ -94,19 +94,19 @@
   .verdict { min-height: 0; padding-top: 10px; }
   .wrong p { flex-basis: 120px; font-size: 14px; }
   .passing .cell { padding: 8px 0; font-size: 15.5px; }
-  [data-lang='en'] .passing .cell { font-size: 13.5px; }
+  [data-words='spaced'] .passing .cell { font-size: 13.5px; }
 }
 @media (max-width: 480px) {
   .tools .tool { min-width: 50px; }
 }
 @media (max-width: 380px) {
   .tools .tool { min-width: 48px; }
-  [data-lang='en'] .panel > footer .tools .seal { font-size: calc(19px / var(--zoom)); }
+  [data-words='spaced'] .panel > footer .tools .seal { font-size: calc(19px / var(--zoom)); }
 }
 @media (max-width: 352px) {
   .tools { gap: 6px 3px; }
   .tools .tool { min-width: 43px; }
   .tools .tool span { font-size: 11px; }
   .panel > footer .tools .seal { padding: 0; font-size: calc(19px / var(--zoom)); }
-  [data-lang='en'] .panel > footer .tools .seal { font-size: calc(17px / var(--zoom)); }
+  [data-words='spaced'] .panel > footer .tools .seal { font-size: calc(17px / var(--zoom)); }
 }

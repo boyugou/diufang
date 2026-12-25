@@ -1,3 +1,6 @@
+/** What a language is written in, if the letters of Chinese and English do not do: two fonts go by this name, see scripts/fonts.py. */
+export type Script = 'latin' | 'vietnamese' | 'cyrillic' | 'japanese' | 'korean' | 'traditional';
+
 /** A language of the game. */
 export interface Language {
   /** as it is kept in the browser and sent to a friend */
@@ -10,15 +13,28 @@ export interface Language {
   locale?: string;
   /** Its words stand without spaces between them, as Chinese does. */
   dense?: boolean;
+  script?: Script;
+  /** What the game is called there, if it has a name of its own and is not Diufang. */
+  game?: string;
+  /** Languages that are not here: whoever has a browser in one of them is offered this one. */
+  also?: readonly string[];
 }
 
-/** Every language there is, in the order in which they are offered. Chinese and English are in the source, all others in src/texts. */
+/**
+ * Every language there is, in the order in which they are offered. Chinese and English are in the source, all others in
+ * src/texts, and one whose file is not there yet is not offered.
+ */
 export const LANGUAGES = [
   { id: 'zh', name: '中文', tag: 'zh-CN', dense: true },
-  { id: 'en', name: 'English', tag: 'en', locale: 'en-GB' },
+  { id: 'en', name: 'English', tag: 'en', locale: 'en-GB', also: ['uk'] },
+  { id: 'ru', name: 'Русский', tag: 'ru', script: 'cyrillic', game: 'Дю фон', also: ['kk', 'ky', 'be'] },
+  { id: 'es', name: 'Español', tag: 'es', script: 'latin' },
+  { id: 'ja', name: '日本語', tag: 'ja', dense: true, script: 'japanese' },
 ] as const satisfies readonly Language[];
 
 export type Lang = (typeof LANGUAGES)[number]['id'];
 
 export const languageOf = (id: Lang): Language => LANGUAGES.find((l) => l.id === id)!;
 export const isLang = (x: unknown): x is Lang => LANGUAGES.some((l) => l.id === x);
+/** Whether the texts of a language stand in the source. */
+export const isSource = (id: Lang | null): id is 'zh' | 'en' => id === 'zh' || id === 'en';

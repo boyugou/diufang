@@ -11,10 +11,10 @@
 .today > .cell[aria-pressed='true']::before { opacity: 0; }
 /* Large already, so it does not grow with the other letters. */
 .today strong { margin-left: -3px; font: 400 calc(31px / var(--zoom))/1.28 var(--display); letter-spacing: 0.04em; }
-[data-lang='en'] .today strong { margin-left: 0; font-size: calc(28px / var(--zoom)); letter-spacing: 0; }
-[data-lang='en'] .today strong, [data-lang='en'] .next-one b, [data-lang='en'] .about-one b { text-wrap: balance; }
+[data-words='spaced'] .today strong { margin-left: 0; font-size: calc(28px / var(--zoom)); letter-spacing: 0; }
+[data-words='spaced'] .today strong, [data-words='spaced'] .next-one b, [data-words='spaced'] .about-one b { text-wrap: balance; }
 /* Chinese sentences break after a comma, not in the middle of a phrase. */
-[data-lang='zh'] .today strong, [data-lang='zh'] .next-one b, [data-lang='zh'] .about-one b { word-break: keep-all; overflow-wrap: anywhere; }
+.today strong:lang(zh), .next-one b:lang(zh), .about-one b:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
 .today small { font-family: var(--text); letter-spacing: 0; }
 .dateline { font: 500 14.5px/1.5 var(--text); letter-spacing: 0.02em; }
 .dateline i { padding-left: 5px; font-style: normal; opacity: 0.66; }
@@ -37,7 +37,7 @@
 .days { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 4px; }
 .days > i { padding: 4px 0; font: 400 13px/1.4 var(--text); color: var(--soft); text-align: center; }
 .days .cell { position: relative; min-width: 0; height: 44px; padding: 0; font: 400 19px/1 var(--display); letter-spacing: 0; }
-[data-lang='en'] .days .cell { font-size: 17px; }
+[data-words='spaced'] .days .cell { font-size: 17px; }
 .days span { position: relative; }
 .days svg { position: absolute; top: 50%; left: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; overflow: visible; }
 .days .cell:disabled { opacity: 0.45; }
@@ -88,7 +88,7 @@
 .bar.solving { height: 98px; padding-right: 2px; }
 .bar.solving > img { margin: 0 -8px 0 -6px; }
 .solving .prompt strong { font-size: 31px; }
-[data-lang='en'] .solving .prompt strong { font-size: 25px; line-height: 1.16; }
+[data-words='spaced'] .solving .prompt strong { font-size: 25px; line-height: 1.16; }
 .solving .acts .wide { width: auto; padding: 0 18px; border-width: 0 0 0 1px; white-space: nowrap; }
 .solving .seal { margin-right: 14px; padding: 0 26px; white-space: nowrap; }
 .praise { display: flex; align-items: center; }
@@ -108,7 +108,7 @@
   .bar.solving { height: 72px; }
   .bar.solving > img { width: 46px; height: 46px; }
   .solving .prompt strong { font-size: 24px; }
-  [data-lang='en'] .solving .prompt strong { font-size: 20px; }
+  [data-words='spaced'] .solving .prompt strong { font-size: 20px; }
   .solving .seal { min-height: 46px; font-size: 21px; }
   .solving .acts .act { width: 54px; }
   /* The title says the same, and there is no room to say it twice. */
@@ -121,7 +121,7 @@
   .bar.solving > img { width: 50px; height: 50px; margin: 0 4px 0 0; }
   .solving .prompt { flex: 1 0 calc(100% - 60px); height: 80px; display: flex; flex-direction: column; justify-content: center; }
   .solving .prompt strong { font-size: 25px; }
-  [data-lang='en'] .solving .prompt strong { font-size: 21px; }
+  [data-words='spaced'] .solving .prompt strong { font-size: 21px; }
   .solving .acts { flex: 1 0 100%; height: 60px; margin-left: -4px; border-top: 1px solid var(--rule); }
   .solving .acts .cell { flex: 1 1 0; width: auto; height: 100%; min-width: 0; padding: 0 4px; flex-direction: column; gap: 1px; }
   .solving .acts .cell:first-child { border-left: 0; }
@@ -133,7 +133,7 @@
   .bar.solving > img { width: 40px; height: 40px; }
   .solving .prompt { height: 58px; }
   .solving .prompt strong { font-size: 21px; }
-  [data-lang='en'] .solving .prompt strong { font-size: 18px; }
+  [data-words='spaced'] .solving .prompt strong { font-size: 18px; }
   .solving .prompt span { font-size: 12.5px; }
   .solving .acts { height: 42px; }
   .solving .acts .cell { flex-direction: row; gap: 8px; min-height: 0; }
@@ -144,5 +144,5 @@
 }
 @media (max-width: 380px) {
   .today strong { font-size: calc(28px / var(--zoom)); }
-  [data-lang='en'] .today strong { font-size: calc(25px / var(--zoom)); }
+  [data-words='spaced'] .today strong { font-size: calc(25px / var(--zoom)); }
 }

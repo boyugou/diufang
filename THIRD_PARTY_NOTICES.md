@@ -32,7 +32,7 @@ THE SOFTWARE.
 
 ## Fonts
 
-Subsets of three typefaces, each under the SIL Open Font License 1.1.
+Subsets of these typefaces, each under the SIL Open Font License 1.1.
 
 - **ZCOOL XiaoWei** (站酷小薇体). Copyright 2018 The ZCOOL XiaoWei Project Authors (https://github.com/googlefonts/zcool-xiaowei/). [Full text](src/assets/fonts/licenses/zcoolxiaowei-OFL.txt)
 - **Noto Sans SC** (思源黑体). Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. [Full text](src/assets/fonts/licenses/notosanssc-OFL.txt)

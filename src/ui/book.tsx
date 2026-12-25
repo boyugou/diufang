@@ -43,7 +43,7 @@ export function useReading<P extends string>(first: P, share = 0) {
 
 export function Chapters<P extends string>({ parts, at, onJump }: { parts: [part: P, label: string][]; at: P; onJump: (part: P) => void }) {
   return (
-    <nav class="chapters" aria-label={L('章节', 'Chapters')}>
+    <nav class="chapters" aria-label={L('章节', 'Chapters')} style={{ '--long': parts.reduce((n, [, label]) => n + label.length, 0) }}>
       {parts.map(([part, label]) => (
         <Cell key={part} aria-current={part === at || undefined} onClick={() => onJump(part)}>
           {label}

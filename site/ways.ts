@@ -1,15 +1,15 @@
 import { enNumber, zhNumber } from '../src/content/say';
 import { presetById, type RuleSet, type RuleSpec } from '../src/engine/rules';
-import { L, lang } from '../src/i18n';
+import { L, tr } from '../src/i18n';
 import { t } from './site';
 
 /** The sets of rules, from Guanzhong outwards. */
 export const WAYS = ['qifang', 'wufang', 'qiafang', 'shiwufang', 'weifang', 'yanan', 'ningxia', 'xinjiang', 'liuzhou', 'wuhu', 'dabian'].map((id) => presetById(id)!);
 export type WayId = keyof ReturnType<typeof t>['rules']['where'];
 
-/** What a set is called and how it is described, with the apostrophes that belong there. */
-export function told(p: RuleSet) {
-  const [name, tag, brief] = [p[lang.value].name, p[lang.value].tag, p[lang.value].brief].map((s) => s.replace(/'/g, '’'));
+/** What a set is called and how it is described. */
+export function told({ zh, en }: RuleSet) {
+  const [name, tag, brief] = (['name', 'tag', 'brief'] as const).map((what) => tr({ zh: zh[what], en: en[what] }));
   return { name, tag, brief };
 }
 

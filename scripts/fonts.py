@@ -2,11 +2,12 @@
 """Subsets the open-source fonts to the characters the app actually uses.
 
 Originals are fetched from the Google Fonts repository into .cache/fonts and are all
-under the SIL Open Font License. Run again after adding interface text.
+under the SIL Open Font License. Run again after adding interface text, a translation or a language.
 """
-import json, pathlib, urllib.request
+import json, pathlib, re, unicodedata, urllib.request
 from fontTools import subset
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.cu2quPen import Cu2QuPen
@@ -20,10 +21,24 @@ CACHE = ROOT / ".cache/fonts"
 OUT = ROOT / "src/assets/fonts"
 BASE = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 FONTS = {
-    "display": ("zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf", None, "all"),
-    "sans": ("notosanssc/NotoSansSC%5Bwght%5D.ttf", (400, 700), "all"),
-    "earth": ("mashanzheng/MaShanZheng-Regular.ttf", None, "丢方"),
+    "display": "zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf",
+    "sans": "notosanssc/NotoSansSC%5Bwght%5D.ttf",
+    "earth": "mashanzheng/MaShanZheng-Regular.ttf",
 }
+# These have the letters of Chinese and English. Every other script has a pair of its own with the same character, by
+# which a whole word is always in one hand: "latin-display.woff2" and so on, see src/speak.ts. The letters a to z of
+# XiaoWei were taken from Philosopher, and those of Noto Sans from Source Sans, which is drawn smaller there.
+PHILOSOPHER, SOURCE = "philosopher/Philosopher-Regular.ttf", "sourcesans3/SourceSans3%5Bwght%5D.ttf"
+SCRIPTS = {
+    "latin": (PHILOSOPHER, SOURCE, [(0xA1, 0x17F), (0x218, 0x21B)]),
+    "vietnamese": (PHILOSOPHER, SOURCE, [(0xA1, 0x17F), (0x1A0, 0x1B0), (0x1EA0, 0x1EF9)]),
+    # Also what a name may have in Ukrainian, Kazakh, Kyrgyz and Dungan.
+    "cyrillic": (PHILOSOPHER, SOURCE, [(0x401, 0x45F), (0x490, 0x493), (0x496, 0x497), (0x49A, 0x49B), (0x4A2, 0x4A3), (0x4AE, 0x4B1), (0x4BA, 0x4BB), (0x4D8, 0x4D9), (0x4E8, 0x4E9)]),
+    "japanese": ("kaiseitokumin/KaiseiTokumin-Regular.ttf", "notosansjp/NotoSansJP%5Bwght%5D.ttf", [(0x3041, 0x3096), (0x30A1, 0x30FC)]),
+    "korean": ("songmyung/SongMyung-Regular.ttf", "notosanskr/NotoSansKR%5Bwght%5D.ttf", []),
+    "traditional": ("lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf", "notosanstc/NotoSansTC%5Bwght%5D.ttf", []),
+}
+LARGER = {SOURCE: 1.117}
 
 # Six characters of XiaoWei need mending.
 # 回 is a solid block: the hole of the frame runs the wrong way round, and the box inside
@@ -125,22 +140,37 @@ def mend(font, char, draw, width=None):
     font["hmtx"][glyph] = (width or font["hmtx"][glyph][0], new.xMin)
 
 
-def cut(name, text, to, weights):
-    """Writes one of the fonts with nothing but the characters of `text`."""
-    path, _, _ = FONTS[name]
-    src = CACHE / (name + ".ttf")
+def original(path, name=None):
+    """A font as its makers publish it."""
+    src = CACHE / f"{name or path.split('/')[0]}.ttf"
     if not src.exists():
         print("fetching", path)
         CACHE.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(BASE + path, src)
     # Without the time of day in it, the same characters give the same file.
-    font = TTFont(src, recalcTimestamp=False)
-    missing = [c for c in text if ord(c) not in font.getBestCmap()]
-    opt = subset.Options(layout_features=["*"], hinting=False, desubroutinize=True, notdef_outline=True)
+    return TTFont(src, recalcTimestamp=False)
+
+
+def keep(font, text, features):
+    """Throws away everything but the characters of `text`. Returns those that are not there, and how to save the rest."""
+    missing = "".join(c for c in text if ord(c) not in font.getBestCmap())
+    opt = subset.Options(layout_features=features, hinting=False, desubroutinize=True, notdef_outline=True)
     opt.flavor = "woff2"
     s = subset.Subsetter(opt)
     s.populate(text=text)
     s.subset(font)
+    return missing, opt
+
+
+def save(font, to, opt, text, missing):
+    subset.save_font(font, str(to), opt)
+    print(f"{to.stem:20} {len(text)} characters, {to.stat().st_size // 1024} KB", f"missing: {missing}" if missing else "")
+
+
+def cut(name, text, to, weights):
+    """Writes one of the fonts with nothing but the characters of `text`."""
+    font = original(FONTS[name], name)
+    missing, opt = keep(font, text, ["*"])
     if name == "display":
         for char, path in (("手", HAND), ("千", THOUSAND), ("于", AT), ("己", SELF), ("一", ONE)):
             mend(font, char, lambda old, pen: parse_path(path, pen))
@@ -153,15 +183,190 @@ def cut(name, text, to, weights):
         narrow(font, [c for c in "‘“”" if c in text])
     if weights:
         instancer.instantiateVariableFont(font, {"wght": weights}, inplace=True)
-    subset.save_font(font, str(to), opt)
-    print(f"{to.stem:14} {len(text)} characters, {to.stat().st_size // 1024} KB", "missing: " + "".join(missing) if missing else "")
+    save(font, to, opt, text, missing)
+
+
+# Philosopher has no letters of its own for Polish, Czech, Hungarian, Romanian, Lithuanian, Latvian and Esperanto, but
+# all their accents, apart from the hook below ą and the bar through ł.
+HOOK_BELOW = "M-12 12L30 6C-18 -26 -48 -62 -48 -98C-48 -126 -28 -143 4 -143C20 -143 34 -138 50 -128L62 -160C40 -176 14 -186 -16 -186C-64 -186 -96 -158 -96 -112C-96 -66 -62 -22 -12 12Z"
+AT_FOOT = {"a": 396, "e": 330, "i": 150, "u": 440, "A": 630, "E": 440, "I": 200, "U": 330}
+BARS = {"ł": ("l", "M6 236V286L224 432V382Z"), "Ł": ("L", "M6 216V268L322 448V396Z")}
+# The caron of these is an apostrophe beside them: how far to the right, and how much wider they are.
+BESIDE = {"ď": (440, 74), "ť": (290, 70), "ľ": (172, 78), "Ľ": (290, 0)}
+
+
+def compose(font, text):
+    """Puts letters together that the font does not have, from its letters and its accents."""
+    there, glyphs, widths = font.getBestCmap(), font.getGlyphSet(), font["hmtx"]
+    middle = {}
+    for lookup in font["GPOS"].table.LookupList.Lookup:
+        for s in lookup.SubTable if lookup.LookupType == 4 else ():
+            middle.update((g, m.MarkAnchor.XCoordinate) for g, m in zip(s.MarkCoverage.glyphs, s.MarkArray.MarkRecord))
+    for c in text:
+        base, *marks = BARS[c][0] if c in BARS else unicodedata.normalize("NFD", c)
+        if ord(c) in there or ord(base) not in there or len(marks) > 1 or not (marks or c in BARS):
+            continue
+        name, width = there[ord(base)], widths[there[ord(base)]][0]
+        pen, strokes = TTGlyphPen(None), DecomposingRecordingPen(glyphs)
+        glyphs[name].draw(strokes)
+
+        def add(what, x, y, k=1):
+            mark = DecomposingRecordingPen(glyphs)
+            glyphs[what].draw(mark)
+            mark.replay(TransformPen(pen, (k, 0, 0, k, x, y)))
+
+        # A letter of x-height or one that is higher, and all marks sit on the same line.
+        up = 190 if base.isupper() or base in "dhklt" else 0
+        mark = marks[0] if marks else ""
+        if base in "ij" and mark != "\u0328":
+            dot = next(i for i, (op, _) in enumerate(strokes.value) if op == "closePath")
+            strokes.value = strokes.value[dot + 1 :]
+        strokes.replay(pen)
+        if c in BARS:
+            parse_path(BARS[c][1], pen)
+        elif mark == "\u0328":
+            parse_path(HOOK_BELOW, Cu2QuPen(TransformPen(pen, (1, 0, 0, 1, AT_FOOT[base], -10 if base == "U" else 0)), 1))
+        elif c in BESIDE:
+            x, more = BESIDE[c]
+            add(there[ord("’")], x, 120, 0.8)
+            width += more
+        elif c == "ģ":
+            add(there[ord("‘")], width / 2 - 90, 185, 0.8)
+        elif mark == "\u0307":
+            add("dotbelowcomb", width / 2 - middle["dotbelowcomb"], 692 + up)
+        elif mark in "\u0326\u0327":
+            add("uni0326", width / 2 - middle["uni0326"], 0)
+        else:
+            accent = there[ord(mark)]
+            add(accent, width / 2 - middle[accent], up - 10)
+        new = f"uni{ord(c):04X}"
+        font.setGlyphOrder([*font.getGlyphOrder(), new])
+        font["glyf"][new] = pen.glyph()
+        font["glyf"][new].recalcBounds(font["glyf"])
+        widths[new] = (width, font["glyf"][new].xMin)
+        for table in font["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[ord(c)] = new
+
+
+def fit(font, path, model):
+    """Letters as large as those of `model`, on lines of the same height, so that nothing moves when the language changes."""
+    size = font["head"].unitsPerEm = round(font["head"].unitsPerEm / LARGER.get(path, 1))
+    k = size / model["head"].unitsPerEm
+    for table, values in (("hhea", "ascent descent lineGap"), ("OS/2", "sTypoAscender sTypoDescender sTypoLineGap usWinAscent usWinDescent")):
+        for v in values.split():
+            setattr(font[table], v, round(getattr(model[table], v) * k))
+    font["OS/2"].fsSelection = font["OS/2"].fsSelection & ~128 | model["OS/2"].fsSelection & 128
+    if "MVAR" in font:
+        del font["MVAR"]
+    # The name of the original is reserved for the original.
+    for record in font["name"].names:
+        if "Source" in record.toUnicode() and record.nameID:
+            record.string = record.toUnicode().replace("Source Sans 3", "Diufang Sans").replace("SourceSans3", "DiufangSans")
+
+
+# Kerning, accents, the shapes of one country, words in columns, and figures of one width.
+FEATURES = ["kern", "mark", "mkmk", "ccmp", "locl", "vert", "vrt2", "tnum", "pwid"]
+
+
+def wide(font, chars):
+    """Which of these it draws as wide as a Chinese character, with nothing narrower to take in their place."""
+    names, em = font.getBestCmap(), font["head"].unitsPerEm
+    gsub = font["GSUB"].table if "GSUB" in font else None
+    other = {
+        old
+        for f in (gsub.FeatureList.FeatureRecord if gsub and gsub.FeatureList else ())
+        if f.FeatureTag == "pwid"
+        for i in f.Feature.LookupListIndex
+        for s in gsub.LookupList.Lookup[i].SubTable
+        for old in getattr(getattr(s, "ExtSubTable", s), "mapping", {})
+    }
+    return [c for c in chars if ord(c) in names and names[ord(c)] not in other and font["hmtx"][names[ord(c)]][0] > 0.8 * em]
+
+
+def letters(script, text, sounds):
+    """Writes the two fonts of a script. The larger one is never used for the sound of a word."""
+    *paths, alphabet = SCRIPTS[script]
+    for face, path in zip(("display", "sans"), paths):
+        font = original(path)
+        if path == PHILOSOPHER:
+            compose(font, {chr(c) for a, b in alphabet for c in range(a, b + 1)})
+        there = font.getBestCmap()
+        whole = "".join(sorted(set(text) | {chr(c) for a, b in alphabet for c in range(a, b + 1) if c in there} | (sounds if face == "sans" else set())))
+        missing, opt = keep(font, whole, FEATURES)
+        if marks := wide(font, "‘’“”"):
+            narrow(font, marks)
+        if face == "sans":
+            instancer.instantiateVariableFont(font, {"wght": (400, 700)}, inplace=True)
+        fit(font, path, original(FONTS[face], face))
+        save(font, OUT / f"{script}-{face}.woff2", opt, whole, missing)
+        licence = OUT / f"licenses/{path.split('/')[0]}-OFL.txt"
+        if not licence.exists():
+            urllib.request.urlretrieve(f"{BASE}{path.split('/')[0]}/OFL.txt", licence)
+            print(f"  new: name it in THIRD_PARTY_NOTICES.md. {licence.read_text('utf8').splitlines()[0]}")
+
+
+def names(languages):
+    """
+    The names of the languages stand in one list, whichever of them is on. What the first font lacks for that comes
+    from the others, in a small font of its own.
+    """
+    model = original(FONTS["sans"], "sans")
+    glyphs, widths = {".notdef": TTGlyphPen(None).glyph()}, {".notdef": (500, 0)}
+    for name, script in languages.values():
+        for c in name:
+            if ord(c) in model.getBestCmap() or c in glyphs:
+                continue
+            path = SCRIPTS[script][1]
+            font = original(path)
+            there = font.getGlyphSet(location={"wght": 400})
+            glyph = there[font.getBestCmap()[ord(c)]]
+            k = 1000 / font["head"].unitsPerEm * LARGER.get(path, 1)
+            strokes, pen = DecomposingRecordingPen(there), TTGlyphPen(None)
+            glyph.draw(strokes)
+            strokes.replay(TransformPen(pen, (k, 0, 0, k, 0, 0)))
+            glyphs[c] = pen.glyph()
+            glyphs[c].recalcBounds(glyphs)
+            widths[c] = (round(glyph.width * k), glyphs[c].xMin)
+    new = FontBuilder(1000, isTTF=True)
+    new.setupGlyphOrder(list(glyphs))
+    new.setupCharacterMap({ord(c): c for c in glyphs if len(c) == 1})
+    new.setupGlyf(glyphs)
+    new.setupHorizontalMetrics(widths)
+    new.setupHorizontalHeader()
+    new.setupNameTable({"familyName": "Diufang Names", "styleName": "Regular"})
+    new.setupOS2()
+    new.setupPost(keepGlyphNames=False)
+    new.font["head"].created = new.font["head"].modified = model["head"].modified
+    fit(new.font, None, model)
+    new.font.flavor = "woff2"
+    new.font.save(OUT / "names.woff2")
+    print(f"{'names':20} {''.join(c for c in glyphs if len(c) == 1)} {(OUT / 'names.woff2').stat().st_size} bytes")
 
 
 if __name__ == "__main__":
-    chars = set(map(chr, range(0x20, 0x7F))) | set("·—–…“”‘’、。，：；！？（）《》「」×→←↑↓°½№")
+    plain = set(map(chr, range(0x20, 0x7F))) | set("\u00a0·—–…“”‘’")
+    chars = plain | set("、。，：；！？（）《》「」×→←↑↓°½№")
     for pat in ("src/**/*.ts", "src/**/*.tsx", "rules/*.json", "index.html"):
         for f in ROOT.glob(pat):
             chars |= {c for c in f.read_text("utf8") if ord(c) > 0x7F}
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, (_, weights, want) in FONTS.items():
-        cut(name, "".join(sorted(chars)) if want == "all" else want, OUT / f"{name}.woff2", weights)
+    cut("display", "".join(sorted(chars)), OUT / "display.woff2", None)
+    cut("sans", "".join(sorted(chars)), OUT / "sans.woff2", (400, 700))
+    cut("earth", "丢方", OUT / "earth.woff2", None)
+
+    rows = re.findall(r"\{ id: '([\w-]+)', name: '([^']+)'(.*)\}", (ROOT / "src/languages.ts").read_text("utf8"))
+    languages = {id: (name, (re.search(r"script: '(\w+)'", rest) or [0, None])[1]) for id, name, rest in rows}
+    names(languages)
+    # The names of the game stand in every language as they sound.
+    sounds = set("".join(re.findall(r"sound: '([^']+)'", (ROOT / "src/content/tradition.ts").read_text("utf8"))))
+    used = {}
+    for f in sorted((ROOT / "src/texts").glob("*.json")):
+        script = languages[f.stem][1]
+        texts = (t.get(f.stem, "") for place in json.loads(f.read_text("utf8")).values() for t in place.values())
+        used[script] = used.get(script, plain) | set("".join(texts))
+    for old in OUT.glob("*-*.woff2"):
+        if old.stem.split("-")[0] not in used:
+            old.unlink()
+    for script, chars in used.items():
+        letters(script, "".join(sorted(chars)), sounds)

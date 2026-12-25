@@ -4,12 +4,13 @@ import type { Side } from '../engine/engine';
 import { friend } from '../game/friend';
 import { saved, type Setup } from '../game/store';
 import { shown, stage, startIdle, startMatch } from '../game/world';
-import { L, lang, setLang } from '../i18n';
+import { dense, L } from '../i18n';
 import { offer } from '../pwa';
 import { useView } from './app';
 import { invite } from './invite';
 import { Cell, Plaque } from './kit';
 import { go, on, type Page } from './route';
+import { Tongues } from './tongues';
 import { isNamed, ruleName, seatName, seatNote, versus } from './words';
 
 let greeted = false;
@@ -49,7 +50,8 @@ export function HomePage() {
     <>
       <nav class="menu" aria-label={L('首页', 'Home')}>
         <Plaque class="stele" data-inset="corner">
-          <h1 class={lang.value === 'zh' ? 'sr' : ''}>{L('丢方', 'Diufang')}</h1>
+          {/* Beside columns of characters there is no room for it, and it is written on the ground as well. */}
+          <h1 class={dense() ? 'sr' : ''}>{L('丢方', 'Diufang')}</h1>
           {s && (
             <Cell
               class="first resume"
@@ -80,9 +82,7 @@ export function HomePage() {
           <p class="colophon">{L('关中地头棋\n四子围一格叫方\n成一方掐一子', 'A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.')}</p>
         </Plaque>
       </nav>
-      <button type="button" class="lang tag-button" lang={lang.value === 'zh' ? 'en' : 'zh-CN'} onClick={() => setLang(lang.value === 'zh' ? 'en' : 'zh')}>
-        {lang.value === 'zh' ? 'English' : '中文'}
-      </button>
+      <Tongues />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { languageOf } from '../src/languages';
 import en from './texts/en';
 import zh from './texts/zh';
 
@@ -18,12 +19,15 @@ export interface Language {
   texts: Texts;
 }
 
+/** What the game knows about a language, too. */
+const from = (code: Language['code']) => ({ code, tag: languageOf(code).tag, name: languageOf(code).name });
+
 /**
  * The languages of the site, in the order in which they are offered. The menu, the paths and what search engines are
  * told all follow from this list, so another language is another file in texts/ and another line here. The first one
  * stands at the root, and is what search engines show to everybody else.
  */
 export const LANGUAGES: Language[] = [
-  { code: 'zh', path: '', tag: 'zh-CN', locale: 'zh_CN', name: '中文', texts: zh },
-  { code: 'en', path: 'en/', tag: 'en', locale: 'en_US', name: 'English', texts: en },
+  { ...from('zh'), path: '', locale: 'zh_CN', texts: zh },
+  { ...from('en'), path: 'en/', locale: 'en_US', texts: en },
 ];

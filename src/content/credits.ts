@@ -4,11 +4,31 @@ import preact from '../../node_modules/preact/LICENSE?raw';
 import three from '../../node_modules/three/LICENSE?raw';
 import ours from '../../NOTICE?raw';
 import { version } from '../../package.json';
+import { languageOf, type Lang, type Script } from '../languages';
 
 export { version };
 export const SOURCE = 'https://github.com/boyugou/diufang';
 export const PRIVACY = `${SOURCE}/blob/main/PRIVACY.md`;
 export const SITE = 'https://boyugou.github.io/diufang/';
+
+const PHILOSOPHER = ['Philosopher', 'Source Sans 3'];
+/** The two fonts of every script that has some of its own, as scripts/fonts.py takes them. */
+export const LETTERS: Record<Script, string[]> = {
+  latin: PHILOSOPHER,
+  vietnamese: PHILOSOPHER,
+  cyrillic: PHILOSOPHER,
+  japanese: ['Kaisei Tokumin', 'Noto Sans JP'],
+  korean: ['Song Myung', 'Noto Sans KR'],
+  traditional: ['LXGW WenKai TC', 'Noto Sans TC'],
+};
+export const lettersOf = (languages: Lang[]): string[] => [
+  ...new Set(
+    languages.flatMap((l) => {
+      const { script } = languageOf(l);
+      return script ? LETTERS[script] : [];
+    }),
+  ),
+];
 
 // (© comes from these files. It stands here so that scripts/fonts.py finds it.)
 const by = (licence: string) => /^Copyright.*$/m.exec(licence)![0];

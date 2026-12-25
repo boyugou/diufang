@@ -9,7 +9,7 @@ import { useView } from './app';
 import { ShapeBoard } from './board';
 import { Chapter, Chapters, useReading } from './book';
 import { useEscape } from './keys';
-import { Cell, IconCell, Item, Scroll, Seal } from './kit';
+import { Cell, IconCell, Item, Scroll, Seal, together } from './kit';
 import { adopt, edit, Editor, equal, RuleList } from './own';
 import { about, back, go, later, up } from './route';
 import './rules.css';
@@ -180,7 +180,7 @@ function Shapes({ rule, section, onPlay }: { rule: RuleSpec; section: Section; o
   const cols = n <= 4 ? n : n % 4 && n % 4 < 3 && n < 10 ? 3 : 4;
   return (
     <div class="shapes">
-      <div class="pick" data-tight={cols > 3 || undefined} style={{ '--cols': cols }}>
+      <div class="pick" data-tight={cols > 3 || undefined} style={{ '--cols': cols, '--long': together(shapes.map((s) => tr(s.name))) }}>
         {shapes.map((s, i) => (
           <Cell
             key={i}

@@ -5,7 +5,7 @@ import { fill } from '../src/audio/orders';
 import { Player } from '../src/audio/player';
 import type { Make } from '../src/audio/workshop';
 import type { Side } from '../src/engine/engine';
-import { L, lang, setLang, tr, type Text } from '../src/i18n';
+import { L, lang, tr, type Text } from '../src/i18n';
 import type { PieceId, SceneId } from '../src/scene/types';
 
 const SCENES: [SceneId, Text][] = [
@@ -135,7 +135,7 @@ function Panel() {
       h(
         'div',
         { class: 'plaque' },
-        h('div', { class: 'head' }, h('h1', null, L('听声', 'Listening room')), h('button', { class: 'lang', onClick: () => setLang(lang.value === 'zh' ? 'en' : 'zh') }, L('English', '中文'))),
+        h('div', { class: 'head' }, h('h1', null, L('听声', 'Listening room')), h('button', { class: 'lang', onClick: () => void (lang.value = lang.value === 'zh' ? 'en' : 'zh') }, L('English', '中文'))),
         h('p', null, L('没有一段录音，全是现算的，每次都略有不同。点任何一处，声音就开始。', 'No recordings: everything is computed on the spot, a little different each time. Touch anything to begin.')),
       ),
       h(

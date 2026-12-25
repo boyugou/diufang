@@ -7,9 +7,10 @@
 .print img { -webkit-touch-callout: default; user-select: auto; }
 [data-wechat] .print img { pointer-events: auto; }
 .under { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 2px; }
-.under .seal { min-width: 150px; }
-.under button { white-space: nowrap; }
+.under button { min-width: 0; text-align: center; text-wrap: balance; }
+.under .icon-cell { flex: none; }
 .under p { padding: 0 14px 0 6px; font: 400 18px/1.4 var(--display); text-wrap: balance; }
+.under .seal { min-width: 150px; }
 @media (max-width: 374px) {
   .under { gap: 3px; padding-right: 5px; }
   .under .seal { min-width: 0; padding-inline: 11px; }

@@ -2,12 +2,12 @@
 
 /* Where the phone enlarges all text, what is large already stays as it is, so that the code to scan stays in view. */
 .meet h2 { padding: 14px 0 8px; font: 400 calc(27px / var(--zoom))/1.25 var(--display); letter-spacing: 0.03em; text-wrap: balance; }
-[data-lang='en'] .meet h2 { letter-spacing: 0; }
+[data-words='spaced'] .meet h2 { letter-spacing: 0; }
 .meet p { text-wrap: pretty; }
 .meet .group h2 { padding: 0; font: 500 13px/1.4 var(--text); letter-spacing: 0.08em; }
-[data-lang='en'] .meet .group h2 { letter-spacing: 0.01em; }
+[data-words='spaced'] .meet .group h2 { letter-spacing: 0.01em; }
 .meet .field { padding-top: 14px; }
-[data-lang='en'] .meet > footer .seal { font-size: calc(21px / var(--zoom)); }
+[data-words='spaced'] .meet > footer .seal { font-size: calc(21px / var(--zoom)); }
 .meet > footer .cell { font-size: calc(19px / var(--zoom)); }
 .fine { padding-top: 14px; color: var(--faint); font-size: 13px; }
 .about.sent { color: inherit; }
@@ -55,11 +55,11 @@
 .phrases .cell { justify-content: flex-start; min-height: 46px; border-top: 1px solid var(--rule); }
 .phrases .cell:nth-child(-n + 2) { border-top: 0; }
 .phrases .cell:nth-child(even) { border-left: 1px solid var(--rule); }
-[data-lang='en'] .phrases .cell { font-size: 17px; letter-spacing: 0; }
+[data-words='spaced'] .phrases .cell { font-size: 17px; letter-spacing: 0; }
 
 .asked .acts .cell { width: auto; min-width: 72px; }
 .far .prompt span, .phrases .cell { text-wrap: balance; }
-[data-lang='zh'] .far .prompt span { word-break: keep-all; overflow-wrap: anywhere; }
+.far .prompt span:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
 @media (max-width: 1290px) and (min-aspect-ratio: 21/20) {
   .over.asked .next { justify-content: flex-start; }
 }
@@ -68,7 +68,7 @@
   /* With large letters above it, the code needs more room to be seen whole. */
   .panel.coded { --most: 76vh; max-height: min(calc(100vh - 16px), calc(var(--most) * var(--zoom))); }
   .code { max-width: 27vh; }
-  [data-lang='en'] .meet > footer .seal { padding: 0 4px; font-size: calc(20px / var(--zoom)); }
+  [data-words='spaced'] .meet > footer .seal { padding: 0 4px; font-size: calc(20px / var(--zoom)); }
   .said[data-side='far'] { top: calc(100% + 12px); }
   .said[data-side='near'] { bottom: calc(100% + 12px); }
   .asked .acts .cell { min-width: 58px; }
@@ -87,14 +87,14 @@
   .panel.meet { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
 }
 @media (min-height: 521px) {
-  [data-lang='en'] .meet h1 { font-size: calc(30px / var(--zoom)); }
+  [data-words='spaced'] .meet h1 { font-size: calc(30px / var(--zoom)); }
 }
 @media (max-height: 520px) and (max-aspect-ratio: 21/20) {
   .code { max-width: 44vh; }
   .presence { width: 6px; height: 6px; margin-left: 5px; }
 }
 @media (max-width: 380px) {
-  [data-lang='en'] .meet > footer .cell { padding: 0 8px; font-size: calc(17.5px / var(--zoom)); }
+  [data-words='spaced'] .meet > footer .cell { padding: 0 8px; font-size: calc(17.5px / var(--zoom)); }
   .phrases .cell { padding: 0 10px; font-size: 18px; letter-spacing: 0.02em; text-indent: 0; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) {
@@ -104,6 +104,6 @@
   .coded .scroll > * { grid-column: 1; }
   /* Whole, above the fade at the lower edge: 205 px are taken by what lies over and under it. */
   .code { width: clamp(128px, 100vh - 205px, 51vh); width: clamp(128px, 100dvh - 205px, 51vh); max-width: none; grid-column: 2 !important; grid-row: 1 / span 9; }
-  [data-lang='en'] .meet > footer .seal { padding: 0 4px; font-size: calc(20px / var(--zoom)); }
+  [data-words='spaced'] .meet > footer .seal { padding: 0 4px; font-size: calc(20px / var(--zoom)); }
   .meet h2 { font-size: 22px; }
 }
