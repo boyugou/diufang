@@ -87,8 +87,14 @@ const PARTS: Record<string, Kind> = {
   'Big text': 'big',
   'Notice small': 'small',
   'Notice label': 'button',
+  'Taken small': 'small',
+  'Frame title': 'heading',
+  'PlayOn title': 'heading',
+  'PlayOn note': 'note',
+  'PlayOn names': 'choice',
   Seal: 'seal',
   SealLink: 'seal',
+  Way: 'seal',
   Cell: 'button',
   Sure: 'button',
   h1: 'heading',
@@ -107,6 +113,8 @@ const CALLS: Record<string, Kind[]> = {
   'this.call': ['message', 'message'],
   'this.follow': ['message', 'message'],
   say: ['big', 'small'],
+  warn: ['big', 'small'],
+  undone: ['message', 'message'],
   choose: ['word', 'word', 'label', 'choice'],
   toggle: ['word', 'word', 'label', 'note'],
 };
@@ -205,7 +213,7 @@ function kindOf(n: ts.Node, path: string): Kind {
 }
 
 /** Has a language of its own: the words of the file format, which knows Chinese and English and no others. */
-const APART = ['src/game/notation.ts:WORDS', 'src/game/notation.ts:PHASES', 'src/game/notation.ts:WINNERS', 'src/game/notation.ts:ENDINGS', 'src/game/notation.ts:HEAD'];
+const APART = ['src/game/notation.ts:WORDS', 'src/game/notation.ts:PHASES', 'src/game/notation.ts:WINNERS', 'src/game/notation.ts:ENDINGS', 'src/game/notation.ts:HEAD', 'src/game/notation.ts:SIGNS'];
 
 /** The names in a message, with the forms that are given for each. */
 export function names(parts: Part[], found = new Map<string, Set<string>>()): Map<string, Set<string>> {
