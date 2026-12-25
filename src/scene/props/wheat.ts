@@ -110,8 +110,12 @@ export function wheat(kit: Kit): Part[] {
     {
       object: bunch,
       place(l) {
+        // Only in windows of these shapes is there room for them beside the bars of the interface.
+        const aspect = l.sight?.eye.aspect ?? 1.6;
+        bunch.visible = l.tall ? aspect < 0.62 : aspect > 1.4 && aspect < 1.85;
+        if (!bunch.visible) return;
         const turn = l.tall ? 0.1 : 0.12;
-        const at = l.stand(bunch, -l.clear.x + (l.tall ? 1.4 : 2.2), l.clear.z + (l.tall ? 0.85 : 0.72), turn, 1.3);
+        const at = l.stand(bunch, -l.clear.x + (l.tall ? 1.4 : 2.2 - 2.6 * Math.max(0, 1.6 - aspect)), l.clear.z + (l.tall ? 0.85 : 0.72), turn, 1.3);
         bunch.visible = at.size > 0;
         l.touch(at, 1.3, 0.55, turn, 0.4);
       },

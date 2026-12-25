@@ -32,6 +32,8 @@ function stone(kit: Kit): THREE.BufferGeometry {
   const join = (a: number, b: number) => {
     for (let j = 0; j < sides; j++) index.push(a + j, b + j, a + j + 1, a + j + 1, b + j, b + j + 1);
   };
+  // the last side ends exactly where the first begins, or one would see through the stone there
+  const angle = (j: number) => ((j % sides) / sides) * Math.PI * 2;
   const round = (t: number, a: number) => {
     const g = Math.abs(((a / (Math.PI * 2)) * RIBS + 100) % 1 - 0.5) * 2; // 0 on a rib, 1 in a groove
     const wear = field(t * 5 + 3, Math.cos(a) * 3 + 9) * 0.6 + field(t * 13, Math.sin(a) * 6 + 20) * 0.4;
@@ -51,7 +53,7 @@ function stone(kit: Kit): THREE.BufferGeometry {
     const u = i / steps;
     const t = u - (0.55 * Math.sin(u * Math.PI * 2)) / (Math.PI * 2);
     const from = row(Array.from({ length: sides + 1 }, (_, j) => {
-      const a = (j / sides) * Math.PI * 2;
+      const a = angle(j);
       const { r, worn, deep } = round(t, a);
       return [(t - 0.5) * LONG, r, a, worn, deep, 0];
     }));
@@ -63,7 +65,7 @@ function stone(kit: Kit): THREE.BufferGeometry {
     // hewn flat by eye, a little hollow towards the hole
     for (const k of [1, 0.93, 0.7, 0.42, HOLE / 1.5, HOLE / 1.55, 0]) {
       const from = row(Array.from({ length: sides + 1 }, (_, j) => {
-        const a = (j / sides) * Math.PI * 2;
+        const a = angle(j);
         const { r, deep } = round(end, a);
         const inward = k > 0.95 ? 0 : k < 0.18 ? 0.55 : 0.05 * (1 - k) + 0.03 * field(Math.cos(a) * k * 5 + 30, Math.sin(a) * k * 5) - 0.05;
         const away = k < 0.95 && k > 0.18 ? k * THREE.MathUtils.lerp(r, (THICK + THIN) / 2, 0.6) : k * r;
@@ -99,29 +101,31 @@ function stoneMaterial(kit: Kit) {
     vertex: 'vStone = aStone;',
     fragment: /* glsl */ `
       varying vec3 vStone;
+      // noise, or its mean where the pixels are too coarse for it and it would show as a grid of dots
+      float grain(vec3 q, float f){ return mix(.5, noise(q*f), seen(.45*f*length(fwidth(vQ)))); }
       // the marks of a pointed chisel, side by side at a slant, wherever nothing has worn them away
       float hewn(vec3 q){
         vec2 p = vStone.z > .5 ? q.yz*vec2(1., .8) : vec2(q.x, atan(q.y, q.z)*1.5);
         float u = (p.x*.55 + p.y)*7.5 + 1.3*noise(q*1.7);
-        return smoothstep(.55,.95, sin(u*6.283)*.5+.5)*smoothstep(.42,.60, noise(vec3(p*3.1, floor(u))));
+        return smoothstep(.3,1., sin(u*6.283)*.5+.5)*smoothstep(.42,.60, noise(vec3(p*3.1, floor(u+.25))))*seen(12.*length(fwidth(vQ)));
       }
       // small and ragged, where a harder grain fell out
-      float pocks(vec3 q){ return smoothstep(.60,.78, .62*noise(q*19.+3.)+.38*noise(q*41.))*smoothstep(.42,.62, noise(q*2.3+5.))*seen(24.*length(fwidth(vQ))); }
+      float pocks(vec3 q){ return smoothstep(.60,.78, .62*noise(q*19.+3.)+.38*noise(q*41.))*smoothstep(.42,.62, noise(q*2.3+5.))*seen(14.*length(fwidth(vQ))); }
       float relief(vec3 q){
         float rough_ = 1.-.8*vStone.x;
-        // the ends are broken off in facets, with an edge between any two of them
-        float facets = abs(noise(q*5.5+2.)-.5)+.5*abs(noise(q*12.5)-.5);
-        float h = .055*facets*vStone.z + .030*fbm(q*3.1)*rough_;
+        // the ends were broken off in facets, and the edges between those are worn by now
+        float facet = abs(noise(q*4.3+2.)-.5);
+        float h = .075*facet*facet/(facet+.16)*vStone.z + .030*fbm(q*3.1)*rough_;
         #ifndef LIGHT
-        h += .016*noise(q*13.)*rough_ + .006*noise(q*31.)*rough_*seen(31.*length(fwidth(vQ))) - .014*hewn(q)*rough_ - .012*pocks(q);
+        h += (.016*grain(q, 13.) + .006*grain(q, 31.))*rough_ - .014*hewn(q)*rough_ - .012*pocks(q);
         #endif
         return h;
       }
       void surf(inout Surf s){
-        vec3 q = vQ; float n = fbm(q*1.3), m = fbm(q*5.+4.), g = .45*noise(q*46.)+.55*noise(q*21.+7.);
+        vec3 q = vQ; float n = fbm(q*1.3), m = fbm(q*5.+4.), g = .35*grain(q, 46.)+.4*grain(q+.3, 21.)+.25*grain(q+.6, 9.);
         vec3 c = mix(${rgb('#74716a')}, ${rgb('#a8a294')}, smoothstep(.25,.75, .6*n+.5*m));
         c *= .74+.50*g;
-        c = mix(c, ${rgb('#d8d2c2')}, .28*smoothstep(.70,.92, noise(q*23.+4.))*smoothstep(.35,.65, noise(q*1.7+1.)));
+        c = mix(c, ${rgb('#d8d2c2')}, .28*smoothstep(.70,.92, grain(q+.2, 23.))*smoothstep(.35,.65, noise(q*1.7+1.)));
         c = mix(c, ${rgb('#5f635f')}, .5*smoothstep(.62,.8, noise(q*vec3(1.6,5.,5.)+2.)));
         c = mix(c, c*1.22+.02, vStone.x*.7);
         c *= 1.-.22*hewn(q)*(1.-vStone.x);
@@ -130,6 +134,8 @@ function stoneMaterial(kit: Kit) {
         float up = smoothstep(.0,.9, normalize(vNormal*mat3(viewMatrix)).y);
         float dust = max(vStone.y*.95, smoothstep(.5,.75, fbm(q*2.6+8.))*(.35+.4*up));
         c = mix(c, ${rgb('#c9a871')}*(.8+.4*m), .82*dust*(1.-.55*vStone.x));
+        // dirt sits at the very bottom, where hardly any light gets to
+        c *= 1.-.6*smoothstep(.65,1., vStone.y)*(1.-vStone.z);
         float hole = vStone.z*(1.-smoothstep(${(HOLE * 0.98).toFixed(3)}, ${(HOLE * 1.1).toFixed(3)}, length(q.yz)));
         c = mix(c, ${rgb('#2b2119')}, hole);
         s.colour = c;
@@ -149,16 +155,12 @@ function rope(kit: Kit, path: THREE.Vector3[], r: number, steps: number) {
 function ropeMaterial(kit: Kit, turns: number) {
   return kit.surface({
     name: 'rope',
-    relief: true,
-    crisp: true,
     vertexPars: 'attribute vec2 aRound; varying vec2 vRound;',
     vertex: 'vRound = aRound;',
     fragment: /* glsl */ `
       varying vec2 vRound;
-      float lay(){ return abs(cos(1.5*vRound.x + vRound.y*${turns.toFixed(1)})); }
-      float relief(vec3 q){ return .045*lay(); }
       void surf(inout Surf s){
-        float strand = lay(), hair = noise(vec3(vRound.x*5., vRound.y*${(turns * 5).toFixed(1)}+vRound.x*9., 2.));
+        float strand = abs(cos(1.5*vRound.x + vRound.y*${turns.toFixed(1)})), hair = noise(vec3(vRound.x*5., vRound.y*${(turns * 5).toFixed(1)}+vRound.x*9., 2.));
         s.colour = mix(${rgb('#5f4a2e')}, ${rgb('#b39a6c')}, strand*(.5+.6*hair));
         s.rough = .9;
         s.open = .35+.65*strand;

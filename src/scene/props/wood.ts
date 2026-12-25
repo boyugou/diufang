@@ -41,8 +41,6 @@ export function tell(g: THREE.BufferGeometry, seed: number, long: number, thick:
 export function woodMaterial(kit: Kit, name: string, o: { pale: string; dark: string; dust: string; gloss: number }) {
   return kit.surface({
     name: `wood-${name}`,
-    relief: true,
-    crisp: true,
     vertexPars: 'attribute vec2 aRound; attribute vec3 aWood; varying vec2 vRound; varying vec3 vWood;',
     vertex: 'vRound = aRound; vWood = aWood;',
     fragment: /* glsl */ `
@@ -57,9 +55,8 @@ export function woodMaterial(kit: Kit, name: string, o: { pale: string; dark: st
         return vec3(ring*9. + vWood.x*30., along*.9 + near_*1.6);
       }
       float crack(vec3 f){ return smoothstep(.74,.86, noise(vec3(f.xy*.75, f.z*.42)+3.)); }
-      float relief(vec3 q){ if(vRound.y < 0. || vRound.y > 1.) return 0.; vec3 f = fibre(); return .010*noise(f) + .006*noise(f*vec3(2.7,2.7,1.5)) - .030*crack(f); }
       void surf(inout Surf s){
-        vec3 f = fibre(); float a = noise(f), b = noise(f*vec3(3.1,3.1,1.7)), c0 = crack(f), n = fbm(vQ*1.1+vWood.x*9.);
+        vec3 f = fibre(); float a = noise(f), b = mix(.5, noise(f*vec3(3.1,3.1,1.7)), seen(16.*vWood.z*fwidth(vRound.x))), c0 = crack(f), n = fbm(vQ*1.1+vWood.x*9.);
         vec3 c = mix(${rgb(o.dark)}, ${rgb(o.pale)}, smoothstep(.15,.85, .55*a+.30*b+.35*n));
         c = mix(c, c*vec3(1.12,.98,.80), smoothstep(.45,.7, n));
         c = mix(c, ${rgb('#2c2014')}, .75*c0);
