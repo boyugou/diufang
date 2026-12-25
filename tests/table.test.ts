@@ -16,7 +16,6 @@ function sit() {
   const done = Object.assign([] as string[], { back: 0, marks: [] as Mark[] });
   const stage = {
     near: false,
-    close: false,
     time: { finish: nothing, wait: async () => {} },
     layout: { point: () => ({ distanceTo: () => 0 }) },
     play: () => new Promise<void>((done) => (land = done)),
@@ -35,7 +34,6 @@ function sit() {
     table,
     /** what the stage was told to aim at, after how much of that a stone was last put back, and what is marked */
     done,
-    stage,
     async land() {
       land();
       for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -310,44 +308,43 @@ describe('a quick tap where points are close together', () => {
   });
 });
 
-it('shows on a large board where the last stone came from and what was taken, until the next one moves', async () => {
-  const { table, stage, done, land } = sit();
-  const large = presetById('shiwufang')!.engine;
-  // A game in which somebody has moved, taken something, and the other one has moved after that.
+it.each(['wufang', 'shiwufang'])('shows where the last stone came from and what was taken, until the next one moves: %s', async (id) => {
+  const { table, done, land } = sit();
+  const rule = presetById(id)!.engine;
+  // Games in which anything is played, until in one of them somebody has moved and then taken something.
   const e = new Engine(wasm);
-  e.setRule(large);
-  const actions: number[] = [];
-  const after: number[] = [];
-  for (let k = 1; after.length < 1 && actions.length < 3000; k = (k * 16807) % 2147483647) {
+  e.setRule(rule);
+  let actions: number[] = [];
+  for (let k = 1, found = false; !found; k = (k * 16807) % 2147483647) {
     const legal = e.actions();
-    const v = e.view();
-    // Whatever makes a shape is found soon when everything is tried.
+    if (!legal.length) {
+      e.reset();
+      actions = [];
+      continue;
+    }
+    const { side, phase } = e.view();
     const a = legal[k % legal.length];
-    const { side } = v;
     e.apply(a);
     actions.push(a);
-    if (kindOf(a) === TAKE && v.phase === Phase.Move && !e.view().pending && e.view().side !== side) after.push(actions.length);
+    const v = e.view();
+    found = kindOf(a) === TAKE && phase === Phase.Move && v.phase === Phase.Move && !v.pending && v.side !== side;
   }
-  const n = after[0];
+  const n = actions.length;
   let i = n - 1;
   const taken: number[] = [];
   for (; kindOf(actions[i]) === TAKE; i--) taken.unshift(toOf(actions[i]));
   const sorts = () => done.marks.map((m) => `${m.kind} ${m.p}`).sort();
-  const now = [`last ${toOf(actions[i])}`];
-  const more = [`left ${fromOf(actions[i])}`, ...taken.map((p) => `gone ${p}`)];
+  const all = [`last ${toOf(actions[i])}`, `left ${fromOf(actions[i])}`, ...taken.map((p) => `gone ${p}`)].sort();
 
-  table.open(large, { actions: actions.slice(0, n) });
+  table.open(rule, { actions });
   table.refresh();
-  expect(sorts()).toEqual(now);
-  stage.close = true;
-  table.refresh();
-  expect(sorts()).toEqual([...now, ...more].sort());
+  expect(sorts()).toEqual(all);
   // In a review it is the same, and one step back nothing has been taken yet.
   void table.show(n - 1);
   expect(sorts().filter((s) => s.startsWith('gone'))).toEqual([]);
   void table.show(n);
   await land();
-  expect(sorts()).toEqual([...now, ...more].sort());
+  expect(sorts()).toEqual(all);
   table.hands.value = 'both';
   void table.act(table.options[0]);
   await land();

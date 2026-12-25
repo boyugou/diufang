@@ -105,9 +105,9 @@ float collar(vec2 p, float seed){
   return smoothstep(.40,.45,r)*(1.-smoothstep(.52+.06*uFirm,.58+.07*uFirm,r));
 }
 // Where a stone has lain: how far from the middle of that, 1 at its edge.
-float bed(vec2 p, float seed){ return (length(p*vec2(1.,1.1)) + .11*(noise(p*3.4+seed*5.)-.5) + .020*(noise(p*38.)-.5))/.46; }
+float bed(vec2 p, float seed){ return (length(p*vec2(1.,1.1)) + .11*(noise(p*3.4+seed*5.)-.5) + .020*(noise(p*38.)-.5))/mix(.36,.46,uFirm); }
 float height(vec2 p, float kind, float k, float seed){
-  if(kind>9.5){ float r = bed(p,seed); return k*(-mix(.66,.90,max(uSnow,uNight))*(1.-smoothstep(.74,1.,r))+(.26+.36*noise(p*34.+seed))*bell((r-1.12)/.10)); }
+  if(kind>9.5){ float r = bed(p,seed); return k*mix(.62,1.,uFirm)*(-mix(.66,.90,max(uSnow,uNight))*(1.-smoothstep(.74,1.,r))+(.26+.36*noise(p*34.+seed))*bell((r-1.12)/.10)); }
   if(kind>4.5) return k*(-mix(.58,.86,uFirm)*collar(p,seed)+(.14+.30*noise(p*34.+seed)+.24*uFirm)*bell((length(p)-.60-.065*uFirm)/.035));
   if(kind>.5&&kind<1.5) return dent(p,k,seed);
   return groove(p,kind,k,seed);
