@@ -412,12 +412,14 @@ export class Table implements StageInput {
     const down = this.pressed;
     this.pressed = null;
     if (!this.mine || !down) return;
-    const aimed = this.aimed.value;
+    // Who has taken up another stone is through with the one that hangs there.
+    const aimed = this.picked.value === down.from ? this.aimed.value : null;
     if (aimed !== null) {
       if (p < 0) return this.letGo();
-      // Near the stone that hangs there nothing else can be meant, unless it could hang there as well.
+      // Near what hangs there nothing else can be meant, unless it could hang there as well or goes back to where it came from.
       const { cols } = this.rule;
-      if (Math.max(Math.abs((p % cols) - (aimed % cols)), Math.abs(Math.floor(p / cols) - Math.floor(aimed / cols))) < 2 && this.wish(p) === null) p = aimed;
+      const beside = Math.max(Math.abs((p % cols) - (aimed % cols)), Math.abs(Math.floor(p / cols) - Math.floor(aimed / cols))) < 2;
+      if (beside && p !== down.from && this.wish(p) === null) p = aimed;
     }
     if (!sure && p !== aimed && this.mistakable(p)) return this.hang(p);
     this.wait(null);

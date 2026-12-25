@@ -201,6 +201,31 @@ describe('a quick tap where points are close together', () => {
     expect(done[done.length - 1]).toBe(`play ${PLACE | p}`);
   });
 
+  it('goes back, or gives way to another stone, when one of these is tapped right beside it', () => {
+    const { table, dab, done } = begin(game((v) => v.phase === Phase.Move && !v.pending && v.cells.filter((c) => !c).length > 20));
+    const steps = table.options.map((a) => [fromOf(a), toOf(a)]);
+    const goes = (a: number, b: number) => steps.some(([x, y]) => x === a && y === b);
+    const near = steps.filter(([a, b]) => beside(b).includes(a) && beside(b).some((q) => goes(a, q)));
+    const [from, to, other] = near.map(([a, b]) => [a, b, beside(b).find((q) => q !== a && steps.some(([x]) => x === q))!]).find((x) => x[2] !== undefined)!;
+    const hang = () => {
+      dab(from);
+      dab(to);
+      expect([table.aimed.value, table.picked.value]).toEqual([to, from]);
+    };
+    hang();
+    dab(from);
+    expect([table.aimed.value, table.picked.value]).toEqual([null, null]);
+    hang();
+    dab(other);
+    expect([table.aimed.value, table.picked.value]).toEqual([null, other]);
+    expect(done.filter((d) => d.startsWith('play'))).toEqual([]);
+    // A finger that misses the point by one otherwise means the stone that hangs there.
+    table.cancel();
+    hang();
+    dab(beside(to).find((q) => q !== from && !goes(from, q) && !steps.some(([x]) => x === q))!);
+    expect(done.filter((d) => d.startsWith('play')).length).toBe(1);
+  });
+
   it('is let go of beside the board, by Escape, by a hint, and when the turn is over', () => {
     const { table, dab, done } = begin();
     const p = toOf(table.options[9]);
