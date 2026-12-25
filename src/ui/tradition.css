@@ -38,12 +38,14 @@
 /* As far down as LINE in tradition.tsx. */
 .past .ride .pebble { position: sticky; display: block; top: calc(36% - 12px); margin-left: -13.5px; }
 
-/* ---- what it is called ---- */
+/* ---- what it is called: a line for each name, with its places behind it ---- */
 
-.past .called { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); column-gap: 18px; padding-top: 10px; }
-.past .called li { padding: 11px 0 12px; border-top: 1px solid var(--rule); font-size: inherit; color: inherit; }
-.past .called b { font: 400 27px/1.2 var(--display); letter-spacing: 0.06em; }
-.past .called i { margin-left: 8px; font-style: normal; font-size: 14px; color: var(--soft); }
+.past .land { padding-top: 26px; }
+.past .land h3 { padding-bottom: 7px; border-bottom: 1px solid var(--rule); }
+.past .aliases { padding-top: 7px; }
+.past .aliases li { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; column-gap: 14px; padding: 5px 0; font-size: inherit; color: inherit; }
+.past .aliases b { font: 400 24px/1.35 var(--display); letter-spacing: 0.06em; }
+.past .aliases i { margin-right: 6px; font-style: normal; font-size: 15px; color: var(--white); }
 
 /* ---- what people say: a scroll of columns, which goes on in the next row ---- */
 

@@ -164,6 +164,7 @@ const SPECIAL: Record<string, Kind> = {
   'src/content/tradition.ts:title': 'heading',
   'src/content/tradition.ts:when': 'heading',
   'src/content/tradition.ts:what': 'heading',
+  'src/content/tradition.ts:land': 'heading',
   'src/content/tradition.ts:from': 'note',
   'src/content/tradition.ts:quotes': 'quote',
   'src/content/tradition.ts:EVENING': 'quote',
