@@ -120,8 +120,8 @@ const whole = (html: string) =>
 /** Nobody sees these, so no font has to have them. */
 const UNSEEN = /[\u00ad\u200b\u2060]/g;
 
-/** Besides headings, what is only as large as its column allows, see `--long` in site.css. The last two stand in one line. */
-const SIZED = /(?:^| )(?:last|slip|year|seal|plaque cell)(?: |$)/;
+/** Besides headings, what is only as large as its column allows, see `--long` in site.css. A seal and a field to press have one line. */
+const SIZED = /(?:^| )(?:last|slip|year|seal|plaque cell|land-\d)(?: |$)/;
 const ONE = /(?:^| )(?:seal|plaque cell)(?: |$)/;
 /** What stands upright where characters do, from its first to its last one. */
 const UPRIGHT = /(?:^| )(?:big|slip)(?: |$)/;

@@ -181,9 +181,9 @@ main:focus { outline: 0; }
   line-height: var(--lines);
   letter-spacing: 0.02em;
 }
-.slip span { display: block; padding: 5px 9px 6px; }
+.slip > span { display: block; padding: 5px 9px 6px; }
 [data-words='dense'] .slip, .slip[lang='zh-CN'] { letter-spacing: 0.14em; }
-[data-words='dense'] .slip span, .slip[lang='zh-CN'] span { writing-mode: vertical-rl; white-space: nowrap; padding: 9px 5px 5px; }
+[data-words='dense'] .slip > span, .slip[lang='zh-CN'] > span { writing-mode: vertical-rl; white-space: nowrap; padding: 9px 5px 5px; }
 /* Where there is no room for a name in one line, the slip closes tightly around two: what it asks for is either far too much or less than nothing, and is held back at both ends. */
 [data-words='spaced'] .two { --one: calc(var(--wide) * 1.02em + 38px); min-width: min-content; width: calc((100% - var(--one)) * 999); max-width: max-content; }
 /* On a photograph the second line goes on top of the first: no name hides more of the board than another. */
@@ -201,8 +201,8 @@ main:focus { outline: 0; }
  * writes down how many em it takes, see measure.ts. Those that stand upright are no longer than their --most characters
  * of the full size would be.
  */
-h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b { font-size: min(var(--size, 26px), calc(var(--room) / var(--long, 1))); }
-[data-words='dense'] .big, [data-words='dense'] .slip, [data-words='dense'] .under h1, [data-words='dense'] .leaf h1 { font-size: min(var(--size), calc(var(--size) * var(--most, 5.2) / var(--long, 1))); }
+h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b { --long: 1; font-size: min(var(--size, 26px), calc(var(--room) / var(--long))); }
+[data-words='dense'] .big, [data-words='dense'] .slip, [data-words='dense'] .under h1, [data-words='dense'] .leaf h1 { font-size: min(var(--size), calc(var(--size) * var(--most, 5.2) / var(--long))); }
 
 /* A heading with what is said first below or beside it. */
 .big { --size: 58px; line-height: max(1.04, var(--lines)); }
@@ -333,7 +333,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   .stele .first:hover::before { opacity: 1; filter: brightness(1.1); }
 }
 .stele .first:focus-visible { outline-color: #fff; }
-.colophon span { display: block; }
+.colophon > span { display: block; }
 [data-words='dense'] .stele h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* A box around upright text is upright as well. In one that is not, Safari keeps the width of the columns when a telephone is turned and their letters grow. */
 [data-words='dense'] .stele .cell { writing-mode: vertical-rl; justify-content: flex-start; padding: 17px 11px 0; font-size: 30px; letter-spacing: 0.12em; white-space: nowrap; }
@@ -342,7 +342,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 /* not mirrored */ [data-words='spaced'] .stele { flex-wrap: wrap; right: 21px; }
 [data-words='spaced'] .stele h1 { --size: 34px; flex: 1 0 100%; padding: 5px 16px 0; line-height: max(1.15, var(--lines)); order: -2; }
 [data-words='spaced'] .colophon { flex: 1 0 100%; order: -1; padding: 3px 16px 10px; border: 0; border-bottom: 1px solid var(--rule); color: var(--soft); font: 400 15px/max(1.42, var(--lines)) var(--text); text-wrap: balance; }
-[data-words='spaced'] .colophon span + span { display: none; }
+[data-words='spaced'] .colophon > span + span { display: none; }
 [data-words='spaced'] .stele .cell { flex: 1 0 auto; min-height: 54px; font-size: 22px; letter-spacing: 0; }
 [data-words='spaced'] .stele .first { flex-grow: 1.6; font-size: 28px; }
 
@@ -390,7 +390,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .black .lead > p, .places .lead > p { max-width: 34em; }
 .quotes { margin-top: 56px; }
 .quotes blockquote { --size: 27px; line-height: max(1.4, var(--lines)); }
-.quotes blockquote span { display: block; }
+.quotes blockquote > span { display: block; }
 .quotes figcaption { color: var(--soft); font-size: 14px; }
 [data-words='dense'] .quotes { display: flex; flex-direction: row-reverse; justify-content: space-between; }
 [data-words='dense'] .quotes figure { writing-mode: vertical-rl; }
@@ -586,7 +586,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 .legends { margin: 18px 0 30px; border-top: 1px solid var(--line); }
 .legends li { padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
 .legends h4 { --size: 24px; padding-bottom: 4px; line-height: max(1.35, var(--lines)); }
-.legends h4 span:first-child { margin-right: 10px; opacity: 0.5; }
+.legends h4 > span:first-child { margin-right: 10px; opacity: 0.5; }
 .bottom { padding-top: 22px; font-size: 26px; line-height: max(1.4, var(--lines)); }
 
 /* ---- what it is called: the province as a board, and its names in lines ---- */
@@ -655,7 +655,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 @media (max-width: 349px) {
   [data-words='dense'] .asks section { display: block; }
   [data-words='dense'] .asks .slip { margin-bottom: 22px; }
-  [data-words='dense'] .asks .slip span { writing-mode: horizontal-tb; padding: 5px 6px 6px 9px; }
+  [data-words='dense'] .asks .slip > span { writing-mode: horizontal-tb; padding: 5px 6px 6px 9px; }
 }
 .asked { padding-bottom: 44px; }
 .asked h3 { --size: 25px; line-height: max(1.35, var(--lines)); word-break: keep-all; }
@@ -776,7 +776,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   [data-words='dense'] .colophon { padding: calc(30px * var(--k)) calc(18px * var(--k)) calc(26px * var(--k)) calc(14px * var(--k)); font-size: calc(21px * var(--k)); line-height: 1.9; }
   [data-words='spaced'] .stele h1 { --size: calc(62px * var(--k)); padding: calc(16px * var(--k)) calc(24px * var(--k)) 0; }
   [data-words='spaced'] .colophon { padding: calc(10px * var(--k)) calc(24px * var(--k)) calc(22px * var(--k)); font-size: calc(17px * var(--k)); line-height: 1.5; }
-  [data-words='spaced'] .colophon span + span { display: block; margin-top: 6px; }
+  [data-words='spaced'] .colophon > span + span { display: block; margin-top: 6px; }
   [data-words='spaced'] .stele .cell { min-height: calc(72px * var(--k)); font-size: calc(25px * var(--k)); }
   [data-words='spaced'] .stele .first { font-size: calc(36px * var(--k)); }
 }
@@ -842,16 +842,16 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   .dig .lead, .points .lead { --room: calc(var(--all) / 3 - 30px); grid-column: 1 / 5; align-self: start; position: -webkit-sticky; position: sticky; top: 56px; }
   .dig .lead + div { grid-column: 5 / -1; }
   .years { margin-top: 12px; }
-  .years li { display: grid; grid-template-columns: 3fr 5fr; column-gap: 32px; padding: 30px 0 34px; }
+  .years li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); column-gap: 32px; padding: 30px 0 34px; }
   .years h3 { --size: 27px; --room: calc(var(--all) / 4 - 18px); display: block; }
-  .years h3 span { display: block; }
+  .years h3 > span { display: block; }
   .years .year { --size: 84px; }
   .years h3 + div { padding-top: 16px; }
   .then { --size: 38px; padding-top: 76px; }
   .legends { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 44px; margin: 26px 0 40px; }
   .legends li { padding: 22px 0 26px; }
   .legends h4 { --room: calc(var(--all) * 2 / 9 - 35px); }
-  .legends h4 span:first-child { display: block; }
+  .legends h4 > span:first-child { display: block; }
   .bottom { padding-top: 34px; font-size: 34px; }
 
   .lands { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; column-gap: 44px; padding: 0 0 130px; }
@@ -973,7 +973,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   [data-words='dense'] .leaf h1 { --size: 84px; }
   .leaf .seal { --room: calc(var(--all) * 0.43 - 106px); padding: 0 22px; }
   .facts dl > div { display: block; }
-  .years .year { --size: 64px; }
+  .years .year { --size: min(64px, 6.5vw); }
   .take h3 { --size: 24px; }
   /* Three columns are too narrow for a language with long words: here each has its name beside it. */
   [data-words='spaced'] .legends { display: block; }

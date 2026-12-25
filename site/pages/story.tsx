@@ -4,8 +4,11 @@ import { Shaanxi } from '../map';
 import { Now, Onward, Opening, Quote, Seal, Shell, Slip } from '../parts';
 import { Photo, play, say, t, to } from '../site';
 
-/** The figures of a year stand out, whatever a language writes around them; a dash from one year to the next is one of them. */
-const large = (when: string) => when.split(/(\d+(?:–\d+)?)/).map((part, i) => (i % 2 ? <b class="year">{part}</b> : part));
+/**
+ * The figures of a year stand out, whatever a language writes around them; a dash from one year to the next is one of
+ * them. Being so large they may need two lines, and not every browser ends one at a dash by itself, or before a long word.
+ */
+const large = (when: string) => when.split(/(\d+(?:–\d+)?)/).map((part, i) => (i % 2 ? <b class="year">{part.replace('–', '–\u200b')}</b> : part.replace(/^-\u2060?(?=\p{L}{4})/u, '-\u200b')));
 
 /** What is written about the game, down through the years, what those say who play it, and what nobody has found yet. */
 export function Story() {
