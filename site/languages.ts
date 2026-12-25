@@ -1,6 +1,6 @@
 import type { Words } from '../src/i18n';
 import { isSource, LANGUAGES as ALL, type Lang, type Language as Spoken } from '../src/languages';
-import { gameOf, textsOf, type Texts } from './texts';
+import { gameOf, missing, pairs, textsOf, type Texts } from './texts';
 
 export type { Texts };
 
@@ -18,7 +18,12 @@ export interface Language extends Spoken {
   words?: Words;
 }
 
-const full = (tag: string) => new Intl.Locale(tag).maximize();
+const known = new Map<string, Intl.Locale>();
+/** `pt-BR` with everything it leaves out: pt-Latn-BR. */
+function full(tag: string): Intl.Locale {
+  if (!known.has(tag)) known.set(tag, new Intl.Locale(tag).maximize());
+  return known.get(tag)!;
+}
 /** Everybody who reads it, wherever they live: `pt` and not only Brazil. A language with two scripts has readers of each, `zh-Hans` and `zh-Hant`. */
 const readers = (tag: string) => {
   const { language, script } = full(tag);
@@ -27,13 +32,18 @@ const readers = (tag: string) => {
 /** A language and a country. Those who read these cards know Arabic without one, and call it so. */
 const locale = (tag: string) => (({ language, region }) => `${language}_${language === 'ar' ? 'AR' : region}`)(full(tag));
 
+/** A language has pages as soon as this part of their texts is translated. It keeps them when a few new ones come in English at first. */
+const ENOUGH = 0.9;
+/** Languages that somebody has begun to translate and that have no pages yet, with how many texts they lack. */
+export const COMING = new Map(ALL.map((l): [Lang, number] => [l.id, missing(l.id).length]).filter(([id, open]) => textsOf(id) && open > pairs().length * (1 - ENOUGH)));
+
 /**
  * The languages of the site, in the order of the game: every one whose texts are in texts/. The menu, the paths and what
  * search engines are told all follow from this list. Chinese stands at the root.
  */
 export const LANGUAGES: Language[] = ALL.flatMap((l) => {
   const texts = textsOf(l.id);
-  return texts ? [{ ...l, path: l.id === 'zh' ? '' : `${l.id}/`, readers: readers(l.tag), locale: locale(l.tag), texts, words: gameOf(l.id) }] : [];
+  return texts && !COMING.has(l.id) ? [{ ...l, path: l.id === 'zh' ? '' : `${l.id}/`, readers: readers(l.tag), locale: locale(l.tag), texts, words: gameOf(l.id) }] : [];
 });
 
 /** Those that one can choose in the game. A new one may be there before it has pages here. */

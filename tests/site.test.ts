@@ -7,6 +7,7 @@ import { theirs } from '../src/speak';
 import { covered, filesOf, type Kind } from '../site/faces';
 import { inOrder, LANGUAGES, SPOKEN, whoAsks } from '../site/languages';
 import { mirror } from '../site/mirror';
+import { missing } from '../site/texts';
 import { ASKED } from '../site/pages/yours';
 import { charactersOf } from '../scripts/letters';
 import { assets, drawn, HOME, lists, pages, printed } from '../site/make';
@@ -253,9 +254,15 @@ describe('the website', () => {
   it('leaves nothing in English in another language', () => {
     // Three words in a row that stand on the English page as well were forgotten, unless they are what a font or a source is called.
     const said = (html: string) => every(html.slice(html.indexOf('<body')).replace(/<(script|style|noscript)[\s\S]*?<\/\1>|<a href="https?:[^>]*>[^<]*<\/a>/g, ''), />([^<]+)</g).map((x) => x.replace(/[\u00a0\s]+/g, ' ').trim()).filter((x) => /[a-z]+ [a-z]+ [a-z]+/i.test(x));
-    for (const page of of('')) {
-      const english = new Set(said(text(`en/${page}`)));
-      for (const l of LANGUAGES) if (l.words) expect(said(text(l.path + page)).filter((x) => english.has(x) && !/^(?:SIL |Noto |ZCOOL )/.test(x)), l.path + page).toEqual([]);
+    const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[\u00a0\s]+/g, ' ');
+    for (const l of LANGUAGES) {
+      if (!l.words) continue;
+      // Nobody has translated these yet, and the files say so.
+      const open = [...missing(l.id), ...Object.values(l.words).flatMap((t) => Object.values(t)).filter((t) => !t[l.id])].map((t) => plain(t.en!));
+      for (const page of of('')) {
+        const english = new Set(said(text(`en/${page}`)));
+        expect(said(text(l.path + page)).filter((x) => english.has(x) && !/^(?:SIL |Noto |ZCOOL )/.test(x) && !open.some((o) => o.includes(x))), l.path + page).toEqual([]);
+      }
     }
   });
 

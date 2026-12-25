@@ -10,7 +10,7 @@ import { L, lang, learn } from '../src/i18n';
 import type { Lang } from '../src/languages';
 import { Icon } from '../src/ui/icons';
 import { facesFor, range } from './faces';
-import { LANGUAGES, whoAsks, type Language } from './languages';
+import { COMING, LANGUAGES, whoAsks, type Language } from './languages';
 import { mirror } from './mirror';
 import { Card, Front } from './pages/front';
 import { How } from './pages/how';
@@ -21,6 +21,7 @@ import { Yours } from './pages/yours';
 import { render, type Page } from './render';
 import { Asking, Sheet } from './sheet';
 import { enter, file as fileOf, spoken, styles, type Site } from './site';
+import { missing } from './texts';
 import type { WayId } from './ways';
 
 /** Every page of the site, by the folder it stands in. Each language has all of them. */
@@ -159,6 +160,13 @@ export function lists() {
     'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`,
     'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${HOME}sitemap.xml\n`,
   };
+}
+
+/** What somebody should know who builds the site: which languages lack something. */
+export function news() {
+  const named = (all: (readonly [string, number])[]) => all.map(([id, open]) => `${id} (${open})`).join(', ');
+  const some = LANGUAGES.map((l) => [l.id, missing(l.id).length] as const).filter(([, open]) => open);
+  return [...(COMING.size ? [`no pages yet, with this many texts missing: ${named([...COMING])}`] : []), ...(some.length ? [`some texts are in English: ${named(some)}`] : [])];
 }
 
 export const size = (file: string) => statSync(file).size;

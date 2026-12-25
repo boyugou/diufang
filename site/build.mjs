@@ -17,12 +17,13 @@ process.chdir(root);
 const seconds = () => `${(performance.now() / 1000).toFixed(1)} s`;
 
 async function build() {
-  const { assets, downloads, drawn, lists, pages, printed, size } = await load('/site/make.tsx');
+  const { assets, downloads, drawn, lists, news, pages, printed, size } = await load('/site/make.tsx');
   const { html, apk } = downloads();
   if (!quick && !(existsSync(html) && existsSync('dist/index.html'))) throw new Error('dist/ does not hold the whole game. `npm run site` builds it first.');
   const { files, names } = await assets();
   const written = pages(names, { html: existsSync(html) ? size(html) : 0, apk: apk && size(apk) });
   console.log(`${written.size} pages after ${seconds()}`);
+  for (const line of news()) console.log(line);
   if (!quick) {
     const made = await prints(drawn(names), files, root);
     for (const [name, address] of printed()) files.set(address, made.out.get(name));
