@@ -319,8 +319,9 @@ a.cell { color: inherit; }
   .stele .first:hover::before { opacity: 1; filter: brightness(1.1); }
 }
 .stele .first small { color: rgb(255 255 255 / 0.86); font: 400 13px/1.3 var(--text); letter-spacing: 0.08em; }
-.colophon { white-space: pre-line; color: var(--soft); }
-[data-words='dense'] .colophon { writing-mode: vertical-rl; white-space: pre; border-left: 1px solid var(--rule); padding: 24px 12px 0 10px; font: 400 14.5px/1.75 var(--display); letter-spacing: 0.22em; }
+.colophon { color: var(--soft); }
+.colophon span { display: block; }
+[data-words='dense'] .colophon { writing-mode: vertical-rl; white-space: nowrap; border-left: 1px solid var(--rule); padding: 24px 12px 0 10px; font: 400 14.5px/1.75 var(--display); letter-spacing: 0.22em; }
 [data-words='spaced'] .stele h1 { font: 400 46px/1 var(--display); padding: 14px 20px 16px; }
 [data-words='spaced'] .colophon { border-top: 1px solid var(--rule); padding: 13px 20px 12px; font-size: 13px; line-height: 1.5; text-wrap: balance; }
 [data-words='spaced'] .stele { flex-direction: column; min-width: 232px; }

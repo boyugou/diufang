@@ -99,7 +99,13 @@ export function HomePage() {
                   <b>{i.label}</b>
                 </Cell>
               ))}
-              <p class="colophon">{L('关中地头棋\n四子围一格叫方\n成一方掐一子', 'A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.')}</p>
+              <p class="colophon">
+                {L('关中地头棋\n四子围一格叫方\n成一方掐一子', 'A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.')
+                  .split('\n')
+                  .map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+              </p>
             </>
           )}
         </Plaque>
