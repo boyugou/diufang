@@ -21,6 +21,8 @@
 .rules .book { padding: 0 20px 44px; line-height: 1.85; }
 .rules .book p, .rules .book small, .rules .book li { text-wrap: pretty; }
 [data-words='dense'] .rules .book p, [data-words='dense'] .rules .book li { text-align: justify; }
+/* Lines that end with a phrase are of different lengths, and would be pulled apart. */
+[data-words='dense'] .rules .book p:lang(ja), [data-words='dense'] .rules .book li:lang(ja) { text-align: start; }
 /* Safari makes all lines shorter to have a longer last one, and then pulls them apart again. */
 @supports (font: -apple-system-body) { [data-words='dense'] .rules .book p, [data-words='dense'] .rules .book li { text-wrap: wrap; } }
 [data-words='spaced'] .rules .book { line-height: 1.6; }
@@ -55,7 +57,7 @@
 .rules .shapes .mini { width: min(58px, 76%); height: auto; margin-bottom: 8px; }
 .rules .shapes b { font-size: min(18px, var(--fit)); line-height: 1.25; }
 .rules .shapes small { font: 400 13px/1.35 var(--text); letter-spacing: 0; }
-.rules .shapes [data-tight] .cell { padding-left: 1px; padding-right: 1px; }
+.rules .shapes [data-tight] .cell, [data-words='dense'] .rules .shapes .cell { padding-left: 1px; padding-right: 1px; }
 .rules .shapes [data-tight] b { font-size: min(15.5px, var(--fit)); letter-spacing: 0; }
 [data-words='spaced'] .rules .shapes b { font-size: min(16px, var(--fit)); line-height: 1.15; }
 .rules .shapes b::first-letter, .rules .stepper .row-text > span::first-letter { text-transform: uppercase; }
@@ -75,8 +77,9 @@
 }
 .rules.read .text > .tell { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--rule); }
 
-.rules.read > footer { display: flex; align-items: center; gap: 8px; }
-.rules.read > footer .cell { flex: 0 1 auto; padding: 8px 14px; text-align: center; font-size: calc(19px / var(--zoom)); line-height: 1.15; text-wrap: balance; }
+/* The second button may take two lines, and has one of its own if even that is too much. */
+.rules.read > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rules.read > footer .cell { flex: 1000 1 auto; width: min-content; max-width: max-content; padding: 8px 14px; text-align: center; font-size: calc(19px / var(--zoom)); line-height: 1.15; text-wrap: balance; }
 
 /* ---- to change ---- */
 

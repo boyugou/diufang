@@ -55,8 +55,8 @@ const facts = (g: Game) => {
   const n = look(g).turns;
   const name = ruleName(g.setup.ruleId);
   const all = isUnplayed(g) ? [name, size(g.setup.rule)] : [name, g.start && L('残局', 'from a position'), L('{n} 手', '{n, plural, one {# turn} other {# turns}}', { n }), tr(HOW[g.result.how])];
-  // If they need two lines, each stays whole.
-  return all.flatMap((s) => (s ? s.replace(/ /g, '\u00a0') : [])).join(joint(' · ', ', '));
+  // If they need two lines, each stays whole that is not as long as a line itself.
+  return all.flatMap((s) => (s ? (s.length < 24 ? s.replace(/ /g, '\u00a0') : s) : [])).join(joint(' · ', ', '));
 };
 
 /** What there is to say about a game below its title: the facts, and what somebody wrote about it. */
@@ -82,7 +82,7 @@ const ago = (ms: number) => Math.round((new Date().setHours(0, 0, 0, 0) - new Da
 function when(ms: number) {
   const d = new Date(ms);
   // A game that came as a link has a day but no hour, and is put down as noon sharp.
-  if (ago(ms) < 2) return d.getHours() === 12 && ms % 3_600_000 === 0 ? undefined : d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+  if (ago(ms) < 2) return d.getHours() === 12 && ms % 3_600_000 === 0 ? undefined : d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   // Without the year, a day is clear for almost as long. After that the day no longer matters.
   return d.toLocaleDateString(locale(), ago(ms) < 330 ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short' });
 }
