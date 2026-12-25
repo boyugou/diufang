@@ -6,7 +6,7 @@ use super::native::*;
 use super::pos::*;
 use super::rules::*;
 use super::search::*;
-use super::{from_of, to_of, Act, BB};
+use super::{from_of, to_of, Act, BB, LARGE};
 use crate::set::Set;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::Mutex;
@@ -55,12 +55,16 @@ fn chance(score: i32) -> f32 {
     1.0 / (1.0 + (-score as f32 / SCALE).exp())
 }
 
+/// How much worse every other action must be if the best one is good, and if it only holds. On a
+/// large board a stone counts for less.
+const WORSE: [i32; 2] = if LARGE { [250, 350] } else { [450, 600] };
+
 /// The score every other action must stay under for `score` to stand alone. A good position
 /// has to become an open one at best, and one that can just be held has to be lost.
 fn bar(score: i32) -> Option<i32> {
     match score {
-        GOOD.. => Some((score - 450).min(200)),
-        HELD.. => Some(score - 600),
+        GOOD.. => Some((score - WORSE[0]).min(200)),
+        HELD.. => Some(score - WORSE[1]),
         _ => None,
     }
 }
@@ -338,6 +342,29 @@ fn gather(threads: usize, job: impl Fn(&mut Searcher) -> Vec<Puzzle> + Sync) -> 
     })
 }
 
+/// Where a game begins that is searched. As long as there are two hundred stones on a large board, one of them
+/// decides nothing. So there it begins near its end, with a crowd of stones in one part of the board.
+fn beginning(g: &Game, rng: &mut Rng) -> Pos {
+    if !LARGE {
+        return Pos::new(g);
+    }
+    let [w, h] = [g.w, g.h].map(|n| (7 + rng.below(5)).min(n));
+    let (left, top) = (rng.below(g.w - w + 1), rng.below(g.h - h + 1));
+    let each = (w * h * (50 + rng.below(36)) / 200) as u32;
+    let placed = g.rule.hand[0].saturating_add(g.rule.hand[1]);
+    let mut p = Pos { phase: Phase::Move, side: rng.below(2) as u8, hand: [0, 0], placed, ..Pos::new(g) };
+    for who in 0..2 {
+        while p.bb[who].len() < each {
+            let q = (top + rng.below(h)) * g.w + left + rng.below(w);
+            if p.cell(q) == 0 {
+                p.bb[who] |= bit(q);
+            }
+        }
+    }
+    // Which works out its key as well.
+    Pos::load(g, &p.save(g)).expect("a position")
+}
+
 /// Self-play with the odd mistake, looking for positions worth asking about.
 pub fn mine(g: &Game, net: &Net, games: usize, threads: usize) -> Vec<Puzzle> {
     let next = AtomicUsize::new(0);
@@ -355,7 +382,7 @@ pub fn mine(g: &Game, net: &Net, games: usize, threads: usize) -> Vec<Puzzle> {
 }
 
 fn play_out(g: &Game, net: &Net, rng: &mut Rng, s: &mut Searcher, deep: &mut Searcher, found: &mut Vec<Puzzle>) {
-    let mut p = Pos::new(g);
+    let mut p = beginning(g, rng);
     let opening = rng.below(12);
     let (mut plies, mut rest) = (0, 0);
     s.clear();
