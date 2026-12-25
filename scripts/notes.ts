@@ -203,6 +203,8 @@ export const AROUND: Record<string, string> = {
   'src/content/say.ts:shapeName': 'a slanting line, called by how many stones it has. Stands alone under a small picture, without an article',
   'src/content/tradition.ts:when': 'when that was. Beside it stands where. Years stay in figures, and the page makes these large',
   'src/content/tradition.ts:where': 'where that was, or who has this name for the game. Places in China as your language writes them',
+  'src/content/tradition.ts:land': 'a heading: the part of Shaanxi where the game has the names below it, or all that lies beyond. Guanzhong is the plain around Xi’an, in the middle of the province',
+  'src/content/tradition.ts:reach': 'above the lists of names. Xiafang is one of them: written here as the list writes it, or just as the English does',
   'src/content/tradition.ts:from': 'below it: who says so, and when. Names of books, newspapers and people as they are in the English; places in China as your language writes them',
   'src/content/tradition.ts:legends': 'a legend. Nobody has a proof for it, and nobody should take it for history',
   'src/content/tradition.ts:quotes': 'word for word what somebody has said or written. Translate it faithfully and embellish nothing. No quotation marks around it: the page adds them',

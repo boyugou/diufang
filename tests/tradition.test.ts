@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { DIG, EVENING, LEAD, MISSING, NAMES, SOURCES, VOICES } from '../src/content/tradition';
+import { CALLED, DIG, EVENING, LEAD, MISSING, NAMES, SOURCES, VOICES } from '../src/content/tradition';
 import { Engine, Phase } from '../src/engine/engine';
 import { unpack } from '../src/game/notation';
 import type { Text } from '../src/i18n';
@@ -34,9 +34,12 @@ describe('the history of the game', () => {
     expect(years).toEqual([...years].sort((a, b) => b - a));
   });
 
-  it('has every name once', () => {
-    expect(new Set(NAMES.map((n) => n.name)).size).toBe(NAMES.length);
-    for (const { where } of NAMES) expect(where.en.split(', '), where.zh).toHaveLength(where.zh.split('、').length);
+  it('has every name once in each part of the country, and once on the front page of the website', () => {
+    for (const names of [...CALLED.lands.map((l) => l.names), NAMES]) {
+      expect(new Set(names.map((n) => n.name)).size).toBe(names.length);
+      for (const { where } of names) expect(where.en.split(', '), where.zh).toHaveLength(where.zh.split('、').length);
+    }
+    for (const { name, sound } of CALLED.lands.flatMap((l) => l.names)) expect(NAMES.find((n) => n.name === name)!.sound, name).toBe(sound);
   });
 
   it('shows on the ground what the record says', () => {

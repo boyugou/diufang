@@ -1,6 +1,6 @@
 import { effect } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
-import { BEGIN, columns, DIG, EVENING, LEAD, MISSING, NAMES, SOURCES, VOICES, type Saying, type Trace } from '../content/tradition';
+import { BEGIN, CALLED, columns, DIG, EVENING, LEAD, MISSING, SOURCES, VOICES, type Saying, type Trace } from '../content/tradition';
 import { depart, visit } from '../game/past';
 import { takeBoard } from '../game/world';
 import { dense, L, lang, tr } from '../i18n';
@@ -80,17 +80,25 @@ export function StoryPage() {
             <p class="end">{tr(DIG.end)}</p>
           </div>
         </Chapter>
-        <Chapter part="names" title={L('叫法', 'Names')}>
-          <p>{L('棋是一样的棋，一个县一个叫法。查得到凭据的，都在这里。', 'One game, and a name of its own in every county. These are the ones on record.')}</p>
-          <ul class="called">
-            {NAMES.map(({ name, where, sound }) => (
-              <li key={name}>
-                <b lang="zh-CN">{name}</b>
-                {lang.value !== 'zh' && <i>{sound}</i>}
-                <small>{tr(where)}</small>
-              </li>
-            ))}
-          </ul>
+        <Chapter part="names" title={tr(CALLED.title)}>
+          <p>{tr(CALLED.lead)}</p>
+          <p>{tr(CALLED.reach)}</p>
+          {CALLED.lands.map(({ land, names }) => (
+            <section class="land" key={land.en}>
+              <h3>{tr(land)}</h3>
+              <ul class="aliases">
+                {names.map(({ name, sound, where }) => (
+                  <li key={name}>
+                    <b lang="zh-CN">{name}</b>
+                    <small>
+                      {lang.value !== 'zh' && <i>{sound}</i>}
+                      {tr(where)}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </Chapter>
         <Chapter part="voices" title={L('原话', 'Voices')}>
           <p>{L('书上没几行，人嘴里有的是。报上、书上、博客里怎么写的，就怎么抄。', 'The books have only a few lines, the people have a lot to say. Copied as it stands in newspapers, books and blogs. The translation is ours.')}</p>
