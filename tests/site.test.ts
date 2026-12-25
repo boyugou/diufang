@@ -33,7 +33,7 @@ describe('the website', () => {
         const { file, hash } = follow(name, href);
         if (file === 'play/index.html') {
           const [page, id] = hash.replace(/^\//, '').split('/');
-          expect(['', 'game', 'rules', 'learn', 'online'], `${name}: ${href}`).toContain(page);
+          expect(['', 'game', 'rules', 'learn', 'online', 'story'], `${name}: ${href}`).toContain(page);
           if (id && id !== 'new') expect(PRESETS.map((p) => p.id), `${name}: ${href}`).toContain(id);
         } else if (!taken.includes(file) && !files.has(file)) {
           expect([...site.keys()], `${name}: ${href}`).toContain(file);

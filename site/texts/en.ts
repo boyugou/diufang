@@ -131,6 +131,7 @@ const en: Texts = {
     title: 'Where Diufang comes from: who thought of it, and how long ago',
     about: 'Nobody can say. Followed back in time, the trail ends in 1877; beyond that there are only legends. Here is what is on record and what the players say themselves, each with its source.',
     picture: 'A board of five lines by five drawn in the snow, with red dates on one side and ginkgo nuts on the other. Behind it stand a few dry ears of grass and three persimmons capped with snow.',
+    ground: 'In the game, the ground shows each of these boards',
     voices: {
       title: 'In their words',
       lead: 'There is little in books and plenty in people’s mouths. This is what they told the newspapers, wrote in books and put on their blogs, in our translation.',

@@ -1,7 +1,7 @@
 import { BEGIN, DIG, EVENING, LEAD, MISSING, VOICES } from '../../src/content/tradition';
 import { tr } from '../../src/i18n';
 import { Onward, Opening, Quote, Seal, Shell } from '../parts';
-import { Photo, say, t, to } from '../site';
+import { Photo, play, say, t, to } from '../site';
 
 /** The figures of a year stand out, whatever a language writes around them. */
 const large = (when: string) => when.split(/(\d+)/).map((part, i) => (i % 2 ? <b>{part}</b> : part));
@@ -19,7 +19,10 @@ export function Story() {
       <section class="dig wrap">
         <div class="lead">
           <h2 class="big">{tr(DIG.title)}</h2>
-          <p>{tr(DIG.lead)}</p>
+          <div>
+            <p>{tr(DIG.lead)}</p>
+            <Onward href={play('story')}>{story.ground}</Onward>
+          </div>
         </div>
         <div>
           <ol class="years">

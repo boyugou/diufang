@@ -161,11 +161,11 @@ main:focus { outline: 0; }
 
 /* A heading with what is said first below or beside it. */
 .big { font-size: 58px; line-height: 1.04; }
-.lead > p { font-size: 18px; }
+.lead > p, .dig .lead p { font-size: 18px; }
 [data-lang='zh'] .big { writing-mode: vertical-rl; white-space: nowrap; font-size: 66px; line-height: 1; letter-spacing: 0.08em; }
 [data-lang='zh'] .lead { display: flex; align-items: flex-start; gap: 24px; }
-[data-lang='zh'] .lead > p { padding-top: 4px; }
-[data-lang='en'] .lead > p { margin-top: 18px; max-width: 34em; }
+[data-lang='zh'] .lead > p, [data-lang='zh'] .dig .lead p { padding-top: 4px; }
+[data-lang='en'] .lead > p, [data-lang='en'] .dig .lead p { margin-top: 18px; max-width: 34em; }
 [data-lang='en'] .printed .lead > div { margin-top: 18px; }
 
 /* ---- what stands at the top and at the end of every page ---- */
@@ -487,6 +487,7 @@ main:focus { outline: 0; }
 .begin > .keep { word-break: keep-all; }
 .begin > .loud { font-size: clamp(24px, 7.6vw, 32px) !important; }
 .dig { padding: 84px 0 80px; }
+.dig .onward { margin-top: 26px; font-size: 20px; }
 .years { margin-top: 44px; border-top: 1.5px solid var(--ink); }
 .years li { padding: 24px 0 26px; border-bottom: 1px solid var(--line); }
 .years h3 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; padding-bottom: 8px; font-size: 24px; line-height: 1.2; }
@@ -605,11 +606,11 @@ main:focus { outline: 0; }
 
 @media (min-width: 900px) {
   body { font-size: 18px; }
-  .lead > p { font-size: 20px; }
+  .lead > p, .dig .lead p { font-size: 20px; }
   .big { font-size: 84px; }
   [data-lang='zh'] .big { font-size: 104px; }
   [data-lang='zh'] .lead { gap: 40px; }
-  [data-lang='zh'] .lead > p { padding-top: 14px; }
+  [data-lang='zh'] .lead > p, [data-lang='zh'] .dig .lead p { padding-top: 14px; }
 
   .top { padding: 22px 26px 0; }
   .strip .wide { display: inline-flex; }
