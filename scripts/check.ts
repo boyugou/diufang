@@ -231,7 +231,7 @@ export function check(e: Entry, text: string, l: Lang): Found {
   // What was left in English, whole or in part.
   const letters = !script || script === 'latin' || script === 'vietnamese';
   const words = plain.replace(/\b[\w-]+(?:\.[\w-]+)+/g, '');
-  if (text === e.en && /[a-z]{3}/.test(en) && !/^\W*Diufang\W*$/i.test(en)) odd.push('this is still the English');
+  if (text === e.en && runs(en, /[a-z]{3,}/gi).some((w) => !/^diufang$/i.test(w) && !zh.includes(w))) odd.push('this is still the English');
   else {
     const left = letters ? runs(words, /\b(?:the|your|with)\b/giu) : runs(words, /(?<!\p{L})[A-Za-z]{3,}(?!\p{L})/gu).filter((w) => !LATIN.test(w) && !zh.includes(w));
     if (left.length) odd.push(`“${[...new Set(left)].join(' ')}” is still English`);
