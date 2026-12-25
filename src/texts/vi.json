@@ -993,7 +993,7 @@
     "4m2cug": { "zh": "盘上清空了", "en": "The board is empty now", "vi": "Bàn cờ đã trống" },
     "di2sjq": { "zh": "子丢完了没有", "en": "Whether placing is over", "vi": "Đã đặt xong chưa" },
     "pu056p": { "zh": "子丢完了", "en": "All placed", "vi": "Đặt xong" },
-    "14c5uy8": { "zh": "还没丢完", "en": "Still placing", "vi": "Còn đang đặt" },
+    "14c5uy8": { "zh": "还没丢完", "en": "Still placing", "vi": "Đang đặt" },
     "1alke4v": { "zh": "{pieces}手里还有", "en": "{Pieces} in hand", "vi": "{Pieces} còn trong tay" },
     "1box8th": { "zh": "{who}用完了", "en": "No {who} left", "vi": "{Who} hết quân" },
     "o21zw3": { "zh": "照这套规矩，一家 {n} 子", "en": "These rules give this side {n}", "vi": "Theo luật này, mỗi bên có {n} quân" },

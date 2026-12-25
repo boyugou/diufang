@@ -2,5 +2,5 @@ CFBundleName = "Diufang";
 CFBundleDisplayName = "Diufang";
 NSHumanReadableCopyright = "오픈 소스, Apache 라이선스 2.0";
 NSCameraUsageDescription = "친구 화면의 코드를 스캔할 때 써요. 친구가 보낸 글을 붙여 넣어도 돼요.";
-NSLocalNetworkUsageDescription = "같은 Wi-Fi에 있는 친구와 둘 때 써요. 두 기기가 서로 바로 연결돼요.";
+NSLocalNetworkUsageDescription = "같은 Wi-⁠Fi에 있는 친구와 둘 때 써요. 두 기기가 서로 바로 연결돼요.";
 NSPhotoLibraryAddUsageDescription = "판의 탁본을 사진첩에 저장할 때 써요. 다른 사진은 보지 않아요.";

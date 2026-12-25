@@ -963,7 +963,7 @@
     "7lu1sm": { "zh": "接着下", "en": "Resume", "it": "Riprendi" },
     "e7wnys": { "zh": "两盘没下完", "en": "two games", "it": "due partite" },
     "9r06df": { "zh": "开局", "en": "Play", "it": "Gioca" },
-    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "it": "Un gioco dai campi del Guanzhong.\nQuattro pedine attorno a una casella fanno un quadrato,\ne per ogni quadrato mangi una pedina." }
+    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "it": "Un gioco dai campi del Guanzhong.\nQuattro pedine attorno a una casella\nfanno un quadrato, e mangi una pedina." }
   },
   "src/ui/invite.ts": {
     "9cu55v": { "zh": "正是落雪的时节，咱也能在雪地里下。", "en": "It is the time of snow. We can play in it, too.", "it": "È tempo di neve. Possiamo giocare anche sulla neve." },
@@ -1487,7 +1487,7 @@
     "1cukve": { "zh": "这一套是你自己定的。", "en": "You made this set yourself.", "it": "Queste regole le hai fatte tu." },
     "8wgmtx": { "zh": "那一盘照这套规矩下。", "en": "That game goes by these rules.", "it": "Quella partita segue queste regole." },
     "180yw6l": { "zh": "在地上演一遍", "en": "Show it on the ground", "it": "Mostralo per terra" },
-    "1laxmz5": { "zh": "就下这一套", "en": "Play this set", "it": "Gioca con queste" },
+    "1laxmz5": { "zh": "就下这一套", "en": "Play this set", "it": "Gioca così" },
     "7t2bxs": { "zh": "接着改", "en": "Change it", "it": "Modifica ancora" },
     "75wxct": { "zh": "改一改", "en": "Make it your own", "it": "Rendile tue" },
     "f0sdc3": { "zh": "来历", "en": "Where it comes from", "it": "Da dove viene" },

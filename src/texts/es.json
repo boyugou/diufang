@@ -963,7 +963,7 @@
     "7lu1sm": { "zh": "接着下", "en": "Resume", "es": "Seguir" },
     "e7wnys": { "zh": "两盘没下完", "en": "two games", "es": "dos partidas" },
     "9r06df": { "zh": "开局", "en": "Play", "es": "Jugar" },
-    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "es": "Un juego de los campos de Guanzhong.\nCuatro fichas alrededor de una casilla forman un cuadrado,\ny por cada cuadrado comes una ficha." }
+    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "es": "Un juego de los campos de Guanzhong.\nCuatro fichas alrededor de una casilla\nforman un cuadrado, y comes una ficha." }
   },
   "src/ui/invite.ts": {
     "9cu55v": { "zh": "正是落雪的时节，咱也能在雪地里下。", "en": "It is the time of snow. We can play in it, too.", "es": "Es tiempo de nieve. También podemos jugar en ella." },
@@ -1509,7 +1509,7 @@
   },
   "src/ui/settings.tsx": {
     "1otgwbh": { "zh": "流畅", "en": "Fast", "es": "Ágil" },
-    "hwvyol": { "zh": "均衡", "en": "Balanced", "es": "Equilibrado" },
+    "hwvyol": { "zh": "均衡", "en": "Balanced", "es": "Medio" },
     "94att1": { "zh": "精细", "en": "Fine", "es": "Fino" },
     "1otj29n": { "zh": "看机器的力气自己定，这会儿是“{tier}”。", "en": "Fits itself to this machine. Right now: {tier}.", "es": "Se ajusta a este equipo. Ahora: {tier}." },
     "2oyexd": { "zh": "这台机器画这一档有些吃力，低一档会顺些。", "en": "This is a lot for this machine. One step lower will run more smoothly.", "es": "Esto es mucho para este equipo. Un nivel más bajo irá más fluido." },
@@ -1535,7 +1535,7 @@
     "1dl18gs": { "zh": "键盘也能下：方向键挑点，回车落子，U 悔棋，H 支招，M 静音。Esc 退回去，下棋时打开菜单。", "en": "The keyboard works, too: arrows choose a point and Enter plays there. U takes back, H gives a hint, M mutes. Esc leads back, and opens the menu in a game.", "es": "El teclado también sirve: las flechas eligen un punto y Intro juega ahí. U deshace, H da una pista, M silencia. Esc vuelve atrás, y en una partida abre el menú." },
     "11n3pa8": { "zh": "画面与省电", "en": "Picture and battery", "es": "Imagen y batería" },
     "q5wmf9": { "zh": "画质", "en": "Detail", "es": "Detalle" },
-    "17u3cto": { "zh": "自动", "en": "Auto", "es": "Automático" },
+    "17u3cto": { "zh": "自动", "en": "Auto", "es": "Auto" },
     "pfvy5z": { "zh": "清晰度", "en": "Sharpness", "es": "Nitidez" },
     "h4de11": { "zh": "柔和", "en": "Soft", "es": "Suave" },
     "1jowhld": { "zh": "最清", "en": "Full", "es": "Máxima" },

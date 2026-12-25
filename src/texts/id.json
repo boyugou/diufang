@@ -963,7 +963,7 @@
     "7lu1sm": { "zh": "接着下", "en": "Resume", "id": "Lanjut main" },
     "e7wnys": { "zh": "两盘没下完", "en": "two games", "id": "dua partai" },
     "9r06df": { "zh": "开局", "en": "Play", "id": "Mulai" },
-    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "id": "Permainan dari tepi ladang Guanzhong.\nEmpat batu mengelilingi satu petak jadi persegi,\ndan untuk tiap persegi kamu makan satu batu." }
+    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "id": "Permainan dari tepi ladang Guanzhong.\nEmpat batu mengelilingi satu petak\njadi persegi, dan kamu makan satu batu." }
   },
   "src/ui/invite.ts": {
     "9cu55v": { "zh": "正是落雪的时节，咱也能在雪地里下。", "en": "It is the time of snow. We can play in it, too.", "id": "Sedang musim salju. Kita bisa main di salju juga." },

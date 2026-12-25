@@ -2,5 +2,5 @@ CFBundleName = "Diufang";
 CFBundleDisplayName = "Diufang";
 NSHumanReadableCopyright = "オープンソース、Apache 2.0ライセンス";
 NSCameraUsageDescription = "友だちの画面のコードを読み取るために使います。送ってもらった文字を貼っても遊べます。";
-NSLocalNetworkUsageDescription = "同じWi-Fiの友だちと対局するために使います。端末どうしが直接つながります。";
+NSLocalNetworkUsageDescription = "同じWi-⁠Fiの友だちと対局するために使います。端末どうしが直接つながります。";
 NSPhotoLibraryAddUsageDescription = "対局の拓本を写真に保存するために使います。ほかの写真は見ません。";

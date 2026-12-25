@@ -992,7 +992,7 @@
     "140nltb": { "zh": "往盘上放啥", "en": "What a tap does", "pl": "Co robi dotknięcie" },
     "4m2cug": { "zh": "盘上清空了", "en": "The board is empty now", "pl": "Plansza jest pusta" },
     "di2sjq": { "zh": "子丢完了没有", "en": "Whether placing is over", "pl": "Czy stawianie skończone" },
-    "pu056p": { "zh": "子丢完了", "en": "All placed", "pl": "Postawione" },
+    "pu056p": { "zh": "子丢完了", "en": "All placed", "pl": "Koniec stawiania" },
     "14c5uy8": { "zh": "还没丢完", "en": "Still placing", "pl": "Trwa stawianie" },
     "1alke4v": { "zh": "{pieces}手里还有", "en": "{Pieces} in hand", "pl": "{Pieces} w ręku" },
     "1box8th": { "zh": "{who}用完了", "en": "No {who} left", "pl": "{Who} skończyły się" },

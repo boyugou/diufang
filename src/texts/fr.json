@@ -963,7 +963,7 @@
     "7lu1sm": { "zh": "接着下", "en": "Resume", "fr": "Reprendre" },
     "e7wnys": { "zh": "两盘没下完", "en": "two games", "fr": "deux parties" },
     "9r06df": { "zh": "开局", "en": "Play", "fr": "Jouer" },
-    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "fr": "Un jeu des champs du Guanzhong.\nQuatre pions autour d’une case font un carré,\net pour chaque carré, tu prends un pion." }
+    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "fr": "Un jeu des champs du Guanzhong.\nQuatre pions autour d’une case\nfont un carré, et tu prends un pion." }
   },
   "src/ui/invite.ts": {
     "9cu55v": { "zh": "正是落雪的时节，咱也能在雪地里下。", "en": "It is the time of snow. We can play in it, too.", "fr": "C’est le temps de la neige. On peut y jouer aussi." },

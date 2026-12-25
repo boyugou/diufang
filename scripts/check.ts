@@ -441,13 +441,13 @@ export function save(root: string, l: Lang, entries: Entry[], own: Owns) {
   write(root, l, entries, own);
 }
 
-/** What people write by habit, and what is better for the lines of a page: none begins with a dash, with the stops that French sets apart or with the last two letters of a word (кто-то, est-il), and none divides the name of the game. */
+/** What people write by habit, and what is better for the lines of a page: none begins with a dash, with the stops that French sets apart, with the last two letters of a word (кто-то, est-il, Wi-Fi) or with a Korean ending after a bracket, and none divides the name of the game. */
 export function tidy(text: string, l: Lang): string {
   const { game } = languageOf(l);
-  const lines = text
+  const lines = (l === 'ko' ? text.replace(/(?<=[)”’])(?=\p{Script=Hangul})/gu, '\u2060') : text)
     .replace(/ (?=[–—] |[?!:;»])/g, '\u00a0')
     .replace(/« /g, '«\u00a0')
-    .replace(/(?<=[\p{L}\p{N}])-(?=\p{L}{1,2}(?![\p{L}\p{N}]))/gu, '-\u2060');
+    .replace(/(?<=[\p{L}\p{N}])-(?=(?:\p{Script=Latin}{1,2}(?![\p{Script=Latin}\p{N}])|\p{Script=Cyrillic}{1,2}(?![\p{Script=Cyrillic}\p{N}])))/gu, '-\u2060');
   return game?.includes(' ') ? lines.replace(new RegExp(game.replace(' ', '[ \\u00a0]'), 'giu'), (is) => is.replace(' ', '\u00a0')) : lines;
 }
 

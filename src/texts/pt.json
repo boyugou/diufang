@@ -963,7 +963,7 @@
     "7lu1sm": { "zh": "接着下", "en": "Resume", "pt": "Continuar" },
     "e7wnys": { "zh": "两盘没下完", "en": "two games", "pt": "duas partidas" },
     "9r06df": { "zh": "开局", "en": "Play", "pt": "Começar" },
-    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "pt": "Um jogo dos campos de Guanzhong.\nQuatro peças em volta de um espaço fazem um quadrado,\ne cada quadrado vale uma peça." }
+    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "pt": "Um jogo dos campos de Guanzhong.\nQuatro peças em volta de um espaço\nfazem um quadrado, e você come uma peça." }
   },
   "src/ui/invite.ts": {
     "9cu55v": { "zh": "正是落雪的时节，咱也能在雪地里下。", "en": "It is the time of snow. We can play in it, too.", "pt": "É tempo de neve. Também podemos jogar nela." },
@@ -1509,7 +1509,7 @@
   },
   "src/ui/settings.tsx": {
     "1otgwbh": { "zh": "流畅", "en": "Fast", "pt": "Rápido" },
-    "hwvyol": { "zh": "均衡", "en": "Balanced", "pt": "Equilibrado" },
+    "hwvyol": { "zh": "均衡", "en": "Balanced", "pt": "Médio" },
     "94att1": { "zh": "精细", "en": "Fine", "pt": "Detalhado" },
     "1otj29n": { "zh": "看机器的力气自己定，这会儿是“{tier}”。", "en": "Fits itself to this machine. Right now: {tier}.", "pt": "Se ajusta a este aparelho. Agora: {tier}." },
     "2oyexd": { "zh": "这台机器画这一档有些吃力，低一档会顺些。", "en": "This is a lot for this machine. One step lower will run more smoothly.", "pt": "Isto pesa para este aparelho. Um nível abaixo vai rodar mais suave." },
