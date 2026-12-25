@@ -36,7 +36,7 @@ The web version can also be played inside WeChat, with a few limits: see [Diufan
 - **Puzzles**: one is set out every day, and there are more than six hundred, from a glance to half a day. You can also set up a position of your own and send it to a friend.
 - **Reviews**: a red thread runs through the whole game and shows where it turned, and what would have been better.
 - **Games with a friend elsewhere**: scan a code or send a line of text, and the two devices talk to each other directly. There is no server in between.
-- **Five places and four sets of pieces**: earth in the shade of a tree, snow, lamplight, a stone table, a brick yard; pebbles and twigs, apricot stones and tile shards, dates and ginkgo nuts, black and white stones.
+- **Ten places and nine sets of pieces**: earth in the shade of a tree, a threshing floor, a stone table, a brick yard, a riverbank, the eaves on a rainy day, snow, a warm kang, lamplight, and a yard with lanterns at the New Year; pebbles and twigs, apricot stones and tile shards, sheep droppings and reeds, corn and black beans, dates and ginkgo nuts, bottle caps, coins and porcelain shards, black and white stones, jade discs and jade blocks.
 - **Thirty languages**: Chinese (simplified and traditional), English, Russian, Spanish, Portuguese, French, German, Italian, Polish, Turkish, Vietnamese, Indonesian, Malay, Dutch, Swedish, Czech, Hungarian, Romanian, Uzbek, Ukrainian, Kazakh, Kyrgyz, Mongolian, Greek, Arabic, Hindi, Thai, Japanese and Korean. All but Chinese and English were translated by a computer, and nobody who grew up with them has read them yet: if a sentence sounds odd, [tell us](https://github.com/boyugou/diufang/issues/new?template=wrong.yml). To repair one, or to add another language, takes no programming, only [one page to read](src/texts/README.md).
 - It can be played with the keyboard alone and with a screen reader, and older phones and computers get a lighter picture by themselves.
 - No account, no advertising, and nothing is collected. [Privacy](PRIVACY.md) has the details.
@@ -63,7 +63,7 @@ The web version can also be played inside WeChat, with a few limits: see [Diufan
 
 Where all this comes from, and how sure we are, is in the [research notes](docs/rules-research.md) (in Chinese). If you know the game from home and played it differently, please [tell us](https://boyugou.github.io/diufang/en/yours/). It takes a few taps and no account.
 
-![The same game in five places](docs/grounds.webp)
+![The same game in ten places](docs/grounds.webp)
 
 ## Working on it
 
