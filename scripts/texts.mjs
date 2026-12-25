@@ -8,8 +8,9 @@
 //                                          website come last, and have the name site
 //   npm run texts es take file.json        takes in translations, { "key": "text" }, and says what is wrong with them
 //   npm run texts es read [lessons]        what is there already, with something in the place of every value
-//   npm run texts es words                 every word of the game: what it is, in which forms, and which texts do without
-//   npm run texts es words key muev …      says how other forms of a word begin: mover, mueve, mueven
+//   npm run texts es read key …            single texts that are there, with all that `next` says about a missing one
+//   npm run texts es words [key]           every word of the game, or one: what it is, in which forms, and which texts do without
+//   npm run texts es words key muev …      says how other forms of a word begin: mover, mueve, mueven. A - forgets what was said before
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { load } from '../site/load.mjs';
@@ -95,14 +96,9 @@ function alike(e) {
   return [...new Set([...same, ...named])].slice(0, 6);
 }
 
-if (what === 'next') {
-  const n = Number(rest.find((x) => /^\d+$/.test(x)) ?? 40);
-  const part = rest.find((x) => !/^\d+$/.test(x)) ?? '';
-  const missing = inOrder(entries).filter((e) => !own.get(e.key)?.text && fileOf(e).includes(part));
-  const some = missing.slice(0, n);
-  if (!some.length) fail(`${name}: nothing is missing${part ? ` in ${part}` : ''}.`);
+/** Texts to translate or to look at again, each with all that one has to know about it. */
+function explain(some) {
   say(
-    `${name}: ${some.length} of ${missing.length} that are missing${part ? ` in ${part}` : ''}.`,
     `Write a JSON file { "key": "translation", … } and hand it in: npm run texts ${l} take <file>`,
     `(18${dense ? '' : ', 14'}) is the room there is: for 18 ${letters}${dense ? '' : ', and 14 in one word'}.`,
   );
@@ -116,6 +112,8 @@ if (what === 'next') {
     if (fileOf(e) !== file) say('', `=== ${(file = fileOf(e))}: ${PAGES[file]} ===`);
     const most = room(e, l);
     say('', `${e.key}  ${e.kinds.map((k) => KINDS[k].what).join('; ')}${most ? ` (${most.all}${dense ? '' : `, ${most.word}`})` : ''}`, `   zh  ${show(e.zh)}`, `   en  ${show(e.en)}`);
+    const is = own.get(e.key)?.text;
+    if (is) say(`   is  ${show(is)}`, ...(e.values ? samples(e, is, l).map((s) => `       ${show(s)}`) : []));
     const term = file.endsWith('glossary.ts') && Object.values(TERMS).find((t) => t.zh === e.zh);
     if (term) say(`   !   ${term.gloss.zh}`, `       ${term.gloss.en}`);
     else {
@@ -136,6 +134,16 @@ if (what === 'next') {
     }
   }
   if (values.size) say('', 'What the names in { } stand for:', ...[...values.keys()].map((v) => `  ${v}`));
+}
+
+if (what === 'next') {
+  const n = Number(rest.find((x) => /^\d+$/.test(x)) ?? 40);
+  const part = rest.find((x) => !/^\d+$/.test(x)) ?? '';
+  const missing = inOrder(entries).filter((e) => !own.get(e.key)?.text && fileOf(e).includes(part));
+  const some = missing.slice(0, n);
+  if (!some.length) fail(`${name}: nothing is missing${part ? ` in ${part}` : ''}.`);
+  say(`${name}: ${some.length} of ${missing.length} that are missing${part ? ` in ${part}` : ''}.`);
+  explain(some);
 } else if (what === 'take') {
   let given;
   try {
@@ -175,18 +183,26 @@ if (what === 'next') {
   process.exitCode = taken.size < Object.keys(given).length ? 1 : 0;
 } else if (what === 'read') {
   teach(l, own);
+  const keyed = entries.filter((e) => rest.includes(e.key));
+  const some = inOrder(entries).filter((e) => fileOf(e).includes(rest[0] ?? '') && own.get(e.key)?.text);
+  if (keyed.length) explain(keyed);
+  else if (!some.length) fail(`${name}: there is nothing in ${rest[0]}. It takes a part of the name of a file, or the keys of texts.`);
   let file = '';
-  for (const e of inOrder(entries).filter((x) => fileOf(x).includes(rest[0] ?? '') && own.get(x.key)?.text)) {
+  for (const e of keyed.length ? [] : some) {
     if (fileOf(e) !== file) say('', `=== ${(file = fileOf(e))}: ${PAGES[file]} ===`);
-    say(`${e.key}  ${show(e.en)}`, ...samples(e, own.get(e.key).text, l).map((s) => `        ${show(s)}`));
+    const { text } = own.get(e.key);
+    say(`${e.key}  ${show(e.en)}`, `   =    ${show(text)}`, ...(e.values ? samples(e, text, l).map((s) => `        ${show(s)}`) : []));
   }
 } else if (what === 'words') {
   const [key, ...also] = rest;
   if (key) {
     const term = Object.values(TERMS).find((t) => keyOf(t.zh, t.en) === key);
     if (!term || !own.get(key)?.text) fail(`${key} is no word of the game that has a translation. npm run texts ${l} words shows them all.`);
-    own.set(key, { ...own.get(key), also: also.join(' ') || undefined });
-    save(root, l, entries, own);
+    if (also.length) {
+      const before = also.includes('-') ? [] : (own.get(key).also?.split(' ') ?? []);
+      own.set(key, { ...own.get(key), also: [...new Set([...before, ...also.filter((w) => w !== '-')])].join(' ') || undefined });
+      save(root, l, entries, own);
+    }
   }
   for (const { term, word, also: more, forms, without, instead } of glossary(entries, own, l)) {
     if (key && key !== term.key) continue;

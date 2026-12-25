@@ -1,9 +1,12 @@
 # Translating Diufang
 
-Every text of the game is written in Chinese and in English, side by side in the source. Every other language is one file in this folder: `es.json` is Spanish, `ja.json` is Japanese. The website of the game has its texts beside its pages, in `site/texts`, and they come after those of the game. This page is for whoever translates. You need nothing else: no code is changed, and the tool below tells you what is missing and what is wrong.
+Every text of the game is written in Chinese and in English, side by side in the source. Every other language is one file in this folder: `es.json` is Spanish, `ja.json` is Japanese. The website of the game has its texts beside its pages, in `site/texts`, and they come after those of the game. This page is for whoever translates, or corrects what somebody else has translated. You need nothing else: no code is changed, and the tool below tells you what is missing and what is wrong.
+
+If you have only come upon a sentence that sounds odd, [tell us](https://github.com/boyugou/diufang/issues/new?template=wrong.yml) what it says and how you would say it. That is all it takes.
 
 - [The game](#the-game)
 - [How to work](#how-to-work)
+- [Correcting a language](#correcting-a-language)
 - [How it should sound](#how-it-should-sound)
 - [The words of the game](#the-words-of-the-game)
 - [What stays as it is](#what-stays-as-it-is)
@@ -28,11 +31,11 @@ In the app one plays against the computer (six players of different strength), a
 
 ## How to work
 
-`es` stands for your language here. Its id is in `src/languages.ts`.
+`es` stands for your language here. Its id is in `src/languages.ts`. The commands are typed in the folder of the repository, and need Node.js 22 or later. If there is no folder `node_modules` in it yet, `npm install` comes first, once.
 
 ```
 npm run texts es next 40            the next 40 texts to translate, and all that you have to know about each
-npm run texts es take mine.json     hands your translations in, and says what is wrong with them
+npm run texts es take ../mine.json  hands your translations in, and says what is wrong with them
 ```
 
 `next` shows every text with its key and with what kind of text it is:
@@ -47,7 +50,7 @@ npm run texts es take mine.json     hands your translations in, and says what is
 
 | | |
 |---|---|
-| `(18, 8)` | there is room for 18 letters, and for 8 in one word |
+| `(18, 8)` | there is room for about 18 letters, and for about 8 in one word. One or two more do no harm |
 | `!` | what one cannot see in the text itself. Read it: it often says that the first translation one thinks of is wrong |
 | `by` | what stands beside it, in the same order; the text itself is in `[ ]` |
 | `so` | what the English looks like once something is put into its values |
@@ -55,7 +58,7 @@ npm run texts es take mine.json     hands your translations in, and says what is
 | `~` | on the website: how the game says the same, or how it writes a name that is in the text. Whoever comes from one to the other should know it again |
 | `ru` | for Russian alone: how the Chinese names in it are written there |
 
-Read all of a batch before you write any of it. Then write a file anywhere outside the repository, with the key and your text for each, and hand it in with `take`:
+Read all of a batch before you write any of it. Then write a file outside of the repository, for example beside its folder, with the key and your text for each, and hand it in with `take`:
 
 ```json
 {
@@ -66,9 +69,26 @@ Read all of a batch before you write any of it. Then write a file anywhere outsi
 
 What is **wrong** is not taken; it says why, so repair it and hand it in again. What **looks like** a slip is taken, and you are asked to look at it once more. If it is right as it is, there is nothing to do. Then ask for the `next` ones, until nothing is missing. They come in an order that helps: first the words of the game, then what the players and the shapes are called, then the lessons, then everything else, file by file, and the website at the end. If words of the game are there already when you begin, somebody has thought about them: keep to them.
 
-- To change something later, hand in the same key again.
 - Never hand in a text that you have not understood, or English in the place of a translation. What you leave out is shown in English, and that is better than a guess. Say at the end which ones they are.
 - Change nothing but your own language, and do not write into its file by hand: the tool keeps it in order.
+
+## Correcting a language
+
+Whoever reads the work of somebody else uses the same tool:
+
+```
+npm run texts es                   what the tool has found: missing, wrong, or to be looked at
+npm run texts es read lessons      what is there in one part, by the names of files, with something in the place of the values
+npm run texts es read 1n46m9r      one text or several, with all that `next` tells about a new one, and with `is` what stands there now
+```
+
+- Look first at what the tool has found. Then read everything, part by part or as a whole. The files themselves have the Chinese, the English and your language side by side, if you want to compare all three; only do not write into them.
+- Collect your corrections in one file, each under the key that the text has already, and hand it in with `take`.
+- Correct what is wrong, what one has to read twice, and what nobody would say. Leave what is only not the way you would have put it: whoever wrote it has weighed it, too.
+- If you find a better word for a thing of the game, put it into the glossary **and** into every text that has the old one. `words` tells you which they are. The same goes for the name of a place, and for a button that other texts call by its name.
+- Say what you have changed and why, a line for each kind of correction, so that the next one does not turn it back.
+
+To see where a text stands, open [the game](https://boyugou.github.io/diufang/play/) and choose your language in the settings.
 
 ## How it should sound
 
@@ -115,10 +135,11 @@ The glossary comes first and decides what all the rest sounds like. Read all of 
 
 The six players of the computer are people of a village: a small child, a young man who is quick and careless, a farmer, an old man who has played all his life, the best player for miles around, and the king of the game. Give them names one would use there. In sentences they have an article in English (“the Kid”); the ones without (“Kid”) stand alone.
 
-The tool looks for your words in every text that is about them. If a word changes much in its other forms, tell it once how those begin, or it will ask you about every one:
+The tool looks for your words in every text that is about them. A sentence may do without one, where it is clear what is meant. But if several have the same other word in its place, one thing has two names, and the tool says so. Where it is only another form of your word, tell it once how that begins:
 
 ```
 npm run texts es words                 every word of the game: its forms, how many texts do without it, and what those often have in its place
+npm run texts es words sdtdf8          one of them, with all the texts that do without it
 npm run texts es words sdtdf8 muev     mover is also mueve, mueven, muevas
 ```
 
@@ -128,13 +149,13 @@ npm run texts es words sdtdf8 muev     mover is also mueve, mueven, muevas
 - Chinese words that the English has, with their pinyin: “dead (死子 sǐ zǐ)” becomes “muerta (死子 sǐ zǐ)”. The tool misses them if they are gone.
 - Points and moves: c3, c3-c4, d4xc3.
 - Names of people and of places as your language writes Chinese names: Шэньси, 陝西. Russian does it by a fixed table, and the tool shows the result. Where your language has no way of its own, as in the English. Whichever it is, one place has one name in all texts. In Japanese and in Traditional Chinese they are written with your characters: 関中, 關中.
-- three.js, Preact, Wi-Fi, WeChat, SIL Open Font License and other names of programs. Where a text says what to tap in another program (Share, Add to Home Screen), take the very words that this program shows in your language.
+- three.js, Preact, Wi-Fi, WeChat, SIL Open Font License and other names of programs. Where a text says what to tap in another program (Share, Add to Home Screen), take the very words that this program shows in your language. If it does not speak your language, take the words that people see there instead, English or Russian, and put your own behind them in brackets where they help: “View More” (Yana koʻrish).
 
 ## Marks, numbers and other scripts
 
-- **Quotation marks** are those of a printed book in your language, and never `"` or `'`: « » in French, Spanish, Italian, Greek, Arabic, Russian and Ukrainian, „ “ in German and Czech, „ ” in Polish, Hungarian and Romanian, ” ” in Swedish, “ ” in many others, 「 」 in Japanese.
+- **Quotation marks** are those of a printed book in your language, and never `"` or `'`: « » in French, Spanish, Italian, Greek, Arabic and everything in Cyrillic letters, „ “ in German and Czech, „ ” in Polish, Hungarian and Romanian, ” ” in Swedish, 「 」 in Japanese and Traditional Chinese, “ ” in most others.
 - **A dash** is – or —, never a hyphen between spaces, and an ellipsis is one character: …
-- **Every letter has its marks**: ё with its dots, ő and ű with their strokes, ș and ț with a comma and no cedilla, ʻ in oʻ and gʻ. Take care that no letter of another alphabet slips in because it looks alike.
+- **Every letter has its marks**: ё with its dots, ő and ű with their strokes, ș and ț with a comma and no cedilla, ʻ in oʻ and gʻ but ʼ in maʼno. Take care that no letter of another alphabet slips in because it looks alike.
 - **Stops** are those of your language as well: । at the end of a sentence in Hindi, ، ؛ ؟ in Arabic, ; for a question in Greek. Thai has none: a space stands between two sentences, and nothing between the words of one. The browser knows where they end.
 - **Numbers** are written with 0 to 9 in every language, because the game writes them so.
 - **From right to left.** Write everything in the order in which it is read, with ( before a remark and ) after it. The screen turns it around, and c3-c4 or Diufang in the middle of an Arabic sentence runs the other way by itself.
@@ -236,6 +257,8 @@ npm run texts es read lessons      the same for one part, by the names of files 
 
 1. Nothing is missing and nothing is wrong. Of what is to be looked at, everything is either repaired or right as it is.
 2. Read all of it once from beginning to end, as somebody who wants to play and has never seen the English. Whatever makes you stop is not good enough yet.
+
+Then send in all files that the tool has changed, as a pull request. If you have never made one, [an issue](https://github.com/boyugou/diufang/issues/new?template=wrong.yml) with your texts and their keys in it does as well.
 
 If you grew up with the language, say so when you hand your work in. Until somebody like you has read every text, the settings tell whoever chooses this language that a computer translated it (`read` in `src/languages.ts`).
 
