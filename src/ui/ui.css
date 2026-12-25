@@ -585,8 +585,20 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   [data-words='spaced'] .stele .cell:not(.first) { padding: 8px 14px; font-size: 20px; }
   [data-words='spaced'] .colophon { padding: 11px 14px; font-size: 11.5px; }
 }
+/* In low and in narrow windows that are wider than high, the menu still has to be seen whole. */
+@media (max-height: 680px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
+  [data-words='spaced'] .stele .resume ~ .colophon { display: none; }
+}
 @media (max-height: 640px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   [data-words='spaced'] .colophon { display: none; }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
+  [data-words='spaced'] .stele { display: grid; grid-template-columns: 1fr 1fr; }
+  [data-words='spaced'] .stele .resume ~ .cell:last-of-type { grid-column: 1 / -1; }
+}
+@media (max-width: 740px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
+  [data-words='dense'] .stele .cell { padding-left: 10px; padding-right: 10px; }
+  .stele .resume ~ .colophon { display: none; }
 }
 @media (max-width: 400px) {
   .tag[data-timed] { gap: 7px; }
@@ -692,8 +704,6 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .prompt span { font-size: 12.5px; line-height: 1.35; }
   .acts .cell { height: 52px; }
   [data-words='dense'] .stele .cell { min-height: 140px; padding: 16px 12px; font-size: 26px; }
-  [data-words='spaced'] .stele { display: grid; grid-template-columns: 1fr 1fr; }
-  [data-words='spaced'] .stele .resume ~ .cell:last-of-type { grid-column: 1 / -1; }
   .stele .colophon { display: none; }
 }
 /* A small phone lying on its side, between the bars of its browser: the menu is wide instead of high. */
