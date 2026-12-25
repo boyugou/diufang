@@ -238,6 +238,11 @@ export class Friend implements Far {
     this.sent.value = true;
     this.link.lapsed.value = false;
   }
+  /** The player wants to see it again. */
+  showCode() {
+    this.sent.value = false;
+    if (isLost(this)) void step(() => write(this));
+  }
   /** Takes the reply, in whatever text it came. Returns what is wrong with it, if anything. */
   async complete(text: string): Promise<Trouble | null> {
     try {
@@ -466,8 +471,11 @@ async function unanswered(): Promise<Partial<Kept>> {
   return k && isOut && isRecent(k) && (await isFree(k.id)) ? { ticket, sent } : {};
 }
 
-/** This page has come back with an invitation that is out, and has not said yet where it is now. */
-const isBack = (f: Friend) => f.link.state.value === 'idle' && !!f.link.ticket.value?.hosting;
+/**
+ * This page has come back, and nobody can tell from its invitations where it is now. As long as it waits for the reply
+ * to one that is still good, that does not matter: the page that has answered will be found from here.
+ */
+const isLost = (f: Friend) => f.link.hasMoved && !f.sent.value;
 
 function write(f: Friend) {
   // Nobody has to hear of this device for an invitation that cannot be sent from here.
@@ -524,7 +532,7 @@ export async function open(text?: string) {
   if (f?.here.value && f.session.state.value) return f.show();
   if (f) spread(f);
   if (refused.value) return;
-  if (f && isBack(f)) return step(() => write(f));
+  if (f && isLost(f)) return step(() => write(f));
   // A code is out, or on its way.
   if (!f?.link.ticket.value?.code) await invite();
 }
@@ -609,7 +617,7 @@ export const takeBack = () =>
     if (!f) return invite();
     if (f.met.value) return f.show();
     spread(f);
-    if (isBack(f)) await write(f);
+    if (isLost(f)) await write(f);
   });
 
 let back: Promise<void> | null = null;

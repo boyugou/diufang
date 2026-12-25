@@ -99,13 +99,40 @@ it('takes the reply to any of the last four invitations, by the connection that 
   }
 });
 
-it('forgets the oldest one', async () => {
-  const [host, guest] = [await device(), await device()];
-  const first = await host.host();
-  const wire = last();
-  for (let i = 0; i < 4; i++) await host.host();
-  expect(wire.closed).toBe(true);
-  await expect(host.complete(await guest.join(first))).rejects.toMatchObject({ trouble: 'stale' });
+it('keeps no more than four connections, and close by some names besides', async () => {
+  for (const stun of [false, true]) {
+    const [host, guest] = [await device(stun), await device(stun)];
+    const first = await host.host();
+    const wire = last();
+    for (let i = 0; i < 4; i++) await host.host();
+    expect(wire.closed).toBe(true);
+    const reply = await guest.join(first);
+    const there = last();
+    if (stun) {
+      await expect(host.complete(reply)).rejects.toMatchObject({ trouble: 'stale' });
+      continue;
+    }
+    await host.complete(reply);
+    expect(await meet(last(), there)).toEqual([true, true]);
+  }
+});
+
+it('takes the reply to an invitation close by, however often its page has come back', async () => {
+  for (const isSeen of [false, true]) {
+    let host = await device();
+    const reply = await (await device()).join(await host.host());
+    const there = last();
+    for (let i = 0; i < 9; i++) {
+      host = await again(host);
+      expect([host.state.value, host.hasMoved, host.lapsed.value]).toEqual(['waiting', true, false]);
+      // Whoever only waits for the reply has no need of another one.
+      if (isSeen) await host.host();
+      expect(host.hasMoved).toBe(!isSeen);
+      expect(host.invitations).toHaveLength(isSeen ? i + 2 : 1);
+    }
+    await host.complete(reply);
+    expect(await meet(last(), there)).toEqual([false, true]);
+  }
 });
 
 it('comes back with an invitation that is out, takes the reply to it, and writes one that says where it is now', async () => {
@@ -115,7 +142,6 @@ it('comes back with an invitation that is out, takes the reply to it, and writes
   const there = last();
 
   const after = await again(before);
-  expect(after.state.value).toBe('idle');
   expect(after.invitations).toEqual([first]);
   const second = await after.host();
   const here = last();

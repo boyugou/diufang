@@ -90,8 +90,10 @@ const SLOW = 20_000;
 const STEADY = 10_000;
 /** how long a device that waits for the other one keeps its screen on */
 const TIRED = 600_000;
-/** So many invitations can be answered besides the last one. */
+/** So many invitations keep their connection besides the last one. */
 const BACK = 3;
+/** So many can still be answered where that takes no more than their names. */
+const NAMES = 10;
 
 /** iPhones and iPads take the connections of a sleeping page away. Elsewhere they survive, and it is best to stay where the other side expects one. */
 const forgetful = () => 'GestureEvent' in window && navigator.maxTouchPoints > 1;
@@ -162,9 +164,7 @@ export class Link<M> {
 
   /**
    * Comes back after a reload: to a code that is out, or to a game, looking for the other side
-   * if that still waits. If it was an invitation and nobody has answered it, the next thing to
-   * do is to write another one, which says where this page is now. Null if this page cannot be
-   * that peer any more.
+   * if that still waits. Null if this page cannot be that peer any more.
    */
   static async resume<M>(codec: Codec<M>, ticket: Ticket): Promise<Link<M> | null> {
     const certificate = canLink() ? await storedCertificate(ticket.id) : null;
@@ -174,9 +174,12 @@ export class Link<M> {
     link.hosting = hosting;
     link.earlier = earlier;
     if (hosting && code && !theirs) {
-      link.earlier = [{ name, invite: code }, ...earlier].slice(0, BACK);
+      link.earlier = [{ name, invite: code }, ...earlier].slice(0, stun ? BACK : NAMES);
       link.lapsed.value = stun;
       link.ticket.value = ticket;
+      if (stun) return link;
+      link.watch();
+      link.go('waiting');
       return link;
     }
     link.watch();
@@ -254,6 +257,11 @@ export class Link<M> {
     });
   }
 
+  /** Its invitations are out, and none of them says where this page is now. Before one is to be seen again, `host` writes another. */
+  get hasMoved(): boolean {
+    return !this.next && this.earlier.length > 0;
+  }
+
   /** The invitations that can still be answered, the last one first. */
   get invitations(): string[] {
     return this.out.filter(isGood).map((e) => e.invite);
@@ -300,8 +308,11 @@ export class Link<M> {
     const { next, out } = this;
     this.next = null;
     if (!next?.hosting || !next.name || next.reply) return next?.wire.close();
-    for (const { wire } of out.splice(BACK)) wire?.close();
-    this.earlier = out;
+    for (const e of out.slice(BACK)) {
+      e.wire?.close();
+      e.wire = undefined;
+    }
+    this.earlier = out.filter((e, i) => i < BACK || (i < NAMES && isGood(e)));
   }
 
   /** They have done their work, or it is this side that answers. */

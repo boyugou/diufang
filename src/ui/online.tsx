@@ -170,7 +170,7 @@ const taking = (f: Friend | null): View => {
   // The reply was to an earlier invitation. Then the next thing to do is to send the new one.
   const [Take, See] = wrong.value === 'stale' ? [Cell, Seal] : [Seal, Cell];
   const see = () => {
-    f!.sent.value = false;
+    f!.showCode();
     received.value = '';
     wrong.value = null;
   };
