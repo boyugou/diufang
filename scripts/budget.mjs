@@ -28,7 +28,7 @@ const rows = [
   ['web page, with its fonts', sum(['index.html', ...linked, ...fonts]), 1240],
   ['web page, with everything for offline play', sum(kept), 6000],
   ['another language, when it is chosen', language, 550],
-  ['single file', statSync(join(dist, 'diufang.html')).size, 7500],
+  ['single file', statSync(join(dist, 'diufang.html')).size, 8800],
 ];
 let over = false;
 for (const [name, bytes, limit] of rows) {

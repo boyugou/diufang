@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { read, teach, wide, written } from '../scripts/translations';
+import { long, read, teach, wide, written } from '../scripts/translations';
 import { LESSONS } from '../src/content/lessons';
 import { PUZZLES, THEMES, type Puzzle } from '../src/content/puzzles';
 import type { Ai } from '../src/engine/ai';
@@ -65,13 +65,14 @@ it('has no puzzle twice, not even as a mirror image', () => {
 });
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-it.each(['zh', 'en', ...written(root)].filter(isLang))('asks its questions in one line of %s', (l) => {
+it.each(['zh', 'en', ...written(root)].filter(isLang))('asks its questions briefly in %s', (l) => {
   if (!isSource(l)) teach(l, read(root, l));
   lang.value = l;
   for (const p of PUZZLES) {
     // The display face of Chinese draws 一 as nothing but a dash.
     expect(question(p)).not.toMatch(l === 'zh' ? /undefined|一/ : /undefined|[{}]/);
-    expect(question(p).length).toBeLessThanOrEqual(wide(l) ? 14 : 42);
+    // One line of a laptop holds what Chinese and English say. A longer one is set in two, and still reads well at this length.
+    expect(long([question(p)], l)).toBeLessThanOrEqual(isSource(l) ? (wide(l) ? 14 : 42) : wide(l) ? 18 : 48);
   }
 });
 
