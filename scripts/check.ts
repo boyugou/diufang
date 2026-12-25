@@ -447,7 +447,7 @@ export function lacking(root: string, l: Lang, entries: Entry[], own: Owns): str
   if (!script) return '';
   const out = new Set<string>();
   for (const face of ['display', 'sans'] as const) {
-    const fonts = [`${script}-${face}`, face].map((f) => join(root, `src/assets/fonts/${f}.woff2`)).filter(existsSync).map(charactersOf);
+    const fonts = [`${script}-${face}`, face, ...(face === 'sans' ? ['names'] : [])].map((f) => join(root, `src/assets/fonts/${f}.woff2`)).filter(existsSync).map(charactersOf);
     for (const e of entries) {
       // What is only ever read in small letters needs no large ones.
       if (face === 'display' && !e.kinds.some((k) => ['menu', 'choice', 'seal', 'button', 'heading', 'item', 'big'].includes(k))) continue;

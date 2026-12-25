@@ -77,6 +77,11 @@ describe('the languages of src/texts', () => {
     expect(lacking(root, l, entries, own), 'npm run fonts').toBe('');
   });
 
+  it('can all be called by their names', () => {
+    const letters = charactersOf(join(root, 'src/assets/fonts/names.woff2'));
+    for (const { id, name } of LANGUAGES) if (id !== 'zh' && id !== 'en') expect([...name].filter((c) => !letters.has(c.codePointAt(0)!)).join(''), `${name}: npm run fonts`).toBe('');
+  });
+
   it('have a script if their letters are not in the first fonts', () => {
     for (const { id, tag, ...l } of LANGUAGES) {
       expect('script' in l || id === 'zh' || id === 'en', id).toBe(true);

@@ -39,6 +39,8 @@ SCRIPTS = {
     "traditional": ("lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf", "notosanstc/NotoSansTC%5Bwght%5D.ttf", []),
 }
 LARGER = {SOURCE: 1.117}
+# With so many characters a second weight would add more than a hundred KB, for nothing but a few small headings.
+ONE_WEIGHT = ("japanese", "korean", "traditional")
 
 # Six characters of XiaoWei need mending.
 # 回 is a solid block: the hole of the frame runs the wrong way round, and the box inside
@@ -249,6 +251,39 @@ def compose(font, text):
                 table.cmap[ord(c)] = new
 
 
+def lend(font, text):
+    """Characters that a large font does not have, from the Chinese one and in the size of its own: 丢 and 掐 in Japanese."""
+    other = original(FONTS["display"], "display")
+    here, there, glyphs = font.getBestCmap(), other.getBestCmap(), other.getGlyphSet()
+    # Both have this one, so it says how large the characters of each are, and where they stand.
+    own, theirs = here[ord("方")], middle(other, there[ord("方")])
+    x, y, high = middle(font, own)
+    k = high / theirs[2]
+    for c in text:
+        if ord(c) in here or ord(c) not in there or unicodedata.category(c) != "Lo":
+            continue
+        pen = TTGlyphPen(None)
+        glyphs[there[ord(c)]].draw(TransformPen(pen, (k, 0, 0, k, x - k * theirs[0], y - k * theirs[1])))
+        new, glyph = f"uni{ord(c):04X}", pen.glyph()
+        glyph.recalcBounds(font["glyf"])
+        font.setGlyphOrder([*font.getGlyphOrder(), new])
+        font["glyf"][new] = glyph
+        font["hmtx"][new] = (font["hmtx"][own][0], glyph.xMin)
+        if "vmtx" in font:
+            height, top = font["vmtx"][own]
+            font["vmtx"][new] = (height, top + font["glyf"][own].yMax - glyph.yMax)
+        for table in font["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[ord(c)] = new
+
+
+def middle(font, name):
+    """The middle of a character, and how high it is."""
+    glyph = font["glyf"][name]
+    glyph.recalcBounds(font["glyf"])
+    return (glyph.xMin + glyph.xMax) / 2, (glyph.yMin + glyph.yMax) / 2, glyph.yMax - glyph.yMin
+
+
 def fit(font, path, model):
     """Letters as large as those of `model`, on lines of the same height, so that nothing moves when the language changes."""
     size = font["head"].unitsPerEm = round(font["head"].unitsPerEm / LARGER.get(path, 1))
@@ -291,13 +326,15 @@ def letters(script, text, sounds):
         font = original(path)
         if path == PHILOSOPHER:
             compose(font, {chr(c) for a, b in alphabet for c in range(a, b + 1)})
+        if script == "japanese" and face == "display":
+            lend(font, text)
         there = font.getBestCmap()
         whole = "".join(sorted(set(text) | {chr(c) for a, b in alphabet for c in range(a, b + 1) if c in there} | (sounds if face == "sans" else set())))
         missing, opt = keep(font, whole, FEATURES)
         if marks := wide(font, "‘’“”"):
             narrow(font, marks)
         if face == "sans":
-            instancer.instantiateVariableFont(font, {"wght": (400, 700)}, inplace=True)
+            instancer.instantiateVariableFont(font, {"wght": 400 if script in ONE_WEIGHT else (400, 700)}, inplace=True)
         fit(font, path, original(FONTS[face], face))
         save(font, OUT / f"{script}-{face}.woff2", opt, whole, missing)
         licence = OUT / f"licenses/{path.split('/')[0]}-OFL.txt"
@@ -306,10 +343,12 @@ def letters(script, text, sounds):
             print(f"  new: name it in THIRD_PARTY_NOTICES.md. {licence.read_text('utf8').splitlines()[0]}")
 
 
-def names(languages):
+def names(languages, single):
     """
-    The names of the languages stand in one list, whichever of them is on. What the first font lacks for that comes
-    from the others, in a small font of its own.
+    The names of the languages stand in one list, whichever of them is on, each in its own letters and in the shapes of
+    its own country. A small font has these, and nobody fetches it before one of them is to be seen. It also has the
+    single letters that a language quotes and its small font lacks, such as three of the Dungans' in Japanese. The
+    letters of all these fonts were taken from Source Sans, so they go together.
     """
     model = original(FONTS["sans"], "sans")
     # The box for what is not there is drawn: a font without a single line in it is broken to Android's WebView.
@@ -319,14 +358,16 @@ def names(languages):
         for point in rest:
             box.lineTo(point)
         box.closePath()
-    glyphs, widths = {".notdef": box.glyph()}, {".notdef": (500, 50)}
-    for name, script in languages.values():
-        for c in name:
-            if ord(c) in model.getBestCmap() or c in glyphs:
+    glyphs, widths, whose = {".notdef": box.glyph()}, {".notdef": (500, 50)}, {}
+    # The names stand on the ground by themselves, the letters in the middle of other words.
+    for text, path, weight in [*((name, SCRIPTS[script][1], 500) for name, script in languages.values() if script), (single, SOURCE, 400)]:
+        font = original(path)
+        there = font.getGlyphSet(location={"wght": weight})
+        for c in text:
+            if c in glyphs:
+                assert whose[c] == path, f"{c} has one shape in {whose[c]} and another in {path}"
                 continue
-            path = SCRIPTS[script][1]
-            font = original(path)
-            there = font.getGlyphSet(location={"wght": 400})
+            whose[c] = path
             glyph = there[font.getBestCmap()[ord(c)]]
             k = 1000 / font["head"].unitsPerEm * LARGER.get(path, 1)
             strokes, pen = DecomposingRecordingPen(there), TTGlyphPen(None)
@@ -356,7 +397,8 @@ if __name__ == "__main__":
     chars = plain | set("、。，：；！？（）《》「」×→←↑↓°½№")
     for pat in ("src/**/*.ts", "src/**/*.tsx", "rules/*.json", "index.html"):
         for f in ROOT.glob(pat):
-            chars |= {c for c in f.read_text("utf8") if ord(c) > 0x7F}
+            # The names of the languages have a font of their own.
+            chars |= {c for c in f.read_text("utf8") if ord(c) > 0x7F and f.name != "languages.ts"}
     OUT.mkdir(parents=True, exist_ok=True)
     cut("display", "".join(sorted(chars)), OUT / "display.woff2", None)
     cut("sans", "".join(sorted(chars)), OUT / "sans.woff2", (400, 700))
@@ -364,7 +406,6 @@ if __name__ == "__main__":
 
     rows = re.findall(r"\{ id: '([\w-]+)', name: '([^']+)'(.*)\}", (ROOT / "src/languages.ts").read_text("utf8"))
     languages = {id: (name, (re.search(r"script: '(\w+)'", rest) or [0, None])[1]) for id, name, rest in rows}
-    names(languages)
     # The names of the game stand in every language as they sound.
     sounds = set("".join(re.findall(r"sound: '([^']+)'", (ROOT / "src/content/tradition.ts").read_text("utf8"))))
     used = {}
@@ -372,6 +413,10 @@ if __name__ == "__main__":
         script = languages[f.stem][1]
         texts = (t.get(f.stem, "") for place in json.loads(f.read_text("utf8")).values() for t in place.values())
         used[script] = used.get(script, plain) | set("".join(texts))
+    quoted, chinese = set(), set(map(chr, original(FONTS["sans"], "sans").getBestCmap())) & chars
+    for script, own in used.items():
+        quoted |= {c for c in own - chinese if c.isalpha() and ord(c) not in original(SCRIPTS[script][1]).getBestCmap()}
+    names(languages, "".join(sorted(quoted)))
     for old in OUT.glob("*-*.woff2"):
         if old.stem.split("-")[0] not in used:
             old.unlink()

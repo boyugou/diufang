@@ -28,8 +28,18 @@ export const LANGUAGES = [
   { id: 'zh', name: '中文', tag: 'zh-CN', dense: true },
   { id: 'en', name: 'English', tag: 'en', locale: 'en-GB', also: ['uk'] },
   { id: 'ru', name: 'Русский', tag: 'ru', script: 'cyrillic', game: 'Дю фон', also: ['kk', 'ky', 'be'] },
-  { id: 'es', name: 'Español', tag: 'es', script: 'latin' },
+  { id: 'es', name: 'Español', tag: 'es', script: 'latin', also: ['ca', 'gl', 'eu'] },
+  { id: 'pt', name: 'Português', tag: 'pt-BR', script: 'latin' },
+  { id: 'fr', name: 'Français', tag: 'fr', script: 'latin' },
+  { id: 'de', name: 'Deutsch', tag: 'de', script: 'latin' },
+  { id: 'it', name: 'Italiano', tag: 'it', script: 'latin' },
+  { id: 'pl', name: 'Polski', tag: 'pl', script: 'latin' },
+  { id: 'tr', name: 'Türkçe', tag: 'tr', script: 'latin' },
+  { id: 'vi', name: 'Tiếng Việt', tag: 'vi', script: 'vietnamese' },
+  { id: 'id', name: 'Bahasa Indonesia', tag: 'id', script: 'latin', also: ['ms'] },
   { id: 'ja', name: '日本語', tag: 'ja', dense: true, script: 'japanese' },
+  { id: 'ko', name: '한국어', tag: 'ko', script: 'korean' },
+  { id: 'hant', name: '繁體中文', tag: 'zh-Hant', dense: true, script: 'traditional' },
 ] as const satisfies readonly Language[];
 
 export type Lang = (typeof LANGUAGES)[number]['id'];
