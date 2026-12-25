@@ -2,7 +2,7 @@
 //
 //   /dev/props.html#scene=loess&cam=game&layout=wide
 //
-//   scene   loess | snow | lamp | slate | brick
+//   scene   any SceneId of src/scene/types.ts
 //   cam     game | home, with the title carved in front of the board | x,y,z,tx,ty,tz[,fov] for a close look at one thing
 //   layout  wide | tall; without it, whatever suits the window
 //   q       high | mid | low

@@ -2,8 +2,8 @@
 //
 //   /dev/pieces.html#set=stone&scene=loess&view=game
 //
-//   set    stone | pit | date | yunzi
-//   scene  loess | snow | lamp | slate | brick
+//   set    any PieceId of src/scene/types.ts
+//   scene  any SceneId of the same file
 //   view   game   a game in progress, from where the player looks
 //          near   a handful of pieces, low and close
 //          one    a single piece: side=0|1, seed=n
