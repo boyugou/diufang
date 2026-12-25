@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Ai } from '../src/engine/ai';
-import { Engine, Phase, type Side } from '../src/engine/engine';
+import { Engine, makePosition, Phase, type Side } from '../src/engine/engine';
 import { presetById } from '../src/engine/rules';
 import { Match } from '../src/game/match';
 import { settings, type Ending, type Seat } from '../src/game/store';
@@ -72,13 +72,19 @@ describe('the two sides of a game', () => {
   });
 });
 
-/** Plays a game on a board that nobody looks at, by lot, and has somebody listen before every action. */
-async function listen(id: string, seats: [Seat, Seat], hear: (m: Match) => void, seed = 5) {
+/** A game on a board that nobody looks at, from the first stone or from a position that somebody has laid out. */
+function sit(id: string, seats: [Seat, Seat], start?: number[]) {
   const nothing = () => {};
   const stage = { near: false, time: { finish: nothing, wait: async () => {} }, layout: { point: () => ({ distanceTo: () => 0 }) }, play: async () => {} };
   for (const f of ['arrange', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop', 'whole']) Object.assign(stage, { [f]: nothing });
-  const m = new Match(new Table(stage as unknown as Stage, new Engine(wasm)), { ruleId: id, rule: presetById(id)!.engine, seats, clock: null }, ai);
+  const setup = { ruleId: id, rule: presetById(id)!.engine, seats, clock: null };
+  const m = new Match(new Table(stage as unknown as Stage, new Engine(wasm)), setup, ai, start ? { setup, start, actions: [], left: [0, 0], hints: 0, undos: 0 } : null);
   m.begin();
+  return m;
+}
+/** Plays such a game by lot, and has somebody listen before every action. */
+async function listen(id: string, seats: [Seat, Seat], hear: (m: Match) => void, seed = 5) {
+  const m = sit(id, seats);
   let k = seed;
   for (let i = 0; i < 400 && m.table.view.value.phase !== Phase.Over; i++) {
     hear(m);
@@ -153,5 +159,20 @@ describe('the exchange when all stones are placed', () => {
           said.add(small);
         }
     expect(said.size).toBeGreaterThan(3);
+  });
+});
+
+describe('which stones may be taken', () => {
+  /** What stands below the big line when the player at this screen has just completed a square. */
+  const small = (rows: string) => {
+    const cells = [...rows.replace(/\s/g, '')].map((c) => (c === '.' ? 0 : +c));
+    const m = sit('wufang', [HERE, HAND], [...makePosition(cells, { side: 0, phase: Phase.Move, pending: 1, placed: 25 })]);
+    const { small } = promptFor(m);
+    m.close(false);
+    return small;
+  };
+  it('is loose ones first, and any once there are no others', () => {
+    expect(small('11..2 11... ..... ...22 1..22')).toBe('对家还有散子，方里的子就掐不得');
+    expect(small('11... 11... ..... ...22 1..22')).toBe('哪个子都能掐，方里的也不护');
   });
 });

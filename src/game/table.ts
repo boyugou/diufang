@@ -190,6 +190,11 @@ export class Table implements StageInput {
     const n = this.engine.lead();
     return n ? (n > 0 ? 0 : 1) : null;
   }
+  /** Whether nothing loose is left to take, so that shapes no longer protect what stands in them. */
+  get bare(): boolean {
+    const formed = this.engine.formed((1 - this.view.value.side) as Side);
+    return this.legal.every((a) => formed.includes(toOf(a)));
+  }
   /** What speaks for an action. */
   why(action: number): Why | null {
     return why(this.engine, action);

@@ -323,7 +323,7 @@ function turnFor(m: Match): Prompt {
     const more = kindOf(t.last.value?.action ?? 0) === TAKE && t.last.value?.side === v.side;
     return {
       big: more ? L('再掐{n}子', 'Take {n} more', { n }) : scored ? L('{made}，掐{n}子', '{Made}. Take {n}', { made: scored, n }) : L('掐{n}子', 'Take {n}', { n }),
-      small: tr(safeText(rule)),
+      small: tr(safeText(t.bare ? { ...rule, protect: 2 } : rule)),
       room,
     };
   }
