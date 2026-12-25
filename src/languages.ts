@@ -18,6 +18,8 @@ export interface Language {
   game?: string;
   /** Languages that are not here: whoever has a browser in one of them is offered this one. */
   also?: readonly string[];
+  /** Somebody who grew up with it has read every text. Until then the settings say that nobody has. */
+  read?: true;
 }
 
 /**

@@ -208,6 +208,8 @@ npm run texts es read lessons      the same for one part, by the names of files 
 1. Nothing is missing and nothing is wrong. Of what is to be looked at, everything is either repaired or right as it is.
 2. Read all of it once from beginning to end, as somebody who wants to play and has never seen the English. Whatever makes you stop is not good enough yet.
 
+If you grew up with the language, say so when you hand your work in. Until somebody like you has read every text, the settings tell whoever chooses this language that a computer translated it (`read` in `src/languages.ts`).
+
 The fonts are made afterwards by whoever takes in your work (`npm run fonts`), and until then the tool may say that some letters are lacking.
 
 Later the game goes on changing. A text that is new is missing again, and one whose Chinese or English has changed a little keeps its translation, with the remark what it was made from. Hand it in again, changed or as it is, and the remark goes away.

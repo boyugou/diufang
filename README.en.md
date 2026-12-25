@@ -21,7 +21,7 @@ Many older people in Guanzhong know this game, and very little of it was ever wr
 | An Android phone or tablet | Download [diufang.apk](https://github.com/boyugou/diufang/releases/latest/download/diufang.apk), tap it and follow the steps. [Step by step](docs/android.md) |
 | An iPhone or iPad | Open the [web version](https://boyugou.github.io/diufang/play/) in Safari, then tap …, Share, View More and “Add to Home Screen” in turn, skipping what is not there. The first time you open it from there, be online |
 
-Once you have opened it, it works without a connection. The game starts in Chinese; “English” is at the top right, and Russian in the list beside it. If you are new to the game, begin with “Learn”; it takes a few minutes.
+Once you have opened it, it works without a connection. The game starts in Chinese; “English” is at the top right, and thirteen more languages in the list beside it. If you are new to the game, begin with “Learn”; it takes a few minutes.
 
 The web version can also be played inside WeChat, with a few limits: see [Diufang in WeChat](docs/wechat.md#in-english).
 
@@ -37,7 +37,7 @@ The web version can also be played inside WeChat, with a few limits: see [Diufan
 - **Reviews**: a red thread runs through the whole game and shows where it turned, and what would have been better.
 - **Games with a friend elsewhere**: scan a code or send a line of text, and the two devices talk to each other directly. There is no server in between.
 - **Five places and four sets of pieces**: earth in the shade of a tree, snow, lamplight, a stone table, a brick yard; pebbles and twigs, apricot stones and tile shards, dates and ginkgo nuts, black and white stones.
-- Everything in Chinese, English and Russian. Another language takes no programming, only somebody who speaks it and [one page to read](src/texts/README.md).
+- **Fifteen languages**: Chinese (simplified and traditional), English, Russian, Spanish, Portuguese, French, German, Italian, Polish, Turkish, Vietnamese, Indonesian, Japanese and Korean. All but Chinese and English were translated by a computer, and nobody who grew up with them has read them yet: if a sentence sounds odd, [tell us](https://github.com/boyugou/diufang/issues/new?template=wrong.yml). To repair one, or to add another language, takes no programming, only [one page to read](src/texts/README.md).
 - It can be played with the keyboard alone and with a screen reader, and older phones and computers get a lighter picture by themselves.
 - No account, no advertising, and nothing is collected. [Privacy](PRIVACY.md) has the details.
 

@@ -8,7 +8,8 @@ import type { Effort } from '../engine/ai';
 import { friend } from '../game/friend';
 import { change, forget, settings } from '../game/store';
 import { ai, setVolume, stage, still, table } from '../game/world';
-import { joint, L, tr, type Text } from '../i18n';
+import { joint, L, lang, tr, type Text } from '../i18n';
+import { isSource, languageOf } from '../languages';
 import { byHand, forgetful, install } from '../pwa';
 import type { Rate, Sharp } from '../scene/pace';
 import type { Quality } from '../scene/types';
@@ -20,7 +21,7 @@ import { Cell, Group, Item, Panel, Pick, Slider, Sure, Switch, type Option } fro
 import { toHome } from './moving';
 import { back, go } from './route';
 import { Scenery } from './scenery';
-import { wrong } from './tell';
+import { Tell, wrong } from './tell';
 import { TonguePick } from './tongues';
 
 const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -66,6 +67,11 @@ export function SettingsPage() {
     <Panel title={L('设置', 'Settings')} onClose={back} data-inset="right">
       <Group title={L('语言', 'Language')}>
         <TonguePick />
+        {!isSource(lang.value) && !languageOf(lang.value).read && (
+          <Tell class="about" to={wrong()}>
+            {L('这是机器译的，说这种话的人还没看过。哪句听着别扭？', 'A computer translated this, and nobody who grew up with the language has read it yet. Does a sentence sound odd?')}
+          </Tell>
+        )}
       </Group>
       <Group title={L('声音', 'Sound')}>
         <Slider label={L('落子', 'Stones')} value={s.mute ? 0 : s.effects} onChange={(effects) => setVolume({ effects, mute: false })} onDone={() => audio.play('place', { side: 0, delay: SETTLED })} />
