@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Zapisz w telefonie</string>
+  <string name="missing">Diufang rysuje planszę za pomocą programu „%1$s”. Nie ma go na tym telefonie albo właśnie się aktualizuje. Spróbuj za chwilę jeszcze raz. Jeśli to nie pomoże, zainstaluj go ze sklepu z aplikacjami.</string>
+  <string name="outdated">Diufang rysuje planszę za pomocą programu „%1$s”, który już jest na twoim telefonie. Wersja %2$s jest na to za stara, potrzebna jest %3$s lub nowsza. Zaktualizuj go w sklepie z aplikacjami, a jeśli go tam nie ma, zaktualizuj system telefonu. Potem otwórz grę jeszcze raz.</string>
+  <string name="graphics">Ziemia i kamienie są trójwymiarowe i rysuje je OpenGL ES 3.0, a układ graficzny tego telefonu go nie ma. Do gry potrzebny jest nowszy telefon.</string>
+  <string name="broken">Gra się nie uruchomiła. Zamknij ją i otwórz jeszcze raz. Jeśli to nie pomoże, uruchom telefon ponownie albo zaktualizuj „%1$s” w sklepie z aplikacjami.</string>
+  <string name="update">Zaktualizuj</string>
 </resources>
