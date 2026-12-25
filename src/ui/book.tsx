@@ -3,7 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { still } from '../game/world';
 import { L } from '../i18n';
 import { grown } from './grown';
-import { Cell } from './kit';
+import { across, Cell } from './kit';
 
 /** A chapter is being read once its title is this close to the top; none is shorter. */
 const LINE = 110;
@@ -43,7 +43,7 @@ export function useReading<P extends string>(first: P, share = 0) {
 
 export function Chapters<P extends string>({ parts, at, onJump }: { parts: [part: P, label: string][]; at: P; onJump: (part: P) => void }) {
   return (
-    <nav class="chapters" aria-label={L('章节', 'Chapters')} style={{ '--long': parts.reduce((n, [, label]) => n + label.length, 0) }}>
+    <nav class="chapters" aria-label={L('章节', 'Chapters')} style={{ '--long': parts.reduce((n, [, label]) => n + across(label), 0) }}>
       {parts.map(([part, label]) => (
         <Cell key={part} aria-current={part === at || undefined} onClick={() => onJump(part)}>
           {label}

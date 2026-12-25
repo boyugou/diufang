@@ -8,7 +8,7 @@ vi.mock('../src/game/world', () => ({ stage: {}, table: {} }));
 vi.mock('../src/ui/route', () => ({ route: { value: { page: 'home' } } }));
 vi.stubGlobal('window', { addEventListener() {} });
 const { arrow } = await import('../src/ui/keys');
-const { fromStart, InTime } = await import('../src/ui/kit');
+const { across, fromStart, InTime, together, wordsOf } = await import('../src/ui/kit');
 
 afterEach(() => void (lang.value = 'zh'));
 /** The two signs that nobody sees, as brackets. */
@@ -58,5 +58,28 @@ describe('on a page that is read from right to left', () => {
     expect([rtl(), fromStart('9%'), order()]).toEqual([false, { left: '9%' }, [1, 2, 3]]);
     lang.value = 'ar';
     expect([rtl(), fromStart('9%'), order()]).toEqual([true, { right: '9%' }, [3, 2, 1]]);
+  });
+});
+
+describe('a label', () => {
+  it('ends its lines at spaces and hyphens', () => {
+    lang.value = 'en';
+    expect(wordsOf('Half-made shapes, on Wi-\u2060Fi')).toEqual(['Half-', 'made ', 'shapes, ', 'on ', 'Wi-\u2060Fi']);
+    expect([together('Half-made shapes'), together('Wi-\u2060Fi'), together(['a', 'stones']), together('')]).toEqual([6, 5, 6, 1]);
+  });
+
+  it('ends them in Chinese and Japanese only where a sign says so', () => {
+    lang.value = 'ja';
+    expect([together('置く場所を\u200b選ぶ'), wordsOf('子が残った')]).toEqual([5, ['子が残った']]);
+  });
+
+  it('ends them in Thai between two words, but not within a name', () => {
+    lang.value = 'th';
+    expect(wordsOf('หมากตัวแรก คุณวางก่อน').map((w) => w.trim()).filter(Boolean)).toEqual(['หมาก', 'ตัว', 'แรก', 'คุณ', 'วาง', 'ก่อน']);
+    expect(wordsOf('เชีย\u2060น\u2060หยาง')).toEqual(['เชีย\u2060น\u2060หยาง']);
+  });
+
+  it('is as long as the letters that stand side by side', () => {
+    expect([across('ที่มา'), across('مربّعًا'), across('ज़मीन'), across('Tiếng Việt'), across('ç')]).toEqual([3, 5, 4, 10, 1]);
   });
 });

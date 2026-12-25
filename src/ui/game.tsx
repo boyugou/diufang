@@ -13,7 +13,7 @@ import { Called, FarBar, FarEnding, Said } from './far';
 import { Announcer, BoardGrid } from './grid';
 import { Big, Hud, PromptBar, Thread } from './hud';
 import { useFocus, useWayOut } from './keys';
-import { Act, Cell, IconCell, Plaque, Pop, Seal, Sure } from './kit';
+import { across, Act, Cell, IconCell, Plaque, Pop, Seal, Sure } from './kit';
 import { portrait } from './portrait';
 import { spatialMatch } from './spatial';
 import { back, go, route } from './route';
@@ -244,7 +244,7 @@ function Ending({ m }: { m: Match }) {
         <Big text={outcome(record)} />
         <span>{endingText(r, m.setup)}</span>
       </div>
-      <div class="next" style={{ '--all': ways.reduce((n, [label]) => n + label.length, 0) }}>
+      <div class="next" style={{ '--all': ways.reduce((n, [label]) => n + across(label), 0) }}>
         <Seal onClick={again}>{L('再来', 'Again')}</Seal>
         {ways.map(([label, run]) => (
           <Cell key={label} onClick={run}>

@@ -9,7 +9,7 @@ import { dense, L, rtl, tr } from '../i18n';
 import type { PieceId, SceneId } from '../scene/types';
 import { useView } from './app';
 import { byKey, useEscape } from './keys';
-import { Cell, Group, IconCell, Pick, type Option } from './kit';
+import { Cell, Group, IconCell, Pick, wordsOf, type Option } from './kit';
 import { FLAT, useMedia } from './media';
 import { photograph, portrait } from './portrait';
 import { back, go, on, route, type Page } from './route';
@@ -33,7 +33,7 @@ function wide(line: string): number {
 }
 /** The same for a name that goes on in a second line where that comes out best. Where there are no words that have to stay whole, a few characters do. */
 function half(name: string): number {
-  const parts = !dense() ? name.match(/[^\s\u00ad-]+[\s\u00ad-]*/g)! : name.length > 6 ? [...name] : [name];
+  const parts = !dense() ? wordsOf(name) : name.length > 6 ? [...name] : [name];
   return Math.min(...parts.map((_, i) => Math.max(wide(parts.slice(0, i).join('')), wide(parts.slice(i).join('')))));
 }
 

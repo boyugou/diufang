@@ -9,14 +9,30 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'icon' | 'class
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
+/** How many letters of a text stand side by side. Marks above and below them take no room, nor do signs that nobody sees. */
+export const across = (text: string) => text.replace(/[\p{Mn}\p{Cf}]/gu, '').length;
+
+/** Thai has no spaces between its words. A browser knows them all the same, but the older ones do not tell. */
+const thai = 'Segmenter' in Intl ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+function apiece(word: string): string[] {
+  if (!thai || !/[\u0e00-\u0e7f]/.test(word)) return [word];
+  // The sign that holds a name together does so here as well.
+  const cuts = [...thai.segment(word)].map((s) => s.index).filter((i) => i && word[i] !== '\u2060' && word[i - 1] !== '\u2060');
+  return [0, ...cuts].map((from, i) => word.slice(from, cuts[i]));
+}
+/**
+ * The words of a label, each with what stands behind it: between two of them a line may end. A hyphen is where one ends,
+ * unless the sign after it says that it goes on, as in Wi-Fi. Chinese and Japanese labels break only at the sign for a
+ * space of no width.
+ */
+export const wordsOf = (label: string): string[] => (dense() ? label.split('\u200b') : (label.match(/(?:[^\s\u00ad-]|-\u2060)+(?:[\s\u00ad]|-(?!\u2060))*/g) ?? []).flatMap(apiece));
+
 /**
  * How many letters of a label have to stay on one line. A word does not break, so in a narrow field this decides how
- * large the label can be: see `--long` in ui.css. A hyphen is where one ends, unless the sign after it says that it goes
- * on, as in Wi-Fi. Where there are no spaces, a label breaks only at the sign for a space of no width. Small print below
- * the label does not count.
+ * large the label can be: see `--long` in ui.css. Small print below the label does not count.
  */
 export const together = (label: ComponentChildren): number => {
-  if (typeof label === 'string') return Math.max(1, ...label.split(dense() ? '\u200b' : /[\s\u00ad]|-(?!\u2060)/).map((word) => word.replace('\u2060', '').length));
+  if (typeof label === 'string') return Math.max(1, ...wordsOf(label).map((word) => across(word.replace(/[\s-]+$/, ''))));
   if (Array.isArray(label)) return Math.max(1, ...label.map(together));
   const { type, props } = (label || {}) as Partial<VNode<{ children?: ComponentChildren }>>;
   return props && type !== 'small' ? together(props.children) : 1;
@@ -77,7 +93,7 @@ export function Act({ icon, name, says = name, letter, ...rest }: ButtonProps & 
   return (
     <button type="button" class="cell act" aria-label={says} title={letter ? `${says} (${letter})` : says} aria-keyshortcuts={letter} {...rest}>
       <Icon name={icon} />
-      <span style={{ '--long': name.length - 0.6 * (name.split(' ').length - 1) }}>{name}</span>
+      <span style={{ '--long': across(name) - 0.6 * (name.split(' ').length - 1) }}>{name}</span>
     </button>
   );
 }

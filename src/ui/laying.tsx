@@ -19,7 +19,7 @@ import { copy } from './copy';
 import { BoardGrid } from './grid';
 import { Big, Heading, Hud, TitleTag, useNod } from './hud';
 import { useWayOut } from './keys';
-import { Act, Cell, IconCell, Pick, Plaque, Pop, Seal, Steps, together } from './kit';
+import { across, Act, Cell, IconCell, Pick, Plaque, Pop, Seal, Steps, together } from './kit';
 import './laying.css';
 import { FLAT, useMedia } from './media';
 import { RuleList } from './own';
@@ -197,7 +197,7 @@ function Lay() {
       >
         <Words {...say(l, d, found?.d === d ? found.flaw : null)} mean={() => l.mean()} />
         <Seal onClick={finish}>{L('摆好了', 'Done')}</Seal>
-        <div class="kinds" data-hundreds={Math.max(...d.rule.hand) > 99 || undefined} style={{ '--long': words.join('').length }}>
+        <div class="kinds" data-hundreds={Math.max(...d.rule.hand) > 99 || undefined} style={{ '--long': across(words.join('')) }}>
           <Pick label={L('往盘上放啥', 'What a tap does')} value={l.tool.value} options={tools} onPick={(t) => l.pick(t)} />
           <Cell disabled={!cells.some(Boolean)} onClick={() => undone(clear(), L('盘上清空了', 'The board is empty now'))}>
             {clearing}
