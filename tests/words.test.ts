@@ -11,6 +11,9 @@ import type { Stage } from '../src/scene/stage';
 import { Announcer } from '../src/ui/grid';
 import { called, endingText, outcome, promptFor, seatName, seatNote, versus, type Shown } from '../src/ui/words';
 
+// Which key was pressed last is a matter for a real page.
+vi.mock('../src/ui/keys', () => ({ byKey: () => false }));
+
 const rule = presetById('wufang')!.engine;
 const HERE: Seat = { kind: 'human' };
 const WANG: Seat = { kind: 'human', name: '王二' };
