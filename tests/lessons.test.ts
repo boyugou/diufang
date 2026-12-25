@@ -515,6 +515,37 @@ describe('beside the first game', () => {
     expect(coach.said.value).toBe('first');
   });
 
+  it('does not say that any stone will do while a square of his is safe', async () => {
+    const { table, coach, mine } = game('a5 b5 a4 b4 xe5 e3 b1');
+    for (const move of ['c2', 'd2', 'e5']) await mine(move);
+    await settle(() => table.last.value!.side === 1);
+    await mine('a1');
+    expect(coach.said.value).toBe('slip');
+    coach.leave();
+    await vi.waitFor(() => expect(table.actions).toHaveLength(9), { interval: 5 });
+    expect(coach.said.value).toBe('his');
+    await mine('e1');
+    await vi.waitFor(() => expect(table.actions).toHaveLength(11), { interval: 5 });
+    await mine('c1');
+    await vi.waitFor(() => expect(table.actions).toHaveLength(13), { interval: 5 });
+    await mine('d1');
+    expect(table.options.map((a) => notate([a], wufang)).sort()).toEqual(['xb1', 'xe3']);
+    expect(coach.said.value).toBeNull();
+  });
+
+  it('does not speak of one stone when the child takes two', async () => {
+    const { table, coach, mine } = game('b5 b4 d5 d4 c4 c5 xa1 xe1');
+    const heard: unknown[] = [];
+    coach.said.subscribe((r) => void heard.push(r));
+    for (const [i, move] of ['a1', 'e1', 'a3', 'e3', 'c1', 'e5'].entries()) {
+      await mine(move);
+      if (coach.asking.value) coach.leave();
+      await vi.waitFor(() => expect(table.actions).toHaveLength(i < 5 ? 2 * i + 2 : 14), { interval: 5 });
+    }
+    expect(table.steps.value[11].effect.gain).toBe(2);
+    expect(heard).not.toContain('his');
+  });
+
   it('says no more about a move that you have taken back', async () => {
     const { match, coach, mine } = game('a5 e5 e1 a4 d5');
     const quiet = async () => {
