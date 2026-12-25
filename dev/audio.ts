@@ -3,7 +3,8 @@ import { h, render as mount, type ComponentChildren } from 'preact';
 import { audio, type PlayOptions, type SoundName } from '../src/audio/index';
 import { fill } from '../src/audio/orders';
 import { Player } from '../src/audio/player';
-import type { Make } from '../src/audio/workshop';
+import { sing, type Voices } from '../src/audio/serve';
+import type { Open } from '../src/audio/workshop';
 import type { Side } from '../src/engine/engine';
 import { L, lang, tr, type Text } from '../src/i18n';
 import type { PieceId, SceneId } from '../src/scene/types';
@@ -195,19 +196,27 @@ export interface Job {
   cues?: (PlayOptions & { name: SoundName })[];
 }
 
-/** Without a thread: here there is time to wait. */
-const atOnce: Make = (order, _, use) => {
-  for (const piece of fill(order)) if (piece) use(piece);
-  return () => {};
-};
+const PLACES = import.meta.glob('../src/audio/places/*/index.ts');
+const AWAY: Voices = Object.assign({}, ...Object.values(import.meta.glob('../src/audio/places/*/voices.ts', { eager: true })));
+/** Without threads: here there is time to wait. */
+const atOnce: Open = () => ({
+  make(order, _, use) {
+    for (const piece of 'nature' in order && order.nature in AWAY ? sing(AWAY, order) : fill(order)) if (piece) use(piece);
+    return () => {};
+  },
+  close() {},
+});
 
 /** Renders cues and air through the whole chain, faster than real time, for measuring. */
 async function render(job: Job) {
   const rate = job.rate ?? 48000;
   const ctx = new OfflineAudioContext(2, Math.ceil(job.seconds * rate), rate);
   const player = new Player(ctx, atOnce, job.rich ?? true);
-  player.setVolume(job.effects ?? 1, job.ambience ?? 0);
   player.setScene(job.scene, job.pieces ?? 'stone');
+  player.setVolume(job.effects ?? 1, job.ambience ?? 0);
+  // The player is fetching the place by now, and this comes in right after it.
+  await PLACES[`../src/audio/places/${job.scene}/index.ts`]?.();
+  await new Promise((done) => setTimeout(done));
   // Plan the air second by second, as the live player does. Firefox cannot, so there it is for single sounds only.
   for (let t = 1; job.ambience && t < job.seconds; t++)
     void ctx.suspend(t).then(() => {

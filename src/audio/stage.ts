@@ -1,15 +1,14 @@
 import type { Desk } from './desk';
 import { about, pick, rand, RATE } from './dsp';
-import type { Nature } from './orders';
 import type { Make } from './workshop';
 
 const FADE = 2;
-/** Creatures are too far off to have highs worth keeping, so they are made at half the rate, for half the work. */
+/** What is around the board is too far off to have highs worth keeping, so it is made at half the rate, for half the work. */
 const FAR = RATE / 2;
 /** Something that changes a few times a second needs few points. It is stored as sound and played this much slower. */
 const SLOW = 1 / 16;
 const gainOf = (db: number) => 10 ** (db / 20);
-/** Everything the surroundings consist of is finished at this loudness, so that levels are plain dB. */
+/** Every voice, at its loudest, is finished at this level, so that levels are plain dB. */
 const MADE_AT = -20;
 /** How loud white noise is once only a band of it is left. */
 const bandOf = (hz: number, q: number) => Math.sqrt((Math.PI * hz) / q / 2 / (1.5 * RATE));
@@ -44,7 +43,6 @@ export interface Song {
   /** how many different ones there are to choose from, and how often a used one is replaced */
   kept?: number;
   fresh?: number;
-  rate?: number;
 }
 
 /** What all weather is made from. */
@@ -54,18 +52,19 @@ export interface Raw {
 }
 const POINTS = 500;
 /** Has it made, once for all places. */
-export function gather(desk: Desk, make: Make, use: (raw: Raw) => void) {
-  make({ nature: 'noise', rate: RATE }, 'later', (noise) =>
-    make({ nature: 'flutter', rate: POINTS }, 'later', (flutter) => use({ noise: desk.buffer(noise), flutter: desk.buffer({ ...flutter, rate: POINTS / SLOW }) })),
+export const gather = (desk: Desk, make: Make) =>
+  new Promise<Raw>((use) =>
+    make({ nature: 'noise', rate: RATE }, 'later', (noise) =>
+      make({ nature: 'flutter', rate: POINTS }, 'later', (flutter) => use({ noise: desk.buffer(noise), flutter: desk.buffer({ ...flutter, rate: POINTS / SLOW }) })),
+    ),
   );
-}
 
 /**
- * The air of one scene. Wind and leaves swell with the same gusts; everything else
- * happens now and then. All of it is decided at random as time goes on, so there is no
- * cycle to notice, however long the page stays open.
+ * The air of one scene, with voices called `N`. Wind and leaves swell with the same gusts;
+ * everything else happens now and then. All of it is decided at random as time goes on, so
+ * there is no cycle to notice, however long the page stays open.
  */
-export class Stage {
+export class Stage<N extends string> {
   private steady: GainNode;
   private calls: GainNode;
   /** 0 still … 1 a full gust, left and right: a gust crosses the yard, so one side has it first */
@@ -125,10 +124,10 @@ export class Stage {
   }
 
   /** Has something made for this scene. */
-  private order(nature: Nature, o: number[], rate: number, use: (sound: AudioBuffer) => void) {
+  private order(nature: string, o: number[], use: (sound: AudioBuffer) => void) {
     const job = { callOff: () => {} };
     this.open.add(job);
-    job.callOff = this.make({ nature, rate, with: o }, 'later', (piece) => {
+    job.callOff = this.make({ nature, rate: FAR, with: o }, 'later', (piece) => {
       this.open.delete(job);
       use(this.desk.buffer(piece));
     });
@@ -193,7 +192,7 @@ export class Stage {
    * Something steady: the same loop left and right, in two different places, which makes it wide. Before
    * anybody can learn it by heart, another one takes over.
    */
-  bed(what: Nature, o: number[], air: Air, rate = FAR) {
+  bed(what: N, o: number[], air: Air) {
     const { ctx } = this.desk;
     const levels = this.around(air).map((place, side) => {
       const level = this.swell(side, air, gainOf(-MADE_AT));
@@ -201,8 +200,10 @@ export class Stage {
       return level;
     });
     let playing: { source: AudioBufferSourceNode; turn: GainNode }[] = [];
+    let long = 10;
     this.often(0, 0, (at) => {
-      this.order(what, o, rate, (sound) => {
+      this.order(what, o, (sound) => {
+        long = sound.duration;
         const now = Math.max(at, ctx.currentTime);
         // The old one goes more slowly than the new one comes, or both together would be too soft for a moment.
         for (const { source, turn } of playing) {
@@ -220,13 +221,13 @@ export class Stage {
           return { source, turn };
         });
       });
-      return rand(26, 44);
+      return long * rand(1.8, 2.6);
     });
   }
 
   /** Cicadas that rise out of the background, stay for a while and sink back. */
   cicadas(hz: number, o: { loud: number; pan: number; rest: Span; stay: Span }) {
-    this.order('cicadas', [hz], FAR, (sound) => {
+    this.order('cicadas', [hz], (sound) => {
       const level = this.desk.ctx.createGain();
       level.gain.value = 0;
       const source = this.loop(sound);
@@ -255,9 +256,9 @@ export class Stage {
   }
 
   /** Something heard now and then, `every` so many seconds, each time from somewhere else. */
-  sometimes(every: Span, what: Nature, loud: number, { hz = 0, from = -0.8, to = 0.8, echo = true, rate = FAR } = {}) {
+  sometimes(every: Span, what: N, loud: number, { hz = 0, from = -0.8, to = 0.8, echo = true } = {}) {
     this.often(every[0] * 0.3, every[1], (at) => {
-      this.order(what, [hz], rate, (sound) => {
+      this.order(what, [hz], (sound) => {
         const place = this.pan(rand(from, to), echo ? this.calls : this.steady);
         this.call(sound, at, loud + rand(-4, 1), place).addEventListener('ended', () => place.disconnect());
       });
@@ -265,11 +266,11 @@ export class Stage {
     });
   }
 
-  /** Something that sings, drips or creaks at its own pace. */
-  singer(what: Nature, o: number[], { pace, loose = 0.1, row, rest, loud, pan, passing = false, echo = false, kept = 4, fresh = 0.12, rate = FAR }: Song) {
+  /** Something that sings, drips or breaks on the shore at its own pace. */
+  singer(what: N, o: number[], { pace, loose = 0.1, row, rest, loud, pan, passing = false, echo = false, kept = 4, fresh = 0.12 }: Song) {
     const takes: AudioBuffer[] = [];
     let k = 0;
-    const another = () => this.order(what, o, rate, (sound) => (takes[k++ % kept] = sound));
+    const another = () => this.order(what, o, (sound) => (takes[k++ % kept] = sound));
     for (let i = 0; i < kept; i++) another();
     const place = this.pan(pan, echo ? this.calls : this.steady);
     let [left, all, beat] = [0, 0, 1];

@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Cue } from '../src/audio/board';
 import { RATE } from '../src/audio/dsp';
 import type { SoundName } from '../src/audio/index';
 import { FLOORS, PIECES } from '../src/audio/materials';
 import { fill, type Order, type Piece } from '../src/audio/orders';
+import * as kang from '../src/audio/places/kang/voices';
+import * as lantern from '../src/audio/places/lantern/voices';
+import * as rain from '../src/audio/places/rain/voices';
+import * as shore from '../src/audio/places/shore/voices';
+import * as wheat from '../src/audio/places/wheat/voices';
+import { serve, sing, type Reply, type Request, type Voices } from '../src/audio/serve';
 import { Shelf } from '../src/audio/shelf';
 import type { PieceId, SceneId } from '../src/scene/types';
 
@@ -66,11 +72,63 @@ describe('sounds', () => {
   });
 
   it.each(['leaves', 'cicadas', 'field'] as const)('loops %s without a seam', (nature) => {
-    const [x] = made({ nature, rate: RATE / 2, with: [1800] })[0].channels;
-    let largest = 0;
-    for (let i = 1; i < x.length; i++) largest = Math.max(largest, Math.abs(x[i] - x[i - 1]));
-    // the step from the end back to the start is a step like any other
-    expect(Math.abs(x[0] - x[x.length - 1])).toBeLessThanOrEqual(largest);
+    expect(seam(made({ nature, rate: RATE / 2, with: [1800] })[0].channels[0])).toBeLessThanOrEqual(1);
+  });
+});
+
+/** The step from the end back to the start, beside the largest there is anywhere else. */
+function seam(x: Float32Array) {
+  let largest = 0;
+  for (let i = 1; i < x.length; i++) largest = Math.max(largest, Math.abs(x[i] - x[i - 1]));
+  return Math.abs(x[0] - x[x.length - 1]) / largest;
+}
+
+describe('the places that bring their own voices', () => {
+  const places: Record<string, Voices> = { wheat, shore, rain, kang, lantern };
+  const loops = ['straw', 'river', 'roof', 'kettle', 'fire'];
+  const numbers: Record<string, number[]> = { straw: [1], drop: [0.6, 3], sparrows: [2900] };
+  const voices = Object.entries(places).flatMap(([place, all]) => Object.keys(all).map((nature) => [place, nature] as const));
+  const takes = (place: string, nature: string, n: number) =>
+    Array.from({ length: n }, () => [...sing(places[place], { nature, rate: RATE / 2, with: numbers[nature] })].flatMap((p) => p!.channels)).flat();
+
+  it.each(voices)('%s: %s is clean', (place, nature) => {
+    for (const x of takes(place, nature, 4)) {
+      expect(x.every(Number.isFinite)).toBe(true);
+      expect(peak(x)).toBeGreaterThan(0.01);
+      if (loops.includes(nature)) expect(seam(x)).toBeLessThanOrEqual(1);
+      else expect(Math.max(Math.abs(x[0]), Math.abs(x[x.length - 1]))).toBeLessThan(1e-6);
+    }
+  });
+
+  it('never makes the same wave twice', () => {
+    const [a, , b] = takes('shore', 'wave', 2);
+    expect(peak(a.map((v, i) => v - (b[i] ?? 0)))).toBeGreaterThan(0.05);
+  });
+});
+
+describe('the thread', () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it('makes the most urgent first, and nothing that was called off', async () => {
+    const port = { onmessage: null as ((e: { data: Request<string> }) => void) | null, postMessage: ({ id, piece }: Reply) => void done.push(`${id} ${piece ? 'piece' : 'end'}`) };
+    vi.stubGlobal('self', port);
+    const done: string[] = [];
+    const steps: string[] = [];
+    serve(function* (name: string) {
+      for (const step of [1, 2]) {
+        steps.push(name + step);
+        yield;
+      }
+      yield { at: 0, pan: 0, rate: RATE, channels: [new Float32Array(1)] };
+    });
+    const post = (data: Request<string>) => port.onmessage!({ data });
+    post({ id: 1, job: { urgency: 'later', order: 'wind' } });
+    post({ id: 2, job: { urgency: 'soon', order: 'lift' } });
+    post({ id: 3, job: { urgency: 'now', order: 'place' } });
+    post({ id: 2 });
+    await vi.waitFor(() => expect(done).toHaveLength(5));
+    expect(steps).toEqual(['place1', 'place2', 'wind1', 'wind2']);
+    expect(done).toEqual(['3 piece', '3 end', '2 end', '1 piece', '1 end']);
   });
 });
 

@@ -5,7 +5,7 @@ import type { Cue } from './board';
 import { Desk } from './desk';
 import type { PlayOptions, SoundName } from './index';
 import { Shelf } from './shelf';
-import type { Make } from './workshop';
+import { sounds, type Open } from './workshop';
 
 /** Sounds that answer a hand or something seen on the board. Music can wait the moment it takes to make. */
 const TOUCH: SoundName[] = ['press', 'release', 'hover', 'pat', 'stamp', 'place', 'lift', 'slide', 'pinch', 'toss', 'bury', 'scratch', 'refuse'];
@@ -24,12 +24,13 @@ export class Player {
 
   constructor(
     private ctx: BaseAudioContext,
-    make: Make,
+    open: Open,
     rich: boolean,
   ) {
+    const { make } = open(sounds);
     this.shelf = new Shelf(make);
     this.desk = new Desk(ctx, make);
-    this.ambience = new Ambience(this.desk, make, rich);
+    this.ambience = new Ambience(this.desk, make, open, rich);
   }
 
   private cue(sound: SoundName, side: Side, duration = sound === 'scratch' ? 0.18 : 0.37): Cue {

@@ -77,7 +77,7 @@ class Live implements Audio {
       const session = (navigator as { audioSession?: { type: string } }).audioSession;
       if (session) session.type = 'ambient';
       this.ctx = new AudioContext();
-      this.player = new Player(this.ctx, openWorkshop(), (navigator.hardwareConcurrency || 4) > 4);
+      this.player = new Player(this.ctx, openWorkshop, (navigator.hardwareConcurrency || 4) > 4);
       this.player.setVolume(...this.volume);
       this.player.setScene(...this.scene);
       setInterval(() => this.player!.pump(), 1000);
