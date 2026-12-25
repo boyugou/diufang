@@ -52,7 +52,7 @@ void main(){
 const FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vP, vSun; varying vec3 vS; varying float vLoose;
-uniform vec3 uDeep, uDust, uLight, uRed; uniform float uPaint, uChalk, uNight, uSnow;
+uniform vec3 uDeep, uDust, uLight, uRed; uniform float uPaint, uChalk, uNight, uSnow, uFirm;
 float bell(float x){ return exp(-x*x); }                 // pow is not defined for what is below zero
 float hash(vec2 p){ p = fract(p*vec2(123.34, 345.45)); p += dot(p, p+34.345); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -91,7 +91,7 @@ vec2 stroke(vec2 p, float kind, float k, float seed){
 }
 float groove(vec2 p, float kind, float k, float seed){
   vec2 s = stroke(p, kind, k, seed);
-  float w = .030*s.y, grit = noise(p*38.+seed), d = s.x+.014*(grit-.5)+.010*(noise(p*90.)-.5);
+  float w = .030*(1.+.45*uFirm)*s.y, grit = noise(p*38.+seed), d = s.x+.014*(grit-.5)+.010*(noise(p*90.)-.5);
   return -(.72+.5*noise(p*14.+seed))*bell(d/w) + (.30+.45*grit)*bell((d-w*2.)/(w*.8));
 }
 float middle(vec2 p, float seed){ return length(p*vec2(1., 1.06)*(1.+.12*(noise(p*5.+seed)-.5))) + .014*(noise(p*38.+seed)-.5); }
@@ -102,13 +102,13 @@ float dent(vec2 p, float k, float seed){
 // Where the last stone went: pressed rather than scratched.
 float collar(vec2 p, float seed){
   float r = length(p)+.045*(noise(p*7.+seed)-.5)+.020*(noise(p*38.)-.5);
-  return smoothstep(.40,.45,r)*(1.-smoothstep(.52,.58,r));
+  return smoothstep(.40,.45,r)*(1.-smoothstep(.52+.06*uFirm,.58+.07*uFirm,r));
 }
 // Where a stone has lain: how far from the middle of that, 1 at its edge.
 float bed(vec2 p, float seed){ return (length(p*vec2(1.,1.1)) + .11*(noise(p*3.4+seed*5.)-.5) + .020*(noise(p*38.)-.5))/.46; }
 float height(vec2 p, float kind, float k, float seed){
   if(kind>9.5){ float r = bed(p,seed); return k*(-mix(.66,.90,max(uSnow,uNight))*(1.-smoothstep(.74,1.,r))+(.26+.36*noise(p*34.+seed))*bell((r-1.12)/.10)); }
-  if(kind>4.5) return k*(-.58*collar(p,seed)+(.14+.30*noise(p*34.+seed))*bell((length(p)-.60)/.035));
+  if(kind>4.5) return k*(-mix(.58,.86,uFirm)*collar(p,seed)+(.14+.30*noise(p*34.+seed)+.24*uFirm)*bell((length(p)-.60-.065*uFirm)/.035));
   if(kind>.5&&kind<1.5) return dent(p,k,seed);
   return groove(p,kind,k,seed);
 }
@@ -118,8 +118,9 @@ void main(){
   if(uPaint<.5){
     float e=.012, h=height(vP,kind,k,seed);
     float lit = clamp((height(vP-vSun*e,kind,k,seed)-height(vP+vSun*e,kind,k,seed))/(2.*e)*.062, -1., 1.);
-    vec3 f = mix(vec3(1.), uDeep, clamp(-h,0.,1.));
-    f *= mix(vec3(1.), uDeep, .5*max(-lit,0.)) * (1.+vLoose*(max(lit,0.)+max(h,0.)));
+    vec3 deep = mix(uDeep, uDeep*uDeep, .6*uSnow*uFirm);     // snow hides more than half of a shadow
+    vec3 f = mix(vec3(1.), deep, clamp(-h,0.,1.));
+    f *= mix(vec3(1.), deep, .5*max(-lit,0.)) * (1.+vLoose*(max(lit,0.)+max(h,0.)));
     f = mix(vec3(1.), f, smoothstep(0.,.15,k));
     float keep = clamp(min(f.r,min(f.g,f.b)), 0., 1.);
     gl_FragColor = vec4(f-keep, keep);
@@ -136,7 +137,7 @@ void main(){
   if(kind>9.5&&kind<10.5){
     gl_FragColor = vec4(uLight, (1.-smoothstep(.72,1.04,bed(vP,seed)))*(.20+.62*tooth)*k);
   } else if(kind>4.5&&kind<5.5){
-    gl_FragColor = vec4(uLight, collar(vP,seed)*(.16+.60*tooth)*k);
+    gl_FragColor = vec4(uLight, collar(vP,seed)*(.16+.60*tooth+.18*uFirm)*k);
   } else if(kind>7.5&&kind<9.5){
     float r = length(vP), grow = 1.-pow(1.-k,3.), R = (kind>8.5 ? .62 : .42)*mix(1.45, 1., grow);
     float line = 1.-smoothstep(.006,.019,abs(r-R));
@@ -153,10 +154,10 @@ void main(){
     // Chalk and red pigment take where the stick presses and the ground meets it, and crumble towards the edges.
     vec2 s = stroke(vP,kind,k,seed);
     bool dot_ = kind<1.5&&kind>.5;
-    float q = dot_ ? length(vP)/(.165+.02*seed)+.25*(noise(vP*16.+seed)-.5) : s.x/(.036*s.y);
+    float q = dot_ ? length(vP)/(.165+.02*seed)+.25*(noise(vP*16.+seed)-.5) : s.x/(.036*(1.+(kind>5.5&&kind<6.5 ? .9 : .5)*uFirm)*s.y);
     float a = smoothstep(.1,.8, .92-.84*q*q*q+1.7*(tooth-.5)) * (dot_ ? k : 1.);
     // one of several that may be taken is fainter than the one that is about to be, and one that is gone has taken some of it along
-    gl_FragColor = vec4(kind>2.5 ? uRed*mix(1.,.70,uNight) : uLight, a*(kind>10.5 ? mix(.50,.66,uNight) : kind>6.5 ? .66 : .96));
+    gl_FragColor = vec4(kind>2.5 ? uRed*mix(1.,mix(.70,1.35,uFirm),uNight) : uLight, a*(kind>10.5 ? mix(.50,.66,uNight) : kind>6.5 ? mix(.66,.90,uFirm) : .96));
   }
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -178,6 +179,8 @@ export class Marks {
     uLamp: { value: new THREE.Vector3() },
     uNight: { value: 0 },
     uPitch: { value: 1 },
+    /** 0 where lines are as far apart as on a small board, 1 where there are fifteen: small marks have to be stronger to be found */
+    uFirm: { value: 0 },
   };
   private state: THREE.InstancedBufferAttribute;
   private live: Live[] = [];
@@ -246,6 +249,7 @@ export class Marks {
   /** Marks that were already there stay as they are; new ones are drawn, others are wiped away. */
   set(marks: Mark[], at: (p: number) => THREE.Vector3, pitch = 1) {
     this.uniforms.uPitch.value = pitch;
+    this.uniforms.uFirm.value = Math.min(1, (1 - pitch) * (15 / 7));
     for (const l of this.live) if (!l.leaving && !marks.some((m) => m.kind === l.kind && m.p === l.p)) l.leaving = true;
     for (const m of marks) {
       const old = this.live.find((l) => l.kind === m.kind && l.p === m.p && !l.leaving);
