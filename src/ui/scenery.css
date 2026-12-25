@@ -78,7 +78,8 @@
 /* On black, dark pieces need an edge of light. */
 .film .pair img, .now .pair img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
 
-/* The place that is being made: its photograph through the empty canvas, out of focus. */
+/* The place that is being made: its photograph through the empty canvas, out of focus. The first one is there at once, for the
+   canvas still covers it. Any other comes over the one before. */
 .coming { position: absolute; inset: 0; object-fit: cover; }
-.coming.over { animation: tell 0.24s ease backwards; }
+.coming + .coming { animation: tell 0.24s ease backwards; }
 #stage .ground { position: relative; }
