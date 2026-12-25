@@ -232,6 +232,19 @@ function advice({ action, why }: Tip, rule: RuleSpec): Pick<Prompt, 'big' | 'sma
   }
 }
 
+/** From this chance on a side has as good as won. */
+export const SURE = 0.96;
+/** Who stands better, given the chance of the first player. */
+export function standing(seats: Seats, first: number): string {
+  const side = first < 0.5 ? 1 : 0;
+  const p = side ? 1 - first : first;
+  const who = called(seats, side);
+  if (p < 0.6) return L('两家差不多', 'Nothing in it');
+  if (p < 0.78) return L('{who}稍好些', '{Who} {who, select, you {are} pieces {are} other {is}} a little ahead', { who });
+  if (p < SURE) return L('{who}占了上风', '{Who} {who, select, you {are} pieces {are} other {is}} well ahead', { who });
+  return L('{who}赢定了', '{Who} {who, select, you {have} pieces {have} other {has}} this won', { who });
+}
+
 /** The line at the heart of the interface: what is going on and what to do. */
 export function promptFor(m: Match): Prompt {
   const usual = turnFor(m);

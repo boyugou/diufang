@@ -2,11 +2,10 @@ import { effect, signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { madeText } from '../content/say';
 import { handheld } from '../device';
-import type { Level } from '../engine/ai';
 import { fromOf, kindOf, MOVE, TAKE, toOf, type Side } from '../engine/engine';
 import { meIn } from '../game/book';
 import { suggestion } from '../game/match';
-import { NotationError, pack, replay, turnsOf, unpack, write, type Game, type Turn } from '../game/notation';
+import { NotationError, pack, replay, turnsOf, unpack, write, type Game } from '../game/notation';
 import { Review, type Knot } from '../game/review';
 import { choice, newId, records, remark, remarkOn, remember, settings, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
@@ -20,14 +19,16 @@ import { BoardGrid } from './grid';
 import { Big, Heading, Hud, TitleTag } from './hud';
 import { grown } from './grown';
 import { useWayOut } from './keys';
-import { Cell, IconCell, Pick, Plaque, Pop, Seal } from './kit';
+import { Cell, IconCell, Plaque, Pop, Seal } from './kit';
+import { FLAT, HALF, useMedia } from './media';
+import { PlayOn } from './playon';
 import { portrait } from './portrait';
 import './review.css';
 import { back, go, on, up } from './route';
 import { consult } from './rules';
 import { useBoard } from './solving';
 import { toast } from './toast';
-import { called, endingText, goOn, LEVELS, levelOptions, notate, num, outcome, pointName, ruleName, seatName, size, versus, type Prompt, type Shown, type Told } from './words';
+import { called, endingText, goOn, notate, num, outcome, pointName, ruleName, seatName, size, standing, SURE, versus, type Prompt, type Shown, type Told } from './words';
 
 // ---- how a game is called ----
 
@@ -242,18 +243,7 @@ const share = (p: number): Text => {
   const n = Math.max(1, Math.min(9, Math.round(p * 10)));
   return { ...percent(p), zh: `${n === 2 ? '二' : num(n).zh}成` };
 };
-const [SURE, GONE] = [0.96, 0.04];
-
-/** Who stands better, given the chance of the first player. */
-function standing(seats: Told['seats'], first: number): string {
-  const side = first < 0.5 ? 1 : 0;
-  const p = side ? 1 - first : first;
-  const who = called(seats, side);
-  if (p < 0.6) return L('两家差不多', 'Nothing in it');
-  if (p < 0.78) return L('{who}稍好些', '{Who} {who, select, you {are} pieces {are} other {is}} a little ahead', { who });
-  if (p < SURE) return L('{who}占了上风', '{Who} {who, select, you {are} pieces {are} other {is}} well ahead', { who });
-  return L('{who}赢定了', '{Who} {who, select, you {have} pieces {have} other {has}} this won', { who });
-}
+const GONE = 0.04;
 
 /** Who did what in a turn: 你丢在 a5，成了一方，掐 c4. */
 function deed({ review: { steps, turns, game } }: Walk, k: number): string {
@@ -485,21 +475,6 @@ const menu = signal(false);
 /** where to play on from, while that is being asked */
 const asking = signal(false);
 
-/** On a phone lying on its side there is room beside the board, but none below it. */
-const FLAT = '(max-height: 520px) and (min-aspect-ratio: 21/20)';
-/** In half a phone screen the thread is left out. */
-const HALF = '(max-height: 520px) and (max-aspect-ratio: 21/20)';
-function useMedia(query: string) {
-  const [on, set] = useState(() => matchMedia(query).matches);
-  useEffect(() => {
-    const m = matchMedia(query);
-    const look = () => set(m.matches);
-    m.addEventListener('change', look);
-    return () => m.removeEventListener('change', look);
-  }, [query]);
-  return on;
-}
-
 /** A game from the book, or one that came whole in the address. Or why there is none. */
 function find(id: string): Game | Text {
   const r = records.value.find((x) => x.id === id);
@@ -635,7 +610,7 @@ function Talk({ w, id, flat }: { w: Walk; id: string; flat: boolean }) {
         <IconCell icon="next" label={L('走一步', 'On')} disabled={k === w.last} onClick={() => void w.to(k + 1)} />
         <IconCell icon="last" label={L('到末尾', 'To the end')} disabled={k === w.last} onClick={() => void w.to(w.last)} />
       </div>
-      {asking.value && <PlayOn w={w} />}
+      {asking.value && <Fork w={w} />}
     </>
   );
   const pop = menu.value && <More w={w} id={id} />;
@@ -697,48 +672,31 @@ const canPlay = (w: Walk) => {
   return k < w.last || !['few', 'stuck', 'quiet'].includes(w.review.game.result.how);
 };
 
-function PlayOn({ w }: { w: Walk }) {
+/** Asks who plays, and goes on from there. */
+function Fork({ w }: { w: Walk }) {
   const { game } = w.review;
-  const { seats, rule } = game.setup;
+  const { seats, rule, ruleId, clock } = game.setup;
   const k = fork(w);
-  const next: Turn | undefined = w.turns[k];
   const engine = seats.find((s) => s.kind === 'ai');
-  const [level, setLevel] = useState<Level>(engine?.kind === 'ai' ? engine.level : choice.value.level);
   const both = !game.foreign && seats.every((s) => s.kind === 'human');
-  const [me, setMe] = useState<Side | 2>(both ? 2 : (meIn(game) ?? next?.side ?? 0));
-  const seat = (s: Side, label: string) => ({
-    value: s,
-    label: (
-      <span class="seat">
-        <img src={portrait(settings.value.pieces, s)} alt="" />
-        {label}
-      </span>
-    ),
-  });
-  const begin = () => {
+  const begin = (next: Setup['seats']) => {
     const actions = game.actions.slice(0, k ? w.turns[k - 1].to : 0);
     // The two who played it here go on by their names.
-    const next = me === 2 && both ? seats : ([0, 1].map((s) => (me === 2 || me === s ? { kind: 'human' } : { kind: 'ai', level })) as Setup['seats']);
-    const setup: Setup = { ruleId: game.setup.ruleId, rule, clock: null, seats: next };
+    const setup: Setup = { ruleId, rule, clock: null, seats: both && next.every((s) => s.kind === 'human') ? seats : next };
     // Somebody who has seen how it went has a head start, as after taking a turn back.
     startMatch(setup, { setup, start: game.start, actions, left: [0, 0], hints: 0, undos: 1 });
     go('game');
   };
   return (
-    <Pop class="play-on" onAway={() => (asking.value = false)}>
-      <p>
-        <b>{L('从第 {k} 手下起', 'From turn {k}', { k: k + 1 })}</b>
-        {game.setup.clock && <small>{L('这回不计时', 'Without a clock this time')}</small>}
-      </p>
-      <Pick
-        label={L('你下哪家', 'Your side')}
-        value={me}
-        onPick={setMe}
-        options={[seat(0, L('先手', 'First')), seat(1, L('后手', 'Second')), { value: 2, label: L('两个人', 'Two players') }]}
-      />
-      {me !== 2 && <Pick label={L('本事', 'Strength')} cols={3} value={level} onPick={setLevel} options={levelOptions.map((l) => ({ value: l, label: tr(LEVELS[l].name) }))} />}
-      <Seal onClick={begin}>{L('下吧', 'Start')}</Seal>
-    </Pop>
+    <PlayOn
+      title={L('从第 {k} 手下起', 'From turn {k}', { k: k + 1 })}
+      note={clock && L('这回不计时', 'Without a clock this time')}
+      names={[L('先手', 'First'), L('后手', 'Second')]}
+      me={both ? 2 : (meIn(game) ?? w.turns[k]?.side ?? 0)}
+      level={engine?.kind === 'ai' ? engine.level : choice.value.level}
+      onStart={begin}
+      onAway={() => (asking.value = false)}
+    />
   );
 }
 
