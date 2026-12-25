@@ -1,4 +1,4 @@
-import { NAMES } from '../../src/content/tradition';
+import { NAMES, recorded } from '../../src/content/tradition';
 import { lang, tr } from '../../src/i18n';
 import { SPOKEN } from '../languages';
 import { widthOf } from '../measure';
@@ -190,17 +190,20 @@ function Places() {
         <p>{front.rules.lead}</p>
       </div>
       <ul class={few ? 'names few' : 'names'}>
-        {NAMES.map(({ name, sound }, i) => (
-          <li>
-            <b class="slip d" lang="zh-CN">
-              <span>{name}</span>
-            </b>
-            {lang.value !== 'zh' && <i>{sound}</i>}
-            {where[i].map((w) => (
-              <span>{w}</span>
-            ))}
-          </li>
-        ))}
+        {NAMES.map(({ name, sound }, i) => {
+          const [written, tag] = recorded(name);
+          return (
+            <li>
+              <b class="slip d" lang={tag}>
+                <span>{written}</span>
+              </b>
+              {lang.value !== 'zh' && <i>{sound}</i>}
+              {where[i].map((w) => (
+                <span>{w}</span>
+              ))}
+            </li>
+          );
+        })}
       </ul>
       <p class="more">
         <Onward href={to('rules/')}>{front.rules.more}</Onward>

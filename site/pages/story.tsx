@@ -1,4 +1,4 @@
-import { BEGIN, CALLED, DIG, EVENING, LEAD, MISSING, VOICES } from '../../src/content/tradition';
+import { BEGIN, CALLED, DIG, EVENING, LEAD, MISSING, recorded, VOICES } from '../../src/content/tradition';
 import { lang, tr } from '../../src/i18n';
 import { Shaanxi } from '../map';
 import { Now, Onward, Opening, Quote, Seal, Shell, Slip } from '../parts';
@@ -77,16 +77,19 @@ export function Story() {
             <section>
               <h3>{tr(land)}</h3>
               <ul>
-                {names.map(({ name, sound, where }) => (
-                  <li>
-                    <b class="d" lang="zh-CN">
-                      {name}
-                    </b>
-                    <span>
-                      {lang.value !== 'zh' && <i>{sound}</i>} {tr(where)}
-                    </span>
-                  </li>
-                ))}
+                {names.map(({ name, sound, where }) => {
+                  const [written, tag] = recorded(name);
+                  return (
+                    <li>
+                      <b class="d" lang={tag}>
+                        {written}
+                      </b>
+                      <span>
+                        {lang.value !== 'zh' && <i>{sound}</i>} {tr(where)}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}

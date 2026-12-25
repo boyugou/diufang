@@ -112,7 +112,7 @@ export function Sheet() {
       <div class="beside">
         <header>
           <b class="earth" lang="zh-CN">丢方</b>
-          {name !== '丢方' && <i class="d">{name}</i>}
+          {!page().language.tag.startsWith('zh') && <i class="d">{name}</i>}
           <p class="d">{sheet.line}</p>
         </header>
         <figure>

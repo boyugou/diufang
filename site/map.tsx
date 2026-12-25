@@ -1,4 +1,4 @@
-import { CALLED } from '../src/content/tradition';
+import { CALLED, recorded } from '../src/content/tradition';
 import { tr } from '../src/i18n';
 import { pebble } from './board';
 
@@ -130,9 +130,10 @@ export const Shaanxi = () => (
       </g>
       {NAMED.map(([name, place, dx, dy]) => {
         const stone = STONES.find((s) => s.place === place)!;
+        const [written, tag] = recorded(name);
         return (
-          <text class="d" lang="zh-CN" x={Math.round((stone.x + dx) * BOX)} y={Math.round((stone.y + dy + 0.17) * BOX)}>
-            {name}
+          <text class="d" lang={tag} x={Math.round((stone.x + dx) * BOX)} y={Math.round((stone.y + dy + 0.17) * BOX)}>
+            {written}
           </text>
         );
       })}
