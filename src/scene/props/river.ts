@@ -195,14 +195,17 @@ void main() {
   if (v > -2.2 && v < .7) { wash(x, v, turn, o); wash(x, v, turn + 3.5, o); }
 
   vec2 p = vWorld.xz;
-  vec4 a = texture2D(uWaves, vec2(p.x * .94 - p.y * .34, p.x * .34 + p.y * .94) / 7.7 + uTime * vec2(.011, -.016));
-  vec4 b = texture2D(uWaves, vec2(p.x * .87 + p.y * .50, p.y * .87 - p.x * .50) / 3.3 + uTime * vec2(-.021, -.030));
+  // Further out the river only lies there. Near its edge it sways a little, one layer of waves against the other.
+  float sway = smoothstep(-4.2, -.9, v);
+  vec2 to = sway * vec2(sin(uTime * .31), sin(uTime * .43 + 1.)), fro = sway * vec2(sin(uTime * .37 + 2.), sin(uTime * .53));
+  vec4 a = texture2D(uWaves, vec2(p.x * .94 - p.y * .34, p.x * .34 + p.y * .94) / 7.7 + .05 * to);
+  vec4 b = texture2D(uWaves, vec2(p.x * .87 + p.y * .50, p.y * .87 - p.x * .50) / 3.3 + .09 * fro);
   float deep = o.edge - v, calm = smoothstep(-.1, 2.8, deep);
   vec2 lean = ((a.xy - .5) * .52 + (b.xy - .5) * .28) * mix(.22, 1., calm);
   // low swells come in one after the other, and each of them ends in a wash
   float swell = 6.2831853 * (fract(turn * 2.) - (v + ${EBB}) / 1.7) + .9 * sin(x * .45 + 1.) + .5 * sin(x * 1.1);
   float rise = exp(3. * (cos(swell) - 1.));
-  lean.y += .20 * sin(swell) * rise * smoothstep(-7., -.8, v) * smoothstep(-.25, .5, deep);
+  lean.y += .20 * sin(swell) * rise * smoothstep(-4.2, -.8, v) * smoothstep(-.25, .5, deep);
 
   float water = smoothstep(-.012, .012, deep);
   vec3 normal = normalize(vec3(-lean.x, 1., -lean.y) * vec3(mix(.35, 1., water), 1., mix(.35, 1., water)));
@@ -214,7 +217,7 @@ void main() {
   vec3 body = mix(${rgb('#8f8562')}, ${rgb('#6c7158')}, smoothstep(1., 11., deep)) * uLit;
   body *= 1. + 1.5 * dot(lean, -uSun.xz);
   float murk = water * (1. - exp(-max(deep, 0.) * .62));
-  float net = min(texture2D(uWaves, p * .135 + .30 * lean + uTime * vec2(.010, .006)).a, texture2D(uWaves, p.yx * .115 - .22 * lean - uTime * vec2(.004, .011)).a);
+  float net = min(texture2D(uWaves, p * .135 + .30 * lean + .06 * to).a, texture2D(uWaves, p.yx * .115 - .22 * lean + .05 * fro).a);
   float light = water * (1. - murk) * smoothstep(.0, .6, deep) * (1.5 * sq(smoothstep(.30, 1., net)) - .16);
 
   float damp = 1. - smoothstep(-.15, .80, v - .42 - .16 * sin(x * .9));
