@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Salva sul telefono</string>
+  <string name="missing">Diufang disegna la sua tavola con «%1$s». Su questo telefono non c’è, o si sta aggiornando proprio ora. Riprova tra un momento. Se non basta, installalo dal tuo negozio di app.</string>
+  <string name="outdated">Diufang disegna la sua tavola con «%1$s», che è già sul tuo telefono. La versione %2$s è troppo vecchia: serve la %3$s o una più recente. Aggiornalo nel tuo negozio di app oppure, se lì non c’è, aggiorna il sistema del telefono. Poi riapri il gioco.</string>
+  <string name="graphics">Il terreno e le pedine sono disegnati in 3D con OpenGL ES 3.0, che il chip grafico di questo telefono non ha. Per giocare serve un telefono più recente.</string>
+  <string name="broken">Il gioco non si è aperto. Chiudilo e riaprilo. Se non basta, riavvia il telefono, oppure aggiorna «%1$s» nel tuo negozio di app.</string>
+  <string name="update">Aggiorna</string>
 </resources>

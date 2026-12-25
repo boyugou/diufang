@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Garder sur le téléphone</string>
+  <string name="missing">Diufang dessine son plateau avec « %1$s ». Il n’est pas sur ce téléphone, ou il est en cours de mise à jour. Réessaie dans un moment. Si cela ne suffit pas, installe-⁠le depuis ta boutique d’applications.</string>
+  <string name="outdated">Diufang dessine son plateau avec « %1$s », qui est déjà sur ton téléphone. La version %2$s est trop ancienne : il faut la %3$s ou une plus récente. Mets-⁠le à jour dans ta boutique d’applications ou, s’il n’y est pas, mets à jour le système du téléphone. Puis rouvre le jeu.</string>
+  <string name="graphics">Le sol et les pions sont dessinés en 3D avec OpenGL ES 3.0, que la puce graphique de ce téléphone ne connaît pas. Pour jouer, il faut un téléphone plus récent.</string>
+  <string name="broken">Le jeu ne s’est pas ouvert. Ferme-⁠le et rouvre-⁠le. Si cela ne suffit pas, redémarre le téléphone, ou mets à jour « %1$s » dans ta boutique d’applications.</string>
+  <string name="update">Mettre à jour</string>
 </resources>
