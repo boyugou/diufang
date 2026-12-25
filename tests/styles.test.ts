@@ -27,6 +27,6 @@ describe('the style sheets', () => {
   });
 
   it('use nothing that the oldest browsers do not know', () => {
-    for (const [f, css] of sheets) expect(css.replace(/\/\*.*?\*\//gs, '').match(/:(has|is|where)\(|(^|[{;\s])(translate|scale|rotate):/g) ?? [], f).toEqual([]);
+    for (const [f, css] of sheets) expect(css.replace(/\/\*.*?\*\//gs, '').match(/:(has|is|where)\(|(^|[{;\s])(translate|scale|rotate):|overflow: *\w+ +\w+/g) ?? [], f).toEqual([]);
   });
 });
