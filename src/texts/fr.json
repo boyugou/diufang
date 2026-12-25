@@ -956,7 +956,7 @@
     "7lu1sm": { "zh": "接着下", "en": "Resume", "fr": "Reprendre" },
     "e7wnys": { "zh": "两盘没下完", "en": "two games", "fr": "deux parties" },
     "9r06df": { "zh": "开局", "en": "Play", "fr": "Jouer" },
-    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "fr": "Un jeu des champs du Guanzhong.\nQuatre pions autour d’une case font un carré,\net chaque carré prend un pion." }
+    "16qtcmz": { "zh": "关中地头棋\n四子围一格叫方\n成一方掐一子", "en": "A game from the fields of Guanzhong.\nFour stones around a box make a square,\nand every square takes a stone.", "fr": "Un jeu des champs du Guanzhong.\nQuatre pions autour d’une case font un carré,\net pour chaque carré, tu prends un pion." }
   },
   "src/ui/invite.ts": {
     "9cu55v": { "zh": "正是落雪的时节，咱也能在雪地里下。", "en": "It is the time of snow. We can play in it, too.", "fr": "C’est le temps de la neige. On peut y jouer aussi." },
@@ -1661,7 +1661,7 @@
     "1rfu9je": { "zh": "原话", "en": "Voices", "fr": "Paroles" },
     "xxckxs": { "zh": "还差啥", "en": "Missing", "fr": "Manques" },
     "1tqwq70": { "zh": "棋是一样的棋，一个县一个叫法。查得到凭据的，都在这里。", "en": "One game, and a name of its own in every county. These are the ones on record.", "fr": "Un seul jeu, et un nom à lui dans chaque district. Voici ceux qui sont attestés." },
-    "xfmapb": { "zh": "书上没几行，人嘴里有的是。报上、书上、博客里怎么写的，就怎么抄。", "en": "The books have only a few lines, the people have a lot to say. Copied as it stands in newspapers, books and blogs.", "fr": "Les livres n’en disent que quelques lignes, les gens ont beaucoup à dire. Recopié tel quel des journaux, des livres et des blogs." },
+    "106py8m": { "zh": "书上没几行，人嘴里有的是。报上、书上、博客里怎么写的，就怎么抄。", "en": "The books have only a few lines, the people have a lot to say. Copied as it stands in newspapers, books and blogs. The translation is ours.", "fr": "Les livres n’en disent que quelques lignes, les gens ont beaucoup à dire. Recopié tel quel des journaux, des livres et des blogs. La traduction est de nous." },
     "19ammc2": { "zh": "还差啥", "en": "What is missing", "fr": "Ce qui manque" },
     "1x193gk": { "zh": "有的书我们没见着，有的事书上没说全。哪一条你晓得，给我们说一声。", "en": "Some books we have not seen, and some things the books leave out. If you know about any of these, tell us.", "fr": "Il y a des livres que nous n’avons pas vus, et des choses que les livres omettent. Si tu en connais une, dis-⁠le-nous." },
     "hg72tq": { "zh": "说给我们听", "en": "Tell us", "fr": "Dis-⁠le-nous" },

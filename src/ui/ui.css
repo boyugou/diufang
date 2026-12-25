@@ -322,7 +322,7 @@ a.cell { color: inherit; }
 .colophon { white-space: pre-line; color: var(--soft); }
 [data-words='dense'] .colophon { writing-mode: vertical-rl; white-space: pre; border-left: 1px solid var(--rule); padding: 24px 12px 0 10px; font: 400 14.5px/1.75 var(--display); letter-spacing: 0.22em; }
 [data-words='spaced'] .stele h1 { font: 400 46px/1 var(--display); padding: 14px 20px 16px; }
-[data-words='spaced'] .colophon { border-top: 1px solid var(--rule); padding: 13px 20px 12px; font-size: 13px; line-height: 1.5; }
+[data-words='spaced'] .colophon { border-top: 1px solid var(--rule); padding: 13px 20px 12px; font-size: 13px; line-height: 1.5; text-wrap: balance; }
 [data-words='spaced'] .stele { flex-direction: column; min-width: 232px; }
 [data-words='spaced'] .stele .cell { justify-content: flex-start; font-size: 25px; min-height: 52px; padding: 10px 20px; letter-spacing: 0; }
 [data-words='spaced'] .stele .cell + .cell { border-left: 0; border-top: 1px solid var(--rule); }

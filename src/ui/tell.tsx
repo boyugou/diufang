@@ -1,8 +1,10 @@
 import { SITE, SOURCE, version } from '../content/credits';
-import { joint, L, lang } from '../i18n';
+import { joint, L, lang, type Lang } from '../i18n';
 
+/** The website speaks some of the languages of the game, and those who do not find theirs get English. */
+const PATHS: Partial<Record<Lang, string>> = { zh: '', hant: '', ru: 'ru/' };
 /** The page of the website that asks how the game is played elsewhere, one thing after another. */
-export const yours = () => `${SITE}${lang.value === 'zh' ? '' : 'en/'}yours/`;
+export const yours = () => `${SITE}${PATHS[lang.value] ?? 'en/'}yours/`;
 
 export const Tell = ({ children }: { children: string }) => (
   <p class="tell">

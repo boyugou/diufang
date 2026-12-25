@@ -93,7 +93,7 @@ export function StoryPage() {
           </ul>
         </Chapter>
         <Chapter part="voices" title={L('原话', 'Voices')}>
-          <p>{L('书上没几行，人嘴里有的是。报上、书上、博客里怎么写的，就怎么抄。', 'The books have only a few lines, the people have a lot to say. Copied as it stands in newspapers, books and blogs.')}</p>
+          <p>{L('书上没几行，人嘴里有的是。报上、书上、博客里怎么写的，就怎么抄。', 'The books have only a few lines, the people have a lot to say. Copied as it stands in newspapers, books and blogs. The translation is ours.')}</p>
           {VOICES.map(({ title, quotes }) => (
             <section class="voices" key={title.en}>
               <h3>
@@ -129,7 +129,7 @@ export function StoryPage() {
 }
 
 /** The figures of a year stand out, whatever a language writes around them. */
-const large = (when: string) => when.split(/(\d+)/).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));
+const large = (when: string) => when.split(/(\d+(?:–\d+)?)/).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));
 
 /** `ink` is what is left of it: the deeper, the less there is to go by. */
 const Layer = ({ id, when, where, text, from, ink }: Trace & { ink: number }) => (
