@@ -11,7 +11,7 @@ import { speak } from './speak';
 import { App } from './ui/app';
 import { arrive } from './ui/arrive';
 import { toast } from './ui/toast';
-import { missed } from './ui/tongues';
+import { ask, missed } from './ui/tongues';
 import './ui/ui.css';
 
 declare global {
@@ -66,6 +66,7 @@ async function start() {
   host.dataset.ready = '';
   shown.value = true;
   minded();
+  ask();
   setTimeout(() => document.getElementById('cover')!.remove(), 1000);
   const recall = forgotten();
   if (recall) {
