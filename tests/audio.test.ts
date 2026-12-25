@@ -79,7 +79,10 @@ describe('the shelf', () => {
   const slow = () => {
     const open: { sound: SoundName; urgency: string; finish(): void }[] = [];
     const shelf = new Shelf((order, urgency, use) => {
-      if ('sound' in order) open.push({ sound: order.sound, urgency, finish: () => use({ at: 0, pan: 0, rate: RATE, channels: [new Float32Array([order.cue.duration])] }) });
+      if (!('sound' in order)) throw new Error();
+      const job = { sound: order.sound, urgency, finish: () => use({ at: 0, pan: 0, rate: RATE, channels: [new Float32Array([order.cue.duration])] }) };
+      open.push(job);
+      return () => void (open.includes(job) && open.splice(open.indexOf(job), 1));
     });
     return { shelf, finish: () => open.splice(0).map((o) => (o.finish(), `${o.sound} ${o.urgency}`)) };
   };
@@ -119,11 +122,11 @@ describe('the shelf', () => {
     expect(speeds).toEqual([0.8, 1]);
   });
 
-  it('forgets the sounds of the last place, even those still being made', () => {
+  it('forgets the sounds of the last place, and calls off those still being made', () => {
     const { shelf, finish } = slow();
     shelf.fill([['place', cue]]);
     shelf.fill([]);
-    finish();
+    expect(finish()).toEqual([]);
     let heard = 0;
     shelf.take('place', cue, () => heard++);
     expect(heard).toBe(0);

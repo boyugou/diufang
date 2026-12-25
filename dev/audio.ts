@@ -198,6 +198,7 @@ export interface Job {
 /** Without a thread: here there is time to wait. */
 const atOnce: Make = (order, _, use) => {
   for (const piece of fill(order)) if (piece) use(piece);
+  return () => {};
 };
 
 /** Renders cues and air through the whole chain, faster than real time, for measuring. */

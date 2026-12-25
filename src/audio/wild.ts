@@ -1,4 +1,4 @@
-import { about, between, hush, pick, rand, Take, wander, type Samples } from './dsp';
+import { about, between, hush, pick, rand, Take, wander, type Gradual } from './dsp';
 import type { Material } from './materials';
 
 // What lives and moves around the board. All of it is heard from some way off, so the
@@ -17,9 +17,6 @@ function flutter(rate: number) {
 
 const hill = (u: number) => Math.sin(Math.PI * u);
 
-/** A long sound, made a stretch at a time so that something more urgent never waits for all of it. */
-type Gradual = Generator<undefined, Samples>;
-
 /**
  * Leaves in the wind. A single touch is too small to hear; what one hears is brush after
  * soft brush, a twig at a time, and the same twig sounds at all pitches at once.
@@ -37,6 +34,21 @@ function* leaves(rate: number, hz: number, wind = 0): Gradual {
   }
   if (wind) t.hiss(0, t.seconds, (u) => hz * (0.34 + 0.16 * branch(u)), 2.8, (u) => wind * (0.2 + 0.8 * branch(u)) * (0.5 + 0.5 * twig(u)));
   return t.level(-20);
+}
+
+/** Dry straw in a hot wind: no leaf is left to brush against another, only stalks that hiss and tick. */
+function* straw(rate: number): Gradual {
+  const t = new Take(rate, 8.7, true);
+  const points = (perSecond: number) => Math.round(perSecond * t.seconds);
+  const sway = wander(points(3));
+  const shiver = wander(points(19));
+  for (const [hz, q, g] of [[1500, 0.8, 0.8], [2700, 0.9, 1], [4600, 1, 0.6]]) {
+    const own = wander(points(27));
+    t.hiss(0, t.seconds, () => hz, q, (u) => g * (0.08 + (0.25 + 0.75 * sway(u)) * (0.6 * shiver(u) + 0.4 * own(u)) ** 2.6));
+    yield;
+  }
+  t.grit(0, t.seconds, points(140), 1900, 6200, 0.5, (u) => sway(u) * (0.4 + 0.6 * shiver(u)));
+  return t.dull(4200).level(-20);
 }
 
 /** Two cicadas far off. The drums in their sides beat hundreds of times a second, and swell about once a second. */
@@ -84,15 +96,25 @@ function* field(rate: number): Gradual {
   return t.level(-20);
 }
 
-/** 四声杜鹃, whose four notes every farmer here hears as 算黄算割: the wheat is yellow, cut the wheat. */
+/** One note of a cuckoo, sung with the bill closed: it comes up from below, arches, and some breath goes with it. */
+function flute(t: Take, at: number, long: number, hz: number, gain: number) {
+  t.sing(at, long, (u) => hz * (1 + 0.1 * hill(u) - 0.09 * Math.exp(-12 * u)), (u) => gain * hill(u ** 0.9) ** 1.2 * rand(0.94, 1), [0.17, 0.05]);
+  t.hiss(at, long, () => hz * 1.2, 1.4, (u) => 0.09 * gain * hill(u));
+}
+/** 大杜鹃, the common cuckoo: two notes, about a third apart. */
 function cuckoo(rate: number) {
-  const base = 880 * about(0.03);
-  const t = new Take(rate, 1.3);
-  [1, 0.97, 1.06, 0.79].forEach((p, k) => {
-    const long = k === 3 ? 0.27 : 0.185;
-    t.sing(k * 0.265, long, (u) => base * p * (1 + 0.035 * hill(u) - 0.03 * u), (u) => (k === 2 ? 1 : 0.85) * Math.sin(Math.PI * u ** 0.75) ** 1.3, [0.06, 0.015]);
-  });
+  const hz = 680 * about(0.03);
+  const t = new Take(rate, 0.7);
+  flute(t, 0.005, 0.13, hz, 0.9);
+  flute(t, 0.35, 0.21, hz * 0.83, 1);
   return t.level(-20);
+}
+/** 四声杜鹃, twice as high. Every farmer here hears its four notes as 算黄算割: the wheat is yellow, cut the wheat. */
+function suanhuang(rate: number) {
+  const hz = 1370 * about(0.02);
+  const t = new Take(rate, 1.05);
+  [1, 0.96, 1.08, 0.84].forEach((p, k) => flute(t, 0.005 + k * 0.26, [0.13, 0.13, 0.155, 0.21][k], hz * p, k === 2 ? 1 : 0.85));
+  return t.dull(4000).level(-20);
 }
 
 /** A few chirps of one tree sparrow. */
@@ -110,24 +132,106 @@ function sparrow(rate: number, voice: number) {
   return t.level(-20);
 }
 
-/** A crow over the fields. A caw is a rough voice: pulses, uneven, through a wide hard throat. */
+type Throat = readonly (readonly [hz: number, t60: number, gain: number])[];
+/** A rough voice: pulses, uneven, through a wide hard throat. `beat` is how many there are in a second. */
+function rasp(t: Take, from: number, long: number, throat: Throat, beat: (u: number) => number, loose: number, breath: number, force: (u: number) => number, open = (u: number) => 1 - 0.1 * u) {
+  for (let at = 0, i = 0; at < long; i++) {
+    const u = at / long;
+    for (const [hz, t60, g] of throat) t.tone(from + at, hz * open(u), t60, g * force(u) * (i % 2 ? 0.82 : 1) * rand(0.75, 1));
+    at += 1 / (beat(u) * about(loose));
+  }
+  for (const [hz, , g] of throat.slice(0, 2)) t.hiss(from, long, (u) => hz * open(u), 3, (u) => breath * g * force(u));
+}
+
+/** A crow over the fields. */
 function crow(rate: number) {
   const n = pick([2, 3, 3, 4]);
   const t = new Take(rate, 0.66 * n + 0.2);
   const voice = about(0.06);
-  const throat = [[1430, 0.005, 1], [1700, 0.007, 0.95], [3400, 0.0042, 0.8]] as const;
-  for (let k = 0; k < n; k++) {
-    const from = k * 0.64 * about(0.06);
-    const long = rand(0.3, 0.42);
-    const force = (u: number) => Math.min(1, u * 16) * (1 - u) ** 0.9;
-    for (let at = 0, i = 0; at < long; i++) {
-      const u = at / long;
-      for (const [hz, t60, g] of throat) t.tone(from + at, hz * voice * (1 - 0.1 * u), t60, g * force(u) * (i % 2 ? 0.82 : 1) * rand(0.75, 1));
-      at += 1 / (590 * voice * (1 + 0.15 * Math.sin(Math.PI * u ** 0.6) - 0.2 * u) * about(0.055));
-    }
-    for (const [hz, , g] of throat.slice(0, 2)) t.hiss(from, long, (u) => hz * voice * (1 - 0.1 * u), 3, (u) => 0.55 * g * force(u));
+  const throat: Throat = [[1430 * voice, 0.005, 1], [1700 * voice, 0.007, 0.95], [3400 * voice, 0.0042, 0.8]];
+  for (let k = 0; k < n; k++)
+    rasp(t, k * 0.64 * about(0.06), rand(0.3, 0.42), throat, (u) => 590 * voice * (1 + 0.15 * Math.sin(Math.PI * u ** 0.6) - 0.2 * u), 0.055, 0.55, (u) => Math.min(1, u * 16) * (1 - u) ** 0.9);
+  return t.level(-20);
+}
+
+/** A magpie outside, five or six cries a second. What reaches the room comes through paper. */
+function magpie(rate: number) {
+  const n = Math.floor(rand(3, 10));
+  const pace = 1 / rand(4.9, 5.9);
+  const t = new Take(rate, pace * n + 0.15);
+  const voice = about(0.05);
+  const throat: Throat = [[2350 * voice, 0.0019, 1], [2930 * voice, 0.0043, 0.86], [3880 * voice, 0.0049, 0.9]];
+  for (let k = 0; k < n; k++)
+    rasp(t, k * pace * about(0.02), 0.115 * about(0.1), throat, (u) => 747 * voice * (1 + 0.15 * hill(u)), 0.044, 1.2, (u) => Math.min(1, u * 11) * (1 - u) ** 0.8, (u) => 0.92 + 0.29 * hill(u ** 0.8));
+  return t.dull(1900).level(-20);
+}
+
+/** A farm dog that has heard something. */
+function dog(rate: number) {
+  const n = pick([1, 2, 2, 3, 4]);
+  const t = new Take(rate, n * 0.68 + 0.1);
+  const voice = about(0.06);
+  const throat: Throat = [[930 * voice, 0.014, 1], [1430 * voice, 0.008, 0.5], [3100 * voice, 0.006, 0.25]];
+  for (let k = 0, at = 0.005; k < n; k++) {
+    const long = 0.19 * about(0.12);
+    rasp(t, at, long, throat, (u) => 565 * voice * (1 + 0.75 * hill(u ** 0.6) - 0.2 * u), 0.06, 0.9, (u) => Math.min(1, u * 26) * (1 - u) ** 1.6, (u) => 0.91 + 0.5 * hill(u ** 0.7));
+    at += long + (Math.random() < 0.25 ? 0.1 : 0.39 * about(0.15));
   }
   return t.level(-20);
+}
+
+/**
+ * A skylark, too high up to be seen. It repeats a figure a few times and goes on to the next, without a pause for breath,
+ * so the next stretch begins right where this one ends.
+ */
+function lark(rate: number) {
+  const t = new Take(rate, rand(6, 9));
+  for (let at = 0; at < t.seconds - 1.3; ) {
+    const [low, high, long, rest] = [between(2100, 3300), between(3100, 5400), rand(0.035, 0.12), rand(0.02, 0.06)];
+    const [shape, trill, g] = [pick(['up', 'down', 'arch', 'dip'] as const), Math.random() < 0.3 ? rand(28, 55) : 0, rand(0.45, 1)];
+    for (let k = Math.floor(rand(1, 8)); k > 0 && at < t.seconds - 0.2; k--) {
+      const bend = { up: (u: number) => u, down: (u: number) => 1 - u, arch: hill, dip: (u: number) => 1 - hill(u) }[shape];
+      t.sing(at, long, (u) => (low + (high - low) * bend(u)) * (1 + (trill && 0.05 * Math.sin(2 * Math.PI * trill * long * u))), (u) => g * hill(u) ** 0.7 * rand(0.92, 1));
+      at += (long + rest) * about(0.04);
+    }
+    at += rand(0, 0.05);
+  }
+  return t.dull(3000).level(-20);
+}
+
+/** A white wagtail that flies off along the water, with a sharp double note at every bound. */
+function wagtail(rate: number) {
+  const n = pick([1, 2, 2, 3]);
+  const t = new Take(rate, n * 0.8 + 0.2);
+  const voice = about(0.05);
+  for (let k = 0, at = 0.005; k < n; k++) {
+    const g = 1 - 0.22 * k;
+    t.sing(at, 0.055, (u) => voice * (5600 - 2100 * u ** 0.7), (u) => 0.75 * g * hill(u ** 0.7), [0.08]);
+    t.sing(at + 0.085, 0.075, (u) => voice * (3900 + 1900 * hill(u ** 1.2)), (u) => g * hill(u ** 0.8), [0.1]);
+    at += rand(0.42, 0.8);
+  }
+  return t.dull(5000).level(-20);
+}
+
+/** Pond frogs in the reeds on the other bank. A call is three to five croaks, a dozen in a second, and each croak a burst of pulses. */
+function* frogs(rate: number): Gradual {
+  const t = new Take(rate, 11.9, true);
+  for (let k = 0; k < 8; k++) {
+    const [hz, beat, g] = [between(1450, 2230), rand(10, 13), rand(0.25, 1)];
+    for (let at = rand(0, 2); at < t.seconds - 0.4; at += Math.random() < 0.15 ? rand(1.5, 4) : rand(0.6, 1)) {
+      const croaks = pick([3, 4, 4, 5]);
+      const pulses = Math.round((0.86 * 192) / beat);
+      for (let i = 0; i < croaks * pulses; i++) {
+        const [croak, u] = [Math.floor(i / pulses), ((i % pulses) + 0.6) / pulses];
+        const from = at + croak / beat + ((i % pulses) / 192) * about(0.03);
+        const push = g * (0.6 + 0.4 * hill((croak + 0.7) / croaks)) * hill(u) * rand(0.7, 1);
+        t.tone(from, hz * about(0.02), 0.018, push);
+        t.tone(from, hz * 0.44, 0.006, 0.6 * push);
+      }
+    }
+    yield;
+  }
+  return t.dull(2300).level(-20);
 }
 
 /** Pigeons on a roof some courtyards away. The long note is rolled in the throat, and the octave is louder than the voice itself. */
@@ -175,4 +279,4 @@ function sift(rate: number) {
   return t.level(-20);
 }
 
-export const wild = { noise, flutter, leaves, cicadas, cricket, field, cuckoo, sparrow, crow, pigeon, bell, sift };
+export const wild = { noise, flutter, leaves, straw, cicadas, cricket, field, frogs, cuckoo, suanhuang, sparrow, lark, wagtail, crow, magpie, dog, pigeon, bell, sift };

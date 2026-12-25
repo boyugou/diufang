@@ -4,6 +4,8 @@ import type { SoundName } from './index';
 import { music } from './music';
 import { yard } from './space';
 import { ui } from './ui';
+import { village } from './village';
+import { water } from './water';
 import { wild } from './wild';
 
 /** Which way into the desk a sound takes, and the recipes that belong there. */
@@ -13,7 +15,7 @@ const RECIPES = Object.fromEntries(
   Object.entries(BUSES).flatMap(([bus, recipes]) => Object.entries(recipes).map(([sound, recipe]) => [sound, { bus, recipe }])),
 ) as Record<SoundName, { bus: BusName; recipe: Recipe }>;
 
-const NATURE = { ...wild, yard };
+const NATURE = { ...wild, ...water, ...village, yard };
 export type Nature = keyof typeof NATURE;
 
 /** A sound of the game, or something that belongs to the place. */

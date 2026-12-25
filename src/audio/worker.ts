@@ -3,11 +3,8 @@ import { fill, type Order, type Piece } from './orders';
 /** To be heard now, to be kept ready, or part of the surroundings. */
 export type Urgency = 'now' | 'soon' | 'later';
 
-export interface Request {
-  id: number;
-  urgency: Urgency;
-  order: Order;
-}
+/** Without an order, the one with this number is called off. */
+export type Request = { id: number; urgency: Urgency; order: Order } | { id: number; order?: undefined };
 /** Without a piece, that was all of it. */
 export interface Reply {
   id: number;
@@ -34,7 +31,9 @@ bell.port1.onmessage = () => {
   if (jobs.length) next();
 };
 
-port.onmessage = ({ data: { id, urgency, order } }) => {
-  jobs.push({ id, rank: RANK[urgency], work: fill(order) });
+port.onmessage = ({ data }) => {
+  // It stays in its place, but there is nothing left to do.
+  if (!data.order) return void jobs.find((job) => job.id === data.id)?.work.return();
+  jobs.push({ id: data.id, rank: RANK[data.urgency], work: fill(data.order) });
   if (jobs.length === 1) next();
 };
