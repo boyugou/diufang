@@ -20,6 +20,7 @@ export class Player {
   private ambience: Ambience;
   private scene: SceneId = 'loess';
   private pieces: PiecesId = 'stone';
+  private touching = false;
   private listening = false;
 
   constructor(
@@ -38,6 +39,7 @@ export class Player {
   }
 
   play(sound: SoundName, { pan = 0, gain = 1, delay = 0, side = 0, duration }: PlayOptions = {}) {
+    if (!this.touching) return;
     const asked = this.ctx.currentTime + delay;
     let start: number | undefined;
     this.shelf.take(sound, this.cue(sound, side, duration), (piece, speed) => {
@@ -51,7 +53,7 @@ export class Player {
     this.scene = scene;
     this.pieces = pieces;
     this.desk.board.send.gain.value = ECHO[scene];
-    this.shelf.fill(TOUCH.flatMap((sound) => ([0, 1] as const).map((side): [SoundName, Cue] => [sound, this.cue(sound, side)])));
+    this.stock();
     this.surround();
   }
 
@@ -59,11 +61,19 @@ export class Player {
   setVolume(effects: number, ambience: number) {
     for (const bus of [this.desk.board, this.desk.music, this.desk.touch]) this.desk.fade(bus.input.gain, effects ** 2, 0.1);
     for (const node of [this.desk.calls.input, this.desk.steady]) this.desk.fade(node.gain, ambience ** 2, 0.4);
+    if (this.touching !== effects > 0) {
+      this.touching = effects > 0;
+      this.stock();
+    }
     this.listening = ambience > 0;
     this.surround();
   }
 
-  /** With the volume at zero no wind has to blow. */
+  /** With the volume at zero nothing has to lie ready, */
+  private stock() {
+    this.shelf.fill(this.touching ? TOUCH.flatMap((sound) => ([0, 1] as const).map((side): [SoundName, Cue] => [sound, this.cue(sound, side)])) : []);
+  }
+  /** and no wind has to blow. */
   private surround() {
     this.ambience.show(this.listening ? this.scene : null);
   }

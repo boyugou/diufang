@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Cue } from '../src/audio/board';
 import { RATE } from '../src/audio/dsp';
-import type { SoundName } from '../src/audio/index';
+import { audio, type SoundName } from '../src/audio/index';
 import { FLOORS, PIECES } from '../src/audio/materials';
 import { fill, type Order, type Piece } from '../src/audio/orders';
 import * as kang from '../src/audio/places/kang/voices';
@@ -129,6 +129,21 @@ describe('the thread', () => {
     await vi.waitFor(() => expect(done).toHaveLength(5));
     expect(steps).toEqual(['place1', 'place2', 'wind1', 'wind2']);
     expect(done).toEqual(['3 piece', '3 end', '2 end', '1 piece', '1 end']);
+  });
+
+  it('is not even started while the sound is switched off', () => {
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        constructor() {
+          throw new Error('there is something to hear');
+        }
+      },
+    );
+    audio.setVolume(0, 0);
+    audio.unlock();
+    audio.play('place');
+    expect(() => audio.setVolume(0.5, 0)).toThrow('there is something to hear');
   });
 });
 
