@@ -224,7 +224,7 @@ Four things hold from the first release on:
 - **WebAssembly and native engine agree**: 2688 searches gave the same move, score and number of nodes, so what was measured natively holds for the app.
 - **Speed**: 3.2 to 5.5 million nodes per second and thread on an M5 Max, 2.0 to 3.9 million on fifteen lines.
 - **Browsers**: Chrome, Firefox and WebKit, all pages, in the sizes of phones, tablets, laptops and large screens, in Chinese and English. The main pages in the iPhone simulator (iOS 26.5).
-- **Russian**: every page in Chrome, on phones upright and lying and on a laptop, with whole games and one at a distance; the main pages in Firefox and WebKit. Its texts and fonts are fetched only when somebody chooses it, stay without a network, and a new version brings the new ones along (Chrome and WebKit). The single file has them inside.
+- **All fifteen languages**: every page by eye in Chrome, some 170 pictures for each language and size, on phones 360 and 390 pixels wide and on a laptop; five pages of each in Firefox and WebKit. Whole games in Russian, one of them at a distance. Words and fonts are fetched only when somebody chooses a language, stay without a network, and a new version brings the new ones along (Chrome and WebKit). The single file has them all inside, and still shows its first picture as soon as before: after 1.6 seconds on a processor slowed down six times.
 - **The single file**: opened from the disk in Chrome, Edge, Firefox and WebKit. It plays, a game is still there after closing, and it makes no network request. On Android 16 it starts from the Files app and from another app when a browser is chosen. The previews of an iPhone and of Android's HTML Viewer run no scripts; there the file says how to get to the game.
 - **Offline and updates of the web version**: it plays on without a network or a server. A new version is not mentioned during a game, only on the home page, and changes when one agrees. If the browser throws the stored files away, they are fetched again.
 - **Moving to another device**: from Safari to the home screen of an iPhone, with 300 games, and of an iPad, both in the simulator (iOS 26.5). As a file, out and in again: on that iPhone's home screen, in our apps for iPhone and Android (emulator, Android 13), and in Chrome, the single file included. As text: in the same apps, on the iPad too, and in Chrome. A text damaged or cut at any place, and a device with games of its own.
@@ -240,7 +240,7 @@ Four things hold from the first release on:
 ## What has not
 
 - Nobody who grew up with the game has played it here. All strength was measured between engines, and no expert has read the rules.
-- Nobody who grew up with Russian has read the Russian texts. One language model wrote them, another compared all of them with the Chinese and the English. No Dungan has been asked about the names, and what Safari on iOS 26 calls “View More” in Russian was guessed.
+- Of the fifteen languages, nobody who grew up with one of the thirteen beside Chinese and English has read its texts. One language model wrote each of them, another compared all of it with the Chinese and the English. What an iPhone calls its buttons in these languages was written from memory, and no Dungan has been asked about the names in Russian.
 - No real phone, no old laptop, no Windows. A real Chromium 86 was opened and played a whole game; Firefox 101 and Safari 15 were only compared with tables of features.
 - The Apple apps have not run on a real iPhone or iPad, on an Intel Mac, on macOS 27 or on any system before 26. On iOS 27 the simulator reached the main menu. The iOS and Mac packages passed upload validation and went to App Review. Spatial board checks are recorded in [apple.md](apple.md#spatial-board).
 - Sound was only measured (loudness, clipping, noise). **Nobody has listened to it.**
@@ -254,7 +254,7 @@ Four things hold from the first release on:
 ## Where the rules come from
 
 - [rules-research.md](rules-research.md) (in Chinese) has the source of every rule and how reliable it is. The rule pages in the game also say what is on record and what we have added.
-- The main sources are the article 方棋 in the Chinese Wikipedia, a blog post, the entry 关中掐方棋 in Baidu Baike and the gazetteers of Shaanxi's counties, which the [province's gazetteer office](https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/) has scanned and opened to everybody. 81 volumes have been searched, among them nearly all there are for Guanzhong, and 44 of them write about the game. The text that comes with the scans is full of errors, so what is quoted has been read in the picture of the page. The same shelf has 78 more volumes from the north and the south of the province, which nobody has searched yet.
+- The main sources are the article 方棋 in the Chinese Wikipedia, a blog post, the entry 关中掐方棋 in Baidu Baike and the gazetteers of Shaanxi's counties, which the [province's gazetteer office](https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/) has scanned and opened to everybody. All 162 volumes of its shelf have been searched, those of cities and of counties, and 65 of them name the game. The text that comes with the scans is full of errors, so what is quoted has been read in the picture of the page.
 - Most worth finding is an article in 《安康文化》, 《浅谈陕西民间棋种——丢方（二）》. We know it only from excerpts in search results, and its page is gone:
   http://dfz.shaanxi.gov.cn/sqzlk/dqcs/dacswz/aks_16206/akwh20164/201702/t20170221_899100.html
 - Still open: how many stones a full line of seven takes (one, two, three and seven are all on record; we take three), how 带斜 and 田方 are played, whether Guanzhong limits opening and closing the same square, and where fifteen lines are played: the largest board in a book has thirteen.
@@ -282,7 +282,7 @@ Four things hold from the first release on:
 ## What could come next
 
 - Ask old players in Guanzhong to play it, and to say what is wrong with the rules and the words.
-- More languages. It takes somebody who speaks one, and [one page to read](../src/texts/README.md).
+- Readers for the thirteen languages that a computer translated, and more languages. It takes somebody who speaks one, and [one page to read](../src/texts/README.md).
 - Ask a Dungan from Kazakhstan or Kyrgyzstan to play it in Russian, and to say whether these are the words, and the rules, that they know.
 - Verify camera scanning and direct play on physical iPhones and iPads.
 - A mini game for WeChat; [wechat.md](wechat.md) says what that would take.

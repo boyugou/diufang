@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Sumber terbuka, Lesen Apache 2.0";
+NSCameraUsageDescription = "Untuk mengimbas kod pada skrin kawan kamu. Kamu juga boleh menampal teks yang dihantarnya.";
+NSLocalNetworkUsageDescription = "Untuk bermain dengan kawan pada Wi-⁠Fi yang sama. Kedua-dua peranti berhubung secara langsung.";
+NSPhotoLibraryAddUsageDescription = "Untuk menyimpan gosokan permainan ke galeri kamu.";

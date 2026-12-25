@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Nyílt forráskód, Apache License 2.0";
+NSCameraUsageDescription = "A barátod képernyőjén lévő kód beolvasásához. Helyette azt a szöveget is beillesztheted, amelyet ő küldött.";
+NSLocalNetworkUsageDescription = "Hogy olyan barátoddal játszhass, aki ugyanazon a Wi-⁠Fi-⁠n van. A két eszköz közvetlenül beszél egymással.";
+NSPhotoLibraryAddUsageDescription = "Hogy a játszmád lenyomatát elmenthesd a fotóid közé.";

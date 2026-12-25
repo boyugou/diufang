@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Otevřený software, licence Apache 2.0";
+NSCameraUsageDescription = "Ke skenování kódu na obrazovce kamaráda. Můžeš také vložit text, který ti pošle.";
+NSLocalNetworkUsageDescription = "Ke hře s kamarádem na stejné Wi-⁠Fi. Obě zařízení si povídají přímo.";
+NSPhotoLibraryAddUsageDescription = "K uložení otisku tvé partie mezi fotky.";

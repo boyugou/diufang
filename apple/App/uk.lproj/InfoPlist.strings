@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Відкритий код, ліцензія Apache 2.0";
+NSCameraUsageDescription = "Щоб сканувати код на екрані друга. Можна натомість вставити текст, який надішле друг.";
+NSLocalNetworkUsageDescription = "Щоб грати з другом в одній мережі Wi-⁠Fi. Два пристрої говорять напряму.";
+NSPhotoLibraryAddUsageDescription = "Щоб зберегти відбиток твоєї партії до твоїх фото.";

@@ -71,10 +71,13 @@ export function SetupPage() {
     table.open(rule, { seconds: 0.5 });
   }, [rule]);
   useEscape(() => (listing.value = false), listing.value);
-  // The list opens below the edge of a small screen.
+  // The list opens below the edge of a small screen. When it closes the page is much shorter, and what was chosen would be left above.
   const rules = useRef<HTMLElement>(null);
-  useEffect(() => {
+  const opened = useRef(false);
+  useLayoutEffect(() => {
     if (listing.value) rules.current!.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+    else if (opened.current) rules.current!.scrollIntoView({ block: 'nearest' });
+    opened.current = listing.value;
   }, [listing.value]);
   const won = tally.value[`${c.ruleId}.${c.level}`];
   const far = c.opponent === 'friend';

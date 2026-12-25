@@ -340,6 +340,12 @@ describe('the apps for iPhone, Mac and Android', () => {
     const known = /knownRegions = \(([^)]*)\)/.exec(project)![1].match(/[\w-]+/g);
     expect(known, 'add it to knownRegions in the project').toEqual(expect.arrayContaining(all.map(appleTag)));
   });
+
+  it('have a menu bar on a Mac in Chinese for whoever plays in Chinese, whichever characters', () => {
+    const menus = readFileSync(join(root, 'apple/App/Mac.swift'), 'utf8');
+    const chinese = /!\[([^\]]*)\]\.contains\(game\.store\.all\?\["diufang\.lang"\]/.exec(menus)![1].match(/\w+/g);
+    expect(chinese).toEqual(LANGUAGES.filter((l) => l.tag.startsWith('zh')).map((l) => l.id));
+  });
 });
 
 describe('the texts of the website', () => {

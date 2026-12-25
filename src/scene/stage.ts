@@ -337,7 +337,6 @@ export class Stage {
     await this.env.admit(samples(set, this.stones.many));
     this.stones.dress(set, this.stones.many);
     // Other pieces do not lie on each other in the same way.
-    this.time.finish();
     this.stones.tidy();
     this.relight();
     this.awake = 3;
@@ -542,7 +541,6 @@ export class Stage {
     this.tall = h > w * 1.05;
     const goal = this.goal();
     if (moved) {
-      this.time.finish();
       this.stones.tidy(this.o.still ? 0 : seconds);
       this.env.setClear(this.layout.clear());
     }
