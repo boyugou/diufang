@@ -1,5 +1,5 @@
 /** What a language is written in, if the letters of Chinese and English do not do: two fonts go by this name, see scripts/fonts.py. */
-export type Script = 'latin' | 'vietnamese' | 'cyrillic' | 'japanese' | 'korean' | 'traditional';
+export type Script = 'latin' | 'vietnamese' | 'cyrillic' | 'greek' | 'arabic' | 'devanagari' | 'thai' | 'japanese' | 'korean' | 'traditional';
 
 /** A language of the game. */
 export interface Language {
@@ -13,6 +13,8 @@ export interface Language {
   locale?: string;
   /** Its words stand without spaces between them, as Chinese does. */
   dense?: boolean;
+  /** It is written from right to left. */
+  rtl?: true;
   script?: Script;
   /** What the game is called there, if it has a name of its own and is not Diufang. */
   game?: string;
@@ -28,8 +30,8 @@ export interface Language {
  */
 export const LANGUAGES = [
   { id: 'zh', name: '中文', tag: 'zh-CN', dense: true },
-  { id: 'en', name: 'English', tag: 'en', locale: 'en-GB', also: ['uk'] },
-  { id: 'ru', name: 'Русский', tag: 'ru', script: 'cyrillic', game: 'Дю фон', also: ['kk', 'ky', 'be'] },
+  { id: 'en', name: 'English', tag: 'en', locale: 'en-GB' },
+  { id: 'ru', name: 'Русский', tag: 'ru', script: 'cyrillic', game: 'Дю фон', also: ['be'] },
   { id: 'es', name: 'Español', tag: 'es', script: 'latin', also: ['ca', 'gl', 'eu'] },
   { id: 'pt', name: 'Português', tag: 'pt-BR', script: 'latin' },
   { id: 'fr', name: 'Français', tag: 'fr', script: 'latin' },
@@ -38,7 +40,22 @@ export const LANGUAGES = [
   { id: 'pl', name: 'Polski', tag: 'pl', script: 'latin' },
   { id: 'tr', name: 'Türkçe', tag: 'tr', script: 'latin' },
   { id: 'vi', name: 'Tiếng Việt', tag: 'vi', script: 'vietnamese' },
-  { id: 'id', name: 'Bahasa Indonesia', tag: 'id', script: 'latin', also: ['ms'] },
+  { id: 'id', name: 'Bahasa Indonesia', tag: 'id', script: 'latin' },
+  { id: 'ms', name: 'Bahasa Melayu', tag: 'ms', script: 'latin' },
+  { id: 'nl', name: 'Nederlands', tag: 'nl', script: 'latin', also: ['af', 'fy'] },
+  { id: 'sv', name: 'Svenska', tag: 'sv', script: 'latin' },
+  { id: 'cs', name: 'Čeština', tag: 'cs', script: 'latin', also: ['sk'] },
+  { id: 'hu', name: 'Magyar', tag: 'hu', script: 'latin' },
+  { id: 'ro', name: 'Română', tag: 'ro', script: 'latin' },
+  { id: 'uz', name: 'Oʻzbekcha', tag: 'uz', script: 'latin' },
+  { id: 'uk', name: 'Українська', tag: 'uk', script: 'cyrillic' },
+  { id: 'kk', name: 'Қазақша', tag: 'kk', script: 'cyrillic', game: 'Дю фон' },
+  { id: 'ky', name: 'Кыргызча', tag: 'ky', script: 'cyrillic', game: 'Дю фон' },
+  { id: 'mn', name: 'Монгол', tag: 'mn', script: 'cyrillic' },
+  { id: 'el', name: 'Ελληνικά', tag: 'el', script: 'greek' },
+  { id: 'ar', name: 'العربية', tag: 'ar', script: 'arabic', rtl: true },
+  { id: 'hi', name: 'हिन्दी', tag: 'hi', script: 'devanagari', also: ['mr', 'ne'] },
+  { id: 'th', name: 'ไทย', tag: 'th', script: 'thai' },
   { id: 'ja', name: '日本語', tag: 'ja', dense: true, script: 'japanese' },
   { id: 'ko', name: '한국어', tag: 'ko', script: 'korean' },
   { id: 'hant', name: '繁體中文', tag: 'zh-Hant', dense: true, script: 'traditional' },
