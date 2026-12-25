@@ -35,7 +35,7 @@
       html[data-scene="wheat"] { --ground: #dcbe9b; --shade: 0; }
       html[data-scene="shore"] { --ground: #b9a88a; --shade: 0.3; }
       html[data-scene="rain"] { --ground: #6f7377; --shade: 0; }
-      html[data-scene="kang"] { --ground: #7d4a30; --shade: 0.3; }
+      html[data-scene="kang"] { --ground: #8a6045; --shade: 0; }
       html[data-scene="lantern"] { --ground: #5a3230; --shade: 0; }
       html, html #cover { background: var(--ground); }
       /* What there is to see until the ground is painted: its colour, the title, and the shade of the tree. */
@@ -46,7 +46,7 @@
       #cover p { margin: 0 0 0.3em; animation: late 1s 6s backwards; }
       #cover p + p { animation-delay: 20s; }
       html[data-scene="lamp"] #cover { background: radial-gradient(circle at 28% 24%, #d58a4e, #8d5a3e 34%, #4d3630 62%, #262029); }
-      html[data-scene="lamp"] #cover > div { color: #f2dcc2; }
+      html[data-scene="lamp"] #cover > div, html[data-scene="kang"] #cover > div { color: #f2dcc2; }
       @keyframes sway { from { transform: translate(-1.6%, -1%) rotate(-0.8deg); } to { transform: translate(1.6%, 1.2%) rotate(0.8deg); } }
       @keyframes late { from { opacity: 0; } }
       @media (prefers-reduced-motion: reduce) { #cover i { animation: none; } }
