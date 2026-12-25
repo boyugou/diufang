@@ -1,6 +1,6 @@
-import { enNumber, zhNumber } from '../src/content/say';
+import { capital, spelled } from '../src/content/say';
 import { presetById, type RuleSet, type RuleSpec } from '../src/engine/rules';
-import { L, tr } from '../src/i18n';
+import { fill, lang, tr } from '../src/i18n';
 import { t } from './site';
 
 /** The sets of rules, from Guanzhong outwards. */
@@ -13,19 +13,20 @@ export function told({ zh, en }: RuleSet) {
   return { name, tag, brief };
 }
 
-const fill = (text: string, a: number, b = 0) => text.replace(/\{([ab])\}/g, (_, k) => ((n) => L(zhNumber(n), enNumber(n)))(k === 'a' ? a : b)).replace(/^[a-z]/, (c) => c.toUpperCase());
+/** An answer with numbers in it, as a message of the game: see src/i18n.ts. */
+const say = (text: string, a: number, b = 0) => capital(fill(text, { a: spelled(a), b: spelled(b) }, lang.value));
 
 type Question = keyof ReturnType<typeof t>['rules']['key']['questions'];
 /** What tells two ways of playing apart, and what a set answers: a number, by which the answers are sorted, and the words for it. */
 export const QUESTIONS: Record<Question, (r: RuleSpec) => [rank: number, words: string]> = {
   lines: ({ cols, rows }) => {
     const { same, other } = t().rules.key.questions.lines;
-    return [cols * 10 + rows, fill(cols === rows ? same : other, cols, rows)];
+    return [cols * 10 + rows, say(cols === rows ? same : other, cols, rows)];
   },
   placed: ({ placeMode }) => [[3, 1, 0, 2][placeMode], t().rules.key.questions.placed.answers[placeMode]],
   line: ({ lineEdge, lineInner }) => {
     const { none, all, split } = t().rules.key.questions.line;
-    return [lineInner * 10 + (lineEdge === lineInner ? 0 : 5), !lineInner ? none : fill(lineEdge === lineInner ? all : split, lineEdge, lineInner)];
+    return [lineInner * 10 + (lineEdge === lineInner ? 0 : 5), !lineInner ? none : say(lineEdge === lineInner ? all : split, lineEdge, lineInner)];
   },
   slant: ({ diag }) => ((n) => [n, t().rules.key.questions.slant.answers[n]])(+diag.some((gain) => gain > 0)),
   step: ({ slide }) => [-slide, t().rules.key.questions.step.answers[slide]],

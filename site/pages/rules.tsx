@@ -3,7 +3,7 @@ import { LORE } from '../../src/content/lore';
 import { describeRule } from '../../src/content/rules';
 import type { RuleSet } from '../../src/engine/rules';
 import { tr } from '../../src/i18n';
-import { Onward, Opening, Seal, Shell } from '../parts';
+import { Onward, Opening, Seal, Shell, Slip } from '../parts';
 import { Photo, page, play, say, t, to, type ShotName } from '../site';
 import { QUESTIONS, WAYS, questions, sorted, told, type WayId } from '../ways';
 import { Shapes } from './how';
@@ -16,9 +16,9 @@ function Leaf({ way, sizes, children }: { way: RuleSet; sizes: string; children?
     <a class="turn" href={link(way)} aria-labelledby={`to-${way.id}`}>
       <div class="shot">
         <Photo name={`set-${way.id}` as ShotName} alt={t().rules.pictures[way.id as WayId]} sizes={sizes} />
-        <b class="slip" id={`to-${way.id}`}>
-          <span class="d">{told(way).name}</span>
-        </b>
+        <Slip on="b" id={`to-${way.id}`}>
+          {told(way).name}
+        </Slip>
       </div>
       {children}
     </a>
@@ -29,6 +29,8 @@ function Leaf({ way, sizes, children }: { way: RuleSet; sizes: string; children?
 export function Rules() {
   const { rules, pages } = t();
   const { key, tell } = rules;
+  /** How many are shown large, and how many smaller. Where words are long, one of the small ones is not that small in all windows. */
+  const [large, smaller] = [4, page().language.script ? 8 : 7];
   return (
     <Shell title={rules.title} about={rules.about} open>
       <Opening name="slate" alt={rules.picture} title={pages.rules}>
@@ -38,7 +40,7 @@ export function Rules() {
       <ul class="ways wrap">
         {WAYS.map((p, i) => (
           <li>
-            <Leaf way={p} sizes={`(min-width: 900px) min(${i < 4 ? '56vw, 840px' : i < 7 ? '32vw, 480px' : '24vw, 350px'}), (min-width: 600px) ${i ? '46vw' : '94vw'}, 100vw`}>
+            <Leaf way={p} sizes={`(min-width: 900px) min(${i < large ? '56vw, 840px' : i < smaller ? '32vw, 480px' : '24vw, 350px'}), (min-width: 600px) ${i ? '46vw' : '94vw'}, 100vw`}>
               <p class="tag">
                 <b class="d">{told(p).tag}</b>
                 <small>{rules.where[p.id as WayId]}</small>
@@ -159,9 +161,7 @@ export function Way({ id }: { id: WayId }) {
         </div>
         {parts.map((s) => (
           <section class={s.shapes && s.shapes.length > 2 ? 'wide' : undefined}>
-            <h3 class="slip">
-              <span>{tr(s.title)}</span>
-            </h3>
+            <Slip>{tr(s.title)}</Slip>
             <div>
               <p>{tr(s.lines[0])}</p>
               {s.shapes && <Shapes section={s} rule={p.engine} />}

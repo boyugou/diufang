@@ -292,7 +292,7 @@ export default {
 
   footer: {
     line: '丢方是大家的，随便下，随便传。',
-    source: '[源代码](source)按 [Apache-2.0](licence) 许可公开。字体是 ZCOOL XiaoWei、Ma Shan Zheng 和 Noto Sans SC，都是 SIL Open Font License。',
+    source: '[源代码](source)按 [Apache-2.0](licence) 许可公开。字体是 ZCOOL XiaoWei、Ma Shan Zheng、Noto Sans SC、Philosopher 和 Source Sans 3，都是 SIL Open Font License。',
     pictures: '照片是在游戏自己的场景里拍的。这个网站不用 Cookie，也不统计谁来过。',
     tell: '哪里写错了，[告诉我们](issues)。',
   },

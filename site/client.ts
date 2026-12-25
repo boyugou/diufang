@@ -1,6 +1,7 @@
 // The little that moves or remembers. Every page is complete without it.
 const all = <E extends HTMLElement>(what: string, inside: ParentNode = document) => Array.from(inside.querySelectorAll<E>(what));
-const english = document.documentElement.dataset.lang === 'en';
+/** What the page says of itself: its language as the game calls it, and how that is written. */
+const page = document.documentElement.dataset;
 
 /** What the game keeps in this browser, if it may. */
 const kept = (key: string) => {
@@ -11,11 +12,14 @@ const kept = (key: string) => {
   }
 };
 
-// Whoever comes from the English pages finds the game in English.
+// The game speaks the language of the page that one comes from. It has more of them than there are pages: whoever has chosen one of the others keeps it.
+const ours = all<HTMLLinkElement>('link[hreflang]').map((l) => l.hreflang.slice(0, 2));
 for (const a of all<HTMLAnchorElement>('a[href*="play/"]')) {
   a.addEventListener('click', () => {
+    const chosen = kept('lang');
+    if (chosen && !ours.includes(chosen)) return;
     try {
-      localStorage.setItem('diufang.lang', english ? 'en' : 'zh');
+      localStorage.setItem('diufang.lang', page.lang!);
     } catch {
       // it is not allowed to remember anything, and starts in Chinese
     }
@@ -88,17 +92,19 @@ if (asks) {
   const told = said.querySelector<HTMLElement>('.told')!;
   const wipe = said.querySelector<HTMLElement>('.wipe')!;
   const how = Array.from(told.childNodes);
-  const key = `yours.${document.documentElement.dataset.lang}`;
+  const key = `yours.${page.lang}`;
   const nowhere = title.value;
   /** A web address carries about this much, and more when somebody has to sign in on the way. */
   const ROOM = 4500;
 
-  const ask = (l: HTMLElement) => asks.querySelector(`label[for="${l.id}"]`)!.textContent!;
+  /** What stands on the page, with spaces as somebody types them. */
+  const plain = (e: Element) => e.textContent!.replace(/\u00a0/g, ' ');
+  const ask = (l: HTMLElement) => plain(asks.querySelector(`label[for="${l.id}"]`)!);
   const answered = () => lines.filter((l) => l.value.trim());
   /** One of the answers offered, where it stands by itself between commas. */
   const stands = (answer: string) => new RegExp(`(^|[，、；,;]\\s*)${answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[，、；。,;.])`);
   /** What is copied: it has to make sense to somebody who sees it in a chat, and says where it belongs. */
-  const text = () => [said.dataset.head, '', ...answered().map((l) => ask(l) + (english ? ' ' : '') + l.value.trim()), '', said.dataset.foot, `${asks.action}?template=local.yml`].join('\n');
+  const text = () => [said.dataset.head, '', ...answered().map((l) => ask(l) + (page.words === 'dense' ? '' : ' ') + l.value.trim()), '', said.dataset.foot, `${asks.action}?template=local.yml`].join('\n');
 
   /** Says what has just happened, in the place of what can be done. */
   const tell = (words?: string) => {
@@ -112,7 +118,7 @@ if (asks) {
       if (l.name !== 'more') l.value = l.value.replace(/\n+/g, ' ');
       l.style.height = 'auto';
       l.style.height = `${l.scrollHeight + 2}px`;
-      for (const b of all('.pick', l.parentElement!)) b.setAttribute('aria-pressed', String(stands(b.textContent!).test(l.value)));
+      for (const b of all('.pick', l.parentElement!)) b.setAttribute('aria-pressed', String(stands(plain(b)).test(l.value)));
     }
     for (const l of answered()) {
       const [dt, dd] = ['dt', 'dd'].map((name) => written.appendChild(document.createElement(name)));
@@ -146,8 +152,8 @@ if (asks) {
     if (!b) return;
     const group = b.parentElement!;
     const line = group.nextElementSibling as HTMLTextAreaElement;
-    const answer = b.textContent!;
-    const either = Array.from(group.children, (c) => c.textContent!).slice(0, Number(group.dataset.one));
+    const answer = plain(b);
+    const either = Array.from(group.children, plain).slice(0, Number(group.dataset.one));
     const before = line.value.trim();
     const other = either.includes(answer) && either.find((a) => stands(a).test(before));
     if (stands(answer).test(before)) line.value = before.replace(stands(answer), '').replace(/^[，、；,;]\s*/, '');

@@ -1,7 +1,7 @@
 import { NAMES } from '../../src/content/tradition';
 import { lang, tr } from '../../src/i18n';
-import { Onward, Quote, Seal, Shell } from '../parts';
-import { Photo, SHOTS, file, megabytes, page, placeOf, placing, play, say, srcset, t, to } from '../site';
+import { Onward, Quote, Seal, Shell, Slip } from '../parts';
+import { LANGUAGES, Photo, SHOTS, file, megabytes, page, placeOf, placing, play, say, srcset, t, to } from '../site';
 
 /** Which photograph of the ground fits a window: how wide it may be for its height. */
 const HEROES = [
@@ -23,12 +23,12 @@ export function Front() {
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
         name: '丢方',
-        alternateName: 'Diufang',
+        alternateName: LANGUAGES.map((l) => l.texts.name.replace('\u00a0', ' ')).slice(1),
         description: front.about,
         applicationCategory: 'GameApplication',
         operatingSystem: 'Any',
         browserRequirements: 'WebAssembly, WebGL',
-        inLanguage: ['zh-CN', 'en'],
+        inLanguage: LANGUAGES.map((l) => l.tag),
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: 0, priceCurrency: 'CNY' },
         url: `${site.home}play/`,
@@ -85,9 +85,7 @@ function How() {
     <figure class={`step ${name}`}>
       <div class="shot">
         <Photo name={name} alt={how[name].picture} sizes={sizes} />
-        <h3 class="slip">
-          <span>{how[name].title}</span>
-        </h3>
+        <Slip>{how[name].title}</Slip>
       </div>
       <figcaption>{how[name].text}</figcaption>
     </figure>
@@ -123,9 +121,7 @@ function Try() {
     <div class="try" data-step="1">
       <div class="board">
         <Photo name="try" alt={form.picture} sizes="(min-width: 900px) 56vw, 100vw" />
-        <h3 class="slip">
-          <span>{form.title}</span>
-        </h3>
+        <Slip>{form.title}</Slip>
         <i class="thing light" />
         {TWIGS.map((p) => (
           <i class={`thing twig-${p}-shadow`} />
@@ -206,13 +202,16 @@ function Places() {
   );
 }
 
+/** A file is saved under the name that stands on its button. */
+const saved = (button: string) => ({ download: button.slice(button.lastIndexOf(' ') + 1) });
+
 function Take() {
   const { site } = page();
   const { take } = t().front;
   const rows = [
     { ...take.web, href: play(), more: { 'data-play': true } },
-    { ...take.file, text: take.file.text.replace('{size}', megabytes(site.html)), href: file('diufang.html'), more: { download: '丢方.html' } },
-    site.apk ? { ...take.apk, text: take.apk.text.replace('{size}', megabytes(site.apk)), href: file('diufang.apk'), more: { download: '丢方.apk' } } : take.android,
+    { ...take.file, text: take.file.text.replace('{size}', megabytes(site.html)), href: file('diufang.html'), more: saved(take.file.link) },
+    site.apk ? { ...take.apk, text: take.apk.text.replace('{size}', megabytes(site.apk)), href: file('diufang.apk'), more: saved(take.apk.link) } : take.android,
     take.apple,
     { ...take.mac, href: 'https://github.com/boyugou/diufang/releases/download/v1.1.0/diufang.dmg' },
     { ...take.paper, href: to('how/#sheet'), more: {} },

@@ -1,5 +1,5 @@
 import { SOURCE } from '../../src/content/credits';
-import { Arrow, Onward, Opening, Printed, Seal, Shell } from '../parts';
+import { Arrow, Onward, Opening, Printed, Seal, Shell, Slip } from '../parts';
 import { say, t, to } from '../site';
 
 /**
@@ -35,9 +35,7 @@ export function Yours() {
         <div>
           {(Object.keys(ASKED) as Group[]).map((group) => (
             <section>
-              <h2 class="slip">
-                <span>{groups[group]}</span>
-              </h2>
+              <Slip on="h2">{groups[group]}</Slip>
               <div>
                 {Object.entries(ASKED[group]).map(([id, one]) => {
                   const { ask, hint, answers } = asked[id];

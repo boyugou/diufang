@@ -11,7 +11,7 @@ export function Lost() {
           {LANGUAGES.map((l, i) => {
             const { title, text, link } = l.texts.lost;
             return (
-              <div lang={l.tag}>
+              <div lang={l.tag} data-script={l.script}>
                 {i ? <h2>{title}</h2> : <h1>{title}</h1>}
                 <p>{text}</p>
                 <a class="cell d" href={to('', l)}>

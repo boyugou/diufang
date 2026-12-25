@@ -9,7 +9,7 @@ header { flex: 1 0 auto; display: flex; flex-direction: column; align-items: cen
 header b { writing-mode: vertical-rl; font: 400 27mm/1 Earth; }
 header i { margin-top: 1mm; font-size: 7.4mm; line-height: 1.2; }
 header p { font-size: 3.9mm; line-height: 1.3; }
-[data-lang='zh'] header p { writing-mode: vertical-rl; margin-top: 4mm; font-size: 5.6mm; line-height: 1.2; letter-spacing: 0.2em; white-space: nowrap; }
+[data-words='dense'] header p { writing-mode: vertical-rl; margin-top: 4mm; font-size: 5.6mm; line-height: 1.2; letter-spacing: 0.2em; white-space: nowrap; }
 figure { padding-top: 3.2mm; }
 figure svg { width: 23mm !important; margin: 0 auto; }
 figcaption { font-size: 3.7mm; line-height: 1.3; }
@@ -21,14 +21,15 @@ footer { position: absolute; left: 14mm; right: 14mm; bottom: 12mm; display: fle
 footer b { display: block; font-size: 1.6em; line-height: 1.3; }
 footer small { display: block; font-size: 3.3mm; line-height: 1.5; }
 .code { flex: none; width: 22mm; height: 22mm; }
-[data-lang='en'] .sheet { font-size: 3.8mm; line-height: 1.4; }
+[data-words='spaced'] .sheet { font-size: 3.8mm; line-height: 1.4; }
+[data-script='cyrillic'] .sheet { font-size: 3.7mm; }
 
 /* The questions, to be answered with a pen. */
 .asking header { position: absolute; left: 14mm; right: 14mm; top: 11mm; flex-direction: row; align-items: center; gap: 6mm; padding-bottom: 3mm; border-bottom: 0.35mm solid; text-align: left; }
 .asking header b { flex: none; font-size: 13mm; writing-mode: horizontal-tb; }
 .asking h1 { font-size: 8.4mm; line-height: 1.15; }
 .asking header small { flex: none; align-self: flex-end; width: 44mm; margin-left: auto; }
-.asking header p, [data-lang='zh'] .asking header p { writing-mode: horizontal-tb; margin: 0; font-size: 3.9mm; line-height: 1.5; letter-spacing: 0; }
+.asking header p, [data-words='dense'] .asking header p { writing-mode: horizontal-tb; margin: 0; font-size: 3.9mm; line-height: 1.5; letter-spacing: 0; }
 .asking .fits { position: absolute; left: 14mm; right: 14mm; top: 32mm; bottom: 38mm; columns: 2; column-gap: 9mm; column-fill: auto; }
 .asking section { break-inside: avoid; padding-bottom: 2.6mm; }
 .asking h2 { font-size: 4.7mm; line-height: 1.35; }
@@ -42,6 +43,7 @@ footer small { display: block; font-size: 3.3mm; line-height: 1.5; }
 .asking figure { padding-top: 1.5mm; }
 .asking figure svg { display: block; width: 58mm !important; margin: 0 auto; border: 0.2mm solid rgb(0 0 0 / 0.55); }
 .asking figcaption { padding-top: 1mm; font-size: 3.1mm; line-height: 1.45; text-align: center; }
-[data-lang='en'] .asking hr { height: 5.9mm; }
-[data-lang='en'] .asking section { padding-bottom: 2.2mm; }
-[data-lang='en'] .asking figure svg { width: 50mm !important; }
+[data-words='spaced'] .asking hr { height: 5.9mm; }
+[data-words='spaced'] .asking section { padding-bottom: 2.2mm; }
+[data-words='spaced'] .asking figure svg { width: 50mm !important; }
+[data-script='cyrillic'] .asking figure svg { width: 62mm !important; }

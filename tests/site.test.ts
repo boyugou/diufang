@@ -16,6 +16,11 @@ const every = (html: string, what: RegExp) => [...html.matchAll(what)].map((m) =
 /** The pages that carry the text of a language, without the one for lost visitors, which all of them share. */
 const of = (path: string) => [...site.keys()].filter((n) => n !== '404.html' && (path ? n.startsWith(path) : !LANGUAGES.some((l) => l.path && n.startsWith(l.path)))).map((n) => n.slice(path.length));
 
+/** A size as the pages of a language write it: 5.6 MB, 5,6 МБ. */
+const megabytes = (n: number, { tag }: { tag: string }) => `${new Intl.NumberFormat(tag).format(n).replace('.', '\\.')}\u00a0(?:MB|МБ)`;
+/** What a visitor reads on a page, without a mark of where one element ends and the next one begins. */
+const words = (html: string) => html.slice(html.indexOf('<body')).replace(/<(script|style)[\s\S]*?<\/\1>|<[^>]+>/g, '');
+
 /** Where a link of a page leads: the file and the place on it. */
 function follow(from: string, href: string) {
   const { origin, pathname, hash } = new URL(href, HOME + from.replace(/index\.html$/, ''));
@@ -85,11 +90,23 @@ describe('the website', () => {
 
   it('speaks of the Android app only if there is one', () => {
     for (const [name, { html }] of site) expect(html, name).not.toMatch(/\bAPK\b|\.apk/i);
-    for (const l of LANGUAGES) expect(withApp.get(`${l.path}index.html`)!.html).toMatch(/href="[^"]*diufang\.apk"[\s\S]*3\u00a0MB|3\u00a0MB[\s\S]*href="[^"]*diufang\.apk"/);
+    for (const l of LANGUAGES) {
+      const { html } = withApp.get(`${l.path}index.html`)!;
+      expect(html).toMatch(/href="[^"]*diufang\.apk"/);
+      expect(html).toMatch(new RegExp(megabytes(3, l)));
+    }
+  });
+
+  it('saves a file under the name that stands on its button', () => {
+    for (const l of LANGUAGES) {
+      const files = [...withApp.get(`${l.path}index.html`)!.html.matchAll(/ download="([^"]+)"[^>]*>([^<]+)</g)];
+      expect(files).toHaveLength(2);
+      for (const [, name, button] of files) expect(button.split(/\s/).pop()).toBe(name);
+    }
   });
 
   it('says how large the file is that one takes home', () => {
-    for (const l of LANGUAGES) expect(text(`${l.path}index.html`)).toContain('5.6\u00a0MB');
+    for (const l of LANGUAGES) expect(text(`${l.path}index.html`)).toMatch(new RegExp(megabytes(5.6, l)));
   });
 
   it('has two sheets to print in every language, made from their present texts', () => {
@@ -131,10 +148,49 @@ describe('the website', () => {
 
   it('has every character in its fonts', () => {
     const has = covered();
-    for (const face of ['display', 'sans'] as const) {
-      const set = new Set((has[`${face}-front`] ?? '') + (has[`${face}-rest`] ?? ''));
-      const missing = new Set([...withApp.values(), ...site.values(), ...sheets(names).values()].flatMap((p) => [...p[face]]).filter((c) => c > ' ' && !set.has(c)));
+    const all = [...withApp.values(), ...site.values(), ...sheets(names).values()];
+    const faces = new Set(all.flatMap((p) => Object.keys(p.faces)));
+    expect([...faces].sort()).toEqual(['cyrillic-display', 'cyrillic-sans', 'display', 'sans']);
+    for (const face of faces) {
+      // The two that a script has for itself hold whole words of it. What is Chinese is always in the first two, and so are the names of the languages.
+      const [script, own] = face.includes('-') ? face.split('-') : [null, face];
+      const first = Object.keys(has).filter((file) => file.startsWith(`${own}-`) || (own === 'display' && file.endsWith('-name')));
+      const missing = new Set(all.flatMap((p) => [...(p.faces[face] ?? [])]).filter((c) => c > ' ' && !(script && !/[\u2e80-\uffef]/.test(c) ? [face] : first).some((file) => has[file].includes(c))));
       expect([...missing].join(''), `${face}: run npm run site:fonts`).toBe('');
+    }
+  });
+
+  it('asks for the letters of a script only where something is written in it', () => {
+    for (const l of LANGUAGES) {
+      for (const page of of(l.path)) {
+        const { html, faces } = site.get(l.path + page)!;
+        expect(html).toContain(`<html lang="${l.tag}" data-lang="${l.code}" data-words="${l.dense ? 'dense' : 'spaced'}"${l.script ? ` data-script="${l.script}"` : ''}>`);
+        expect(every(html, /(data-script)/g)).toHaveLength(l.script ? 1 : 0);
+        expect(Object.keys(faces).sort(), page).toEqual((l.script ? [`${l.script}-display`, `${l.script}-sans`] : ['display', 'sans']));
+      }
+    }
+    // Styles go by how a language is written, never by which one it is.
+    for (const f of ['site', 'sheet']) expect(readFileSync(`site/${f}.css`, 'utf8')).not.toContain('[data-lang');
+  });
+
+  it('leaves nothing in English in another language', () => {
+    for (const l of LANGUAGES) if (l.words) for (const page of of(l.path)) expect(words(text(l.path + page)).match(/\b(?:the|and|of|to|is|are|you|your|with|this|that)\b/gi) ?? [], page).toEqual([]);
+  });
+
+  it('finds the same rules by the same answers in every language', () => {
+    const found = LANGUAGES.map((l) => every(text(`${l.path}rules/index.html`).split('id="key"')[1], /href="[./]*(?:[a-z]{2}\/)?rules\/(\w+)\/"/g));
+    expect(found[0].length).toBeGreaterThan(60);
+    for (const f of found) expect(f).toEqual(found[0]);
+  });
+
+  it('is set in Russian as a printed book is', () => {
+    for (const page of of('ru/')) {
+      const read = words(text(`ru/${page}`));
+      // No line ends with a short preposition or begins with a dash, not even beside a link.
+      expect(read.match(/(?<![\p{L}\p{N}])(?:[вксуоиа]|не|ни|на|по|за|из|от|до|об|со|во) [\p{L}«]| —/giu) ?? [], page).toEqual([]);
+      expect(read.match(/"| - |\.\.\.|\d [а-яё]/g) ?? [], page).toEqual([]);
+      // Nor does one part кто-то.
+      expect(words(text(`ru/${page}`).replace(/<span class="word">[^<]+<\/span>/g, '')).match(/\p{L}+-то(?!\p{L})/gu) ?? [], page).toEqual([]);
     }
   });
 });

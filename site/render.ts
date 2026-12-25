@@ -69,13 +69,29 @@ const WORD = /(\([\u4e00-\u9fff]+[ \u00a0][a-z\u00e0-\u01dc \u00a0]+\)|[\u4e00-\
 const chinese = (words: string) => words.split(/([\u4e00-\u9fff]+)/).map((part, i) => (i % 2 ? h('span', { lang: 'zh-CN' }, part) : part));
 const foreign = (text: string) => text.split(WORD).map((part, i) => (i % 2 ? (/[a-z]/.test(part) ? h('span', { class: 's gloss' }, chinese(part)) : chinese(part)) : part));
 
+/** Where a printed book does not end a line, by the language of the text. The texts are written without a thought of it. */
+const CLOSE: Record<string, [RegExp, string][]> = {
+  ru: [
+    // With this the game keeps a word such as кто-то whole. A page does so below, in WHOLE, and needs no font to know it.
+    [/\u2060/g, ''],
+    // A dash and the particles же, ли and бы stay with what is before them.
+    [/ (?=—|(?:же|ли|бы)(?!\p{L}))/gu, '\u00a0'],
+    // Short prepositions and conjunctions stay with what comes after them, be it a link, and a number with what is counted.
+    [/(?<![\p{L}\p{N}])([аивкосу]|во|да|до|за|из|ко|на|не|ни|но|об|от|по|со|с\.|\d+) (?=[\p{L}\p{N}«„]|$)/giu, '$1\u00a0'],
+    [/(\d) × (?=\d)/g, '$1\u00a0×\u00a0'],
+  ],
+};
+const close = (text: string, tongue: string) => (CLOSE[tongue] ?? []).reduce((s, [what, by]) => s.replace(what, by), text);
+/** Words that no line parts at their hyphen, because one or two letters would be left alone: кто-то, по-своему, 1870-х. */
+const WHOLE: Record<string, RegExp> = { ru: /(?<![\p{L}\p{N}-])(?:\p{L}{1,2}-[\p{L}-]+|[\p{L}\p{N}-]+-\p{L}{1,2})(?![\p{L}\p{N}-])/gu };
+const whole = (html: string, tongue: string) => (WHOLE[tongue] ? html.replace(WHOLE[tongue], '<span class="word">$&</span>') : html);
+
 const dashed = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 export interface Page {
   html: string;
-  /** the characters that stand in each of the two faces */
-  display: Set<string>;
-  sans: Set<string>;
+  /** The characters that stand in each of the two faces, `display` and `sans`. What has a `data-script` is in the faces of that script: `cyrillic-sans`. */
+  faces: Record<string, Set<string>>;
 }
 
 /**
@@ -83,34 +99,38 @@ export interface Page {
  * Preact: components are functions of what they are given, without hooks.
  */
 export function render(root: VNode): Page {
-  const page: Page = { html: '', display: new Set(), sans: new Set() };
-  const note = (s: string, display: boolean) => {
-    for (const c of s) (display ? page.display : page.sans).add(c);
+  const page: Page = { html: '', faces: {} };
+  const note = (s: string, display: boolean, script: string) => {
+    const face = (page.faces[script + (display ? 'display' : 'sans')] ??= new Set());
+    for (const c of s) face.add(c);
   };
-  const write = (x: ComponentChildren, display: boolean, tongue: string): string => {
+  const write = (x: ComponentChildren, display: boolean, tongue: string, script: string): string => {
     if (x === null || x === undefined || typeof x === 'boolean') return '';
-    if (Array.isArray(x)) return x.map((y) => write(y, display, tongue)).join('');
+    if (Array.isArray(x)) return x.map((y) => write(y, display, tongue, script)).join('');
     if (typeof x !== 'object') {
-      if (!tongue.startsWith('zh') && WORD.test(String(x))) return write(foreign(String(x)), display, tongue);
-      note(String(x), display);
-      return safe(String(x));
+      const text = close(String(x), tongue);
+      if (!tongue.startsWith('zh') && WORD.test(text)) return write(foreign(text), display, tongue, script);
+      note(text, display, script);
+      return whole(safe(text), tongue);
     }
     const { type, props } = x as VNode<Record<string, unknown>>;
-    if (type === Fragment) return write(props.children as ComponentChildren, display, tongue);
-    if (typeof type === 'function') return write((type as (p: unknown) => ComponentChildren)(props), display, tongue);
+    if (type === Fragment) return write(props.children as ComponentChildren, display, tongue, script);
+    if (typeof type === 'function') return write((type as (p: unknown) => ComponentChildren)(props), display, tongue, script);
     const { children, dangerouslySetInnerHTML: raw, ...rest } = props;
     const shown = DISPLAY.test(type) || String(rest.class ?? '').split(' ').includes('d') || (display && !String(rest.class ?? '').split(' ').includes('s'));
+    const own = rest['data-script'] ? `${rest['data-script']}-` : script;
     let out = `<${type}`;
     for (const [name, value] of Object.entries(rest)) {
       if (value === false || value === null || value === undefined || name === 'key') continue;
-      if (name === 'placeholder' || name === 'data-resume') note(String(value), shown);
+      // What the browser writes there, and what site/client.ts does.
+      if (/^(?:placeholder|data-(?:resume|copied|hand|long|sure))$/.test(name)) note(String(value), shown, own);
       const text = name === 'style' && typeof value === 'object' ? Object.entries(value).map(([k, v]) => `${k.startsWith('--') ? k : dashed(k)}:${v}`).join(';') : value;
       out += text === true ? ` ${name}` : ` ${name}="${quoted(String(text))}"`;
     }
     if (VOID.has(type)) return `${out}>`;
-    const inner = raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children)) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), shown, String(rest.lang ?? tongue));
+    const inner = raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children)) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), shown, String(rest.lang ?? tongue), own);
     return `${out}>${inner}</${type}>`;
   };
-  page.html = `<!doctype html>\n${write(root, false, 'zh-CN')}\n`;
+  page.html = `<!doctype html>\n${write(root, false, 'zh-CN', '')}\n`;
   return page;
 }

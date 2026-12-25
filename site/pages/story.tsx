@@ -1,10 +1,10 @@
 import { BEGIN, DIG, EVENING, LEAD, MISSING, VOICES } from '../../src/content/tradition';
 import { tr } from '../../src/i18n';
-import { Onward, Opening, Quote, Seal, Shell } from '../parts';
+import { Onward, Opening, Quote, Seal, Shell, Slip } from '../parts';
 import { Photo, play, say, t, to } from '../site';
 
-/** The figures of a year stand out, whatever a language writes around them. */
-const large = (when: string) => when.split(/(\d+)/).map((part, i) => (i % 2 ? <b>{part}</b> : part));
+/** The figures of a year stand out, whatever a language writes around them; a dash from one year to the next is one of them. */
+const large = (when: string) => when.split(/(\d+(?:–\d+)?)/).map((part, i) => (i % 2 ? <b>{part}</b> : part));
 
 /** What is written about the game, down through the years, what those say who play it, and what nobody has found yet. */
 export function Story() {
@@ -64,9 +64,7 @@ export function Story() {
             {VOICES.map(({ title, quotes }) => [title, quotes.filter((q) => !q.more).map((q) => <Quote text={tr(q.text)} from={tr(q.from)} />)] as const).map(([title, [first, ...others]]) => (
               <section>
                 <div>
-                  <h3 class="slip">
-                    <span>{tr(title)}</span>
-                  </h3>
+                  <Slip>{tr(title)}</Slip>
                   {first}
                 </div>
                 {others}

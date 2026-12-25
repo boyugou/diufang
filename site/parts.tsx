@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { together } from './render';
-import { LANGUAGES, Photo, file, page, play, say, t, to, up, type ShotName } from './site';
+import { LANGUAGES, Photo, file, page, play, say, spoken, t, to, up, type ShotName } from './site';
 
 /** The pages that the menu names, in its order. */
 const MENU = [
@@ -29,7 +29,7 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
   const address = (l = language) => site.home + l.path + path;
   const others = LANGUAGES.filter((l) => l !== language);
   return (
-    <html lang={language.tag} data-lang={language.code}>
+    <html {...spoken(language)}>
       <head>
         <meta charset="utf-8" />
         <title>{title}</title>
@@ -77,20 +77,21 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
           ) : null}
           <nav class="plaque strip" aria-label={t().menu}>
             {MENU.map(([where, name]) => (
-              <a class="cell wide" href={to(where)} aria-current={path === where ? 'page' : path.startsWith(where) ? 'true' : undefined}>
+              <a class="cell wide d" href={to(where)} aria-current={path === where ? 'page' : path.startsWith(where) ? 'true' : undefined}>
                 <span>{t().pages[name]}</span>
               </a>
             ))}
-            <a class="cell narrow" href="#menu">
+            <a class="cell narrow d" href="#menu">
               <span>{t().menu}</span>
             </a>
-            {others.length > 1 ? (
-              <a class="cell" href="#languages">
+            {/* More than two would be too many for the top of a telephone. */}
+            {others.length > 2 ? (
+              <a class="cell d" href="#languages">
                 <span>{language.name}</span>
               </a>
             ) : (
               others.map((l) => (
-                <a class="cell" href={to(lost ? '' : path, l)} lang={l.tag} hreflang={l.tag}>
+                <a class="cell d" href={to(lost ? '' : path, l)} lang={l.tag} hreflang={l.tag}>
                   <span>{l.name}</span>
                 </a>
               ))
@@ -137,7 +138,7 @@ function Foot() {
           <p>{say(footer.source)}</p>
           <p>{footer.pictures}</p>
         </div>
-        <ul id="languages">
+        <ul class="d" id="languages">
           {LANGUAGES.map((l) => (
             <li>
               {l === language ? (
@@ -170,7 +171,27 @@ export function Opening({ name, alt, title, children }: { name: 'brick' | 'slate
   );
 }
 
+/** About how much room a line of the display face takes, in letters of the usual width: some have half of it, some half as much again. */
+const wide = (line: string) => [...line].reduce((sum, c) => sum + (/[\s,.’ifjltI]/.test(c) ? 0.5 : /[mwMWжмфшщыюЖМФШЩЫЮ]/.test(c) ? 1.5 : 1), 0);
+
+/**
+ * A name on a strip of its own. Where there is no room for one line it is set in two that come out as even as they can,
+ * without a short word such as «из» at the end of the first. The styles know how much room there is, and are told what
+ * one line needs.
+ */
+export function Slip({ on: Tag = 'h3', id, children: name }: { on?: 'b' | 'h2' | 'h3'; id?: string; children: string }) {
+  const words = name.split(' ');
+  const halves = words.slice(0, -1).flatMap((word, i) => (word.length > 2 ? [[words.slice(0, i + 1), words.slice(i + 1)].map((half) => half.join('\u00a0'))] : []));
+  const [even] = halves.sort(([a, b], [c, d]) => Math.abs(a.length - b.length) - Math.abs(c.length - d.length));
+  return (
+    <Tag class={even ? 'slip two' : 'slip'} id={id} style={even && `--wide:${wide(name)}`}>
+      <span class={Tag === 'b' ? 'd' : undefined}>{even ? even.join(' ') : name}</span>
+    </Tag>
+  );
+}
+
 /** A sheet of A4 that site/boards.mjs has made, to be printed or kept as a picture. */
+
 export const Printed = ({ name, words }: { name: 'board' | 'ask'; words: Record<'title' | 'lead' | 'link' | 'save' | 'file' | 'picture', string> }) => (
   <section class="black printed" id="sheet">
     <div class="wrap">
@@ -192,20 +213,19 @@ export const Printed = ({ name, words }: { name: 'board' | 'ask'; words: Record<
 );
 
 /**
- * What somebody said, and who. In Chinese it is written upright, in columns that end with a comma or, if the text has
- * any, where there is a |. Upright writing has quotation marks of its own, and its commas stand at the upper right.
+ * Chinese is quoted upright, in columns that end with a comma or, if the text has any, where there is a |. Upright
+ * writing has quotation marks of its own, and its commas stand at the upper right.
  */
+const columns = (text: string) =>
+  text
+    .replace(/“/g, '『')
+    .replace(/”/g, '』')
+    .split(text.includes('|') ? '|' : /(?<=，)/)
+    .map((column) => <span>{column.split(/([，、])/).map((part, i) => (i % 2 ? <i class="comma">{part}</i> : part))}</span>);
+/** What somebody said, and who. */
 export const Quote = ({ text, from }: { text: string; from: string }) => (
   <figure>
-    <blockquote class="d">
-      {text
-        .replace(/“/g, '『')
-        .replace(/”/g, '』')
-        .split(text.includes('|') ? '|' : /(?<=，)/)
-        .map((column) => (
-          <span>{column.split(/([，、])/).map((part, i) => (i % 2 ? <i class="comma">{part}</i> : part))}</span>
-        ))}
-    </blockquote>
+    <blockquote class="d">{page().language.dense ? columns(text) : <span>{text}</span>}</blockquote>
     <figcaption>{say(from)}</figcaption>
   </figure>
 );

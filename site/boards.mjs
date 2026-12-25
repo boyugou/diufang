@@ -58,6 +58,20 @@ for (const [name, { html }] of sheets(names)) {
     return { 'the questions': scrollWidth - clientWidth, 'their columns': fits.bottom - foot.top };
   });
   for (const [what, by] of Object.entries(over)) if (by > 0) throw new Error(`${name}: ${what}, too long by ${Math.ceil(by)} pixels`);
+  const parted = await page.evaluate(() => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const found = [];
+    while (texts.nextNode()) {
+      for (const { 0: word, index } of texts.currentNode.data.matchAll(/[a-z\u0400-\u04ff]+/gi)) {
+        range.setStart(texts.currentNode, index);
+        range.setEnd(texts.currentNode, index + word.length);
+        if (range.getClientRects().length > 1) found.push(word);
+      }
+    }
+    return found;
+  });
+  if (parted.length) throw new Error(`${name}: no room for a whole word, ${parted.join(', ')}`);
 
   const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
   const pages = String(pdf).match(/\/Type\s*\/Page\b/g).length;

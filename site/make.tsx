@@ -6,7 +6,7 @@ import type { VNode } from 'preact';
 import { transformWithEsbuild } from 'vite';
 import { homepage, version } from '../package.json';
 import { PRESETS } from '../src/engine/rules';
-import { lang } from '../src/i18n';
+import { lang, learn } from '../src/i18n';
 import { LANGUAGES } from './languages';
 import { Front } from './pages/front';
 import { How } from './pages/how';
@@ -16,7 +16,7 @@ import { Story } from './pages/story';
 import { Yours } from './pages/yours';
 import { render, type Page } from './render';
 import { Asking, Sheet } from './sheet';
-import { enter, type Site } from './site';
+import { enter, spoken, type Site } from './site';
 import type { WayId } from './ways';
 
 /** Every page of the site, by the folder it stands in. Each language has all of them. */
@@ -30,11 +30,16 @@ const PAGES: [path: string, page: () => VNode][] = [
 ];
 const TARGET = ['chrome86', 'firefox101', 'safari15'];
 
+for (const { code, words } of LANGUAGES) if (words) learn(code, words);
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 /** The address of the site: one folder above that of the game, which is `homepage` in package.json. */
 export const HOME = String(new URL('..', homepage));
-/** The faces, by the files that hold them. The first of each pair has what the front page needs, the second the rest. */
-const FACES: Record<string, string> = { 'display-front': 'Display', 'display-rest': 'Display', 'sans-front': 'Sans', 'sans-rest': 'Sans', earth: 'Earth' };
+/**
+ * The faces, by the files that hold them. The first of each pair has what the front page needs, the second the rest.
+ * Those that a script has for itself are called like their files, but the name of the language is on all pages.
+ */
+const FACES: Record<string, string> = { 'display-front': 'Display', 'display-rest': 'Display', 'sans-front': 'Sans', 'sans-rest': 'Sans', earth: 'Earth', 'cyrillic-name': 'Display' };
 
 /** U+4E00-4E02,U+4E09 */
 function range(chars: string) {
@@ -75,7 +80,7 @@ export async function assets(): Promise<Built> {
   folder('site/pictures', 'pictures', /\.(webp|jpg)$/);
   folder('src/assets/ui', 'assets', /\.webp$/);
   folder('site/fonts', 'fonts', /\.woff2$/);
-  const faces = Object.entries(covered()).map(([file, chars]) => `@font-face{font-family:${FACES[file]};src:url(fonts/${file}.woff2) format('woff2');font-display:swap;unicode-range:${range(chars)}}`);
+  const faces = Object.entries(covered()).map(([file, chars]) => `@font-face{font-family:${FACES[file] ?? file};src:url(fonts/${file}.woff2) format('woff2');font-display:swap;unicode-range:${range(chars)}}`);
   const css = (faces.join('') + readFileSync(join(root, 'site/site.css'), 'utf8')).replace(/url\(([^)]+)\)/g, (_, name: string) => {
     if (!names[name]) throw new Error(`site.css asks for ${name}`);
     return `url(${basename(names[name])})`;
@@ -123,7 +128,7 @@ export function sheets(names: Record<string, string>): Map<string, Page> {
       enter(site, language, '', true);
       const { how, yours } = language.texts;
       const written = render(
-        <html lang={language.tag} data-lang={language.code}>
+        <html {...spoken(language)}>
           <head>
             <meta charset="utf-8" />
             <title>{(sheet === 'board' ? how : yours).sheet.file}</title>
@@ -142,7 +147,7 @@ export function sheets(names: Record<string, string>): Map<string, Page> {
  * Tells whether a sheet is still the one that its files were made from. Which words end a line together does not count:
  * that follows the dictionary in Node, and another version of it may know other words.
  */
-export const mark = (html: string) => createHash('sha256').update(html.slice(html.indexOf('<style>')).replace(/<span class="tail">|<\/span>/g, '')).digest('hex').slice(0, 12);
+export const mark = (html: string) => createHash('sha256').update(html.slice(html.indexOf('<style>')).replace(/<span class="(?:tail|word)">|<\/span>/g, '')).digest('hex').slice(0, 12);
 
 /** What search engines read. They look for robots.txt only where a site has a host to itself. */
 export function lists() {

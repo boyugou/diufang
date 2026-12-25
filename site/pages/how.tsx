@@ -2,7 +2,7 @@ import { describeRule, type Section } from '../../src/content/rules';
 import { tr } from '../../src/i18n';
 import { closeUp } from '../../src/ui/board';
 import { Drawing, around, pebble } from '../board';
-import { Onward, Opening, Printed, Seal, Shell } from '../parts';
+import { Onward, Opening, Printed, Seal, Shell, Slip } from '../parts';
 import { SMALL } from '../sheet';
 import { Photo, play, say, t, to, type ShotName } from '../site';
 
@@ -78,11 +78,7 @@ function Shot({ name, picture, text, title }: { name: string; picture: string; t
   return (
     <figure class={title ? 'shot first' : 'shot'}>
       <Photo name={`yard-${name}` as ShotName} alt={picture} sizes="(min-width: 900px) min(52vw, 900px), 100vw" />
-      {title && (
-        <h2 class="slip">
-          <span>{title}</span>
-        </h2>
-      )}
+      {title && <Slip on="h2">{title}</Slip>}
       {text && <figcaption>{text}</figcaption>}
     </figure>
   );

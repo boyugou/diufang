@@ -46,7 +46,7 @@ Generated files are committed together with what they come from.
 | the lines or diagonals that count in a rule set | the networks get another shape: delete that set from `models/` and `src/nets/`, then train again |
 | text of the interface | `npm run texts update` brings the other languages in line, `npm run fonts` the characters, or new ones come out in a system font. First `pip install fonttools brotli` |
 | a translation in `src/texts/` | `npm run fonts` |
-| text of the website, or of what it quotes from `src/content/` | `npm run site:fonts`. A test says if a character is missing |
+| text of the website, or of what it quotes from `src/content/` and `src/texts/` | `npm run site:fonts`. A test says if a character is missing |
 | a sheet to print, `site/sheet.tsx` or its text | `node site/boards.mjs`: each sheet as a PDF and as a picture, in every language. A test says if they are out of date |
 | what the website asks about local ways of playing, `ASKED` in `site/pages/yours.tsx` or its text | `node site/boards.mjs`, and by hand `.github/ISSUE_TEMPLATE/local.yml`, which asks the same. A test says where they differ |
 | `src/scene/pieces` | `node scripts/portraits.mjs`, the pictures of the stones in the interface |
@@ -90,7 +90,7 @@ Generated files are committed together with what they come from.
 | `src/launch.ts` | the picture that an iPhone or iPad shows while the game starts from its home screen |
 | `android/` | the Android app: a WebView, plus vibration, saving files and the back button |
 | `apple/` | one app for Mac, iPhone, iPad and Apple Vision Pro, with a spatial board on visionOS and a window with the web version in it, see [apple.md](apple.md) |
-| `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, history, sources and glossary come from `src/content/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx` |
+| `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, history, sources and glossary come from `src/content/`, for a third language with the words of `src/texts/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx` |
 | `dev/` | pages to look at one thing alone: ground, stones, props, sound, engine, connection. `npm run dev`, then `/dev/<name>.html` |
 
 The rules exist only in Rust. The interface asks the engine what is allowed. **Never write rules in TypeScript.**
@@ -141,7 +141,8 @@ Chinese and English stand in the source, side by side. Every other language is a
 - **Styles never ask for one language.** `data-words` on the page says how words behave: `spaced` as in English, or `dense` as in Chinese, without spaces, and set in columns on the title page. `data-script` is there for what depends on the letters alone.
 - **Words do not break**, so where fields stand side by side, the longest word decides how large all of them are written. `together` in `src/ui/kit.tsx` counts its letters, and `ui.css` explains what is made of them. How much room a place has is written down in `KINDS` in `scripts/pairs.ts`; the tool passes it on to translators.
 - What only one of the two source languages needs may be missing in the other: a value in curly brackets counts as missing from a translation only if both have it.
-- The website has texts of its own, in `site/texts/`.
+- **The website** is in Chinese, English and Russian. It has texts of its own, one file per language in `site/texts/`, written by hand and with the words that the game uses in `src/texts/`. A language more is a file there and a line in `site/languages.ts`. Everything else follows from that line: paths, menu, sitemap, the page for lost visitors, the sheets to print, and the language in which the game opens for whoever comes from there, unless they have chosen one that has no pages.
+- **The fonts of the website** go by the same names as those of the game. A page fetches `cyrillic-display` and `cyrillic-sans` only if it is written in these letters; all the others need `cyrillic-name`, one kilobyte, for the word Русский in the menu. How a language is set, in which places a line does not end, is written down in `CLOSE` and `WHOLE` in `site/render.ts`, not in the texts. The last lines of `site.css` before those for paper give long words the sizes that their columns allow; whoever adds a language has to look at every page, the one for lost visitors included, because it grows with every language.
 
 ## Slow machines
 
@@ -226,6 +227,7 @@ Four things hold from the first release on:
 - **Positions laid out by hand**: from an empty board through a game to its review, and on by link and as text, in Chrome, Firefox, WebKit and a real Chromium 86. 225 stones put down by finger, one by one, on a screen 390 pixels wide, and played on from there. Of 440 random ones in all eleven sets the engine took 412, and each of them came back the same out of a link and out of text, with a game of up to 40 actions behind it. Versions 1.0.1 and 1.1.0 open such a link and can play on from there; 1.0.1 does not know 十五方 and calls the link damaged.
 - **Two devices**: the three engines in all nine pairs, codes of about 130 characters, twenty kinds of interruption, 330 turns on fifteen lines. All on one machine.
 - **QR codes**: our own reader finds 95% of 17 kinds of difficult pictures, that of macOS 64%.
+- **The website in Russian**: every page by eye in Chrome, 360, 390, 768 and 1440 pixels wide, and by program at 17 widths from 320 to 2400, at eight of them in Firefox and WebKit as well: nothing is cut, no word is broken, nothing lies under the menu. The main pages by eye in Firefox, WebKit and a real Chromium 86. The form, the board to touch and the way into the game in Chrome, Firefox and WebKit. The sheets, and pages on paper.
 - **Picture**: the lowest step shows its first image after 2 seconds on a processor slowed down six times. By pixels and operations an Intel HD 520 and an Adreno 610 should reach 60 frames per second with it.
 - **Android**: whole games in emulators of Android 12, 13 and 16, every page on 11, only the notice about an old WebView on 7.0. No move is lost in the background or when the system ends the app. Details at the end of [android.md](android.md).
 - **Mac, iPhone and iPad**: whole games on macOS 26.5 and in the simulators of iOS and iPadOS 26.5, each with the app ended by force in the middle and no move lost. Every page on the iPhone, every size of window on the iPad. Details at the end of [apple.md](apple.md#what-has-been-tried-and-what-has-not).
@@ -242,6 +244,7 @@ Four things hold from the first release on:
 - That Safari erases games after a long absence, and not those of the home screen and the Dock, was read and not waited for.
 - Whether games come along to the home screen of a real iPhone or iPad, or on any system but 26.5. If they do not, copying them as text remains. Nobody has put the game into the Dock of a Mac yet.
 - WeChat's browser was imitated, never opened. What to look at first on a phone is at the end of [wechat.md](wechat.md).
+- The Russian of the website has been read only by the language model that wrote it.
 
 ## Where the rules come from
 

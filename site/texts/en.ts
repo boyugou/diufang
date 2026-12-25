@@ -287,7 +287,7 @@ const en: Texts = {
 
   footer: {
     line: 'The game belongs to everybody. Play it, and pass it on.',
-    source: 'The [source](source) is open under the [Apache-2.0](licence) licence. The typefaces are ZCOOL XiaoWei, Ma Shan Zheng and Noto Sans SC, all under the SIL Open Font License.',
+    source: 'The [source](source) is open under the [Apache-2.0](licence) licence. The typefaces are ZCOOL XiaoWei, Ma Shan Zheng, Noto Sans SC, Philosopher and Source Sans 3, all under the SIL Open Font License.',
     pictures: 'The photographs were taken in the game’s own scenes. This site sets no cookies and does not count its visitors.',
     tell: 'Found a mistake? [Tell us](issues).',
   },
