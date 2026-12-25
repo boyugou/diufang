@@ -1,9 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LETTERS, SITE } from '../src/content/credits';
 import { LORE } from '../src/content/lore';
 import { PRESETS } from '../src/engine/rules';
+import { lang } from '../src/i18n';
 import { LANGUAGES as ALL, written, type Language } from '../src/languages';
-import { theirs } from '../src/speak';
+import { OFFERED, theirs } from '../src/speak';
+import { yours } from '../src/ui/tell';
 import { covered, filesOf, type Kind } from '../site/faces';
 import { inOrder, LANGUAGES, SPOKEN, whoAsks } from '../site/languages';
 import { mirror } from '../site/mirror';
@@ -11,6 +14,7 @@ import { missing } from '../site/texts';
 import { ASKED } from '../site/pages/yours';
 import { charactersOf } from '../scripts/letters';
 import { assets, drawn, HOME, lists, pages, printed } from '../site/make';
+import { styles } from '../site/site';
 
 const { files, names } = await assets();
 const site = pages(names, { html: 5.6e6, apk: null });
@@ -94,6 +98,16 @@ describe('the website', () => {
     for (const l of LANGUAGES) expect(l.locale).toMatch(/^[a-z]{2}_[A-Z]{2}$/);
   });
 
+  it('still has everything at the addresses that people have been sent', () => {
+    const sets = ['qifang', 'wufang', 'qiafang', 'shiwufang', 'weifang', 'yanan', 'ningxia', 'xinjiang', 'liuzhou', 'wuhu', 'dabian'];
+    for (const l of ['', 'en/', 'ru/']) {
+      for (const page of ['', 'how/', 'rules/', 'story/', 'yours/', ...sets.map((id) => `rules/${id}/`)]) expect([...site.keys()]).toContain(`${l + page}index.html`);
+      for (const sheet of ['board.pdf', 'board.png', 'ask.pdf', 'ask.png']) expect([...printed().values()]).toContain(l + sheet);
+    }
+    // A chat keeps where the picture of a link is. Until 1.3.0 there was one for all languages, and no page speaks of it any more.
+    expect(files.has('assets/preview.8b3e40b8.jpg')).toBe(true);
+  });
+
   it('has every language in its menu, each by its own name, and stays on the page', () => {
     const all = inOrder(LANGUAGES);
     for (const l of LANGUAGES) {
@@ -129,6 +143,15 @@ describe('the website', () => {
     expect(mirror('.a { margin: 1px 2px calc(3px + (4px * 2)) 5px; left: 0; text-align: left; transform: translateX(6px); }')).toBe('.a { margin: 1px 5px calc(3px + (4px * 2)) 2px; right: 0; text-align: right; transform: translateX(-6px); }');
     expect(mirror('/* not mirrored */ .a { left: 1px; } .b { left: 1px; }')).toBe('/* not mirrored */ .a { left: 1px; } .b { right: 1px; }');
     expect(mirror('@media (min-width: 9px) { /* not mirrored */ .a { left: 1px; } .b { border-left: 0; } }')).toBe('@media (min-width: 9px) { /* not mirrored */ .a { left: 1px; } .b { border-right: 0; } }');
+    // What the build made of it: the same rules in the same order, each as it is for everybody else or its image in a mirror.
+    const rules = (l: Language) => String(files.get(names[styles(l as (typeof LANGUAGES)[number])])).replace(/@font-face\{[^}]*\}/g, '').match(/[^{}]*\{[^{}]*\}|\}/g)!;
+    const usual = rules(LANGUAGES.find((l) => l.script && !l.rtl)!);
+    for (const l of LANGUAGES.filter((l) => l.rtl)) {
+      const own = rules(l);
+      expect(own.length).toBe(usual.length);
+      own.forEach((rule, i) => expect([usual[i], mirror(usual[i])]).toContain(rule));
+      expect(own.filter((rule, i) => rule !== usual[i]).length).toBeGreaterThan(30);
+    }
   });
 
   it('stays light where a browser would darken it, because its paper is a picture', () => {
@@ -216,6 +239,19 @@ describe('the website', () => {
       const links = [...text(`${l.path}index.html`).matchAll(/<a [^>]*href="[./]*play\/" lang="([^"]+)" data-tongue="([^"]+)">([^<]+)</g)].map(([, tag, id, name]) => ({ tag, id, name }));
       expect(links).toEqual(more.map(({ tag, id, name }) => ({ tag, id, name })));
     }
+  });
+
+  it('has a page in the language of the game where the game leads to', () => {
+    const before = lang.value;
+    for (const id of OFFERED) {
+      lang.value = id;
+      expect(yours().startsWith(SITE) && text(`${yours().slice(SITE.length)}index.html`), id).toContain(`<html lang="${ALL.find((l) => l.id === id)!.tag}"`);
+    }
+    lang.value = before;
+  });
+
+  it('says on every page whose letters it is set in', () => {
+    for (const l of LANGUAGES) for (const page of of(l.path)) for (const font of l.script ? LETTERS[l.script] : []) expect(words(text(l.path + page)), `${l.path + page}: ${font}`).toContain(font);
   });
 
   it('opens the game in the language of the page, in whatever way a link is opened', () => {
