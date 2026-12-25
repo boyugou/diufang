@@ -68,7 +68,7 @@ function Around({ title, sub, more, pop, class: c, children }: Framed) {
       top={
         <>
           <TitleTag title={title} sub={sub} onBack={back} />
-          <Plaque class="corner">{more}</Plaque>
+          <Plaque class="corner" data-inset="upper">{more}</Plaque>
           {pop}
         </>
       }
