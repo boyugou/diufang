@@ -1,7 +1,8 @@
 // `npm run texts`: the texts of the game in all its languages. src/texts/README.md is about translating them.
 //
 //   npm run texts                          how far every language is, and what is wrong in the source
-//   npm run texts update                   after texts have changed in the source: brings the files of all languages in line
+//   npm run texts update                   after texts have changed in the source: brings the files of all languages in line,
+//                                          and those of the apps for iPhone, Mac and Android
 //   npm run texts es                       what is missing, wrong or odd in one language
 //   npm run texts es next [40] [lessons]   the next texts to translate, from files with this in their name
 //   npm run texts es take file.json        takes in translations, { "key": "text" }, and says what is wrong with them
@@ -18,6 +19,7 @@ const { notesOn, PAGES, valueOf } = await load('/scripts/notes.ts');
 const { inOrder, read, room, samples, teach, written } = await load('/scripts/translations.ts');
 const { palladius } = await load('/scripts/palladius.ts');
 const { check, glossary, lacking, review, save, termsIn, tidy } = await load('/scripts/check.ts');
+const { writeApps } = await load('/scripts/apps.ts');
 const { isLang, languageOf, LANGUAGES } = await load('/src/languages.ts');
 const { keyOf, parse } = await load('/src/i18n.ts');
 const { TERMS } = await load('/src/content/glossary.ts');
@@ -55,7 +57,11 @@ if (!first) {
 }
 
 if (first === 'update') {
-  for (const l of written(root)) if (isLang(l)) save(root, l, entries, read(root, l));
+  for (const l of ['zh', 'en']) writeApps(root, l, null);
+  for (const l of written(root).filter(isLang)) {
+    save(root, l, entries, read(root, l));
+    writeApps(root, l, read(root, l));
+  }
   process.exit(0);
 }
 
@@ -142,6 +148,7 @@ if (what === 'next') {
     }
   }
   save(root, l, entries, own);
+  writeApps(root, l, own);
   // What was right may be so no longer, because a button now has a name that it does not call it by.
   const odd = review(entries, own, l).odd.filter(([e]) => taken.has(e) || e.calls.some((key) => keys.has(key)));
   if (odd.length) say('', 'Taken, but look at these again:', '', ...problems(odd, own));

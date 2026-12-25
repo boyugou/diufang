@@ -468,6 +468,13 @@
     "1urehbw": { "zh": "这就是{rules}，机器练得熟。", "en": "{Rules}, which the computer knows well.", "ko": "{Rules}: 컴퓨터가 잘 아는 규칙이에요." },
     "12a7k0q": { "zh": "机器练过{rules}，拿那套本事来下这一套。", "en": "The computer plays these like {rules}.", "ko": "컴퓨터가 연습한 규칙: {rules}. 그 실력으로 이 규칙도 둬요." }
   },
+  "src/content/phone.ts": {
+    "1pduoe4": { "zh": "存到手机", "en": "Save to phone", "ko": "폰에 저장" },
+    "ztr32r": { "zh": "扫朋友屏上的码要用相机。不开也行，把他发来的文字粘进去就能下。", "en": "To scan the code on your friend’s screen. You can also paste the text they send instead.", "ko": "친구 화면의 코드를 스캔할 때 써요. 친구가 보낸 글을 붙여 넣어도 돼요." },
+    "34s37p": { "zh": "跟连着同一个 Wi-Fi 的朋友对下，两台机器直接连。", "en": "To play with a friend on the same Wi-Fi. The two devices talk directly to each other.", "ko": "같은 Wi-Fi에 있는 친구와 둘 때 써요. 두 기기가 서로 바로 연결돼요." },
+    "1fbynun": { "zh": "把棋的拓片存进相册。只往里存，不看你别的照片。", "en": "To save the rubbing of your game to your photos.", "ko": "판의 탁본을 사진첩에 저장할 때 써요. 다른 사진은 보지 않아요." },
+    "1080q3s": { "zh": "开源软件，Apache 许可证 2.0", "en": "Open source, Apache License 2.0", "ko": "오픈 소스, Apache 라이선스 2.0" }
+  },
   "src/content/puzzles.ts": {
     "c6qikd": { "zh": "掐哪一子", "en": "Which stone to take", "ko": "따먹을 돌 고르기" },
     "1uxpnwa": { "zh": "连线", "en": "A full line", "ko": "줄 만들기" },

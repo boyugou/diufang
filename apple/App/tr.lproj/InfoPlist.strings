@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Açık kaynak, Apache Lisansı 2.0";
+NSCameraUsageDescription = "Arkadaşının ekranındaki kodu taramak için. İstersen onun gönderdiği metni de yapıştırabilirsin.";
+NSLocalNetworkUsageDescription = "Aynı Wi-⁠Fi’deki bir arkadaşınla oynamak için. İki cihaz doğrudan birbirine bağlanır.";
+NSPhotoLibraryAddUsageDescription = "Partinin baskısını fotoğraflarına kaydetmek için. Oyun öteki fotoğraflarına bakmaz.";

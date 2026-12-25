@@ -61,7 +61,7 @@ export function palladius(name: string): string | null {
 }
 
 /** Words that could be Chinese names by their letters and are none, or keep their Latin letters in Russian. */
-const OTHERS = 'American Asia China Chinese Diufang Erase Fine Gate Haha House Landing License Ma Manchu Masukawa Mute Radio Resume Safari Shade Shan Xiaomi Zheng'.split(' ');
+const OTHERS = 'American Apache Asia China Chinese Diufang Erase Fine Gate Haha House Landing License Ma Manchu Masukawa Mute Radio Resume Safari Shade Shan Xiaomi Zheng'.split(' ');
 /** The Chinese names in an English text. `small` has the words that English also writes with a small letter. */
 export const namesIn = (en: string, small: Set<string>): string[] =>
   [...new Set([...en.matchAll(/(?<![\p{L}’])\p{Lu}[\p{Ll}’]+(?!\p{L})/gu)].map(([w]) => w.replace(/’s?$/, '')))].filter((w) => palladius(w) && !small.has(w.toLowerCase()) && !OTHERS.includes(w));

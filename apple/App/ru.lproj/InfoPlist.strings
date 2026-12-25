@@ -1,0 +1,6 @@
+CFBundleName = "Дю фон";
+CFBundleDisplayName = "Дю фон";
+NSHumanReadableCopyright = "Открытый код, лицензия Apache 2.0";
+NSCameraUsageDescription = "Чтобы сканировать код с экрана друга. Можно и без камеры: вставь текст, который он пришлёт.";
+NSLocalNetworkUsageDescription = "Чтобы играть с другом в одной сети Wi-⁠Fi. Оба устройства соединяются напрямую.";
+NSPhotoLibraryAddUsageDescription = "Чтобы сохранить эстампаж партии в галерею. Другие твои фото игра не смотрит.";

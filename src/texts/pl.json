@@ -468,6 +468,13 @@
     "1urehbw": { "zh": "这就是{rules}，机器练得熟。", "en": "{Rules}, which the computer knows well.", "pl": "To właśnie zasady: {rules}. Komputer dobrze je zna." },
     "12a7k0q": { "zh": "机器练过{rules}，拿那套本事来下这一套。", "en": "The computer plays these like {rules}.", "pl": "Komputer ćwiczył na zasadach: {rules}, i tę wprawę przenosi na te." }
   },
+  "src/content/phone.ts": {
+    "1pduoe4": { "zh": "存到手机", "en": "Save to phone", "pl": "Zapisz w telefonie" },
+    "ztr32r": { "zh": "扫朋友屏上的码要用相机。不开也行，把他发来的文字粘进去就能下。", "en": "To scan the code on your friend’s screen. You can also paste the text they send instead.", "pl": "Żeby zeskanować kod z ekranu przyjaciela. Możesz też wkleić tekst, który ci wyśle." },
+    "34s37p": { "zh": "跟连着同一个 Wi-Fi 的朋友对下，两台机器直接连。", "en": "To play with a friend on the same Wi-Fi. The two devices talk directly to each other.", "pl": "Żeby grać z przyjacielem w tej samej sieci Wi-⁠Fi. Oba urządzenia łączą się bezpośrednio." },
+    "1fbynun": { "zh": "把棋的拓片存进相册。只往里存，不看你别的照片。", "en": "To save the rubbing of your game to your photos.", "pl": "Żeby zapisać odbitkę partii w galerii. Innych zdjęć gra nie ogląda." },
+    "1080q3s": { "zh": "开源软件，Apache 许可证 2.0", "en": "Open source, Apache License 2.0", "pl": "Otwarte oprogramowanie, licencja Apache 2.0" }
+  },
   "src/content/puzzles.ts": {
     "c6qikd": { "zh": "掐哪一子", "en": "Which stone to take", "pl": "Który kamień zbić" },
     "1uxpnwa": { "zh": "连线", "en": "A full line", "pl": "Pełna linia" },

@@ -4,8 +4,8 @@
 /** Whether a built file belongs to one of them. */
 export const ofTongue = (file) => /\.json$|\w-(display|sans)-[\w-]{8}\.woff2$/.test(file);
 
-/** What stands beside every translation in src/texts for whoever works on it. The game knows it already, or has no use for it. */
-const BESIDE = ['zh', 'en', 'was', 'also'];
+/** What stands beside every translation in src/texts for whoever works on it, and the texts of the systems around the game: it knows these already, or has no use for them. */
+const BESIDE = ['zh', 'en', 'was', 'also', 'src/content/phone.ts'];
 /** @returns {import('vite').Plugin} */
 export const tongues = () => ({
   name: 'tongues',

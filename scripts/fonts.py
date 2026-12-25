@@ -397,8 +397,8 @@ if __name__ == "__main__":
     chars = plain | set("、。，：；！？（）《》「」×→←↑↓°½№")
     for pat in ("src/**/*.ts", "src/**/*.tsx", "rules/*.json", "index.html"):
         for f in ROOT.glob(pat):
-            # The names of the languages have a font of their own.
-            chars |= {c for c in f.read_text("utf8") if ord(c) > 0x7F and f.name != "languages.ts"}
+            # The names of the languages have a font of their own, and what a phone says it says in its letters.
+            chars |= {c for c in f.read_text("utf8") if ord(c) > 0x7F and f.name not in ("languages.ts", "phone.ts")}
     OUT.mkdir(parents=True, exist_ok=True)
     cut("display", "".join(sorted(chars)), OUT / "display.woff2", None)
     cut("sans", "".join(sorted(chars)), OUT / "sans.woff2", (400, 700))
@@ -411,7 +411,7 @@ if __name__ == "__main__":
     used = {}
     for f in sorted((ROOT / "src/texts").glob("*.json")):
         script = languages[f.stem][1]
-        texts = (t.get(f.stem, "") for place in json.loads(f.read_text("utf8")).values() for t in place.values())
+        texts = (t.get(f.stem, "") for place, all in json.loads(f.read_text("utf8")).items() if place != "src/content/phone.ts" for t in all.values())
         used[script] = used.get(script, plain) | set("".join(texts))
     quoted, chinese = set(), set(map(chr, original(FONTS["sans"], "sans").getBestCmap())) & chars
     for script, own in used.items():

@@ -1,16 +1,17 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { appFiles, appleTag } from '../scripts/apps';
 import { check, forms, glossary, lacking, review, save, termsIn, tidy } from '../scripts/check';
 import { charactersOf } from '../scripts/letters';
 import { AROUND, NOTES, PAGES, valueOf } from '../scripts/notes';
 import { namesIn, palladius } from '../scripts/palladius';
-import { collect, LINK, names, type Entry, type Kind } from '../scripts/pairs';
+import { collect, LINK, names, shown, type Entry, type Kind } from '../scripts/pairs';
 import { longest, read, samples, written, type Owns } from '../scripts/translations';
 import { fill, keyOf, L, lang, learn, listed, named, parse, passage, percent, same, T, tr, type Lang, type Values } from '../src/i18n';
-import { isLang, LANGUAGES } from '../src/languages';
+import { isLang, isSource, LANGUAGES } from '../src/languages';
 import { num } from '../src/ui/words';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -64,7 +65,7 @@ describe('the texts in the source', () => {
 
   it('have fonts with every character', () => {
     const fonts = ['display', 'sans'].map((f) => charactersOf(join(root, `src/assets/fonts/${f}.woff2`)));
-    const lost = [...new Set(entries.flatMap((e) => [...e.zh + e.en]))].filter((c) => c > ' ' && !/[\u00ad\u2060]/.test(c) && !fonts.some((f) => f.has(c.codePointAt(0)!)));
+    const lost = [...new Set(entries.filter(shown).flatMap((e) => [...e.zh + e.en]))].filter((c) => c > ' ' && !/[\u00ad\u2060]/.test(c) && !fonts.some((f) => f.has(c.codePointAt(0)!)));
     expect(lost.join(''), 'npm run fonts').toBe('');
   });
 });
@@ -291,6 +292,22 @@ describe('the file of a language', () => {
       // No word may be divided after that hyphen, so all of it counts.
       expect(longest([text])).toBe('¿Wi-Fi');
     }));
+});
+
+describe('the apps for iPhone, Mac and Android', () => {
+  const all = (['zh', 'en', ...written(root)] as const).filter(isLang);
+
+  it('have their name and the questions of the system in every language', () => {
+    const files = all.flatMap((l) => appFiles(l, isSource(l) ? null : read(root, l)));
+    const old = files.filter(([path, text]) => !existsSync(join(root, path)) || readFileSync(join(root, path), 'utf8') !== text).map(([path]) => path);
+    expect(old, 'npm run texts update').toEqual([]);
+  });
+
+  it('are known to Xcode in every language', () => {
+    const project = readFileSync(join(root, 'apple/Diufang.xcodeproj/project.pbxproj'), 'utf8');
+    const known = /knownRegions = \(([^)]*)\)/.exec(project)![1].match(/[\w-]+/g);
+    expect(known, 'add it to knownRegions in the project').toEqual(expect.arrayContaining(all.map(appleTag)));
+  });
 });
 
 describe('a language as a whole', () => {

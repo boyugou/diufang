@@ -8,7 +8,7 @@ import { keyOf, locale, parse, type Lang, type Part } from '../src/i18n';
 import { languageOf, type Script } from '../src/languages';
 import { charactersOf } from './letters';
 import { valueOf } from './notes';
-import { KINDS, LINK, names, seen, SHORT, type Entry } from './pairs';
+import { KINDS, LINK, names, seen, SHORT, shown, type Entry } from './pairs';
 import { palladius } from './palladius';
 import { long, longest, room, samples, teach, wide, write, type Owns } from './translations';
 
@@ -449,7 +449,7 @@ export function lacking(root: string, l: Lang, entries: Entry[], own: Owns): str
   const out = new Set<string>();
   for (const face of ['display', 'sans'] as const) {
     const fonts = [`${script}-${face}`, face, ...(face === 'sans' ? ['names'] : [])].map((f) => join(root, `src/assets/fonts/${f}.woff2`)).filter(existsSync).map(charactersOf);
-    for (const e of entries) {
+    for (const e of entries.filter(shown)) {
       // What is only ever read in small letters needs no large ones.
       if (face === 'display' && !e.kinds.some((k) => ['menu', 'choice', 'seal', 'button', 'heading', 'item', 'big'].includes(k))) continue;
       for (const c of own.get(e.key)?.text ?? '') if (!UNSEEN.test(c) && !fonts.some((f) => f.has(c.codePointAt(0)!))) out.add(c);

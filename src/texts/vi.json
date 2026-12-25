@@ -468,6 +468,13 @@
     "1urehbw": { "zh": "这就是{rules}，机器练得熟。", "en": "{Rules}, which the computer knows well.", "vi": "{Rules}: máy đã luyện rất thạo." },
     "12a7k0q": { "zh": "机器练过{rules}，拿那套本事来下这一套。", "en": "The computer plays these like {rules}.", "vi": "Máy chơi các luật này giống như {rules}." }
   },
+  "src/content/phone.ts": {
+    "1pduoe4": { "zh": "存到手机", "en": "Save to phone", "vi": "Lưu vào điện thoại" },
+    "ztr32r": { "zh": "扫朋友屏上的码要用相机。不开也行，把他发来的文字粘进去就能下。", "en": "To scan the code on your friend’s screen. You can also paste the text they send instead.", "vi": "Để quét mã trên màn hình của người kia. Bạn cũng có thể dán đoạn chữ họ gửi." },
+    "34s37p": { "zh": "跟连着同一个 Wi-Fi 的朋友对下，两台机器直接连。", "en": "To play with a friend on the same Wi-Fi. The two devices talk directly to each other.", "vi": "Để chơi với một người bạn trong cùng một Wi-⁠Fi. Hai máy kết nối trực tiếp với nhau." },
+    "1fbynun": { "zh": "把棋的拓片存进相册。只往里存，不看你别的照片。", "en": "To save the rubbing of your game to your photos.", "vi": "Để lưu bản dập ván cờ vào thư viện ảnh. Trò chơi không xem những ảnh khác của bạn." },
+    "1080q3s": { "zh": "开源软件，Apache 许可证 2.0", "en": "Open source, Apache License 2.0", "vi": "Mã nguồn mở, giấy phép Apache 2.0" }
+  },
   "src/content/puzzles.ts": {
     "c6qikd": { "zh": "掐哪一子", "en": "Which stone to take", "vi": "Ăn quân nào" },
     "1uxpnwa": { "zh": "连线", "en": "A full line", "vi": "Đủ một hàng" },

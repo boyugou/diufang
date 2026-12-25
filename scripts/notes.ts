@@ -9,6 +9,7 @@ export const PAGES: Record<string, string> = {
   'src/content/glossary.ts': 'the words of the game, each with its explanation. All other texts use these words, so choose them with care. A thing in the singular and without an article, an action as a dictionary has it, and all with a small letter if your language allows. The shapes also stand alone below a small picture',
   'src/content/lessons.ts': 'the lessons. An old player sits on the ground across from the learner, talks (“I”, “my stones”) and shows. A big line and a small line below it, for each step',
   'src/content/lore.ts': 'where the rules of every region come from',
+  'src/content/phone.ts': 'what a phone or a Mac says about the game by itself, outside of it. The three that begin with “To” stand below a question of the system, “Diufang would like to use the camera”, and say what for',
   'src/content/own.ts': 'the page where people set down the rules they play by at home: every rule has a name, a few answers and sometimes a line that explains it',
   'src/content/puzzles.ts': 'what a puzzle is about, by which puzzles are found',
   'src/content/rules.ts': 'the rules of the game in full sentences',

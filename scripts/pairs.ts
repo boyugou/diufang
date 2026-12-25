@@ -137,6 +137,7 @@ const SPECIAL: Record<string, Kind> = {
   'src/content/lessons.ts:title': 'card',
   'src/content/lessons.ts:about': 'below',
   'src/content/own.ts:label': 'label',
+  'src/content/phone.ts:save': 'item',
   'src/content/tradition.ts:title': 'heading',
   'src/content/tradition.ts:when': 'heading',
   'src/content/tradition.ts:what': 'heading',
@@ -282,6 +283,9 @@ function given(n: ts.Expression | undefined): string[] | null {
 export const LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
 /** What there is to read of a text: of a link its words. */
 export const seen = (text: string) => text.replace(LINK, '$1');
+
+/** Whether a page shows it. What the systems say about the game is in their own letters. */
+export const shown = ({ at }: Entry) => at.some((place) => !place.startsWith('src/content/phone.ts'));
 
 /** Texts longer than this speak for themselves. */
 export const SHORT = 30;
