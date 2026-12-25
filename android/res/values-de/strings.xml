@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Auf dem Handy speichern</string>
+  <string name="missing">Diufang zeichnet sein Brett mit „%1$s“. Das fehlt auf diesem Handy, oder es wird gerade aktualisiert. Versuch es gleich noch einmal. Hilft das nicht, installiere es aus deinem App-Store.</string>
+  <string name="outdated">Diufang zeichnet sein Brett mit „%1$s“, das schon auf deinem Handy ist. Version %2$s ist dafür zu alt, nötig ist %3$s oder neuer. Aktualisiere es in deinem App-Store oder, wenn es dort nicht zu finden ist, das System des Handys. Öffne das Spiel danach noch einmal.</string>
+  <string name="graphics">Der Boden und die Steine werden räumlich gezeichnet, mit OpenGL ES 3.0, und das kann der Grafikchip dieses Handys nicht. Das Spiel braucht ein neueres Handy.</string>
+  <string name="broken">Das Spiel ist nicht gestartet. Schließ es und öffne es noch einmal. Hilft das nicht, starte das Handy neu oder aktualisiere „%1$s“ in deinem App-Store.</string>
+  <string name="update">Aktualisieren</string>
 </resources>
