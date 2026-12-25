@@ -44,7 +44,7 @@
     <item name="android:colorBackground">#b2a395</item>
   </style>
   <style name="rain" parent="loess">
-    <item name="android:colorBackground">#6f7377</item>
+    <item name="android:colorBackground">#8c8d8a</item>
   </style>
   <style name="kang" parent="lamp">
     <item name="android:colorBackground">#8a6045</item>
