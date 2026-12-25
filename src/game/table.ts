@@ -235,7 +235,7 @@ export class Table implements StageInput {
     this.moving.value = true;
     const done = this.stage.play(eventsOf(step, before));
     // The thread stays around what was made until the last stone for it has been taken.
-    if (step.view.pending === 0) this.stage.untie(kindOf(action) === TAKE ? 0.25 : 0.9);
+    if (step.view.pending === 0) this.stage.untie(kindOf(action) === TAKE ? 0.25 : 0.4);
     this.quiet = done;
     await done;
     if (this.quiet !== done) return;

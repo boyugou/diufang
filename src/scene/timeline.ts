@@ -22,7 +22,7 @@ interface Clip {
  * to jump to the end when the player undoes a move or is faster than the animation.
  */
 export class Timeline {
-  private now = 0;
+  now = 0;
   private clips: Clip[] = [];
   speed = 1;
   /** true while jumping to the end, so that callbacks can skip sounds and dust */

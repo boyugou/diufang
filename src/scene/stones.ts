@@ -73,6 +73,8 @@ export class Stones {
   /** those that are not needed any more, until they are out of sight */
   private leaving: Body[] = [];
   private threads: Thread[] = [];
+  /** when the last of them is pulled tight */
+  private tight = 0;
 
   constructor(
     private scene: THREE.Scene,
@@ -416,12 +418,15 @@ export class Stones {
     const th = new Thread(cells.map((p) => this.layout.point(p)), this.layout.point(by), threadTexture(), this.layout.pitch);
     this.scene.add(th.mesh);
     this.threads.push(th);
-    return t + th.tie(this.time, t, () => this.sound(big ? 'line' : 'form', this.layout.point(by), 0));
+    const end = t + th.tie(this.time, t, () => this.sound(big ? 'line' : 'form', this.layout.point(by), 0));
+    this.tight = this.time.now + end;
+    return end;
   }
 
-  /** Lets go of every thread on the ground. */
+  /** Lets go of every thread on the ground, `delay` seconds after the last of them is pulled tight. */
   untie(delay = 0) {
-    for (const th of this.threads.splice(0)) th.untie(this.time, delay, () => this.drop(th));
+    const wait = Math.max(0, this.tight - this.time.now) + delay;
+    for (const th of this.threads.splice(0)) th.untie(this.time, wait, () => this.drop(th));
   }
   private drop(th: Thread) {
     this.scene.remove(th.mesh);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Dust } from '../src/scene/dust';
 import type { Environment } from '../src/scene/env';
 import { Layout } from '../src/scene/layout';
@@ -30,6 +30,7 @@ function ground() {
     layout,
     hand,
     all,
+    threads: () => scene.children.filter((m) => !('seed' in m.userData)) as THREE.Mesh[],
     on: (p: number) => all().reduce((a, b) => (a.position.distanceTo(layout.point(p)) < b.position.distanceTo(layout.point(p)) ? a : b)),
     /** Lets time go by, and calls `each` after every picture. */
     run(seconds: number, each: () => void = () => {}) {
@@ -179,4 +180,30 @@ it('lets a stone lie that has nothing to do with what is taken back', () => {
   const { position } = g.on(12);
   g.stones.arrange(lying({ 12: 1 }, [11, 12]), 0.4);
   g.run(0.6, () => expect(position.y).toBeLessThan(0.05));
+});
+
+it('shows every thread pulled tight for a while, also where nothing is taken for it', () => {
+  // The picture on the thread is of no concern here.
+  const paper = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => paper }) });
+  const g = ground();
+  void g.stones.play([
+    { t: 'place', side: 0, to: 6 },
+    { t: 'form', cells: [0, 1, 5, 6], by: 6, big: false },
+    { t: 'form', cells: [6, 7, 11, 12], by: 6, big: false },
+  ]);
+  g.stones.untie(0.4);
+  const all = g.threads();
+  const whole = new Map(all.map((m) => [m, 0]));
+  g.run(4, () => {
+    for (const m of all) {
+      const { start, count } = m.geometry.drawRange;
+      if (m.parent && !start && count === m.geometry.index!.count) whole.set(m, whole.get(m)! + FRAME);
+    }
+  });
+  expect(all.length).toBe(2);
+  // It is pulled tight in the last quarter of a second before that.
+  for (const time of whole.values()) expect(time).toBeGreaterThan(0.5);
+  expect(g.threads()).toEqual([]);
+  vi.unstubAllGlobals();
 });
