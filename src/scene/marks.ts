@@ -29,6 +29,9 @@ const PACE: Partial<Record<MarkKind, number>> = { dent: 0.14, land: 0.12, aim: 0
 
 interface Live extends Mark {
   slot: number;
+  /** where it is, and how far apart the lines are there: on another board the same number is another place */
+  at: THREE.Vector3;
+  pitch: number;
   k: number;
   wait: number;
   leaving: boolean;
@@ -250,15 +253,15 @@ export class Marks {
   set(marks: Mark[], at: (p: number) => THREE.Vector3, pitch = 1) {
     this.uniforms.uPitch.value = pitch;
     this.uniforms.uFirm.value = Math.min(1, (1 - pitch) * (15 / 7));
-    for (const l of this.live) if (!l.leaving && !marks.some((m) => m.kind === l.kind && m.p === l.p)) l.leaving = true;
+    const is = (l: Live, m: Mark) => !l.leaving && l.kind === m.kind && l.p === m.p && l.pitch === pitch && l.at.equals(at(m.p));
+    for (const l of this.live) if (!marks.some((m) => is(l, m))) l.leaving = true;
     for (const m of marks) {
-      const old = this.live.find((l) => l.kind === m.kind && l.p === m.p && !l.leaving);
-      if (old) continue;
+      if (this.live.some((l) => is(l, m))) continue;
       const slot = this.free.pop();
       if (slot === undefined) return;
       const seed = ((m.p * 7919) % 97) / 97;
-      this.live.push({ ...m, slot, k: 0, wait: m.delay ?? 0, leaving: false });
       const p = at(m.p);
+      this.live.push({ ...m, slot, at: p, pitch, k: 0, wait: m.delay ?? 0, leaving: false });
       const size = (m.kind === 'aim' ? 2.1 : 1.5) * pitch;
       this.mesh.setMatrixAt(
         slot,

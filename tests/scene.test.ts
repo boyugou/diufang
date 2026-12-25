@@ -4,6 +4,7 @@ import type { Side } from '../src/engine/engine';
 import { Casters } from '../src/scene/env/casters';
 import { Layout, type BoardSize } from '../src/scene/layout';
 import { beside, GAP, R } from '../src/scene/loupe';
+import { Marks } from '../src/scene/marks';
 import { signs } from '../src/scene/names';
 import { createPieces } from '../src/scene/pieces';
 import { breathe } from './setup';
@@ -125,6 +126,26 @@ describe('a finger where lines are close together', () => {
           expect(Math.hypot(to.x - x, to.y - y), at).toBeGreaterThanOrEqual(R + GAP - 9);
           if (to.y > y - 20) expect(Math.abs(to.x - x), at).toBeGreaterThanOrEqual(R + 25);
         }
+  });
+});
+
+describe('a mark on the ground', () => {
+  it('does not stay behind when another board is drawn, though its point has the same number there', () => {
+    const marks = new Marks();
+    const seen = () => {
+      const state = marks.mesh.geometry.getAttribute('aState');
+      const m = new THREE.Matrix4();
+      return Array.from({ length: state.count }, (_, i) => i)
+        .filter((i) => state.getY(i) > 0)
+        .map((i) => (marks.mesh.getMatrixAt(i, m), new THREE.Vector3().setFromMatrixPosition(m)));
+    };
+    for (const n of [5, 5, 15, 7]) {
+      const at = layout({ cols: n, rows: n });
+      marks.set([{ kind: 'last', p: 14 }], (p) => at.point(p), at.pitch);
+      for (let i = 0; i < 60; i++) marks.update(1 / 30);
+      expect(seen()).toHaveLength(1);
+      expect(seen()[0].setY(0).distanceTo(at.point(14))).toBeLessThan(1e-5);
+    }
   });
 });
 
