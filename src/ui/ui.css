@@ -426,7 +426,8 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 .meant { position: absolute; top: -12px; right: 0; bottom: -12px; left: -12px; cursor: pointer; }
 .acts { display: flex; align-self: stretch; align-items: center; }
 .acts .cell { border-left: 1px solid var(--rule); height: 72px; width: 60px; }
-.act { flex-direction: column; justify-content: center; gap: 3px; padding: 0; }
+/* A long word below its sign takes a little room from the sentence, so as not to touch the lines beside it. */
+.acts .act { flex-direction: column; justify-content: center; gap: 3px; width: auto; min-width: 60px; padding: 0 5px; }
 .act span { font: 400 min(12px, 58px / (var(--long) * var(--em) * 1.02))/1.3 var(--text); letter-spacing: 0; color: var(--soft); white-space: nowrap; }
 .acts [data-busy] .icon { animation: breathe 0.5s ease-in-out infinite alternate; color: var(--red-lit); }
 
@@ -494,6 +495,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   [data-words='spaced'] .prompt strong { font-size: 23px; }
   .prompt span { font-size: 13px; line-height: 1.35; }
   .acts .cell { width: 52px; }
+  .acts .act { width: auto; min-width: 52px; }
   .act span { font-size: min(12px, 51px / (var(--long) * var(--em) * 1.02)); }
   .thread { top: -20px; }
   .hud-bottom .ending { flex-direction: column; align-items: stretch; padding: 10px 10px 8px; }
@@ -527,6 +529,9 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 }
 @media (max-width: 368px) {
   [data-words='dense'] .colophon { display: none; }
+}
+@media (max-width: 352px) {
+  .acts .act { padding: 0 1px; }
 }
 /* The smallest phones, and larger letters on others. */
 @media (max-width: 352px) {

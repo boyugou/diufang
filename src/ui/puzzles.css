@@ -110,7 +110,7 @@
   .solving .prompt strong { font-size: 24px; }
   [data-words='spaced'] .solving .prompt strong { font-size: 20px; }
   .solving .seal { min-height: 46px; font-size: 21px; }
-  .solving .acts .act { width: 54px; }
+  .solving .acts .act { min-width: 54px; }
   /* The title says the same, and there is no room to say it twice. */
   [data-page='puzzles'] .menu-pop p { display: none; }
   [data-page='puzzles'] .menu-pop .cell:nth-child(2) { border-top: 0; }
