@@ -38,6 +38,10 @@ final class Game: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageH
     // Otherwise the picture of the camera would open in a player that fills the screen.
     c.allowsInlineMediaPlayback = true
     #endif
+    #if os(macOS)
+    // Otherwise Tab only stops where one can write, and without a mouse nobody gets past the title.
+    if #available(macOS 12.3, *) { c.preferences.tabFocusesLinks = true }
+    #endif
     web = WKWebView(frame: .zero, configuration: c)
     super.init()
     c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "app")

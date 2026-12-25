@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { audio } from '../audio';
 import type { Puzzle } from '../content/puzzles';
 import type { Ai } from '../engine/ai';
-import { DRAW, fromOf, kindOf, makePosition, MOVE, Phase, TAKE, toOf, winChance, type Engine, type Shape, type Side } from '../engine/engine';
+import { DRAW, fromOf, kindOf, MOVE, Phase, TAKE, toOf, winChance, type Engine, type Shape, type Side } from '../engine/engine';
 import { enter } from '../engine/levels';
 import { presetById } from '../engine/rules';
 import type { Mark } from '../scene/marks';
@@ -38,7 +38,10 @@ function doors(e: Engine, who: Side): number[] {
   const v = e.view();
   if (v.phase === Phase.Over) return [];
   const here = e.save();
-  e.load(makePosition(v.cells, { side: who, phase: v.phase === Phase.Place ? Phase.Place : Phase.Move, hand: v.hand, placed: v.placed }));
+  // Everything else stays as it is, for by some rules it matters which shape has scored last.
+  const there = here.slice();
+  there.set([who, v.phase === Phase.Place ? Phase.Place : Phase.Move, 0, 0]);
+  e.load(there);
   const out = e.actions().filter((a) => e.gain(a) > 0);
   e.load(here);
   return [...new Set(out.map(toOf))];
@@ -445,7 +448,6 @@ export class Solve {
     const { table, puzzle } = this;
     this.stop();
     this.through.value = false;
-    table.stage.time.finish();
     if (this.stray.value) {
       // The solver's own way is on the board. The book's begins where they parted.
       this.stray.value = false;

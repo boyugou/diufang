@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Side } from '../src/engine/engine';
+import type { Dust } from '../src/scene/dust';
+import type { Environment } from '../src/scene/env';
 import { Casters } from '../src/scene/env/casters';
 import { Layout, type BoardSize } from '../src/scene/layout';
 import { beside, GAP, R, type Spot } from '../src/scene/loupe';
 import { Marks } from '../src/scene/marks';
 import { signs } from '../src/scene/names';
 import { createPieces } from '../src/scene/pieces';
+import { Stones } from '../src/scene/stones';
+import { Timeline } from '../src/scene/timeline';
 import { breathe } from './setup';
 
 const SIZES: BoardSize[] = [];
@@ -183,6 +187,30 @@ describe('a mark on the ground', () => {
       expect(seen()).toHaveLength(1);
       expect(seen()[0].setY(0).distanceTo(at.point(14))).toBeLessThan(1e-5);
     }
+  });
+});
+
+describe('a stone in the hand', () => {
+  it('asks for frames while it goes after the pointer, and not for swaying a little where it hangs', () => {
+    const l = layout({ cols: 7, rows: 7 });
+    const env = { look: { dust: new THREE.Color() } } as Environment;
+    const stones = new Stones(new THREE.Scene(), new Timeline(), l, {} as Dust, env, createPieces('stone', 'low'));
+    stones.arrange({ cells: Array(49).fill(0), hand: [24, 24], lost: [0, 0] });
+    stones.carry({ side: 0 }, { snap: 24 });
+    let time = 0;
+    const seconds = (n: number, at: number) =>
+      Array.from({ length: n * 60 }, () => {
+        time += 1 / 60;
+        const asks = stones.follow(1 / 60, { ground: l.point(at), finger: false }, time);
+        return { asks, y: stones.held!.body.mesh.position.y };
+      });
+    expect(seconds(1, 24)[0].asks).toBe(true);
+    const hangs = seconds(5, 24);
+    expect(hangs.filter((f) => f.asks)).toEqual([]);
+    const all = hangs.map((f) => f.y);
+    expect(Math.max(...all) - Math.min(...all)).toBeGreaterThan(0.01);
+    expect(Math.max(...all) - Math.min(...all)).toBeLessThan(0.013);
+    expect(seconds(1, 25)[0].asks).toBe(true);
   });
 });
 
