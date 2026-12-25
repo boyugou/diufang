@@ -105,7 +105,8 @@ export async function prints(pages, files, root) {
   if (waiting.length) {
     let browser;
     try {
-      browser = await chromium.launch({ channel: 'chrome' });
+      // With a graphics chip a point comes out a little darker now and then, and no two builds would have the same files.
+      browser = await chromium.launch({ channel: 'chrome', args: ['--disable-gpu'] });
     } catch (error) {
       throw new Error(`The sheets to print and the cards for chats are made with Google Chrome, and it did not start here: ${String(error.message).split('\n')[0]}\nnode site/build.mjs --pages builds the pages without them.`);
     }
