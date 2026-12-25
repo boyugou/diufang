@@ -256,12 +256,12 @@ export const carriedOver = (r: GameRecord, copy: GameRecord | undefined): GameRe
   return rest.length ? { ...r, unread: { ...r.unread, ...Object.fromEntries(rest) } } : r;
 };
 /** Whether the book tells more of a game than this copy of it: another window or device has gone on with it since. */
-const isBehind = ({ undos, actions }: GameRecord, known: GameRecord) =>
-  undos < known.undos || (undos === known.undos && (known.result.how !== 'open' || actions.length < known.actions.length));
+const isBehind = ({ undos, actions, result }: GameRecord, known: GameRecord) =>
+  undos < known.undos || (undos === known.undos && (actions.length < known.actions.length || (result.how === 'open' && known.result.how !== 'open')));
 export const remember = (r: GameRecord) => {
   let room = Math.max(KEEP, records.value.filter((x) => !x.kept).length);
   const known = records.value.find((x) => x.id === r.id);
-  if (known && r.result.how === 'open' && isBehind(r, known)) return;
+  if (known && isBehind(r, known)) return;
   const { unread: _, ...before }: Partial<GameRecord> = known ?? {};
   const all = [carriedOver({ ...before, ...r }, known), ...records.value.filter((x) => x !== known)];
   const stays = new Set(all.filter((x) => x.kept || room-- > 0));

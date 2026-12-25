@@ -58,6 +58,7 @@ it('lets no older copy of a game take the place of what became of it', async () 
     [copy(8, 0, 'resign'), [8, 0, 'resign']],
     [copy(4), [8, 0, 'resign']],
     [copy(8), [8, 0, 'resign']],
+    [copy(6, 0, 'resign'), [8, 0, 'resign']],
     // The two agreed to take back the last turn, and the game goes on.
     [copy(5, 1), [5, 1, 'open']],
     [copy(8), [5, 1, 'open']],

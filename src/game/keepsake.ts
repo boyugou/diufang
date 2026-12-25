@@ -35,9 +35,11 @@ const readKept = record<Kept>(
 );
 
 const KEY = 'diufang.friend';
-const HOUR = 3600_000;
 /** After this long nobody is looking for the other one any more. */
-const STALE = 12 * HOUR;
+const STALE = 12 * 3600_000;
+/** So often a page writes that the two are still at the board, and after so long without that it sleeps or is gone. */
+export const BEAT = 60_000;
+const SILENT = 5 * BEAT;
 /** Each tab has its own friend. */
 const here = () => sessionStorage;
 /** The copy for all of them is for when a tab is gone. */
@@ -83,8 +85,8 @@ export function whenKept(run: (k: Kept) => void): () => void {
   };
 }
 
-/** Whether the two are at the board on the page that wrote this. One that was put to sleep cannot say that they no longer are. */
-export const isBusy = ({ open = true, at }: Kept, now = Date.now()) => open && now - at < HOUR;
+/** Whether the two are at the board on the page that wrote this. */
+export const isBusy = ({ open = true, at }: Kept, now = Date.now()) => open && now - at < SILENT;
 
 /** Whether `k` is about the same two as `mine`, and has got as far with their game or further. */
 export function isAhead(k: Kept, mine: Kept): boolean {

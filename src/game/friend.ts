@@ -19,7 +19,7 @@ import { go, route } from '../ui/route';
 import { toast } from '../ui/toast';
 import { FRIEND } from '../ui/words';
 import { closes } from '../wechat';
-import { forget, isAhead, isBusy, keep, lastKept, leftOf, ownKept, whenKept, type Kept } from './keepsake';
+import { BEAT, forget, isAhead, isBusy, keep, lastKept, leftOf, ownKept, whenKept, type Kept } from './keepsake';
 import { late, type Far, type Match } from './match';
 import { ruling } from './notation';
 import { choice, kept, myName, records, remember, SCRAP, type Result, type Saved, type Seat, type Setup } from './store';
@@ -96,6 +96,7 @@ export class Friend implements Far {
     readonly session: Session,
   ) {
     let foe = this.name.value;
+    const beat = setInterval(() => this.here.value && put({ ...this.keepsake.value, at: Date.now() }), BEAT);
     session.onBegin = (before) => {
       this.begun = true;
       // It may have been with somebody else.
@@ -120,10 +121,10 @@ export class Friend implements Far {
       link.ticket.subscribe((t) => {
         if (t?.code) this.by.value = markOf(t.hosting ? t.code : t.theirs);
       }),
-      this.keepsake.subscribe((k) => link.state.value !== 'closed' && keep(k)),
+      this.keepsake.subscribe((k) => link.state.value !== 'closed' && put(k)),
       // Another page has found the friend again by another invitation, or was opened later, and goes on with this game.
       whenKept((k) => !this.here.value && k.id !== link.id && isAhead(k, this.keepsake.value) && this.vanish()),
-      onLeaving(() => link.state.value !== 'closed' && keep({ ...this.keepsake.value, open: false })),
+      onLeaving(() => link.state.value !== 'closed' && put({ ...this.keepsake.value, open: false })),
       this.here.subscribe((here) => {
         const by = this.by.value;
         if (here && by && !used.value.includes(by)) used.value = [by, ...used.value.slice(0, 29)];
@@ -143,6 +144,7 @@ export class Friend implements Far {
         this.stopWaiting = code && link.ticket.value?.hosting ? awaitReply(code, (reply) => void this.complete(reply)) : () => {};
       }),
       () => this.stopWaiting(),
+      () => clearInterval(beat),
     ];
   }
 
@@ -356,6 +358,12 @@ function enter(s: State, foe: string, result: Result) {
 function enterOpen(s: State, foe: string) {
   if (!endOf(s.log)) enter(s, foe, { winner: 2, how: 'open' });
 }
+/** There is room for one game. That of another page, with somebody else, goes into the book before it is written over. */
+function put(k: Kept) {
+  const { id, them, state } = lastKept() ?? {};
+  if (id !== k.id && them && state && state.log.match !== k.state?.log.match) enterOpen(state, them.name);
+  keep(k);
+}
 
 /** How a game has ended, or null if it has not. */
 function endOf({ rule, actions, clock, over }: Log): Result | null {
@@ -395,9 +403,6 @@ async function connect(o: Partial<Kept>): Promise<Friend | null> {
     link.close();
     return null;
   }
-  // There is room for one game. That of a page that is still open somewhere would be written over.
-  const last = lastKept();
-  if (last?.them && last.state && last.state.log.match !== o.state?.log.match) enterOpen(last.state, last.them.name);
   // From here on it may open at any moment, so nothing may wait any more.
   const session = new Session(link, engine, me);
   if (o.state) session.restore(o.state);

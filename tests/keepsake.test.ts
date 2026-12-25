@@ -66,9 +66,9 @@ it('knows which of two pages has got further with a game', () => {
   expect(behind.map((k) => isAhead(k, game))).toEqual([false, false, false]);
 });
 
-it('takes a page for busy as long as the two are at the board there, but not for ever', () => {
-  const busy = (k: Partial<Kept>, hours: number) => isBusy({ ...game, ...k }, NOW + hours * HOUR);
-  expect([busy({ open: true }, 0.5), busy({ open: false }, 0), busy({ open: true }, 2)]).toEqual([true, false, false]);
+it('takes a page for busy as long as the two are at the board there and it is awake', () => {
+  const busy = (k: Partial<Kept>, minutes: number) => isBusy({ ...game, ...k }, NOW + minutes * 60_000);
+  expect([busy({ open: true }, 2), busy({ open: false }, 0), busy({ open: true }, 10)]).toEqual([true, false, false]);
   // Older versions do not say.
-  expect([busy({}, 0.5), busy({}, 2)]).toEqual([true, false]);
+  expect([busy({}, 2), busy({}, 10)]).toEqual([true, false]);
 });
