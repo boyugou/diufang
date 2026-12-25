@@ -1,9 +1,15 @@
+import * as THREE from 'three';
 import { expect, it } from 'vitest';
+import type { Dust } from '../src/scene/dust';
+import type { Environment } from '../src/scene/env';
+import { Layout } from '../src/scene/layout';
 import { STEPS } from '../src/scene/pace';
 import { createPieces } from '../src/scene/pieces';
 import { Stage } from '../src/scene/stage';
+import { Stones } from '../src/scene/stones';
 import { Timeline } from '../src/scene/timeline';
 import type { PieceSet, PiecesId, SceneId } from '../src/scene/types';
+import { breathe } from './setup';
 
 /** A stage that nobody sees: it changes its place and its pieces in the same order as the real one, but draws nothing. */
 function unseen(scene: SceneId, pieces: PiecesId) {
@@ -51,4 +57,30 @@ it('shows another place only when everything lies still there', async () => {
   let there = false;
   await stage.setScene('brick', 'stone', () => stage.time.add(0, 0.6, () => {}, { end: () => (there = style.opacity === '0') }));
   expect([there, stage.time.busy, style.opacity]).toEqual([true, false, '1']);
+});
+
+it('lets the stones that a smaller board does not need go in peace, also where so many were drawn together', async () => {
+  const soon = async () => {};
+  const time = new Timeline();
+  const layout = Object.assign(new Layout(), { board: { cols: 15, rows: 15 } });
+  const env = { look: { dust: new THREE.Color() }, admit: soon } as unknown as Environment;
+  const stones = new Stones(new THREE.Scene(), time, layout, { puff: () => {}, trail: () => {} } as unknown as Dust, env, createPieces('stone', 'low'));
+  stones.dress(stones.set, true);
+  stones.arrange({ cells: Array<number>(225).fill(0), hand: [113, 112], lost: [0, 0] });
+  const stage = Object.assign(Object.create(Stage.prototype), { layout, time, stones, env, loupe: { parts: [] }, begun: true, turn: Promise.resolve() });
+  const small = layout.size;
+  layout.board = { cols: 5, rows: 5 };
+  stage.gather();
+  stones.arrange({ cells: Array<number>(25).fill(0), hand: [13, 12], lost: [0, 0] }, 0.6);
+  const going = () => (stones as unknown as { leaving: { mesh: THREE.Mesh }[] }).leaving.map((b) => b.mesh.scale.x);
+  expect(going()).toHaveLength(200);
+  let last = going();
+  for (let i = 0; i < 60; i++) {
+    time.update(1 / 60);
+    await breathe();
+    if (going().length) last = going();
+  }
+  // They were hardly to be seen any more when they were taken away.
+  expect(Math.max(...last)).toBeLessThan(0.3 * small);
+  expect([going().length, stones.many]).toEqual([0, false]);
 });

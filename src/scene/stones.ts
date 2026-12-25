@@ -74,6 +74,8 @@ export class Stones {
   private bodies: Body[] = [];
   /** those that are not needed any more, until they are out of sight */
   private leaving: Body[] = [];
+  /** resolves when the last of them is */
+  gone: Promise<void> = Promise.resolve();
   private threads: Thread[] = [];
   /** when the last of them is pulled tight */
   private tight = 0;
@@ -280,6 +282,7 @@ export class Stones {
     }
     this.bodies = next;
     this.leaving = left;
+    if (seconds && left.length) this.gone = this.time.wait(0.5 * seconds);
     for (const b of [...left]) {
       const a = this.seen(b);
       if (seconds) this.act(b, 0, 0.5 * seconds, (k) => this.fall(b, a, a.size, 1 - k), { end: () => this.remove(b) });

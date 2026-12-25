@@ -357,6 +357,8 @@ export class Stage {
     void this.inTurn(async () => {
       if (many() === this.stones.many) return;
       await this.env.admit([...samples(this.stones.set, many()), ...(many() ? this.loupe.parts : [])]);
+      // Those that this board does not need are on their way out, and would vanish at once.
+      await this.stones.gone;
       if (many() !== this.stones.many) change();
       this.awake = 3;
     });
