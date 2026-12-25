@@ -24,8 +24,14 @@ export interface Body extends Material {
   weight: number;
   /** speed kept in a bounce off something hard, 0 to 1 */
   bounce: number;
+  /** how far it goes into soft ground: a thin rim cuts in, something flat is stopped at once; a pebble is 1 */
+  sink?: number;
   /** long or flat things land on one end first: seconds until the other end, and its force */
   flop?: readonly [seconds: number, force: number];
+  /** thin round things rattle down on their edge, quicker and quicker: for so many seconds, and how hard at first */
+  rattle?: readonly [seconds: number, force: number];
+  /** how much a dry skin crackles when it is touched */
+  husk?: number;
 }
 
 /** What it sounds like when something is dragged across the ground. */
@@ -100,11 +106,35 @@ export const PIECES: Record<PiecesId, readonly [Body, Body]> = {
     { contact: 0.000085, weight: 0.7, bounce: 0.25, flop: [0.007, 0.6], swings: 125, longest: 0.08, modes: [[2720, 0.5], [3460, 0.35], [4350, 1], [5480, 0.5], [6650, 0.6], [8150, 0.35], [9300, 0.35]] },
     { contact: 0.00008, weight: 0.65, bounce: 0.25, flop: [0.006, 0.6], swings: 125, longest: 0.08, modes: [[2960, 0.5], [3790, 0.35], [4720, 1], [5930, 0.5], [7250, 0.6], [8800, 0.35], [10100, 0.35]] },
   ],
-  reed: [PEBBLE, PEBBLE],
-  corn: [PEBBLE, PEBBLE],
-  cap: [PEBBLE, PEBBLE],
-  coin: [PEBBLE, SHARD],
-  jade: [PEBBLE, PEBBLE],
+  reed: [
+    // a dry sheep dropping: pressed chaff, as light as cork, and nothing in it rings
+    { contact: 0.0005, weight: 0.12, bounce: 0.24, swings: 7, longest: 0.02, modes: [[640, 1], [1080, 0.8], [1750, 0.4]] },
+    // a piece of reed, a tube with paper walls: the air in it answers, more than the stem does
+    { contact: 0.00025, weight: 0.1, bounce: 0.34, flop: [0.015, 0.75], husk: 0.3, swings: 17, longest: 0.03, modes: [[1180, 0.4], [1790, 1], [2620, 0.45], [3700, 0.5], [5600, 0.3]] },
+  ],
+  corn: [
+    // a kernel, hard as horn, small and flat
+    { contact: 0.0001, weight: 0.13, bounce: 0.38, flop: [0.009, 0.65], swings: 26, longest: 0.02, modes: [[2950, 0.45], [4250, 1], [5900, 0.7], [8300, 0.4]] },
+    // a bean: as hard, but round, so it hops
+    { contact: 0.00015, weight: 0.15, bounce: 0.62, swings: 31, longest: 0.03, modes: [[1450, 0.5], [2150, 1], [3150, 0.6], [4600, 0.3]] },
+  ],
+  cap: [
+    // a bottle cap on its teeth, with a hollow under it
+    { contact: 0.00016, weight: 0.4, bounce: 0.3, sink: 2.2, rattle: [0.09, 0.35], swings: 38, longest: 0.05, modes: [[1450, 0.7], [2350, 1], [3450, 0.5], [5200, 0.5], [7600, 0.25]] },
+    // and on its back, where it rocks and the rim is free
+    { contact: 0.00012, weight: 0.4, bounce: 0.3, sink: 0.5, rattle: [0.2, 0.5], swings: 125, longest: 0.08, modes: [[2100, 0.4], [3250, 0.9], [3330, 0.5], [5350, 0.7], [7900, 0.35]] },
+  ],
+  coin: [
+    // Cast bronze, 24 mm wide and 1.3 thick, with a hole. No casting is quite round, so every note is two.
+    { contact: 0.00009, weight: 1.1, bounce: 0.32, sink: 1.7, rattle: [0.16, 0.4], swings: 720, longest: 0.16, modes: [[2380, 0.25], [5850, 1], [5990, 0.7], [9250, 0.4], [9410, 0.25], [13600, 0.15]] },
+    // a shard of porcelain, fired to glass
+    { contact: 0.00009, weight: 0.7, bounce: 0.28, sink: 0.7, flop: [0.018, 0.7], swings: 300, longest: 0.11, modes: [[1950, 0.2], [3150, 0.7], [4600, 1], [6100, 0.5], [7700, 0.6], [10700, 0.3]] },
+  ],
+  jade: [
+    // Nephrite is tough and rings like nothing else. These two are heard as if they were the size of a palm.
+    { contact: 0.00013, weight: 1.2, bounce: 0.2, sink: 0.6, swings: 560, longest: 0.2, modes: [[2260, 1], [2272, 0.45], [4870, 0.35], [7600, 0.18]] },
+    { contact: 0.0002, weight: 2.6, bounce: 0.12, sink: 1.4, swings: 190, longest: 0.16, modes: [[930, 0.8], [1370, 1], [1980, 0.5], [3050, 0.35], [4700, 0.15]] },
+  ],
   shard: [PEBBLE, SHARD],
 };
 
@@ -173,9 +203,71 @@ export const FLOORS: Record<SceneId, Floor> = {
   },
   slate: SLATE,
   brick: BRICK,
-  wheat: EARTH,
-  kang: SLATE,
-  shore: EARTH,
-  rain: BRICK,
-  lantern: BRICK,
+  // Earth that was wetted, rolled and dried until it is nearly brick, with chaff over it.
+  wheat: {
+    ...EARTH,
+    swings: 30,
+    longest: 0.08,
+    modes: [[205, 0.3], [310, 0.6], [450, 0.9], [650, 1], [930, 1], [1330, 0.9], [1880, 0.7], [2700, 0.4]],
+    contact: 0.0007,
+    voice: 0.34,
+    damp: 0.5,
+    bounce: 0.3,
+    grit: { count: 130, seconds: 0.12, low: 1500, high: 7000, gain: 0.08 },
+    drag: { grains: 1300, low: 1100, high: 6000, hiss: 2500, q: 0.7, air: 0.14, rumble: 0.3, catches: 35 },
+    scratch: { grains: 2800, low: 1200, high: 4400, hiss: 2000, q: 1.2, air: 0.38, rumble: 0.5, catches: 80, tool: BRANCH },
+  },
+  // The board of a low table: old wood under lacquer.
+  kang: {
+    swings: 26,
+    longest: 0.1,
+    modes: [[158, 0.4], [236, 0.75], [352, 0.95], [515, 1], [748, 0.9], [1080, 0.7], [1560, 0.5], [2240, 0.35]],
+    contact: 0.00026,
+    voice: 0.65,
+    damp: 0.8,
+    bounce: 0.55,
+    grit: { count: 8, seconds: 0.05, low: 2200, high: 6000, gain: 0.02 },
+    drag: { grains: 420, low: 900, high: 4200, hiss: 1700, q: 0.8, air: 0.16, rumble: 0.7, catches: 28 },
+    scratch: { grains: 2300, low: 1700, high: 5200, hiss: 2500, q: 1.1, air: 0.34, rumble: 1.2, catches: 55, tool: CHALK },
+    loud: -28,
+  },
+  // Fine sand that the river has just left. A finger goes through it.
+  shore: {
+    swings: 9,
+    longest: 0.06,
+    modes: [[122, 0.4], [188, 0.8], [285, 1], [430, 0.9], [640, 0.55], [920, 0.3]],
+    contact: 0.0036,
+    voice: 0.03,
+    damp: 0.2,
+    bounce: 0,
+    grit: { count: 260, seconds: 0.11, low: 800, high: 4200, gain: 0.16 },
+    drag: { grains: 2100, low: 900, high: 4200, hiss: 1700, q: 0.6, air: 0.3, rumble: 0, catches: 22 },
+    scratch: { grains: 3600, low: 1000, high: 4400, hiss: 1900, q: 0.6, air: 0.62, rumble: 0, catches: 18 },
+    loud: -31,
+  },
+  // Slabs of stone below the eaves, thick, and bedded in the ground.
+  rain: {
+    ...SLATE,
+    swings: 80,
+    longest: 0.07,
+    modes: [[310, 0.25], [495, 0.45], ...slab(790, 7000, 390, 0.9)],
+    contact: 0.00008,
+    voice: 0.7,
+    damp: 0.85,
+    bounce: 0.85,
+    grit: { count: 26, seconds: 0.05, low: 2200, high: 7500, gain: 0.03 },
+    drag: { grains: 800, low: 1500, high: 6400, hiss: 3100, q: 0.7, air: 0.12, rumble: 0.5, catches: 40 },
+    scratch: { ...BRICK.scratch, rumble: 1 },
+    loud: -27,
+  },
+  // Grey brick, with scraps of red paper and trodden snow between.
+  lantern: {
+    ...BRICK,
+    contact: 0.0003,
+    voice: 0.38,
+    damp: 0.5,
+    bounce: 0.5,
+    grit: { count: 90, seconds: 0.12, low: 900, high: 5200, gain: 0.12 },
+    drag: { grains: 1200, low: 900, high: 5200, hiss: 2100, q: 0.7, air: 0.16, rumble: 0.35, catches: 35 },
+  },
 };
