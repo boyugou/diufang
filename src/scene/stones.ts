@@ -62,6 +62,8 @@ type Look = Spot & { size: number };
 const UP = new THREE.Vector3(0, 1, 0);
 /** The size of a stone that is not there yet, or no longer. With none at all it would have no shape either. */
 const SPECK = 1e-3;
+/** How far a stone sways in the hand, in sizes of a stone: about a pixel. */
+const SWAY = 0.006;
 
 /** The stones of both sides, in the heaps, on the board, in the hand and in the air, and the threads that tie them together. */
 export class Stones {
@@ -563,8 +565,9 @@ export class Stones {
   }
 
   /**
-   * The stone in the hand goes after the pointer. True as long as it moves.
-   * No hand is quite steady: it sways a little with the `clock`, if there is one.
+   * The stone in the hand goes after the pointer. True as long as it is on its way.
+   * No hand is quite steady: it sways a little with the `clock`, if there is one. That much is seen
+   * just as well in the frames that are drawn for the leaves, and does not ask for more of them.
    */
   follow(dt: number, pointer: Pointer, clock: number | null): boolean {
     if (!this.held) return false;
@@ -575,16 +578,18 @@ export class Stones {
     // It lags behind the hand a little and leans into the movement.
     const pull = new THREE.Vector2(to.x - p.x, to.z - p.z).multiplyScalar(0.55);
     lean.lerp(pull.clampLength(0, 0.4), k);
-    const moving = p.distanceTo(to) > 0.004 || lean.length() > 0.004;
+    const sway = clock === null ? 0 : SWAY * this.layout.size;
+    const grown = body.mesh.scale.x / this.layout.size;
+    const moving = p.distanceTo(to) > 0.004 + sway || lean.length() > 0.004 || Math.abs(grown - 1) > 0.004;
+    if (clock !== null) to.y += Math.sin(clock * 2.6) * sway;
     p.lerp(to, k);
-    body.mesh.scale.setScalar(THREE.MathUtils.lerp(body.mesh.scale.x, this.layout.size, k));
-    if (clock !== null) p.y += Math.sin(clock * 2.6) * 0.0015 * this.layout.size;
+    body.mesh.scale.setScalar(THREE.MathUtils.lerp(grown, 1, k) * this.layout.size);
     const angle = lean.length();
     const turn = new THREE.Quaternion().setFromAxisAngle(UP, body.yaw);
     if (angle > 1e-3) turn.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(lean.y / angle, 0, -lean.x / angle), angle));
     // In a heap it may have lain on its side.
     body.mesh.quaternion.slerp(turn, k);
-    return moving || clock !== null;
+    return moving;
   }
 
   /** The points of the board where it does not look like this. */
