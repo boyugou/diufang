@@ -540,6 +540,8 @@ q { display: block; color: var(--red-lit); font: 400 14px/max(1.42, var(--lines)
 .menu-pop p b { display: block; font: 400 25px/max(1.25, var(--lines)) var(--display); }
 .menu-pop [data-warn] { color: var(--red-lit); }
 .menu-pop .cell { justify-content: flex-start; border-top: 1px solid var(--rule); }
+/* In two columns the last of an odd number has a row of its own. */
+.menu-pop > .cell:last-child:nth-of-type(odd) { grid-column: 1 / -1; }
 
 /* ---- upright phones ---- */
 
