@@ -86,7 +86,7 @@ describe('the languages of src/texts', () => {
   });
 
   it('can all be called by their names', () => {
-    const letters = charactersOf(join(root, 'src/assets/fonts/names.woff2'));
+    const letters = new Set(['names', 'names.arabic', 'names.devanagari'].flatMap((f) => [...charactersOf(join(root, `src/assets/fonts/${f}.woff2`))]));
     for (const { id, name } of LANGUAGES) if (id !== 'zh' && id !== 'en') expect([...name].filter((c) => !letters.has(c.codePointAt(0)!)).join(''), `${name}: npm run fonts`).toBe('');
   });
 
