@@ -17,10 +17,10 @@ import { cleanName, MAX_ACTIONS } from '../net/protocol';
 import { scored, whoIn, type Scores } from './book';
 import { digits, undigits } from './notation';
 import { better, dayOf } from './solve';
-import { carriedOver, choice, cleanRemark, daily, isScrap, learned, myName, past, person, records, remarks, saved, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
+import { carriedOver, choice, cleanRemark, daily, draft, isScrap, learned, myName, past, person, records, remarks, saved, settings, solved, streak, tally, tried, type Choice, type GameRecord, type Kept, type Saved, type Settings, type Setup, type Tally } from './store';
 
 /** What goes along, by its name in the store. What was only for this device or for the moment stays: how far a lesson has got, a game with a friend. */
-const SHELF = { settings, choice, records, remarks, game: saved, past, tally, streak, learned, solved, tried, daily, name: myName };
+const SHELF = { settings, choice, records, remarks, game: saved, position: draft, past, tally, streak, learned, solved, tried, daily, name: myName };
 type Book = { [K in keyof typeof SHELF]: (typeof SHELF)[K]['usual'] };
 const PARTS = Object.keys(SHELF) as (keyof Book)[];
 
@@ -135,6 +135,7 @@ function read(x: Record<string, unknown>): Archive {
     remarks: Object.fromEntries(games.filter(({ id }) => Object.hasOwn(said, id) && cleanRemark(said[id])).map(({ id }) => [id, cleanRemark(said[id])])),
     // Between two devices a game goes on by other ways.
     game: waiting && isSane(waiting) && waiting.setup.seats.every((s) => s.kind !== 'remote') ? clean(waiting) : null,
+    position: part(draft, x.position),
     past: Object.fromEntries(Object.entries(part(past, x.past)).filter(([k]) => /^(far|here) /.test(k) && cleanName(whoIn(k).name) === whoIn(k).name)),
     tally: Object.fromEntries(Object.entries(part(tally, x.tally)).filter(([k]) => /\.[1-6]$/.test(k) && (k.startsWith('own.') || presetById(k.slice(0, -2))))),
     streak: part(streak, x.streak),
@@ -269,6 +270,7 @@ export function merge({ at, lang: tongue, book: b }: Archive): Came | 'full' {
     remarks: union(a.remarks, b.remarks, (x) => x),
     settings: settle(a.settings, b.settings),
     choice: choose(a.choice, b.choice),
+    position: a.position?.cells.some(Boolean) ? a.position : (b.position ?? a.position),
     // Which games were counted on both sides nobody knows.
     tally: union(a.tally, b.tally, (x, y) => x.map((n, i) => Math.max(n, y[i])) as Tally[string]),
     streak: { now: a.streak.now || b.streak.now, best: Math.max(a.streak.best, b.streak.best) },

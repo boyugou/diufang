@@ -274,6 +274,38 @@ export const tearOut = (id: string) => {
   };
 };
 
+/** A position that somebody lays out by hand, as it stands: see laying.ts. */
+export interface Draft {
+  /** a shipped rule set, or null for the player's own */
+  ruleId: string | null;
+  rule: RuleSpec;
+  /** 0 empty, 1 and 2 stones of the first and the second player, 3 and 4 dead ones of theirs */
+  cells: number[];
+  /** whose turn it is */
+  side: Side;
+  /** there are stones left to place */
+  placing: boolean;
+  /** how many of each side are neither on the board nor in hand, if somebody has said so */
+  gone: [number, number] | null;
+}
+const laid = record<Draft>({
+  ruleId: orNull(setId),
+  rule,
+  cells: list(whole(0, 4), 0, Infinity),
+  side: whole<Side>(0, 1),
+  placing: yes,
+  gone: orNull(list<number, [number, number]>(count, 2)),
+});
+/** What the player was laying out last. */
+export const draft = kept<Draft | null>(
+  'position',
+  null,
+  orNull((x) => {
+    const d = laid(x);
+    return d && d.cells.length === d.rule.cols * d.rule.rows ? d : undefined;
+  }),
+);
+
 let latest = 0;
 /** A name for a game that has none. It says when, and nothing else on this device is called the same. */
 export const newId = () => (latest = Math.max(latest + 1, Date.now())).toString(36);

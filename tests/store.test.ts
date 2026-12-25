@@ -38,10 +38,11 @@ it('finds everything as it was left', async () => {
     solved: { 'wufang-1': { tries: 2, at: 1_798_000_000_000, help: 1 }, 'wufang-2': { tries: 1, at: 1 } },
     tried: { 'wufang-3': { tries: 4, help: 2 } },
     daily: { last: 20_811, run: 3, best: 8, days: { 20_810: 'wufang-1', 20_811: 'wufang-2' } },
+    position: { ruleId: null, rule: { ...setup.rule, placeMode: 1 }, cells: Array.from({ length: 25 }, (_, p) => p % 5), side: 1, placing: true, gone: [2, 0] },
   };
   for (const [k, v] of Object.entries(all)) put(k, v);
   const s = await wake();
-  const now = { settings: s.settings, choice: s.choice, records: s.records, remarks: s.remarks, game: s.saved, past: s.past, tally: s.tally, streak: s.streak, learned: s.learned, solved: s.solved, tried: s.tried, daily: s.daily };
+  const now = { settings: s.settings, choice: s.choice, records: s.records, remarks: s.remarks, game: s.saved, past: s.past, tally: s.tally, streak: s.streak, learned: s.learned, solved: s.solved, tried: s.tried, daily: s.daily, position: s.draft };
   for (const [k, v] of Object.entries(all)) expect(now[k as keyof typeof now].value, k).toEqual(JSON.parse(JSON.stringify(v)));
 });
 
@@ -51,7 +52,10 @@ it('makes the best of what another version left', async () => {
   put('choice', { ruleId: 'nine-lines', level: 9, first: 'them' });
   put('records', [{ ...game, setup: { ...setup, rule: older } }, { ...game, id: 'd4', date: 1e21 }, { ...game, result: { winner: 0, how: 'struck by lightning' } }, { ...game, result: { winner: 3, how: 'few' } }, { ...game, setup: { ...setup, ruleId: 'nine-lines' } }, null, 'x', { ...game, id: 'c3' }]);
   put('tally', { 'wufang.1': [1, 2], 'wufang.2': [1, 2, 3] });
+  // As many points as another board has
+  put('position', { ruleId: 'wufang', rule: setup.rule, cells: Array(49).fill(0), side: 0, placing: false, gone: null });
   const s = await wake();
+  expect(s.draft.value).toBeNull();
   expect(s.settings.value).toMatchObject({ scene: 'loess', pieces: 'date', effects: 0.8, aim: true });
   expect(s.settings.value).not.toHaveProperty('language');
   expect(s.choice.value).toMatchObject({ ruleId: 'wufang', level: 1, first: 'them', watch: [4, 5], speed: 'normal', names: ['', ''] });
@@ -184,12 +188,12 @@ it('takes over what another window has written', async () => {
 
 it('starts whatever lies there', async () => {
   const fresh = await wake();
-  const usual = JSON.stringify([fresh.settings, fresh.choice, fresh.records, fresh.remarks, fresh.saved, fresh.past, fresh.tally, fresh.streak, fresh.daily].map((x) => x.value));
+  const usual = JSON.stringify([fresh.settings, fresh.choice, fresh.records, fresh.remarks, fresh.saved, fresh.past, fresh.tally, fresh.streak, fresh.daily, fresh.draft].map((x) => x.value));
   const junk = [null, 5, true, 'x', [], [null], [{}], {}, { a: null }, { actions: [1] }, { setup: {}, actions: [], result: {} }];
   for (const j of junk) {
-    for (const k of ['settings', 'choice', 'records', 'remarks', 'game', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily']) put(k, j);
+    for (const k of ['settings', 'choice', 'records', 'remarks', 'game', 'position', 'past', 'tally', 'streak', 'learned', 'solved', 'tried', 'daily']) put(k, j);
     const s = await wake();
-    expect(JSON.stringify([s.settings, s.choice, s.records, s.remarks, s.saved, s.past, s.tally, s.streak, s.daily].map((x) => x.value)), JSON.stringify(j)).toBe(usual);
+    expect(JSON.stringify([s.settings, s.choice, s.records, s.remarks, s.saved, s.past, s.tally, s.streak, s.daily, s.draft].map((x) => x.value)), JSON.stringify(j)).toBe(usual);
   }
   shelf.set('diufang.1.records', '[{"id":');
   expect((await wake()).records.value).toEqual([]);

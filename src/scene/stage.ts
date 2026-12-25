@@ -500,7 +500,8 @@ export class Stage {
     this.marks.set(marks, (p) => this.layout.point(p), this.layout.pitch);
     const { told } = this;
     this.told = marks.filter((m) => NEWS.includes(m.kind)).map((m) => m.p);
-    if (this.closer.close) this.news.push(...this.told.filter((p) => !told.includes(p)));
+    // Whatever is under the pointer has been seen.
+    if (this.closer.close) this.news.push(...this.told.filter((p) => !told.includes(p) && p !== this.hovered));
   }
 
   /** Back from a closer look to the whole board. Says whether there was one. */
