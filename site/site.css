@@ -270,8 +270,8 @@ main:focus { outline: 0; }
 .stele .first:focus-visible { outline-color: #fff; }
 .colophon span { display: block; }
 [data-words='dense'] .stele h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[data-words='dense'] .stele .cell { align-items: flex-start; padding: 17px 11px 0; font-size: 30px; letter-spacing: 0.12em; }
-[data-words='dense'] .stele .cell > * { writing-mode: vertical-rl; white-space: nowrap; }
+/* A box around upright text is upright as well. In one that is not, Safari keeps the width of the columns when a telephone is turned and their letters grow. */
+[data-words='dense'] .stele .cell { writing-mode: vertical-rl; justify-content: flex-start; padding: 17px 11px 0; font-size: 30px; letter-spacing: 0.12em; white-space: nowrap; }
 [data-words='dense'] .stele .first { padding: 16px 14px 0; font-size: 37px; }
 [data-words='dense'] .colophon { writing-mode: vertical-rl; padding: 18px 8px 8px 6px; color: var(--soft); font-size: 17.5px; line-height: 1.68; letter-spacing: 0.1em; white-space: nowrap; }
 [data-words='spaced'] .stele { flex-wrap: wrap; right: 21px; }
@@ -328,7 +328,7 @@ main:focus { outline: 0; }
 .quotes blockquote span { display: block; }
 .quotes figcaption { color: var(--soft); font-size: 14px; }
 [data-words='dense'] .quotes { display: flex; flex-direction: row-reverse; justify-content: space-between; }
-[data-words='dense'] .quotes figure { display: flex; flex-direction: row-reverse; }
+[data-words='dense'] .quotes figure { writing-mode: vertical-rl; }
 [data-words='dense'] .quotes blockquote { writing-mode: vertical-rl; white-space: nowrap; font-size: clamp(25px, 7.2vw, 31px); line-height: 1.36; letter-spacing: 0.1em; }
 /* Where a face knows how to write upright it does this by itself. Ours does not. */
 .comma { position: relative; left: 0.56em; top: -0.68em; }
