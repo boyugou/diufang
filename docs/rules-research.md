@@ -345,7 +345,7 @@
 
 - 七豁子又叫七子团，六豁子又叫六蹄狗，五豁子又叫敞瓢，边方又叫瘪眼（[央广网][cnr]，[博客][blog]也有）。
 - 新疆：长长一条叫“黄瓜”，厚实一片叫“车”，还有背车、铁车、塔板车；头码、二码、长腰、短腰、五花子、六角子、八圆圆（[天山网][tianshan]）。
-- 中亚东干人：腰两方、五角子（[萨尔米][salmi]，英文）。
+- 中亚东干人：腰两方（ё-лёнфон），五个子占两个方；五角子（вуҗүәзы），五个子占四个方（[萨尔米][salmi]，英文）。
 
 **来历和旧事**
 
@@ -359,6 +359,7 @@
 - 洛阳龙门石窟的地上刻着棋盘。两位日本学者 1998、1999 年去看，在四个洞里找到六块：万佛洞有一块横竖各十一道线，后室一块四道线；潜溪寺一块多半是六道线。他们起先不知道是什么棋，到陕西问了许多人，才认定至少四块是“方”的棋盘。刻的年头定不下来：十一道线那块，1941 年出的调查报告里有张照片，隐约看得见，所以早于 1936 年；另有一块刻在修洞的水泥上，是近年的。他们在郑州街头、武汉也看见有人下，听说青海、北京房山也下（[龙门石窟的棋盘][longmen]，25–33 页）。
 - 1992 年 9 月，日本棋史学者增川宏一在新疆达坂城看见两个年轻工人在地上下棋，一家碎陶片，一家石子，一盘十五分钟上下，带点小彩头。他查了许多中国、欧洲、美国讲棋的书，都没有写到；五年以后才从一位新疆来的学生那里知道它叫“方”（[增川宏一][longmen]，33–36 页）。
 - 中亚的东干人 1877 到 1882 年间逃到俄国，“taking the game with them”，萨尔米这么写，没有另给凭据。他们把丢方写作 дю фон，棋盘有七道线和九道线的，也是叉开手指在地上划，子用苇秆、石子、羊粪蛋。他还引了东干文书里的话，有一句说下得都没觉着肚子饿（[萨尔米][salmi]，英文）。要是真像他说的，这种棋就不会晚于 1870 年代，这是我们查到的最早的线索。
+- 东干人咋下，写得最细的是苏尚洛的《东干人》（М. Сушанло，«Дунгане»，伏龙芝，1971），原书没见到，只有萨尔米转述的几句：盘是七道或九道的；先丢的多一子；丢满了，后丢的先拿掉对方两子；“Then they start to remove each other's pieces, but the details are not described”。他那一页还有一张丢满了的图，黑 25 子，白 24 子，一个方都没成：“White can win if he has the first move and kills the wujuezi. It is not explained why”（[萨尔米][salmi]，英文）。来历那一页地上摆的就是这张图；它是不是真下出来的，没说。下法分“长方、短方（也叫生死打断）”（[王国杰][wangguojie]，292 页）。更早的一条在词典里，1968 年：“ФОН … 2. игра в квадрате”（[Яншансин][yanshansin]，125 页）。一个东干网站说七道的最多，抓阄定先后，一家石子或“комки глины”，一家“тростниковые палочки”；长方是“длинная и мирная игра”，生死打断“короткая, кто с выигрышем”（[dungane.kz][dungane]〔摘〕）。一方掐几子，子咋走，咋算赢，哪一处都没写，所以没有给他们单立一套规矩。
 - 关中的志书没有一本把这种棋跟东干人连在一起。说到他们从哪里去的，倒有两条：渭南说，他们“把当时新建的村庄仍按原来渭南、华州的村庄命名”（[渭南地区志][weinandiqu]，290 页），华州就是华县；咸阳说，他们“至今仍保留着陕甘方言和生活习俗”（[咸阳市志][xianyangwu]第五卷，366 页）。
 - 2011 年，哈萨克斯坦“陕西村”来的一位老人，在西安文昌门外的环城公园跟一位户县老人下丢方。棋盘是粉笔画的，一家小木棍，一家石子。他说：“哈哈，真个是国际游戏”；又说祖先们离开陕西已经 150 年了，“陕西村的娃们现在还会耍（fa），除了丢方，还有打尜（ga），撂靶子”（[三秦都市报][sanqin]）。
 - 千阳 2024 年的丁方大赛有三十多人，“既有各镇选拔的农民群众，也有县城市民爱好者”（[宝鸡日报][baoji2024]）。陇县社火广场上，一些老人不蹲着下了，摆上了小桌子（[宝鸡日报][baoji2021]）。
@@ -467,6 +468,7 @@
 国外：
 
 - Shimizu、Miyahara“Game boards in the Longmen Caves and the game Fang”，后面附增川宏一的““Fang” – an unrecognised Chinese board game”，《Board Game Studies》第 5 期，2002，25–37 页：[存档][longmen]，整期一个 PDF，3.4 MB
+- 萨尔米的[东干丢方][salmi]，2006。王国杰《东干族形成发展史》，1997：[扫描][wangguojie]。Ю. Яншансин《Краткий дунганско-русский словарь》，伏龙芝，1968：[扫描][yanshansin]。《Народные игры》，[dungane.kz][dungane]〔摘〕，网站打不开了
 
 二手归纳：
 
@@ -524,6 +526,9 @@
 [lu37]: https://web.archive.org/web/20030810215456/http://www.bookhome.net/jishi/other1/dggm/037.html
 [lu45]: https://web.archive.org/web/20030810215600/http://www.bookhome.net/jishi/other1/dggm/045.html
 [salmi]: https://tsalo.fi/dungan/Diu%20fang.html
+[wangguojie]: https://www.kromatikon.eu/odads/Library/Studies_History/Wang%20Guojie%201997%20-%20Dongganzu%20xingcheng.pdf
+[yanshansin]: https://www.kromatikon.eu/odads/Library/Dictionaries/Kratkij%20dungansko-russkij%20slovar'%20_%201968.pdf
+[dungane]: http://www.dungane.kz/kuljtura/narodnie_igri/
 [longmen]: https://web.archive.org/web/20200709213342/http://bgsj.ludus-opuscula.org/PDF_Files/BGS5-complete.pdf
 [blog]: https://blog.sina.com.cn/s/blog_0e5158cc0102uyql.html
 [baoji2021]: https://bjrb.joyhua.cn/bjrb/20210827/html/content_20210827007002.htm

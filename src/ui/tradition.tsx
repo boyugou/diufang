@@ -64,7 +64,7 @@ export function StoryPage() {
             </div>
             <ol>
               {DIG.layers.map((l, i) => (
-                <Layer key={l.id} {...l} ink={1 - i * 0.08} />
+                <Layer key={l.id} {...l} ink={1 - i * 0.07} />
               ))}
             </ol>
             <h3 class="then" data-part="dig:legends">

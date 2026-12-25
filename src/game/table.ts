@@ -151,16 +151,16 @@ export class Table implements StageInput {
     this.settle(o.seconds ?? 0);
   }
 
-  /** Takes everything off a board, also the stones beside it. Nobody can play there. */
-  clear(rule: RuleSpec, seconds = 0) {
+  /** Lays out stones that nobody can play with, given as in a `BoardState`. Without them nothing is left on the board, nor beside it. */
+  clear(rule: RuleSpec, cells: number[] = [], seconds = 0) {
     this.rule = rule;
     this.start = null;
     this.engine.setRule(rule);
-    this.first = NOTHING;
+    this.first = { view: EMPTY_VIEW, board: { ...NOTHING.board, cells } };
     this.all.value = [];
     this.shown.value = 0;
     this.clean();
-    this.settle(seconds, NOTHING.view);
+    this.settle(seconds, EMPTY_VIEW);
   }
 
   get actions() {
@@ -231,7 +231,7 @@ export class Table implements StageInput {
   }
 
   private ask() {
-    this.legal = this.first === NOTHING ? [] : this.engine.actions();
+    this.legal = this.view.value === EMPTY_VIEW ? [] : this.engine.actions();
     this.known = new Set(this.legal);
   }
   private cut(n: number) {

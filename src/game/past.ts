@@ -11,6 +11,10 @@ interface Sight {
   game?: string;
   /** only a board of so many lines each way, and nobody there */
   lines?: number;
+  /** stones that lie on seven lines and stay there, row by row: `a` for whoever began, `b` for the other */
+  stones?: string;
+  /** the points of a shape among them, which the red thread goes around */
+  tied?: number[];
   scene?: SceneId;
   pieces?: PiecesId;
 }
@@ -24,6 +28,8 @@ export const SIGHTS: Record<string, Sight> = {
   dabancheng: { game: 'P1M6S5GiWi8iNex3IHgH3vH3URCV99Zh', scene: 'loess', pieces: 'shard' },
   ningxia: { game: 'PZZoCoFKSnhAyv0hQw1xqPxV2a7Gzo54NAbA' },
   tongguan: { game: 'PFkHNZV2TVWdXpiSZZlhJL' },
+  // the board that Salmi has drawn: all stones are down, and the pebbles have five of them in four squares
+  frunze: { stones: 'ababbbb' + 'babbaaa' + 'aaabbab' + 'bbbaaba' + 'aaabaab' + 'bbabbba' + 'aabaaba', tied: [19, 25, 27, 32, 33], scene: 'loess', pieces: 'stone' },
   // eleven lines in the stone floor of a cave, and nobody knows who played there
   longmen: { lines: 11, scene: 'slate' },
   // under a tree
@@ -57,22 +63,22 @@ export function visit(id: string) {
   void stage.setPieces(s.pieces ?? pieces);
   put(s, DRAW);
 
-  function put({ game, lines }: Sight, seconds: number) {
+  function put({ game, lines, stones, tied }: Sight, seconds: number) {
     const g = game && unpack(desk, game);
-    if (g) {
-      const go = () => mine === turn && goOnAlone(g.setup, g.actions);
-      if (!lay(g.setup.rule, seconds) || !seconds) return void go();
-      // The stones wait until the lines are there.
-      leaveMatch();
-      table.clear(g.setup.rule);
-      setTimeout(go, seconds * 1000);
-      return;
-    }
-    leaveMatch();
     const { engine } = presetById('qifang')!;
-    const rule = lines ? { ...engine, cols: lines, rows: lines } : null;
-    table.clear(rule ?? engine);
-    lay(rule, seconds);
+    const rule = g ? g.setup.rule : lines ? { ...engine, cols: lines, rows: lines } : stones ? engine : null;
+    const fill = () => {
+      if (mine !== turn) return;
+      if (g) return goOnAlone(g.setup, g.actions);
+      leaveMatch();
+      table.clear(rule ?? engine, Array.from(stones ?? '', (c) => 'ab'.indexOf(c) + 1), seconds && 0.5);
+      if (tied) setTimeout(() => mine === turn && stage.play([{ t: 'form', cells: tied, by: tied[0], big: true }]), 1100);
+    };
+    if (!lay(rule, seconds) || !seconds || !(g || stones)) return fill();
+    // The stones wait until the lines are there.
+    leaveMatch();
+    table.clear(rule!);
+    setTimeout(fill, seconds * 1000);
   }
 }
 

@@ -77,6 +77,16 @@ export const DIG = {
       from: T('[《潼关县志》](@tongguan)，1992年', '[Tongguan county gazetteer](@tongguan), 1992'),
     },
     {
+      id: 'frunze',
+      when: T('1971年', '1971'),
+      where: T('中亚', 'Central Asia'),
+      text: T(
+        '苏尚洛用俄文写《东干人》，里头有它。盘是七道、九道的，先丢的多一子；丢满了，后丢的先拿掉他两子，再互相往下掐。五个子占两个方，叫“腰两方”；占四个方，叫“五角子”。有这么一盘：石子有个五角子，苇秆有个腰两方，苇秆先动手，打散那个五角子，就能赢。为啥能赢，没说。',
+        'It has a place in Sushanlo’s Russian book on the Dungans. The board has seven lines or nine, and whoever begins has one piece more. Once the board is full, the other side first takes two of them away, and then they take from each other. Five pieces in two squares are called “two squares with a waist”, five in four squares “five corners”. In one position the pebbles have the five corners and the reeds the waist. If the reeds are first and break up the five corners, they can win. Why, it does not say.',
+      ),
+      from: T('[萨尔米](@salmi)转述，2006年', 'As told by [Olli Salmi](@salmi), 2006'),
+    },
+    {
       id: 'longmen',
       when: T('1936年以前', 'Before 1936'),
       where: T('洛阳龙门石窟', 'Longmen\u00a0Caves, Luoyang'),
@@ -140,7 +150,7 @@ export const DIG = {
 
 /** What the game is called, and where. All of these are in docs/rules-research.md. */
 export const NAMES: { name: string; where: Text; sound: string }[] = [
-  { name: '丢方', where: T('周至、礼泉、乾县、武功', 'Zhouzhi, Liquan, Qianxian, Wugong'), sound: 'diūfāng' },
+  { name: '丢方', where: T('周至、礼泉、乾县、武功、中亚', 'Zhouzhi, Liquan, Qianxian, Wugong, Central Asia'), sound: 'diūfāng' },
   { name: '丁方', where: T('宝鸡、渭城、淳化', 'Baoji, Weicheng, Chunhua'), sound: 'dīngfāng' },
   { name: '盯方', where: T('咸阳、泾阳、蒲城', 'Xianyang, Jingyang, Pucheng'), sound: 'dīngfāng' },
   { name: '顶方', where: T('白水、富平、旬邑、户县', 'Baishui, Fuping, Xunyi, Huxian'), sound: 'dǐngfāng' },
@@ -276,8 +286,8 @@ export const MISSING: { id: string; what: Text; text: Text }[] = [
     id: 'book',
     what: T('东干人咋下', 'How the Dungans play'),
     text: T(
-      '苏尚洛的《东干人》，1971年在伏龙芝出的俄文书，写了那边的下法。我们只见到[萨尔米](@salmi)摘的几句。',
-      'Sushanlo’s book on the Dungans, in Russian, Frunze 1971, describes their rules. We know only the few lines that [Olli Salmi](@salmi) quotes.',
+      '苏尚洛的书，1971年在伏龙芝出的，我们没见着，只知道[萨尔米](@salmi)转述的几句：咋丢，写了；一方掐几子，子咋走，咋算赢，都没有。那边还分两样下法，“长方”和“生死打断”。差在哪搭？',
+      'We have not seen Sushanlo’s book, printed in Frunze in 1971, only what [Olli Salmi](@salmi) tells of it: how the pieces are set, but not how many a square takes, how they move or who has won. And there are two ways to play it, one called “the long game”, the other “to the death”. What sets them apart?',
     ),
   },
 ];
