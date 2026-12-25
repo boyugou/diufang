@@ -1,5 +1,5 @@
 import type { Side } from '../engine/engine';
-import type { PieceId, SceneId } from '../scene/types';
+import type { PiecesId, SceneId } from '../scene/types';
 import { Ambience } from './ambience';
 import type { Cue } from './board';
 import { Desk } from './desk';
@@ -19,7 +19,7 @@ export class Player {
   private shelf: Shelf;
   private ambience: Ambience;
   private scene: SceneId = 'loess';
-  private pieces: PieceId = 'stone';
+  private pieces: PiecesId = 'stone';
   private listening = false;
 
   constructor(
@@ -46,7 +46,7 @@ export class Player {
     });
   }
 
-  setScene(scene: SceneId, pieces: PieceId) {
+  setScene(scene: SceneId, pieces: PiecesId) {
     this.scene = scene;
     this.pieces = pieces;
     this.desk.board.send.gain.value = ECHO[scene];

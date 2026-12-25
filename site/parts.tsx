@@ -192,8 +192,8 @@ export const Printed = ({ name, words }: { name: 'board' | 'ask'; words: Record<
 );
 
 /**
- * What somebody said, and who. In Chinese it is written upright, in columns that end with a comma or where the text has
- * a |. Upright writing has quotation marks of its own, and its commas stand at the upper right.
+ * What somebody said, and who. In Chinese it is written upright, in columns that end with a comma or, if the text has
+ * any, where there is a |. Upright writing has quotation marks of its own, and its commas stand at the upper right.
  */
 export const Quote = ({ text, from }: { text: string; from: string }) => (
   <figure>
@@ -201,7 +201,7 @@ export const Quote = ({ text, from }: { text: string; from: string }) => (
       {text
         .replace(/“/g, '『')
         .replace(/”/g, '』')
-        .split(/(?<=，)|\|/)
+        .split(text.includes('|') ? '|' : /(?<=，)/)
         .map((column) => (
           <span>{column.split(/([，、])/).map((part, i) => (i % 2 ? <i class="mark">{part}</i> : part))}</span>
         ))}

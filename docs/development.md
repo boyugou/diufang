@@ -73,8 +73,8 @@ Generated files are committed together with what they come from.
 | `engine/tests/reference.rs` | a second, plain rules engine, only there to be compared with |
 | `models/`, `src/nets/` | the full weights from training (not in the repository) and the packed ones that ship |
 | `src/engine/` | the engine from TypeScript, the encoding of rules in `rules.ts`, the search on several threads in `ai.ts`, `pool.ts` and `split.ts`, the six levels in `levels.ts` |
-| `src/game/` | everything that does not care about the interface: one game on the board `table.ts`, a match `match.ts`, a match with a friend `friend.ts`, lessons `lesson.ts`, puzzles `solve.ts`, reviews `review.ts`, written games `notation.ts`, what the game book can tell `book.ts`, all that is stored in the browser `store.ts`, and the same packed for another device `archive.ts` |
-| `src/content/` | what people read: rules, lessons, puzzles, glossary. `puzzles.json` is written by `lab puzzles`, never by hand |
+| `src/game/` | everything that does not care about the interface: one game on the board `table.ts`, a match `match.ts`, a match with a friend `friend.ts`, lessons `lesson.ts`, puzzles `solve.ts`, reviews `review.ts`, written games `notation.ts`, what the game book can tell `book.ts`, the boards that lie on the ground beside the history `past.ts`, all that is stored in the browser `store.ts`, and the same packed for another device `archive.ts` |
+| `src/content/` | what people read: rules, lessons, puzzles, glossary, and in `tradition.ts` the history of the game. `puzzles.json` is written by `lab puzzles`, never by hand |
 | `src/scene/` | the picture in 3D: `stage.ts` runs it, `ground/`, `props/`, `pieces/`, `env/` for light and sky, `marks.ts` for the marks in the ground, `pace.ts` for how much a machine can draw |
 | `src/audio/` | sound, all of it calculated, nothing recorded |
 | `src/net/` | two devices, directly connected: codes, QR codes, coming back after a break, the messages. `session.ts` guards one principle: each side decides only what is its own to decide. A move, a resignation or a clock in the other one's name is not accepted |
@@ -87,7 +87,7 @@ Generated files are committed together with what they come from.
 | `src/launch.ts` | the picture that an iPhone or iPad shows while the game starts from its home screen |
 | `android/` | the Android app: a WebView, plus vibration, saving files and the back button |
 | `apple/` | one app for Mac, iPhone and iPad: a window with the web version in it, see [apple.md](apple.md) |
-| `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, stories, sources and glossary come from `src/content/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx` |
+| `site/` | the website, as HTML written at build time, and complete without a program. `make.tsx` lists its pages, `texts/` holds what they say, one file per language, and `languages.ts` lists the languages: menu, paths and `hreflang` follow from it. Rules, history, sources and glossary come from `src/content/`. The photographs are taken in the scenes of the game, by `pictures.mjs` in `studio.html`; other drawings of boards come from `board.tsx` |
 | `dev/` | pages to look at one thing alone: ground, stones, props, sound, engine, connection. `npm run dev`, then `/dev/<name>.html` |
 
 The rules exist only in Rust. The interface asks the engine what is allowed. **Never write rules in TypeScript.**

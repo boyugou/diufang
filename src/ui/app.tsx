@@ -22,6 +22,7 @@ import { RubbingPage } from './rubbing';
 import { RulesPage } from './rules';
 import { SettingsPage } from './settings';
 import { SetupPage } from './setup';
+import { StoryPage } from './tradition';
 import { toast, Toasts } from './toast';
 
 const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
@@ -29,6 +30,7 @@ const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
   setup: SetupPage,
   game: GamePage,
   rules: RulesPage,
+  story: StoryPage,
   learn: LearnPage,
   puzzles: PuzzlesPage,
   records: RecordsPage,
@@ -40,7 +42,7 @@ const PAGES: Record<Page, (p: { id?: string }) => preact.JSX.Element | null> = {
 };
 
 /** Pages that lie beside the board as a sheet of paper, and sound like one when they come and go. */
-const SHEETS: Page[] = ['setup', 'rules', 'learn', 'puzzles', 'records', 'settings', 'online', 'moving'];
+const SHEETS: Page[] = ['setup', 'rules', 'story', 'learn', 'puzzles', 'records', 'settings', 'online', 'moving'];
 
 /** Keeps the page that is leaving on screen while it fades. */
 export function App() {

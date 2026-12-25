@@ -6,6 +6,8 @@ import type { Side } from '../engine/engine';
 
 export type SceneId = 'loess' | 'snow' | 'lamp' | 'slate' | 'brick';
 export type PieceId = 'stone' | 'pit' | 'date' | 'yunzi';
+/** All that can lie there. Pebbles against broken pottery are seen only in the history of the game. */
+export type PiecesId = PieceId | 'shard';
 export type Quality = 'low' | 'mid' | 'high';
 
 /** What the lines on the ground look like. */
@@ -32,7 +34,7 @@ export type Piece = THREE.Mesh & {
 };
 
 export interface PieceSet {
-  readonly id: PieceId;
+  readonly id: PiecesId;
   /** `seed` picks shape, tint and markings. The same seed always gives the same piece. */
   make(side: Side, seed: number): Piece;
   /** Frees what belongs to this piece alone. */

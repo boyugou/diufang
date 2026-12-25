@@ -34,6 +34,7 @@ export function HomePage() {
     { page: 'learn', label: L('学棋', 'Learn') },
     { page: 'puzzles', label: L('残局', 'Puzzles') },
     { page: 'rules', label: L('规矩', 'Rules') },
+    { page: 'story', label: L('来历', 'Origins') },
     { page: 'records', label: L('棋谱', 'Game book') },
     { page: 'settings', label: L('设置', 'Settings') },
   ];

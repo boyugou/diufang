@@ -6,13 +6,14 @@ import { dates, ginkgos } from './pieces/date';
 import { pits, shards } from './pieces/pit';
 import { pebbles, twigs } from './pieces/stone';
 import { surface, type Kind } from './pieces/surface';
-import type { Crowd, Piece, PieceId, PieceSet, Quality } from './types';
+import type { Crowd, Piece, PieceSet, PiecesId, Quality } from './types';
 
-const SETS: Record<PieceId, [(q: Quality) => Kind, (q: Quality) => Kind]> = {
+const SETS: Record<PiecesId, [(q: Quality) => Kind, (q: Quality) => Kind]> = {
   stone: [pebbles, twigs],
   pit: [pits, shards],
   date: [dates, ginkgos],
   yunzi: [black, white],
+  shard: [pebbles, shards],
 };
 
 /**
@@ -24,7 +25,7 @@ function settle({ r, g, b }: THREE.Color, out: THREE.Color) {
   out.setRGB(Math.sqrt(r) * k, Math.sqrt(g) * k, Math.sqrt(b) * k, THREE.LinearSRGBColorSpace);
 }
 
-export function createPieces(id: PieceId, q: Quality): PieceSet {
+export function createPieces(id: PiecesId, q: Quality): PieceSet {
   const kinds = SETS[id].map((make) => make(q));
   const shapeOf = shapesOf(kinds);
   const materials = new Set<THREE.Material>();

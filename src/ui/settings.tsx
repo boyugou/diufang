@@ -20,6 +20,7 @@ import { Cell, Group, Item, Panel, Pick, Slider, Sure, Switch, type Option } fro
 import { toHome } from './moving';
 import { back, go } from './route';
 import { Scenery } from './scenery';
+import { wrong } from './tell';
 
 const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -248,6 +249,15 @@ export function SettingsPage() {
           <a href={SOURCE} target="_blank" rel="noopener">
             {SOURCE.slice(8)}
           </a>
+        </p>
+        <a class="cell wide" href={wrong()} target="_blank" rel="noopener">
+          {L('哪里不对，跟我们说', 'Something is wrong? Tell us')}
+        </a>
+        <p class="about">
+          {L(
+            '打开的是 GitHub 上的一张表，要有账号才交得上去。版本、浏览器替你填好了，写上去的谁都看得见。没有账号，就给发游戏给你的人说一声，叫他代写。',
+            'This opens a form on GitHub, and handing it in takes an account. Version and browser are filled in for you, and what you write there everybody can read. Without an account, ask whoever gave you the game to write it for you.',
+          )}
         </p>
         <Cell class="wide" aria-expanded={credits.value} onClick={() => (credits.value = !credits.value)}>
           {L('用了谁的东西', 'Credits and licences')}

@@ -41,6 +41,7 @@ const EMPTY_VIEW: View = {
   stones: [0, 0],
   cells: new Uint8Array(),
 };
+const NOTHING: { view: View; board: BoardState } = { view: EMPTY_VIEW, board: { cells: [], hand: [0, 0], lost: [0, 0] } };
 
 /**
  * The board as people handle it: it holds one position and its history, asks the engine
@@ -49,7 +50,7 @@ const EMPTY_VIEW: View = {
  */
 export class Table implements StageInput {
   private start: Uint8Array | null = null;
-  private first: { view: View; board: BoardState } = { view: EMPTY_VIEW, board: { cells: [], hand: [0, 0], lost: [0, 0] } };
+  private first = NOTHING;
   /** what may be done now, in the order of the engine, and once more to look something up */
   private legal: number[] = [];
   private known = new Set<number>();
@@ -143,6 +144,18 @@ export class Table implements StageInput {
     this.settle(o.seconds ?? 0);
   }
 
+  /** Takes everything off a board, also the stones beside it. Nobody can play there. */
+  clear(rule: RuleSpec, seconds = 0) {
+    this.rule = rule;
+    this.start = null;
+    this.engine.setRule(rule);
+    this.first = NOTHING;
+    this.all.value = [];
+    this.shown.value = 0;
+    this.clean();
+    this.settle(seconds, NOTHING.view);
+  }
+
   get actions() {
     return this.all.value.slice(0, this.shown.value).map((s) => s.action);
   }
@@ -211,7 +224,7 @@ export class Table implements StageInput {
   }
 
   private ask() {
-    this.legal = this.engine.actions();
+    this.legal = this.first === NOTHING ? [] : this.engine.actions();
     this.known = new Set(this.legal);
   }
   private cut(n: number) {
@@ -233,10 +246,10 @@ export class Table implements StageInput {
     this.land = null;
     this.wait(null);
   }
-  private settle(seconds: number) {
+  private settle(seconds: number, view = this.engine.view()) {
     this.quiet = Promise.resolve();
     this.moving.value = false;
-    this.view.value = this.engine.view();
+    this.view.value = view;
     this.ask();
     this.stage.arrange(this.board, seconds);
     this.take();

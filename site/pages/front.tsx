@@ -1,3 +1,5 @@
+import { NAMES } from '../../src/content/tradition';
+import { lang, tr } from '../../src/i18n';
 import { Onward, Quote, Seal, Shell } from '../parts';
 import { Photo, SHOTS, file, megabytes, page, placeOf, placing, play, say, srcset, t, to } from '../site';
 
@@ -177,7 +179,7 @@ function Story() {
 }
 
 function Places() {
-  const { front, names } = t();
+  const { front } = t();
   return (
     <section class="places wrap">
       <div class="lead">
@@ -185,13 +187,13 @@ function Places() {
         <p>{front.rules.lead}</p>
       </div>
       <ul class="names">
-        {names.map(([name, where, sound]) => (
+        {NAMES.map(({ name, where, sound }) => (
           <li>
             <b class="slip" lang="zh-CN">
               <span class="d">{name}</span>
             </b>
-            {sound && <i>{sound}</i>}
-            {where.split(/、|, /).map((w) => (
+            {lang.value !== 'zh' && <i>{sound}</i>}
+            {tr(where).split(/、|, /).map((w) => (
               <span>{w}</span>
             ))}
           </li>

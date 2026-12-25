@@ -1,4 +1,4 @@
-import type { PieceId, SceneId } from '../scene/types';
+import type { PiecesId, SceneId } from '../scene/types';
 
 /**
  * What the pieces and the grounds are made of, as far as the ear is concerned.
@@ -73,18 +73,21 @@ function slab(from: number, to: number, step: number, tilt: number) {
   return modes;
 }
 
-export const PIECES: Record<PieceId, readonly [Body, Body]> = {
+/** a river pebble */
+const PEBBLE: Body = { contact: 0.0001, weight: 1, bounce: 0.35, swings: 40, longest: 0.03, modes: [[1850, 0.5], [2950, 1], [3700, 0.6], [4600, 0.7], [6900, 0.35]] };
+/** a shard of grey roof tile */
+const SHARD: Body = { contact: 0.00013, weight: 0.8, bounce: 0.25, flop: [0.023, 0.7], swings: 150, longest: 0.12, modes: [[1120, 0.25], [2480, 0.8], [3890, 1], [4730, 0.4], [5650, 0.6], [8200, 0.3]] };
+
+export const PIECES: Record<PiecesId, readonly [Body, Body]> = {
   stone: [
-    // a river pebble
-    { contact: 0.0001, weight: 1, bounce: 0.35, swings: 40, longest: 0.03, modes: [[1850, 0.5], [2950, 1], [3700, 0.6], [4600, 0.7], [6900, 0.35]] },
+    PEBBLE,
     // a dry twig
     { contact: 0.00022, weight: 0.25, bounce: 0.32, flop: [0.019, 0.8], swings: 55, longest: 0.09, modes: [[880, 0.4], [1480, 1], [2260, 0.35], [3150, 0.6], [5200, 0.3]] },
   ],
   pit: [
     // an apricot stone: a hollow woody shell
     { contact: 0.00016, weight: 0.35, bounce: 0.42, swings: 52, longest: 0.06, modes: [[1300, 0.35], [2250, 1], [2840, 0.4], [3700, 0.6], [5900, 0.3]] },
-    // a shard of grey roof tile
-    { contact: 0.00013, weight: 0.8, bounce: 0.25, flop: [0.023, 0.7], swings: 150, longest: 0.12, modes: [[1120, 0.25], [2480, 0.8], [3890, 1], [4730, 0.4], [5650, 0.6], [8200, 0.3]] },
+    SHARD,
   ],
   date: [
     // a dried date: leathery, no click at all
@@ -97,6 +100,7 @@ export const PIECES: Record<PieceId, readonly [Body, Body]> = {
     { contact: 0.000085, weight: 0.7, bounce: 0.25, flop: [0.007, 0.6], swings: 125, longest: 0.08, modes: [[2720, 0.5], [3460, 0.35], [4350, 1], [5480, 0.5], [6650, 0.6], [8150, 0.35], [9300, 0.35]] },
     { contact: 0.00008, weight: 0.65, bounce: 0.25, flop: [0.006, 0.6], swings: 125, longest: 0.08, modes: [[2960, 0.5], [3790, 0.35], [4720, 1], [5930, 0.5], [7250, 0.6], [8800, 0.35], [10100, 0.35]] },
   ],
+  shard: [PEBBLE, SHARD],
 };
 
 /** What a line is drawn with: a dry branch, a chisel, a piece of chalk. */

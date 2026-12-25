@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Side } from '../engine/engine';
 import { signs } from './names';
-import type { Clear, Piece, PieceId } from './types';
+import type { Clear, Piece, PiecesId } from './types';
 
 /** Repeatable pseudo-random numbers, so a pile looks the same after every reload. */
 export function rand(seed: number) {
@@ -413,7 +413,7 @@ export class Layout {
    * Where the last of these stones comes to lie, on top of the others of its heap. A stone does not move
    * when more are put there or are taken away again.
    */
-  spot(holder: Side, taken: boolean, kind: PieceId, stones: Piece[]): Spot {
+  spot(holder: Side, taken: boolean, kind: PiecesId, stones: Piece[]): Spot {
     const h = this.heap(holder, taken);
     const { size } = this;
     const which = `${holder} ${taken}`;

@@ -17,7 +17,7 @@ import { shadeUniforms } from './shade';
 import { type BoardState, type Hold, type StageEvent, Stones } from './stones';
 import { Thread, threadTexture } from './thread';
 import { inOut, Timeline } from './timeline';
-import type { BoardSpec, PieceId, PieceSet, Quality, SceneId } from './types';
+import type { BoardSpec, PieceId, PieceSet, PiecesId, Quality, SceneId } from './types';
 
 export type { BoardState, Hold, StageEvent } from './stones';
 
@@ -131,11 +131,12 @@ export class Stage {
   private aimed: number | null = null;
   /** What is seen through the glass, if the finger is on that. */
   private through: ((s: Spot) => Spot) | null = null;
-  private board: BoardSpec = { cols: 7, rows: 7, palace: false, corners: true };
+  /** null while the ground is bare */
+  private board: BoardSpec | null = { cols: 7, rows: 7, palace: false, corners: true };
 
   constructor(
     private host: HTMLElement,
-    private o: Picture & { scene: SceneId; pieces: PieceId },
+    private o: Picture & { scene: SceneId; pieces: PiecesId },
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: o.quality === 'low' ? 'default' : 'high-performance' });
     this.renderer.shadowMap.enabled = true;
@@ -317,8 +318,15 @@ export class Stage {
   }
   private waiting: { frames: number; done(): void } | null = null;
 
-  /** Fades out, changes the place, and comes back when everything there is ready. */
-  async setScene(id: SceneId) {
+  get place() {
+    return this.o.scene;
+  }
+
+  /**
+   * Fades out, changes the place, and comes back when everything there is ready. Other pieces, and whatever
+   * else `unseen` changes, are there when the picture comes back.
+   */
+  async setScene(id: SceneId, pieces = this.o.pieces, unseen?: () => void) {
     if (id === this.o.scene) return;
     this.o.scene = id;
     const { style } = this.canvas;
@@ -332,6 +340,9 @@ export class Stage {
       if (this.titled) void this.setTitle(this.titled);
       this.relight();
       this.stones.soil();
+      this.o.pieces = pieces;
+      await this.dress();
+      unseen?.();
       this.slow.clear();
       await this.settleIn();
       this.awake = 3;
@@ -341,19 +352,22 @@ export class Stage {
     style.opacity = '1';
   }
 
-  setPieces(id: PieceId): Promise<void> {
+  setPieces(id: PiecesId): Promise<void> {
     this.o.pieces = id;
-    return this.inTurn(async () => {
-      if (this.o.pieces !== id || this.stones.set.id === id) return; // another was chosen meanwhile
-      const set = createPieces(id, this.tier);
-      await this.env.admit(samples(set, this.stones.many));
-      this.stones.dress(set, this.stones.many);
-      // Other pieces do not lie on each other in the same way.
-      this.time.finish();
-      this.stones.tidy();
-      this.relight();
-      this.awake = 3;
-    });
+    return this.inTurn(() => this.dress());
+  }
+  /** Lays down the pieces that were chosen last. */
+  private async dress() {
+    const id = this.o.pieces;
+    if (this.stones.set.id === id) return;
+    const set = createPieces(id, this.tier);
+    await this.env.admit(samples(set, this.stones.many));
+    this.stones.dress(set, this.stones.many);
+    // Other pieces do not lie on each other in the same way.
+    this.time.finish();
+    this.stones.tidy();
+    this.relight();
+    this.awake = 3;
   }
 
   /** The lines of the board are closer together than usual, for there are more than eight. */
@@ -374,16 +388,19 @@ export class Stage {
     });
   }
 
-  /** Draws a board on the ground, stroke by stroke if `draw` seconds are given. */
-  setBoard(b: BoardSpec, draw = 0) {
+  /** Draws a board on the ground, stroke by stroke if `draw` seconds are given. `null` rubs out the one that is there. */
+  setBoard(b: BoardSpec | null, draw = 0) {
     this.board = b;
-    this.layout.board = { cols: b.cols, rows: b.rows };
-    this.dust.size = this.layout.size;
-    this.gather();
-    this.names.setBoard(b);
-    this.makeRoom();
-    this.env.setClear(this.layout.clear());
-    this.reframe(0.9);
+    if (b) {
+      this.layout.board = { cols: b.cols, rows: b.rows };
+      this.dust.size = this.layout.size;
+      this.gather();
+      this.names.setBoard(b);
+      this.makeRoom();
+      this.env.setClear(this.layout.clear());
+      this.reframe(0.9);
+    }
+    this.names.show(!!b && this.layout.named);
     return this.env.setBoard(b, {
       draw: this.o.still ? 0 : draw,
       onStroke: (at, start, seconds, wiping) => {
@@ -397,7 +414,7 @@ export class Stage {
   setNames(on: boolean) {
     if (on === this.layout.named) return;
     this.layout.named = on;
-    this.names.show(on);
+    this.names.show(on && !!this.board);
     this.reframe(0.6);
   }
 

@@ -1,0 +1,78 @@
+/*
+ * Where the game comes from: the chapters are those of the rules (rules.css). A shaft goes down beside the
+ * years, and a pebble hangs in it where one is reading.
+ */
+
+.past.read > header { padding: 8px 6px 8px 20px; align-items: center; }
+.past .lead > p { font-size: 29px; line-height: 1.35; }
+[data-lang='en'] .past .lead > p { font-size: 27px; }
+.past.read .text p { font-size: 15.5px; color: rgb(245 241 233 / 0.86); }
+.past .text small { display: block; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
+.past h3 { font: 400 23px/1.35 var(--display); letter-spacing: 0.04em; }
+[data-lang='en'] .past h3 { letter-spacing: 0; }
+.past ol, .past ul { margin: 0; padding: 0; list-style: none; }
+.past ol li { text-align: inherit; }
+
+/* ---- down through the years ---- */
+
+.past .shaft { position: relative; padding-top: 12px; --out-by: 36px; }
+[data-lang='en'] .past .shaft { padding-left: 36px; --out-by: 0px; }
+.past .shaft ol { position: relative; }
+.past .shaft li { position: relative; padding: 18px 0 20px; font-size: inherit; color: inherit; }
+/* Filled where something is on record, hollow where there is only a legend, as in the notes on a set of rules. */
+.past .shaft li::before { content: ''; position: absolute; left: calc(var(--at) - 5px); top: 36px; width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid var(--white); background: var(--white); }
+.past .shaft .legends li::before { top: 26px; background: #14120f; border-color: var(--soft); }
+.past .shaft, .past .shaft li { --at: calc(10px - var(--out-by) - var(--gutter, 0px)); }
+[data-lang='en'] .past .shaft { --gutter: 0px; }
+[data-lang='en'] .past .shaft li { --at: -26px; }
+.past .shaft h3 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+.past .shaft h3 b { font-size: 44px; line-height: 1; font-weight: 400; letter-spacing: 0; }
+.past .shaft .then { padding: 20px 0 6px; font-size: 26px; }
+.past .shaft .legends h3 { font-size: 21px; }
+.past .shaft .legends p { padding: 2px 0; }
+.past.read .shaft .end { padding-top: 18px; font: 400 23px/1.4 var(--display); color: var(--white); }
+
+/* The line of the shaft, which nobody has followed to its end. */
+.past .ride { position: absolute; z-index: 1; top: 40px; bottom: 0; left: calc(10px - var(--out-by)); width: 0; }
+.past .ride::before { content: ''; position: absolute; left: -0.75px; top: 0; bottom: 0; width: 1.5px; background: linear-gradient(var(--faint), var(--faint) 55%, transparent); }
+/* As far down as LINE in tradition.tsx. */
+.past .ride .pebble { position: sticky; display: block; top: calc(36% - 12px); margin-left: -13.5px; }
+
+/* ---- what it is called ---- */
+
+.past .called { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); column-gap: 18px; padding-top: 10px; }
+.past .called li { padding: 11px 0 12px; border-top: 1px solid var(--rule); font-size: inherit; color: inherit; }
+.past .called b { font: 400 27px/1.2 var(--display); letter-spacing: 0.06em; }
+.past .called i { margin-left: 8px; font-style: normal; font-size: 14px; color: var(--soft); }
+
+/* ---- what people say: a scroll of columns, which goes on in the next row ---- */
+
+.past .voices { padding-top: 30px; }
+.past .voices h3 { position: relative; z-index: 0; width: -webkit-fit-content; width: -moz-fit-content; width: fit-content; margin-bottom: 16px; padding: 3px 14px 4px; font-size: 20px; color: var(--ink); }
+.past .voices h3::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 3px solid transparent; background: var(--paper) padding-box; border-image: url(../assets/ui/bare.webp) 48 fill / 24px / 0 repeat; }
+.past .voices figure { margin: 0; padding: 0 0 26px; }
+.past .voices blockquote { margin: 0; font: 400 23px/1.35 var(--display); color: var(--white); }
+.past .voices figcaption { padding-top: 6px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
+[data-lang='zh'] .past .voices { display: flex; flex-flow: row-reverse wrap; align-items: flex-start; gap: 34px 16px; }
+[data-lang='zh'] .past .voices h3 { writing-mode: vertical-rl; margin: 0; padding: 12px 4px 10px; line-height: 1.2; letter-spacing: 0.1em; }
+[data-lang='zh'] .past .voices figure { display: flex; flex-direction: row-reverse; padding: 0; }
+[data-lang='zh'] .past .voices blockquote { writing-mode: vertical-rl; white-space: nowrap; line-height: 1.45; letter-spacing: 0.1em; }
+[data-lang='zh'] .past .voices blockquote span { display: block; }
+[data-lang='zh'] .past .voices blockquote i { position: relative; left: 0.56em; top: -0.68em; font-style: normal; }
+[data-lang='zh'] .past .voices figcaption { writing-mode: vertical-rl; white-space: nowrap; padding: 3.6em 0 0; line-height: 1.5; letter-spacing: 0.06em; }
+
+/* ---- what is missing ---- */
+
+.past .wanted li { padding: 16px 0 14px; border-top: 1px solid var(--rule); font-size: inherit; color: inherit; }
+.past .wanted h3 { padding-bottom: 2px; }
+
+@media (max-aspect-ratio: 21/20) {
+  .past.read > header { padding-left: 16px; }
+  .past .lead > p, [data-lang='en'] .past .lead > p { font-size: 26px; }
+}
+/* Where there is little height, all of it goes to the page. */
+@media (max-aspect-ratio: 21/20) and (max-height: 740px), (max-height: 520px) and (min-aspect-ratio: 21/20) {
+  .past.read > header { padding-top: 0; padding-bottom: 0; }
+  .past .shaft h3 b { font-size: 38px; }
+  .past .shaft li::before { top: 33px; }
+}

@@ -20,6 +20,8 @@
 .rules .book { padding: 0 20px 44px; line-height: 1.85; }
 .rules .book p, .rules .book small, .rules .book li { text-wrap: pretty; }
 [data-lang='zh'] .rules .book p, [data-lang='zh'] .rules .book li { text-align: justify; }
+/* Safari makes all lines shorter to have a longer last one, and then pulls them apart again. */
+@supports (font: -apple-system-body) { [data-lang='zh'] .rules .book p, [data-lang='zh'] .rules .book li { text-wrap: wrap; } }
 [data-lang='en'] .rules .book { line-height: 1.6; }
 
 .rules .chapter { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 20px 0 24px; border-top: 1px solid var(--rule); }

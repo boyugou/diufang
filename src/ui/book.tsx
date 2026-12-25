@@ -8,8 +8,11 @@ import { Cell } from './kit';
 /** A chapter is being read once its title is this close to the top; none is shorter. */
 const LINE = 110;
 
-/** Knows which chapter of a long page is being read, and turns to another one. */
-export function useReading<P extends string>(first: P) {
+/**
+ * Knows which chapter of a long page is being read, and turns to another one. Where the pieces are short, the eye
+ * follows them down the page: `share` says how far down it rests.
+ */
+export function useReading<P extends string>(first: P, share = 0) {
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(first);
   // The last chapters may be too short to reach the top, so one that was asked for counts
@@ -22,7 +25,7 @@ export function useReading<P extends string>(first: P) {
     const box = ref.current;
     // A text that is still rolling when its page goes away reports once more.
     if (asked.current || !box) return;
-    const line = box.getBoundingClientRect().top + LINE * grown;
+    const line = box.getBoundingClientRect().top + Math.max(LINE, box.clientHeight * share) * grown;
     const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
     const reached = box.scrollTop < 8 ? [] : parts().filter((p) => end || p.getBoundingClientRect().top <= line);
     setAt(reached.length ? (reached[reached.length - 1].dataset.part as P) : first);

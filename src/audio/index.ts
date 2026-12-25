@@ -1,5 +1,5 @@
 import type { Side } from '../engine/engine';
-import type { PieceId, SceneId } from '../scene/types';
+import type { PiecesId, SceneId } from '../scene/types';
 import { Player } from './player';
 import { openWorkshop } from './workshop';
 
@@ -50,7 +50,7 @@ export interface Audio {
   unlock(): void;
   play(name: SoundName, o?: PlayOptions): void;
   /** What the pieces and ground are made of, and which ambience to fade to. */
-  setScene(scene: SceneId, pieces: PieceId): void;
+  setScene(scene: SceneId, pieces: PiecesId): void;
   setVolume(effects: number, ambience: number): void;
   /** Fades out when the page is hidden, back in when it returns. */
   suspend(hidden: boolean): void;
@@ -60,7 +60,7 @@ export interface Audio {
 class Live implements Audio {
   private player: Player | null = null;
   private ctx: AudioContext | null = null;
-  private scene: [SceneId, PieceId] = ['loess', 'stone'];
+  private scene: [SceneId, PiecesId] = ['loess', 'stone'];
   private volume: [number, number] = [1, 1];
   private hidden = false;
   private closing = 0;
@@ -107,7 +107,7 @@ class Live implements Audio {
     if (this.ctx.state === 'running' || performance.now() - this.woken < 400) this.player!.play(name, o);
   }
 
-  setScene(scene: SceneId, pieces: PieceId) {
+  setScene(scene: SceneId, pieces: PiecesId) {
     this.scene = [scene, pieces];
     this.player?.setScene(scene, pieces);
   }

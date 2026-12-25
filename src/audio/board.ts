@@ -1,11 +1,11 @@
-import type { PieceId, SceneId } from '../scene/types';
+import type { PiecesId, SceneId } from '../scene/types';
 import type { Side } from '../engine/engine';
 import { about, rand, smooth, Take, wander, type Samples } from './dsp';
 import { FLOORS, PIECES, type Body, type Drag, type Floor, type Material } from './materials';
 
 export interface Cue {
   scene: SceneId;
-  pieces: PieceId;
+  pieces: PiecesId;
   side: Side;
   /** seconds a slide, a scratch or a wipe lasts */
   duration: number;

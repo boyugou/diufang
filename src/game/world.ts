@@ -81,13 +81,14 @@ export function adopt() {
 }
 
 let drawn = '';
-/** Draws the board for a rule set, unless it is already on the ground. */
-export function lay(r: RuleSpec, seconds = 0) {
-  const b = boardOf(r);
+/** Draws the board for a rule set, unless it is already on the ground. `null` leaves the ground bare. True if there was something to do. */
+export function lay(r: RuleSpec | null, seconds = 0): boolean {
+  const b = r && boardOf(r);
   const key = JSON.stringify(b);
-  if (key === drawn) return;
+  if (key === drawn) return false;
   drawn = key;
   void stage.setBoard(b, seconds);
+  return true;
 }
 
 /** The game that was over when its board was needed for something else. */
@@ -160,12 +161,21 @@ export function takeUp(r: GameRecord) {
 /** A slow game of the engine against itself, for the home page. */
 export function startIdle() {
   if (match.value?.idle) return;
-  stage.loud = 0.3;
   const rule = PRESETS[0];
   lay(rule.engine);
-  const m = new Match(table, { ruleId: rule.id, rule: rule.engine, seats: [{ kind: 'ai', level: 4 }, { kind: 'ai', level: 4 }], clock: null }, ai, null, true);
+  open(alone({ ruleId: rule.id, rule: rule.engine, seats: [{ kind: 'ai', level: 4 }, { kind: 'ai', level: 4 }], clock: null }));
+}
+function alone(setup: Setup, actions?: number[]) {
+  stage.loud = 0.3;
+  const m = new Match(table, setup, ai, actions ? { setup, actions, left: [0, 0], hints: 0, undos: 0 } : null, true);
   m.pace = 1.1;
-  open(m);
+  return m;
+}
+/** The same behind another page, with a game that is under way. One that was over before can still be laid out again. */
+export function goOnAlone(setup: Setup, actions: number[]) {
+  const before = last;
+  open(alone(setup, actions));
+  last = before;
 }
 
 /** Lays the last finished game out again, for whoever comes back from looking at it. False if there is none. */

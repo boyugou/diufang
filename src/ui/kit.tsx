@@ -27,6 +27,13 @@ export function Seal({ class: c, children, ...rest }: ButtonProps) {
   );
 }
 
+/** The same where it leads out of the app. */
+export const SealLink = ({ href, children }: { href: string; children: ComponentChildren }) => (
+  <a class="seal" data-sound="stamp" href={href} target="_blank" rel="noopener">
+    <span>{children}</span>
+  </a>
+);
+
 /** A field of a rubbing that can be pressed. */
 export function Cell({ class: c, children, ...rest }: ButtonProps) {
   return (

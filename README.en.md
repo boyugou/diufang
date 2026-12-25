@@ -8,7 +8,7 @@ A board game from the fields of Guanzhong, the plain around Xi’an in northwest
 
 Play against the machine, against somebody beside you, or against a friend far away. It is free, without advertisements and without accounts.
 
-**[Play it now](https://boyugou.github.io/diufang/play/)** · [Where it comes from, how it is played, and a board to print](https://boyugou.github.io/diufang/en/)
+**[Play it now](https://boyugou.github.io/diufang/play/)** · [See the website, with a board to print](https://boyugou.github.io/diufang/en/)
 
 Many older people in Guanzhong know this game, and very little of it was ever written down. We have gathered what is on record, with its sources, and would like to hear [how it was played where you come from](https://boyugou.github.io/diufang/en/yours/).
 
@@ -30,6 +30,7 @@ The web version can also be played inside WeChat, with a few limits: see [Diufan
 
 - **Six opponents**, from the Kid, who has just learned the game, to the King. They learned it by playing more than three million games against themselves, and they think on your own machine.
 - **Eleven regional rule sets**, from the small board of five lines to the great one of fifteen. Each says which of its details are recorded and which are our additions. If your village plays differently, change a set to suit, with up to fifteen lines each way.
+- **Where it comes from**: layer by layer, from a tournament in 2024 down to the last years of the empire. The ground shows the board and the pieces of the record you are reading. With twenty names for the game, what the players say themselves, and what nobody has found yet, each with its source.
 - **Twelve lessons**, learned by playing.
 - **Puzzles**: one is set out every day, and there are more than three hundred, from a glance to half a day.
 - **Reviews**: a red thread runs through the whole game and shows where it turned, and what would have been better.

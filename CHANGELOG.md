@@ -1,5 +1,15 @@
 # 更新记录 / Changelog
 
+## 1.2.0
+
+- 来历进了游戏，首页上就有。一层一层往下挖，读到哪一条，地上就换成那一条里说的盘和子；还有二十个叫法，会下的人说过的话，和至今没人说得清的事。
+- 关中的志书翻了八十来本，四十四本写到这种棋。各套规矩的出处照着原书重新对过，补了页码。
+- 哪里不对，“设置”里能直接跟我们说。
+
+- The history of the game is in the app now, on the title page. You dig down layer by layer, and the ground shows the board and the pieces of the record you are reading. There are twenty names for the game, what the players say themselves, and what nobody has found yet.
+- We went through some eighty gazetteers of Guanzhong; forty-four mention the game. The sources of every rule set have been compared with the books again, with page numbers.
+- If something is wrong, you can tell us from the Settings.
+
 ## 1.1.0
 
 - 十五方：横竖各十五道，一家一百一十来个子，有些地方下的就是这么大的盘。机器给它从头练过，六个对手、支招、复盘，跟小盘上一样都能用。

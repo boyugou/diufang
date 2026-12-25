@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { SITE } from '../content/credits';
 import { familiar, isOwn } from '../content/own';
 import { describeRule, LORE, type Section } from '../content/rules';
 import { presetById, readRule, type RuleSpec } from '../engine/rules';
 import { choice, saved, type Setup } from '../game/store';
 import { match, stage, takeBoard } from '../game/world';
-import { joint, L, lang, tr } from '../i18n';
+import { joint, L, tr } from '../i18n';
 import { useView } from './app';
 import { ShapeBoard } from './board';
 import { Chapter, Chapters, useReading } from './book';
@@ -15,6 +14,7 @@ import { adopt, edit, Editor, equal, RuleList } from './own';
 import { about, back, go, later, up } from './route';
 import './rules.css';
 import { hush, show, showing } from './show';
+import { Tell } from './tell';
 import { presetText, ruleName, size } from './words';
 
 type Part = Section['id'] | 'story';
@@ -244,17 +244,19 @@ function Story({ id, rule, mine }: { id: string; rule: RuleSpec; mine: boolean }
         </ul>
       </div>
       <Tell>{L('你们那搭下得不一样？', 'Is it played differently where you come from?')}</Tell>
+      <p>
+        {L('这棋是谁想出来的，有多少年了？', 'Who thought of the game, and how long ago?')}
+        {joint('', ' ')}
+        <a
+          href="#/story"
+          onClick={(e) => {
+            e.preventDefault();
+            go('story');
+          }}
+        >
+          {L('往下挖', 'Digging down')}
+        </a>
+      </p>
     </Chapter>
   );
 }
-
-/** The website asks about it, one thing after another. */
-const Tell = ({ children }: { children: string }) => (
-  <p class="tell">
-    {children}
-    {joint('', ' ')}
-    <a href={`${SITE}${lang.value === 'zh' ? '' : 'en/'}yours/`} target="_blank" rel="noopener">
-      {L('给我们说一声', 'Tell us')}
-    </a>
-  </p>
-);

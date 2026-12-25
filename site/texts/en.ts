@@ -131,93 +131,16 @@ const en: Texts = {
     title: 'Where Diufang comes from: who thought of it, and how long ago',
     about: 'Nobody can say. Followed back in time, the trail ends in 1877; beyond that there are only legends. Here is what is on record and what the players say themselves, each with its source.',
     picture: 'A board of five lines by five drawn in the snow, with red dates on one side and ginkgo nuts on the other. Behind it stand a few dry ears of grass and three persimmons capped with snow.',
-    begin: 'Nobody can say.',
-    lead: 'Who thought of it, and how long ago, is in none of the books we have found. We went through nearly eighty gazetteers of Guanzhong. Some forty of them mention the game, each in a few lines; the rest lives with the people who play. What could be copied out is here, and every source is a link. Most of them are in Chinese.',
-    dig: {
-      title: 'Digging down',
-      lead: 'Layer by layer, back in time. The deeper it goes, the fainter the ink, for there is less and less to go by.',
-      layers: [
-        { when: '2024', where: 'Qianyang', text: 'More than thirty people meet for a tournament in the county gymnasium, farmers sent by their townships and people from the county seat. A game lasts thirty minutes. Then the stones are counted, and whoever has more has won.', from: '[Baoji Daily](@baoji2024), 2024' },
-        { when: '2011', where: 'Xi’an', text: 'In the park outside Wenchang Gate, two old men squat over a board in chalk, sticks against pebbles. One is from Huxian. The other has come from the “Shaanxi village” in Kazakhstan. His forefathers left Shaanxi a hundred and fifty years ago, he says, and the children there still know the game. “Haha, now this really is an international game.”', from: '[Sanqin Metropolis Daily](@sanqin), 2011' },
-        { when: '1992', where: 'Dabancheng, Xinjiang', text: 'Two young workers are playing on the ground, broken pottery against pebbles, a quarter of an hour to a game. Watching them is Kōichi Masukawa, a Japanese historian of board games, who has never seen the like. At home he goes through Chinese, European and American books and finds nothing. Five years later he learns that it is called fang.', from: '[Board Game Studies](@longmen), 2002' },
-        { when: '1984', where: 'Ningxia', text: 'Every county plays by its own rules. The sports bureau of Ningxia begins to gather them into one set, and a first tournament is held in Guyuan. In 1986 the game joins the minority games of the region.', from: '[China Radio International](@cri), 2010' },
-        { when: 'Before 1936', where: 'Longmen\u00a0Caves, Luoyang', text: 'A board of eleven lines by eleven is scratched into the stone floor of the Wanfo Cave. It can just be made out in a photograph in a survey published in 1941, which is how we know that it is older than 1936. Two Japanese scholars could not tell what game it was for until they had asked around in Shaanxi. Who made it, nobody knows.', from: '[Board Game Studies](@longmen), 2002' },
-        { when: 'Before 1909', where: 'Baqiao, Xi’an', text: 'Wang Zhijie, from the village of Maduwang, has passed the highest examination and serves at the Ministry of Justice in Beijing. Twice he comes home in mourning, six years in all. When he is not teaching he sits under a tree with his neighbours, playing diufang and chess and telling stories, “with none of the airs of an official”. That was written down nearly a hundred years later, and the book does not say who remembered it.', from: '[Baqiao district gazetteer](@baqiao), 2003' },
-        { when: '1877 to 1882', where: 'Central Asia', text: 'The forefathers of the Dungans flee to Russia and, as the Finnish scholar Olli Salmi has it, take the game with them. There it is called diufang to this day, and written дю\u00a0фон. The board is drawn on the ground with spread fingers, [as it is in Liquan](@lu37), and the stones are bits of reed, pebbles or sheep droppings.', from: '[Olli Salmi](@salmi), 2006' },
-      ],
-      then: 'Below that, there are only legends.',
-      legends: [
-        { when: 'The end of the Ming', where: 'Huainan', text: 'A family of fishermen called Cai thought of it, with a net for a board and shells for stones.', from: '[Anhui News](@huainan), 2022' },
-        { when: 'The Jin dynasty', where: 'Songyuan', text: 'Wanyan Aguda and Wanyan Xiyin made it out of Go.', from: '[Songyuan culture website](@songyuan), 2011' },
-        { when: 'The Han dynasty', where: 'Qianxian', text: 'General Han Xin was working out where to place his troops.', from: '[Xu Yingshe](@qianxian), 2026' },
-      ],
-      rest: 'Many also say that it “[began in Ningxia](@cnr)”, or more exactly [in Jingyuan](@yinchuan). None of these stories comes with any proof. The Baoji county gazetteer is the most honest: “[When it began, there is no finding out](@baojixian).”',
-      end: 'This is as deep as we can dig.',
-    },
     voices: {
       title: 'In their words',
       lead: 'There is little in books and plenty in people’s mouths. This is what they told the newspapers, wrote in books and put on their blogs, in our translation.',
-      groups: [
-        {
-          title: 'Anywhere will do',
-          quotes: [
-            { text: 'At the edge of a field you just squat down, and the eight hundred li of the Qin plain are yours to play on', from: 'Guanzhong. [Kang Laosan](@kang), 2006' },
-            { text: 'At the corners of the village, in winter above all, we would get together and play', from: 'Haiyuan, a farmer. [China Radio International](@cri), 2010' },
-            { text: 'In summer under the tree by the door, in winter at the foot of a sunny wall', from: 'Qianxian. [Xu Yingshe](@qianxian), 2026' },
-            { text: 'Not a village without it, not a young man who could not play', from: 'Baishui, up to the 1950s. [Baishui county gazetteer](@baishui), 1989' },
-          ],
-        },
-        {
-          title: 'Anything will do',
-          quotes: [
-            { text: 'You draw with a finger and find stones of two colours, or whatever there is. It’s easy', from: 'Haiyuan, a farmer. [China Radio International](@cri), 2010' },
-            { text: 'Even sheep droppings can be used as pieces', from: 'Xinjiang. [Tianshan News](@tianshan), 2005' },
-          ],
-        },
-        {
-          title: 'Everything else is forgotten',
-          quotes: [
-            { text: 'It is like commanding a great army. They fight until the sky goes dark, and forget the work they came to do', from: 'Baoji. [Baoji Daily](@baoji2021), 2021' },
-            { text: 'Spread your fingers, draw the board where you are, and fight it out until the dust flies', from: 'Liquan. [Daguo guamin](@lu45)' },
-            { text: 'Once you are playing, you forget all of that', from: 'Jingyuan, a strong player, about his worries. [China Radio International](@cri), 2010' },
-          ],
-        },
-        {
-          title: 'Watching is harder',
-          quotes: [
-            { text: 'Those who watch work harder than those who play', from: 'Baoji. [Baoji Daily](@baoji2021), 2021' },
-            { text: 'You play and I give you advice: we call that diaofang', from: 'Haiyuan, a farmer. [China Radio International](@cri), 2010' },
-            { text: 'That’s how you play it', from: 'What a strong player says of a good move. [Kang Laosan](@kang)' },
-            { text: 'How could you play it like that', from: 'And of a bad one. [Kang Laosan](@kang)' },
-          ],
-        },
-        {
-          title: 'Sayings',
-          quotes: [
-            { text: 'Good or not, take the middle', from: 'Zhoukou. [Zhoukou Evening News](@zhoukou), 2010' },
-            { text: 'Sing a verse and play a game of fang, to ease a young man’s heavy heart', from: 'A song from the south of Ningxia. [China Radio International](@cri), 2010' },
-            { text: 'A patch of ground, a few stones: all of heaven and earth is on the board', from: 'Danfeng, a favourite saying of an old player. [Shangluo Daily](@danfeng), 2025' },
-          ],
-        },
-      ],
     },
     evening: {
       picture: 'The sun is about to set and the shadows are long. A board of seven lines by seven on the loess, the game half played and the players gone. An enamel mug and a rough bowl still stand beside it.',
-      text: 'The sun goes down, you go home to eat, and there is a big bowl of noodles with chilli oil to be slurped down. What could be better!',
-      from: 'Liquan. Lu Yuegang, [Daguo guamin](@lu45)',
     },
     missing: {
       title: 'What is missing',
       lead: 'There are books we have not seen, and things that the books do not say.',
-      items: [
-        { what: 'How surrounding works', text: 'The Zhouzhi gazetteer has only this to say: “[Surrounding follows the rules of Go](@zhouzhi).” Whether stones in a square can be lifted, and whether one may surround while still placing, it does not say.' },
-        { what: 'What the diagonals are for', text: 'May stones move along a slanting line, or do stones in a slanting row count as a line? The gazetteer only says that diagonals are “[mostly used on the board of five](@zhouzhi)”.' },
-        { what: 'What a dragon is worth', text: 'In Zhouzhi a full line is a dragon and “[takes 2 or 3 stones](@zhouzhi)”. When is it two, and when three? Others are plain about it: one in [Longxian](@longxian), two in [Tongguan](@tongguan).' },
-        { what: 'The board of fifteen lines', text: 'People who play it tell us that where they come from the board is that large. The largest in nearly eighty gazetteers has [thirteen lines](@qianxianzhi), in Qianxian. Where else is it played on fifteen, and are the rules the same?' },
-        { what: 'What Xunyi left out', text: 'For the way to play, the Xunyi gazetteer sends its readers to “[chapter eight, section one, of Culture and Arts](@xunyi)”. That part of the book has only five chapters. Is there still a manuscript?' },
-        { what: 'The article from Gucheng', text: 'In 2009 Li Jichao wrote about the game in his village, Gucheng, on a website of Huaxian. It can no longer be opened. Does anybody still have it?' },
-        { what: 'How the Dungans play', text: 'Sushanlo’s book on the Dungans, in Russian, Frunze 1971, describes their rules. We know only the few lines that [Olli Salmi](@salmi) quotes.' },
-      ],
       all: 'What was found on each point, in whose words, and how sure it is, stands in our [notes on the rules](research) (in Chinese).',
     },
     now: { title: 'Do you know the game?', text: 'What the books leave out, somebody old may still know. Next time you are home, ask.', link: 'Tell us', rules: 'The ways to play, one\u00a0by\u00a0one' },
@@ -369,28 +292,5 @@ const en: Texts = {
   },
 
   lost: { title: 'Nothing here', text: 'The page you were looking for is gone, or was never there.', link: 'To the front page' },
-
-  names: [
-    ['丢方', 'Zhouzhi, Liquan, Qianxian, Wugong', 'diūfāng'],
-    ['丁方', 'Baoji, Weicheng, Chunhua', 'dīngfāng'],
-    ['盯方', 'Xianyang, Jingyang, Pucheng', 'dīngfāng'],
-    ['顶方', 'Baishui, Fuping, Xunyi, Huxian', 'dǐngfāng'],
-    ['填方', 'Baoji, Longxian', 'tiánfāng'],
-    ['添方', 'Fengxiang', 'tiānfāng'],
-    ['搭方', 'Huxian, Zhouzhi, Binxian', 'dāfāng'],
-    ['搁方', 'Chang’an, Baqiao, Yan’an', 'gēfāng'],
-    ['下方', 'Huaxian, Qianyang, Ningxia, Xinjiang', 'xiàfāng'],
-    ['栽方', 'Tongguan, Hancheng, Danfeng', 'zāifāng'],
-    ['掐方', 'Huaxian, Qinghai', 'qiāfāng'],
-    ['蹴方', 'Lantian', 'cùfāng'],
-    ['揪方', 'Meixian', 'jiūfāng'],
-    ['摆方', 'Fengxian', 'bǎifāng'],
-    ['点方', 'Xingping', 'diǎnfāng'],
-    ['成方', 'Yan’an', 'chéngfāng'],
-    ['滴方', 'Yan’an', 'dīfāng'],
-    ['结方', 'Yan’an', 'jiéfāng'],
-    ['放六', 'Qingjian', 'fàngliù'],
-    ['插方', 'Huainan, Funan', 'chāfāng'],
-  ],
 };
 export default en;

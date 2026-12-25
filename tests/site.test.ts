@@ -77,10 +77,9 @@ describe('the website', () => {
   it('has texts of the same shape in every language', () => {
     // How many lines something is set in is up to the language.
     const shape = (x: unknown): unknown => (Array.isArray(x) ? (typeof x[0] === 'string' ? 'lines' : x.map(shape)) : typeof x === 'object' ? Object.fromEntries(Object.entries(x!).map(([k, v]) => [k, shape(v)])) : typeof x);
-    const [first, ...others] = LANGUAGES.map((l) => ({ ...l.texts, names: l.texts.names.map(([name]) => name) }));
+    const [first, ...others] = LANGUAGES.map((l) => l.texts);
     for (const o of others) {
       expect(shape(o)).toEqual(shape(first));
-      expect(o.names).toEqual(first.names);
     }
   });
 
