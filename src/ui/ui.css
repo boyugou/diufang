@@ -577,7 +577,7 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
   .over .prompt { flex: 1 1 calc(100% - 90px); }
   .over .shut { order: 1; height: 48px; width: 52px; margin: 0; border: 0; }
   .over .next { order: 2; flex: 1 0 100%; min-width: 0; justify-content: space-between; padding-right: 14px; }
-  .over .next .seal { flex: 1 1 100px; max-width: 170px; min-width: calc(var(--long) * (var(--em) + 0.12) * 24px + 20px); padding: 0 8px; margin-right: 6px; }
+  .over .next .seal { flex: 1 1 100px; max-width: 170px; min-width: min-content; padding: 0 8px; margin-right: 6px; }
   .over .next .cell { padding: 0 9px; }
 }
 @media (max-width: 720px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
