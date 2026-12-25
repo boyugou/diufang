@@ -160,6 +160,7 @@ const SPECIAL: Record<string, Kind> = {
   'src/content/lessons.ts:about': 'below',
   'src/content/own.ts:label': 'label',
   'src/content/phone.ts:save': 'item',
+  'src/content/phone.ts:update': 'button',
   'src/content/tradition.ts:title': 'heading',
   'src/content/tradition.ts:when': 'heading',
   'src/content/tradition.ts:what': 'heading',

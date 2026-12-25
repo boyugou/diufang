@@ -67,3 +67,21 @@ export const languageOf = (id: Lang): Language => LANGUAGES.find((l) => l.id ===
 export const isLang = (x: unknown): x is Lang => LANGUAGES.some((l) => l.id === x);
 /** Whether the texts of a language stand in the source. */
 export const isSource = (id: Lang | null): id is 'zh' | 'en' => id === 'zh' || id === 'en';
+
+/** A language and what it is written in, as `zh Hans`. A browser from Hong Kong says `zh-HK`, and does not mean the characters of the mainland. */
+export function written(tag: string): string | null {
+  try {
+    const { language, script } = new Intl.Locale(tag).maximize();
+    return `${language} ${script}`;
+  } catch {
+    return null;
+  }
+}
+/** Which of ours somebody most likely wants whose browser asks for these: the first that we have, or that stands in for it. */
+export function meant(asked: readonly string[], offered: readonly Lang[]): Lang | undefined {
+  for (const want of asked.map(written)) {
+    const l = want && (offered.find((id) => written(languageOf(id).tag) === want) ?? offered.find((id) => languageOf(id).also?.some((tag) => written(tag) === want)));
+    if (l) return l;
+  }
+  return undefined;
+}
