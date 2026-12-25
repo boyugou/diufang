@@ -88,7 +88,7 @@ final class Screen: UIViewController, Shell, UIGestureRecognizerDelegate {
   func at(deep: Bool, full: Bool, scene: String) {
     self.deep = deep
     self.full = full
-    dark = scene == "lamp"
+    dark = ["kang", "lamp", "lantern"].contains(scene)  // as in android/res/values/theme.xml
     setNeedsStatusBarAppearanceUpdate()
     setNeedsUpdateOfHomeIndicatorAutoHidden()
     setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
