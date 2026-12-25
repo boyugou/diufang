@@ -227,10 +227,13 @@ function say(parts: Part[], values: Values, l: Lang): string {
       return say(own ?? p.cases.other ?? [], Array.isArray(v) ? { ...values, [p.name]: x } : values, l);
     };
     const s = Array.isArray(v) ? chain(v.map(form), p.how, l) : form(v);
-    out += p.capital && (v as Text).is !== 'name' ? (l === 'en' ? s.charAt(0).toUpperCase() : s.charAt(0).toLocaleUpperCase(locale(l))) + s.slice(1) : s;
+    out += p.capital && (v as Text).is !== 'name' ? begun(s, l) : s;
   }
   return out;
 }
+
+/** As a sentence begins with it. Turkish alone has its own rule, i and İ; those of Greek are for whole words in capitals, which lose their accents. */
+const begun = (s: string, l: Lang) => (l === 'tr' ? s.charAt(0).toLocaleUpperCase(l) : s.charAt(0).toUpperCase()) + s.slice(1);
 
 const word = (x: One, l: Lang) => (typeof x !== 'object' ? String(x) : l === 'zh' ? x.zh : l === 'en' ? x.en : tr(x));
 

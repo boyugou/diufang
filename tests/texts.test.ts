@@ -323,6 +323,14 @@ describe('a translation', () => {
     expect(odds(text('还有{n}步', '{n, plural, one {One turn} other {# turns}} to go'), '{n, plural, one {Falta # turno} other {Faltan # turnos}}')).toBe('');
   });
 
+  it('has the capital letters of its language', () => {
+    const begins = (l: Lang, word: string) => fill('{Who}…', { who: { ...text('白', 'white'), other: () => word } }, (lang.value = l));
+    expect(begins('el', 'άσπρα')).toBe('Άσπρα…');
+    expect(begins('tr', 'iri')).toBe('İri…');
+    expect(begins('vi', 'đen')).toBe('Đen…');
+    expect(begins('ar', 'أبيض')).toBe('أبيض…');
+  });
+
   it('is shown with something in the place of its values', () => {
     expect(samples(togo, '{n, plural, one {Falta # turno} other {Faltan # turnos}}', 'es')).toEqual(['Falta 1 turno', 'Faltan 2 turnos', 'Faltan 5 turnos']);
     expect(lang.value).toBe('zh');
