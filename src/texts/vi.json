@@ -1007,7 +1007,7 @@
     "nw7suu": { "zh": "{who}太多了", "en": "Too many {who}", "vi": "{Who} có quá nhiều quân" },
     "1yydqyi": { "zh": "{who}太少了", "en": "Too few {who}", "vi": "{Who} có quá ít quân" },
     "mfjxfw": { "zh": "剩下不到{n}子，这盘就输了", "en": "With fewer than {n} the game is lost", "vi": "Còn dưới {n} quân là thua ván" },
-    "zzsscs": { "zh": "不到{n}子就输了。要是还在丢子，点“还没丢完”", "en": "Fewer than {n} is a loss. Still placing? Say so below", "vi": "Dưới {n} quân là thua. Còn đang đặt quân? Chọn “Còn đang đặt” ở dưới" },
+    "zzsscs": { "zh": "不到{n}子就输了。要是还在丢子，点“还没丢完”", "en": "Fewer than {n} is a loss. Still placing? Say so below", "vi": "Dưới {n} quân là thua. Còn đang đặt quân? Chọn “Đang đặt” ở dưới" },
     "1xbo127": { "zh": "{who}没路走", "en": "{Who} cannot move", "vi": "{Who} không đi được" },
     "igfsnh": { "zh": "照这套规矩，这就输了。留个空，或者叫对家先走", "en": "By these rules that loses. Leave a gap, or let the other side begin", "vi": "Theo luật này, thế đó là thua. Chừa một chỗ trống, hoặc để bên kia đi trước" },
     "1fbitln": { "zh": "点哪个，拿掉哪个", "en": "Tap a stone to take it off", "vi": "Chạm vào quân nào, nhấc quân đó đi" },
