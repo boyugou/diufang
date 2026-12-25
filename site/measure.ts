@@ -23,7 +23,7 @@ const ofScript = (kind: Kind, script?: Script) =>
   });
 
 /** What stands above, below or around a letter, and what cannot be seen at all. */
-const NOTHING = /[\p{Mn}\u00ad\u200b-\u200f\u2060]/u;
+const NOTHING = /[\p{Mn}\u00ad\u200b-\u200f\u2060\u2066-\u2069]/u;
 const SQUARE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff01-\uff60]/;
 /** A space and a hyphen where no line ends. */
 const KEPT: Record<string, string> = { '\u00a0': ' ', '\u2011': '-' };

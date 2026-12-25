@@ -705,7 +705,7 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 /* ---- nothing here ---- */
 
 /* It has no end of the page below it, and the picture fills the window. */
-.night.lost { display: flex; justify-content: flex-end; align-items: flex-end; height: auto; min-height: 100vh; max-height: none; background: #b9bfc6; }
+.night.lost { display: flex; align-items: flex-end; height: auto; min-height: 100vh; max-height: none; background: #b9bfc6; }
 .lost h1 { --size: 34px; line-height: max(1.25, var(--lines)); }
 .lost p { margin-bottom: 8px; }
 .lost .cell { margin-left: -14px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
@@ -713,10 +713,10 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
 /* Without a program it speaks two languages, one below the other. */
 .lost [data-in]:not([hidden]) ~ [data-in] { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
 @media (min-width: 600px) {
-  .night.lost > .ask { position: relative; flex: 0 0 420px; right: auto; bottom: auto; margin: 86px 34px 34px; }
+  /* not mirrored */ .night.lost > .ask { position: relative; flex: 0 0 420px; right: auto; bottom: auto; margin: 86px 34px 34px auto; }
 }
 @media (min-width: 900px) {
-  .night.lost > .ask { flex-basis: 470px; margin: 96px clamp(40px, 5.4vw, 92px) max(48px, min(6.75vw, 12vh)); }
+  /* not mirrored */ .night.lost > .ask { flex-basis: 470px; margin: 96px clamp(40px, 5.4vw, 92px) max(48px, min(6.75vw, 12vh)) auto; }
   .lost h1 { --size: 38px; }
 }
 
@@ -1094,7 +1094,8 @@ h1, h2, h3, h4, blockquote, .last, .slip, .year, .seal, .plaque.cell, .shaanxi b
   /* What stands in a line of text does not hold on to what comes below it. */
   .asks .slip, .voices .slip { display: block; width: max-content; }
 
-  .sources a::after { content: ' ' attr(href); font-size: 12px; word-break: break-all; }
+  /* An address runs from left to right, in Arabic too. */
+  .sources a::after { content: attr(href); margin-left: 5px; font-size: 12px; word-break: break-all; direction: ltr; unicode-bidi: isolate; }
   .foot { padding: 40px 0 0; }
-  .foot .last::after { content: attr(data-at); display: block; margin: 6px 0 14px; font: 400 17px/1.5 var(--text); }
+  .foot .last::after { content: attr(data-at); display: block; margin: 6px 0 14px; font: 400 17px/1.5 var(--text); direction: ltr; text-align: left; }
 }

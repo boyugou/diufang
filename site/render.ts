@@ -131,7 +131,7 @@ const whole = (html: string) =>
     // A place where a long word may be broken after all.
     .replace(/\u200b/g, '<wbr>');
 /** Nobody sees these, so no font has to have them. */
-const UNSEEN = /[\u00ad\u200b\u2060]/g;
+const UNSEEN = /[\u00ad\u200b\u2060\u2066-\u2069]/g;
 
 /** Besides headings, what is only as large as its column allows, see `--long` in site.css. A seal and a field to press have one line. */
 const SIZED = /(?:^| )(?:last|slip|year|seal|plaque cell|land-\d)(?: |$)/;
