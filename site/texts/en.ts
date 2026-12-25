@@ -240,7 +240,7 @@ const en: Texts = {
     },
     said: {
       title: 'What you said',
-      none: 'Every answer above adds a line here.',
+      none: 'Every answer adds a line here.',
       copy: 'Copy it',
       copied: 'Copied. Paste it into a message to whoever gave you the link.',
       hand: 'Copying is not allowed here. Hold the text below, select all of it, and copy it.',
