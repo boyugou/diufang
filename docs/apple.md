@@ -107,7 +107,7 @@ What Apple asks for was read on its pages in December 2026. Look again before yo
 
 ### App Store
 
-The owner chose direct submission of both platforms on 24 December 2026. Do not distribute builds to TestFlight groups. The primary language is US English, with Simplified Chinese and the same bundle ID on both platforms. Ship the Mac binary on Macs. Leave iPad compatibility distribution off for Mac and Vision Pro.
+Both platforms went directly to App Review on 24 December 2026 (Pacific time). Do not distribute builds to TestFlight groups. The primary language is US English, with Simplified Chinese and the same bundle ID on both platforms. Ship the Mac binary on Macs. Leave iPad compatibility distribution off for Mac and Vision Pro.
 
 1. Run `npm run ios` and `npm run mas` in sequence with the account environment. They share a work directory. The latter archives with `About/Store.entitlements` for the sandbox, camera, player-selected files and two-way network play. The direct build keeps `About/Mac.entitlements`. Never attach the store package to a public release.
 2. Verify both exported signatures, the app identifiers, privacy manifests, encryption flags and the Mac sandbox. Validate each file with `xcrun altool --validate-app`, then use `xcrun altool --upload-package` with the same key. Check for `VALID` and select the correct build under each platform.
@@ -141,13 +141,15 @@ All of it on one Mac, with simulated touch and mouse.
 | macOS 26.5, Apple silicon | a whole game, with the app ended by force in the middle; saving and opening files, clipboard, menus in both languages, five sizes of the window, closing and opening it, quitting |
 | iPhone 17 Pro in the simulator, iOS 26.5 | the same whole game; every page in both languages, upright and on its side; a new version over an old one; each of the two stores wiped; the process of the page ended; the app ended in the background and opened again; share sheet, files, photos allowed and refused, copy and paste, also from Safari, links, swipe, keyboard, the picture of the camera; all games moved out and into an empty app, as a file and as a text |
 | iPad Pro 11-inch in the simulator, iPadOS 26.5 | the same whole game; four ways up; windows from 375 × 486 points to the whole screen; share sheet, swipe, keyboard; a game against the iPhone, connected directly |
+| iPhone 17 Pro in the simulator, iOS 27.0 | clean install and startup through the full main menu |
+| Apple Vision Pro simulator, visionOS 27.0 | the iPad app in a compatibility window reached the main menu. Targeting a crossing by gaze, pinching to place a stone and scanning invitations remain untested. There is no native visionOS target. |
 
-Version 1.1.0 was signed with Xcode 27.3. Both store packages passed Apple validation and upload. The direct app and disk image passed notarization, stapling and Gatekeeper checks.
+Version 1.1.0 was signed with Xcode 27.3. Both store packages passed Apple validation and were submitted for review. The direct app and disk image passed notarization, stapling and Gatekeeper checks.
 
 Never tried:
 
 - **Any real iPhone or iPad, and any other Mac.** The camera has only shown the test picture of the simulator and never read a code, and nobody has heard what the silent switch does.
-- **Other systems**: macOS 27 and iOS 27, which are the current ones, and everything before 26. The app is built for macOS 12 and iOS 15 and later, and for Intel, but has not run there.
+- **Other systems**: macOS 27 and everything before 26. The app is built for macOS 12 and iOS 15 and later, and for Intel, but has not run there.
 - The window of the image in the Finder, and the full screen of a Mac.
 - A keyboard or a trackpad on an iPad. The simulator passes on neither.
 

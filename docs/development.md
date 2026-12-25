@@ -210,7 +210,7 @@ Four things hold from the first release on:
 
 - Nobody who grew up with the game has played it here. All strength was measured between engines, and no expert has read the rules.
 - No real phone, no old laptop, no Windows. A real Chromium 86 was opened and played a whole game; Firefox 101 and Safari 15 were only compared with tables of features.
-- The Apple apps have not run on a real iPhone or iPad, on a Mac with Intel, or on any system but 26: neither on the current macOS 27 and iOS 27, nor on the older ones they are built for, from macOS 12 and iOS 15 on. Both store packages have passed upload validation.
+- The Apple apps have not run on a real iPhone or iPad, on an Intel Mac, on macOS 27 or on any system before 26. On iOS 27 the simulator reached the main menu. Both store packages passed upload validation and went to App Review.
 - Sound was only measured (loudness, clipping, noise). **Nobody has listened to it.**
 - Two devices were never in two different networks. Some public Wi-Fi keeps devices from seeing each other. Two networks can only be connected with the help of a public STUN server, and with some mobile networks not even then. The interface says so.
 - No QR code was read with a real camera.
