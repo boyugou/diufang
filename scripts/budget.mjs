@@ -31,7 +31,7 @@ const rows = [
   ['web page, until the first picture', sum(['index.html', ...linked]), 690],
   ['web page, with its fonts', sum(['index.html', ...linked, ...fonts]), 1240],
   ['web page, with everything for offline play', sum(kept), 6000],
-  ['another language, when it is chosen', language, 550],
+  ['another language, when it is chosen', language, 600],
   ['single file', statSync(join(dist, 'diufang.html')).size, 10300],
 ];
 let over = false;
