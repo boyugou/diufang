@@ -104,7 +104,7 @@ export class Ground {
     if (kind === 'kang') {
       const cut = { kaHalf: { value: new THREE.Vector3() } };
       if (quality === 'low') this.plate = new Plate(renderer, view, true, lacquer(view, cut, true));
-      this.kang = new KangTable(view, cut, quality, this.plate?.top);
+      this.kang = new KangTable(view, cut, this.plate?.top);
     } else if (quality === 'low') this.plate = new Plate(renderer, view, kind === 'slate');
     if (kind === 'slate') this.table = new Table(renderer, view, quality, lit, this.plate?.top);
     else if (!this.kang && !this.plate) {

@@ -2,20 +2,19 @@ import * as THREE from 'three';
 import { MOODS } from '../env/moods';
 import { paperCut, type Motif } from '../papercuts';
 import { shadeUniforms } from '../shade';
-import type { Quality } from '../types';
 import { BAR, COLUMNS, CUTS, FRAME, LIGHTS, MAT, PANE, pane, RED, ROWS, SILL, TURN, WALL } from '../window';
 import { EDGE, type Cut } from './lacquer';
 import { TILE } from './painter';
 import type { View } from './view';
 
-// Everything round the table on the kang: the mat, the wall with the window in it, and what lies there. All of it
+// Everything round the table on the kang: the mat, and the walls with the window. All of it
 // is far from the board and lit by the window alone, so it works out its light by itself, which is cheap enough for
 // the slowest machine. Places are given in the room, whose x runs along the wall; see `window.ts`.
 
 /** The inner face of the wall. The window sits deeper, behind a sill. */
-export const FACE = WALL + 1.5;
+const FACE = WALL + 1.5;
 /** The wall at the end of the kang. */
-export const END = 21;
+const END = 21;
 const TOP = SILL + ROWS * PANE + FRAME;
 
 const v3 = (v: THREE.Vector3) => `vec3(${v.toArray().map((k) => k.toFixed(5)).join(', ')})`;
@@ -24,7 +23,7 @@ const light = new THREE.Color(MOODS.kang.sunlight).multiplyScalar(MOODS.kang.pow
 const [crown, branch] = [MOODS.kang.crown[1], MOODS.kang.branch[1]].map((k) => k.toFixed(3));
 
 /** Light as it is anywhere in the room: the sun through the panes, the glow of the paper, and what comes back from the walls. */
-export const DAYLIGHT = /* glsl */ `
+const DAYLIGHT = /* glsl */ `
 uniform sampler2D shTex;
 uniform vec3 shU, shV;
 uniform vec4 shForm;
@@ -72,7 +71,7 @@ const END_OF = /* glsl */ `
   #include <colorspace_fragment>
 `;
 
-export function lit(fragment: string, uniforms: Record<string, THREE.IUniform> = {}, vertexShader = VERTEX): THREE.ShaderMaterial {
+function lit(fragment: string, uniforms: Record<string, THREE.IUniform> = {}, vertexShader = VERTEX): THREE.ShaderMaterial {
   const { shTex, shU, shV, shForm } = shadeUniforms;
   return new THREE.ShaderMaterial({
     uniforms: { shTex, shU, shV, shForm, ...uniforms },
@@ -279,7 +278,7 @@ export class Room {
   readonly group = new THREE.Group();
   private owned: { dispose(): void }[] = [];
 
-  constructor(view: View, cut: Cut, readonly quality: Quality) {
+  constructor(view: View, cut: Cut) {
     this.group.rotation.y = TURN;
     this.group.updateMatrix();
     const cuts = this.keep(sheet());
@@ -296,12 +295,11 @@ export class Room {
     return x;
   }
 
-  add(g: THREE.BufferGeometry, m: THREE.Material) {
+  private add(g: THREE.BufferGeometry, m: THREE.Material) {
     const mesh = new THREE.Mesh(this.keep(g), this.keep(m));
     // Behind the table, which hides most of it.
     mesh.renderOrder = 0.6;
     this.group.add(mesh);
-    return mesh;
   }
 
   dispose() {

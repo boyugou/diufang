@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { shadeUniforms } from '../shade';
-import type { Clear, Quality } from '../types';
+import type { Clear } from '../types';
 import { AWRY, CORNER, lacquer, type Cut } from './lacquer';
 import { Room } from './room';
 import { extent } from './table';
@@ -103,11 +103,11 @@ export class KangTable {
   private room: Room;
 
   /** If there is a `picture`, it shows the top of the table. */
-  constructor(view: View, private cut: Cut, quality: Quality, picture?: THREE.Material) {
+  constructor(view: View, private cut: Cut, picture?: THREE.Material) {
     this.material = lacquer(view, cut);
     this.top = new THREE.Mesh(new THREE.BufferGeometry(), [this.material, picture ?? this.material]);
     this.top.receiveShadow = true;
-    this.room = new Room(view, cut, quality);
+    this.room = new Room(view, cut);
     this.group.add(new Calm(), this.top, this.room.group);
   }
 
