@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Side } from '../src/engine/engine';
+import { sparing } from '../src/old';
 import type { Dust } from '../src/scene/dust';
 import type { Environment } from '../src/scene/env';
 import { Casters } from '../src/scene/env/casters';
@@ -271,5 +272,21 @@ describe('stones that are drawn together', () => {
     crowd.drop(stones.pop());
     ranks();
     expect(casters.look([crowd.group], cast)).toBe(true);
+  });
+});
+
+describe('graphics that are taken away', () => {
+  it('still give out objects in an old engine, as they do in a new one', () => {
+    let lost = false;
+    let made = 0;
+    const make = () => (lost ? null : { n: ++made });
+    const kinds = ['createShader', 'createProgram', 'createBuffer', 'createVertexArray', 'createTexture', 'createFramebuffer', 'createRenderbuffer', 'fenceSync'];
+    const gl = Object.fromEntries(kinds.map((k) => [k, make]));
+    sparing(gl as unknown as WebGL2RenderingContext);
+    expect(gl.createTexture()).toEqual({ n: made });
+    lost = true;
+    for (const k of kinds) expect(gl[k]()).toMatchObject({ n: expect.any(Number) });
+    lost = false;
+    expect(gl.createTexture()).toEqual({ n: made });
   });
 });

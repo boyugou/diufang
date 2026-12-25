@@ -9,7 +9,7 @@ export interface Language {
   name: string;
   /** for the page, by which a browser also knows which country's shapes a character takes */
   tag: string;
-  /** for dates, lists and plurals, where the tag does not say enough */
+  /** for dates, lists and plurals, where the tag does not say enough: figures are 0 to 9 everywhere */
   locale?: string;
   /** Its words stand without spaces between them, as Chinese does. */
   dense?: boolean;
@@ -53,9 +53,9 @@ export const LANGUAGES = [
   { id: 'ky', name: 'Кыргызча', tag: 'ky', script: 'cyrillic', game: 'Дю фон' },
   { id: 'mn', name: 'Монгол', tag: 'mn', script: 'cyrillic' },
   { id: 'el', name: 'Ελληνικά', tag: 'el', script: 'greek' },
-  { id: 'ar', name: 'العربية', tag: 'ar', script: 'arabic', rtl: true },
-  { id: 'hi', name: 'हिन्दी', tag: 'hi', script: 'devanagari', also: ['mr', 'ne'] },
-  { id: 'th', name: 'ไทย', tag: 'th', script: 'thai' },
+  { id: 'ar', name: 'العربية', tag: 'ar', locale: 'ar-u-nu-latn', script: 'arabic', rtl: true },
+  { id: 'hi', name: 'हिन्दी', tag: 'hi', locale: 'hi-u-nu-latn', script: 'devanagari', also: ['mr', 'ne'] },
+  { id: 'th', name: 'ไทย', tag: 'th', locale: 'th-u-nu-latn', script: 'thai' },
   { id: 'ja', name: '日本語', tag: 'ja', dense: true, script: 'japanese' },
   { id: 'ko', name: '한국어', tag: 'ko', script: 'korean' },
   { id: 'hant', name: '繁體中文', tag: 'zh-Hant', dense: true, script: 'traditional', also: ['yue'] },

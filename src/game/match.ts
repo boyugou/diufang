@@ -113,7 +113,9 @@ export class Match {
     this.table.onChoose = (a) => {
       if (!this.far || this.far.act(a, this.left.value[this.me])) this.play(a);
     };
-    this.table.open(rule, { start: this.from?.start, actions: this.from?.actions, seconds: this.from ? 0.6 : 0, lost: true });
+    // The stones of the last game go back from where they lie. Without one they are in their heaps from the start.
+    const seconds = this.from || this.table.rule ? 0.6 : 0;
+    this.table.open(rule, { start: this.from?.start, actions: this.from?.actions, seconds, lost: true });
     this.left.value = this.from?.left ?? [clock?.game ?? 0, clock?.game ?? 0];
     this.hints = this.from?.hints ?? 0;
     this.undos = this.from?.undos ?? 0;

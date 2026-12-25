@@ -26,6 +26,10 @@ describe('the style sheets', () => {
     for (const [f, css] of sheets) expect(css.match(/\[data-lang\b/g) ?? [], f).toEqual([]);
   });
 
+  it('are left as they are where a browser would darken the page by itself', () => {
+    expect(readFileSync(new URL('../index.html', import.meta.url), 'utf8')).toContain('<meta name="color-scheme" content="only light" />');
+  });
+
   it('use nothing that the oldest browsers do not know', () => {
     for (const [f, css] of sheets) expect(css.replace(/\/\*.*?\*\//gs, '').match(/:(has|is|where)\(|(^|[{;\s])(translate|scale|rotate):|overflow: *\w+ +\w+/g) ?? [], f).toEqual([]);
   });

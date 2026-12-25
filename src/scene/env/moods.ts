@@ -146,7 +146,27 @@ const brick: Mood = {
   look: { dust: '#e6dfd0', dustAmount: 0.5, mark: '#f4f1e8', markLight: true, dark: false },
 };
 
-const wheat: Mood = { ...loess, ground: 'wheat' };
+/** Noon in June, with nothing between the floor and the sun but a stack of straw on one side. */
+const wheat: Mood = {
+  ground: 'wheat',
+  sun: [-0.46, 0.84, -0.28],
+  room: 4,
+  sunlight: '#fff3dc',
+  power: 5.4,
+  above: '#b4c6e6',
+  below: '#a88f6c',
+  ambient: 1.3,
+  open: [0.3, 1, 0.35],
+  exposure: 1.6,
+  crown: [1, 0],
+  branch: [1 / 64, 0.96],
+  shade: [1e3, 1e4],
+  haze: '#efe4cb',
+  air: [13, 52, 0.93],
+  form: [0.7, 0.7, 0, 0],
+  sky: { zenith: '#7ea9de', horizon: '#efe7d3', ground: '#a98c5a', glow: '#fff1cf', tree: 0, leaf: '#8a7a3c', level: 0.9 },
+  look: { dust: '#d8c3a0', dustAmount: 0.8, mark: '#4a3018', markLight: false, dark: false },
+};
 
 const kang: Mood = { ...slate, ground: 'kang' };
 

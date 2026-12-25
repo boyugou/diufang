@@ -38,7 +38,7 @@
     <item name="android:colorBackground">#a08d7c</item>
   </style>
   <style name="wheat" parent="loess">
-    <item name="android:colorBackground">#cdae84</item>
+    <item name="android:colorBackground">#dcbe9b</item>
   </style>
   <style name="shore" parent="loess">
     <item name="android:colorBackground">#b9a88a</item>
