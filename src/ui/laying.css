@@ -102,7 +102,7 @@
   .turns { border-left: 1px solid var(--rule); }
   .turns .phase .cell { padding: 0 12px; }
 }
-@media (max-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
   .menu-pop.sets { --high: 100vh; max-height: calc(var(--high) / var(--grown) - 312px - var(--safe-t) - var(--safe-b)); }
   @supports (height: 1dvh) {
     .menu-pop.sets { --high: 100dvh; }
@@ -153,7 +153,7 @@
 .laid .acts .onward { order: 9; min-width: 128px; margin: 0 16px 0 10px; padding: 0 12px; }
 .laid .acts .onward.cell { width: auto; margin: 0 16px 0 0; border-left: 1px solid var(--rule); font-size: 22px; white-space: nowrap; }
 [data-page='position'] .hud-bottom { justify-content: center; }
-@media (max-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
   .page[data-page='position'] .hud-bottom { align-items: center; }
 }
 [data-page='position'] .menu-pop:not(.form) .cell:first-child { border-top: 0; }
@@ -161,7 +161,7 @@
   [data-page='position'] .menu-pop:not(.form) .cell:nth-child(2) { border-top: 0; }
 }
 /* Half a phone screen has no room for the names below the signs, nor always for the rule set beside the title. */
-@media (max-height: 520px) and (max-aspect-ratio: 21/20) {
+@media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
   .laid .act span { display: none; }
   .page[data-page='position'] .title-tag .two { flex-wrap: wrap; height: 24px; overflow: hidden; }
   .corner .which { height: 42px; min-height: 0; }

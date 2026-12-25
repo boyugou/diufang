@@ -75,10 +75,10 @@
 [data-words='spaced'] .beaten.solved b { width: max(138px, var(--long) * var(--em) * 19px); }
 
 /* Beside the board the sheet is only as long as what is written on it. */
-@media (min-aspect-ratio: 21/20) {
+@media (min-aspect-ratio: 21/20) and (min-width: 541px) {
   .panel.records { bottom: auto; max-height: calc(100% - 2 * var(--gap) - var(--safe-t) - var(--safe-b)); }
 }
-@media (max-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
   .records .item { gap: 12px; padding-left: 9px; }
   .records .game { gap: 0 12px; }
   .records .item > .mini { width: 48px; }

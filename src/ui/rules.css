@@ -130,7 +130,7 @@
 
 /* ---- upright phones ---- */
 
-@media (max-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
   .rules h1 .item { padding-left: 16px; }
   .rules h1 .item b { font-size: 26px; }
   [data-words='spaced'] .rules h1 .item b { font-size: 24px; }
@@ -146,7 +146,7 @@
 }
 
 /* Between the bars of a browser there is little room for what one came to read or to change. */
-@media (max-aspect-ratio: 21/20) and (max-height: 740px) {
+@media (max-aspect-ratio: 21/20) and (max-height: 740px), (max-width: 540px) and (max-height: 740px) {
   .panel.rules { max-height: 68vh; max-height: 68dvh; }
   .panel.rules > header { padding-top: 0; padding-bottom: 0; }
   .panel.rules > header > .icon-cell { height: 50px; }
@@ -170,7 +170,7 @@
 
 /* ---- phones on their side: every line of height counts ---- */
 
-@media (max-height: 520px) and (min-aspect-ratio: 21/20) {
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   .panel.rules { width: max(48vw, 352px); }
   .panel.rules > header { padding-top: 0; padding-bottom: 0; }
   .panel.rules > header > .icon-cell { height: 42px; }

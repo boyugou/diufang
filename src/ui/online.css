@@ -60,11 +60,11 @@
 .asked .acts .cell { width: auto; min-width: 72px; }
 .far .prompt span, .phrases .cell { text-wrap: balance; }
 .far .prompt span:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
-@media (max-width: 1290px) and (min-aspect-ratio: 21/20) {
+@media (max-width: 1290px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   .over.asked .next { justify-content: flex-start; }
 }
 
-@media (max-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
   /* With large letters above it, the code needs more room to be seen whole. */
   .panel.coded { --most: 76vh; max-height: min(calc(100vh - 16px), calc(var(--most) * var(--zoom))); }
   .code { max-width: 27vh; }
@@ -76,20 +76,20 @@
 @supports (height: 1dvh) {
   .panel.coded { --most: 76dvh; }
 }
-@media (max-aspect-ratio: 21/20) and (max-height: 700px) {
+@media (max-aspect-ratio: 21/20) and (max-height: 700px), (max-width: 540px) and (max-height: 700px) {
   .panel.coded { --most: 86vh; }
   @supports (height: 1dvh) {
     .panel.coded { --most: 86dvh; }
   }
 }
 /* What a browser leaves of a small phone. */
-@media (max-aspect-ratio: 21/20) and (max-height: 600px) {
+@media (max-aspect-ratio: 21/20) and (max-height: 600px), (max-width: 540px) and (max-height: 600px) {
   .panel.meet { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
 }
 @media (min-height: 521px) {
   [data-words='spaced'] .meet h1 { font-size: calc(30px / var(--zoom)); }
 }
-@media (max-height: 520px) and (max-aspect-ratio: 21/20) {
+@media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
   .code { max-width: 44vh; }
   .presence { width: 6px; height: 6px; margin-left: 5px; }
 }
@@ -97,7 +97,7 @@
   [data-words='spaced'] .meet > footer .cell { padding: 0 8px; font-size: calc(17.5px / var(--zoom)); }
   .phrases .cell { padding: 0 10px; font-size: 18px; letter-spacing: 0.02em; text-indent: 0; }
 }
-@media (max-height: 520px) and (min-aspect-ratio: 21/20) {
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   /* No room below, but plenty beside. */
   .panel.coded { width: 70vw; }
   .coded .scroll { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: min-content; column-gap: 22px; }

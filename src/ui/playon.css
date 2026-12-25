@@ -10,11 +10,11 @@
   .seat img { width: 24px; height: 24px; }
   [data-words='spaced'] .play-on .pick .cell { font-size: 14.5px; letter-spacing: 0; }
 }
-@media (max-height: 520px) and (max-aspect-ratio: 21/20) {
+@media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
   .menu-pop.play-on { display: grid; grid-template-columns: 100%; gap: 9px; }
   .play-on .pick .cell { min-height: 40px; padding: 4px 2px; }
 }
-@media (max-height: 520px) and (min-aspect-ratio: 21/20) {
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   .menu-pop.play-on { gap: 8px; padding-bottom: 8px; }
   .menu-pop.play-on p { padding-top: 2px; }
   .play-on .pick .cell { min-height: 42px; padding: 4px 2px; }

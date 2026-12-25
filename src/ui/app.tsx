@@ -17,6 +17,7 @@ import { byKey } from './keys';
 import { Cell, Plaque } from './kit';
 import { LayingPage } from './laying';
 import { LearnPage } from './learn';
+import { UPRIGHT } from './media';
 import { MovingPage } from './moving';
 import { OnlinePage } from './online';
 import { PuzzlesPage } from './puzzles';
@@ -174,8 +175,8 @@ function box(el: HTMLElement) {
   return { left: x * grown, top: y * grown, right: innerWidth - (x + el.offsetWidth) * grown, bottom: innerHeight - (y + el.offsetHeight) * grown };
 }
 
-/** The shape of window for which the style sheets put side panels at the bottom. */
-const UPRIGHT = matchMedia('(max-aspect-ratio: 21/20)');
+/** Then the style sheets put side panels at the bottom. */
+const upright = matchMedia(UPRIGHT);
 
 /**
  * Points the camera so that what this page is about stays clear of its panels. Any
@@ -199,10 +200,10 @@ export function useView(view: View, seconds = 1.5) {
         if (inset === 'upper') {
           const k = b.left < b.right ? 0 : 1;
           // In steps, so that the board does not move with every figure that is counted there.
-          if (!UPRIGHT.matches) corners[k] = { w: Math.ceil((innerWidth - (k ? b.left : b.right) + gap / 2) / 16) * 16, h: innerHeight - b.bottom + gap / 2 };
+          if (!upright.matches) corners[k] = { w: Math.ceil((innerWidth - (k ? b.left : b.right) + gap / 2) / 16) * 16, h: innerHeight - b.bottom + gap / 2 };
           continue;
         }
-        const narrow = UPRIGHT.matches || (inset === 'corner' && b.right < innerWidth * 0.42 && b.top > innerHeight * 0.42);
+        const narrow = upright.matches || (inset === 'corner' && b.right < innerWidth * 0.42 && b.top > innerHeight * 0.42);
         const side = inset === 'top' ? 'top' : narrow ? 'bottom' : inset === 'corner' ? 'left' : (inset as keyof typeof i);
         const far = { top: innerHeight - b.bottom, bottom: innerHeight - b.top, left: innerWidth - b.right, right: innerWidth - b.left }[side];
         i[side] = Math.max(i[side], far + gap);

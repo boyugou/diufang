@@ -14,12 +14,12 @@
 .talk .ways .seal + .cell { border-left: 0; }
 .steps-row .cell { width: 52px; }
 /* On a wide screen the board stands in the middle, as high as the screen lets it. This much is free beside the number of its farthest line. */
-@media (min-aspect-ratio: 21/20) {
+@media (min-aspect-ratio: 21/20) and (min-width: 541px) {
   [data-page='review'] .title-tag { max-width: max(198px, (50vw - 60vh) / var(--grown) + 127px); }
   [data-page='review'] .title-tag[data-narrow] { max-width: 198px; }
   [data-page='review'] .title-tag q { -webkit-line-clamp: 9; }
 }
-@media (min-aspect-ratio: 21/20) and (max-aspect-ratio: 7/5) {
+@media (min-aspect-ratio: 21/20) and (min-width: 541px) and (max-aspect-ratio: 7/5) {
   [data-page='review'] .title-tag { padding-right: 8px; }
   [data-page='review'] .title-tag .icon-cell { width: 44px; margin-right: 4px; }
   [data-page='review'] .title-tag q { word-break: normal; }
@@ -57,7 +57,7 @@
 
 /* ---- upright phones ---- */
 
-@media (max-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
   .talk { grid-template: 'strand' auto 'words' auto 'steps' auto 'ways' auto / 100%; width: 100%; }
   .strand { height: 112px; }
   .strand > img { left: 2px; width: 40px; height: 40px; margin: -20px 0; }
@@ -74,7 +74,7 @@
 }
 
 /* Half a phone screen has no room for the thread, and one row for all that can be done. */
-@media (max-height: 520px) and (max-aspect-ratio: 21/20) {
+@media (max-height: 520px) and (max-aspect-ratio: 21/20), (max-height: 520px) and (max-width: 540px) {
   .talk { grid-template: 'words words' auto 'steps ways' auto / 132px 1fr; }
   .strand, .steps-row .cell:first-child, .steps-row .cell:last-child { display: none; }
   .talk > .prompt { min-height: 66px; padding: 7px 12px 4px; }

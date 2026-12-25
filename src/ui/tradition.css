@@ -69,12 +69,12 @@
 .past .wanted li { padding: 16px 0 14px; border-top: 1px solid var(--rule); font-size: inherit; color: inherit; }
 .past .wanted h3 { padding-bottom: 2px; }
 
-@media (max-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
   .past.read > header { padding-left: 16px; }
   .past .lead > p, [data-words='spaced'] .past .lead > p { font-size: 26px; }
 }
 /* Where there is little height, all of it goes to the page. */
-@media (max-aspect-ratio: 21/20) and (max-height: 740px), (max-height: 520px) and (min-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20) and (max-height: 740px), (max-width: 540px) and (max-height: 740px), (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   .past.read > header { padding-top: 0; padding-bottom: 0; }
   .past .shaft h3 b { font-size: 38px; }
   .past .shaft li::before { top: 33px; }

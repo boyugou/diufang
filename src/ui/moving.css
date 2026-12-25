@@ -11,6 +11,6 @@
 .taps small { margin-left: auto; color: var(--soft); text-align: right; }
 
 /* There is nothing on the ground to look at meanwhile. */
-@media (max-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
   .panel.moving { max-height: 84vh; max-height: 84dvh; }
 }

@@ -40,7 +40,7 @@
 /* After a game there is more to say than after a lesson. */
 [data-page='learn'] .ending:only-child { width: min(860px, 100%); height: auto; min-height: 108px; }
 
-@media (max-aspect-ratio: 21/20) {
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
   [data-words='dense'] .lessons b { font-size: min(20px, var(--fit)); }
   .lessons .cell { padding: 12px 4px 11px; }
   /* Room for the words matters more here than one row of buttons. */
@@ -57,7 +57,7 @@
   [data-page='learn'] .ending { height: auto; padding: 10px 10px 8px; }
   [data-page='learn'] .next { flex-wrap: wrap; }
 }
-@media (max-height: 520px) and (min-aspect-ratio: 21/20) {
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   [data-page='learn'] .bar { height: 88px; }
   [data-page='learn'] .bar > img { width: 44px; height: 44px; }
   [data-page='learn'] .bar .prompt span { font-size: 13.5px; line-height: 1.3; }
