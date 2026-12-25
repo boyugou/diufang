@@ -193,7 +193,7 @@ const en: Texts = {
       },
     },
     set: {
-      title: '{name}: the rules, where they come from, and a board to play on',
+      title: '{name}, a kind of Diufang: rules, sources, and a board to play on',
       play: 'Play this set',
       compare: 'Compare it with the others',
       story: 'The story',

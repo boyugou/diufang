@@ -79,6 +79,8 @@ describe('the website', () => {
     }
     const titles = [...site.values()].map((p) => /<title>([^<]+)</.exec(p.html)![1]);
     expect(new Set(titles).size).toBe(titles.length);
+    // In a chat or among search results the title is all there is to say which game a page is about.
+    for (const l of LANGUAGES) for (const page of of(l.path)) expect(/<title>([^<]+)</.exec(text(l.path + page))![1].toLowerCase().replace(/\u00a0/g, ' '), page).toContain(l.texts.name.toLowerCase().replace(/\u00a0/g, ' '));
   });
 
   it('has texts of the same shape in every language', () => {

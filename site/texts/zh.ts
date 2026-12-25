@@ -195,7 +195,7 @@ export default {
       },
     },
     set: {
-      title: '{name}咋下：规矩、出处，点开就能下',
+      title: '{name}咋下：丢方的规矩和出处，点开就能下',
       play: '就下这一套',
       compare: '跟别处比一比',
       story: '来历',
