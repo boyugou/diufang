@@ -227,16 +227,18 @@ export const CALLED = {
   ] satisfies { land: Text; names: Name[] }[],
 };
 
-/** Every name once, with all the places that have it: that is how the front page of the website shows them. */
+/** Every name once, with all the places that have it, and the most widespread first: that is how the front page of the website shows them. */
 export const NAMES = /* @__PURE__ */ gathered(CALLED.lands);
 function gathered(lands: { names: Name[] }[]): Name[] {
   const all = lands.flatMap((l) => l.names);
+  const places = ({ where }: Name) => where.zh.split('、').length;
   return all
     .filter(({ name }, i) => all.findIndex((n) => n.name === name) === i)
     .map((first) => {
       const where = all.filter((n) => n.name === first.name).map((n) => n.where);
       return { ...first, where: { zh: where.map((w) => w.zh).join('、'), en: where.map((w) => w.en).join(', '), other: () => where.map(tr).join(joint('、', ', ')) } };
-    });
+    })
+    .sort((a, b) => places(b) - places(a));
 }
 
 /** Word for word, and in our translation. */

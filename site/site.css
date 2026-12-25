@@ -719,8 +719,8 @@ main:focus { outline: 0; }
   [data-words='dense'] .quotes figcaption { font-size: 15px; }
   .quotes blockquote { font-size: 32px; }
 
-  .places { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 32px; padding: 130px 0 120px; }
-  .places .lead { grid-column: 1 / 6; }
+  .places { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 1fr auto; column-gap: 32px; padding: 130px 0 120px; }
+  .places .lead { grid-column: 1 / 6; align-self: start; position: -webkit-sticky; position: sticky; top: 56px; }
   .places .more { grid-column: 1 / 6; align-self: end; }
   .names { grid-column: 6 / -1; grid-row: 1 / 3; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 38px 6px; margin: 8px 0 0; }
   .names .slip { font-size: 32px; }
