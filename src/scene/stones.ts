@@ -24,6 +24,8 @@ export type StageEvent =
   | { t: 'form'; cells: number[]; by: number; big: boolean }
   /** killed, but it stays on the board until placing ends */
   | { t: 'bury'; at: number }
+  /** and it is a live one again after all */
+  | { t: 'wake'; at: number }
   /** taken off the board */
   | { t: 'take'; at: number[] }
   /** taken off the board, and back in the hand of its own side */
@@ -45,6 +47,8 @@ interface Body {
   where: Where;
   yaw: number;
   dead: boolean;
+  /** the number of what it is doing, or has done last */
+  doing: number;
 }
 interface Held {
   body: Body;
@@ -120,6 +124,24 @@ export class Stones {
     b.mesh.userData.dust(b.dead ? 0.8 : 0, this.env.look.dust);
   }
 
+  /** how much stones have been told to do */
+  private told = 0;
+  /**
+   * Moves a stone. It does one thing at a time: once it begins with this, nothing that it was told before moves it any
+   * more. A hand that is fast takes a stone away again before it has come to rest.
+   */
+  private act(b: Body, delay: number, seconds: number, update: (k: number) => void, o: { start?: () => void; end?: () => void } = {}) {
+    const n = ++this.told;
+    this.time.add(delay, seconds, (k) => b.doing === n && update(k), {
+      start: () => {
+        if (b.doing > n) return;
+        b.doing = n;
+        o.start?.();
+      },
+      end: () => b.doing === n && o.end?.(),
+    });
+  }
+
   /** The stones of a side in one of its heaps, the lowest first. */
   private heap(side: Side, k: Where['k']) {
     return this.bodies.filter((b) => b.side === side && b.where.k === k).sort((a, b) => a.where.i - b.where.i);
@@ -158,11 +180,10 @@ export class Stones {
         continue;
       }
       const lift = Math.min(0.9, 0.2 * size + d * 0.12);
+      this.act(b, 0, seconds, (k) => this.fly(b, a, z, inOut(k), lift), { end: () => this.put(b) });
+      // On another board they are of another size, whatever a hand does with them meanwhile.
       const was = b.mesh.scale.x;
-      this.time.add(0, seconds, (k) => {
-        this.fly(b, a, z, inOut(k), lift);
-        b.mesh.scale.setScalar(THREE.MathUtils.lerp(was, size, k));
-      }, { end: () => this.put(b) });
+      if (was !== size) this.time.add(0, seconds, (k) => b.mesh.scale.setScalar(THREE.MathUtils.lerp(was, size, k)));
     }
   }
 
@@ -221,7 +242,7 @@ export class Stones {
     // Never along a line, where a twig would lie hidden in the furrow.
     const r = rand(seed + 40);
     const yaw = (Math.floor(r() * 4) + 0.2 + 0.6 * r()) * (Math.PI / 2);
-    return { mesh, side, where: { k: 'hand', i }, yaw, dead: false };
+    return { mesh, side, where: { k: 'hand', i }, yaw, dead: false, doing: 0 };
   }
 
   private fly(b: Body, a: { pos: THREE.Vector3; rot: THREE.Quaternion }, z: { pos: THREE.Vector3; rot: THREE.Quaternion }, k: number, lift: number, spin?: THREE.Quaternion) {
@@ -239,6 +260,7 @@ export class Stones {
       else if (e.t === 'move') t = this.move(e.from, e.to, t);
       else if (e.t === 'form') t = this.form(e.cells, e.by, e.big, t);
       else if (e.t === 'bury') t = this.bury(e.at, t);
+      else if (e.t === 'wake') t = this.wake(e.at, t);
       else t = this.take(e.at, t, e.t === 'take' ? 'lost' : 'hand');
     }
     return this.time.wait(t);
@@ -255,11 +277,10 @@ export class Stones {
     if (!this.time.skipping) this.dust.puff(p, strength, b.mesh.userData.radius * 0.8 * this.layout.size);
   }
 
-  /** A short rock from side to side before the stone lies still. */
-  private settle(b: Body, delay: number) {
+  /** A short rock from side to side before the stone lies still at `r`. */
+  private settle(b: Body, delay: number, r: { pos: THREE.Vector3; rot: THREE.Quaternion }) {
     const axis = new THREE.Vector3(Math.cos(b.yaw * 3), 0, Math.sin(b.yaw * 3));
-    this.time.add(delay, 0.26, (k) => {
-      const r = this.rest(b);
+    this.act(b, delay, 0.26, (k) => {
       const w = Math.sin(k * Math.PI * 3) * (1 - k) ** 2;
       b.mesh.position.copy(r.pos);
       b.mesh.position.y += Math.abs(w) * 0.05 * this.layout.size;
@@ -282,26 +303,26 @@ export class Stones {
     const z = this.rest(b);
     let a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
     if (near) {
-      this.time.add(t, 0.11, (k) => {
+      this.act(b, t, 0.11, (k) => {
         b.mesh.position.lerpVectors(a.pos, z.pos, inCubic(k));
         b.mesh.position.x = THREE.MathUtils.lerp(a.pos.x, z.pos.x, outCubic(k));
         b.mesh.position.z = THREE.MathUtils.lerp(a.pos.z, z.pos.z, outCubic(k));
         b.mesh.quaternion.slerpQuaternions(a.rot, z.rot, k);
       }, { start: () => (a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() }), end: () => this.land(b, 1) });
-      this.settle(b, t + 0.11);
+      this.settle(b, t + 0.11, z);
       return t + 0.24;
     }
     const d = a.pos.distanceTo(z.pos);
     const seconds = 0.3 + d * 0.022;
     const spin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(z.pos.z - a.pos.z, 0, a.pos.x - z.pos.x).normalize(), 0.9);
-    this.time.add(t, seconds, (k) => this.fly(b, a, z, inOutSine(k) * 0.35 + k * 0.65, 0.75 * this.layout.size + d * 0.1, spin), {
+    this.act(b, t, seconds, (k) => this.fly(b, a, z, inOutSine(k) * 0.35 + k * 0.65, 0.75 * this.layout.size + d * 0.1, spin), {
       start: () => {
         a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
         this.sound('lift', a.pos, side);
       },
       end: () => this.land(b, 1),
     });
-    this.settle(b, t + seconds);
+    this.settle(b, t + seconds, z);
     return t + seconds + 0.12;
   }
 
@@ -321,23 +342,23 @@ export class Stones {
     let a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
     const start = () => (a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() });
     if (close) {
-      this.time.add(t, 0.11, (k) => {
+      this.act(b, t, 0.11, (k) => {
         b.mesh.position.lerpVectors(a.pos, z.pos, inCubic(k));
         b.mesh.quaternion.slerpQuaternions(a.rot, z.rot, k);
       }, { start, end: () => this.land(b, 0.85) });
-      this.settle(b, t + 0.11);
+      this.settle(b, t + 0.11, z);
       return t + 0.22;
     }
     const d = Math.hypot(a.pos.x - z.pos.x, a.pos.z - z.pos.z);
     const seconds = 0.2 + Math.sqrt(d) * 0.17;
     // Pushed along the line with a finger, barely off the ground.
     const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(z.pos.z - a.pos.z, 0, a.pos.x - z.pos.x).normalize(), -0.12);
-    this.time.add(t, seconds, (k) => {
+    this.act(b, t, seconds, (k) => {
       const e = inOut(k);
       this.fly(b, a, z, e, 0.05 * this.layout.size, lean);
       if (!this.time.skipping) this.dust.trail(b.mesh.position, 0.7);
     }, { start: () => { start(); this.sound('slide', a.pos, b.side, { duration: seconds }); }, end: () => this.land(b, 0.6) });
-    this.settle(b, t + seconds);
+    this.settle(b, t + seconds, z);
     return t + seconds + 0.1;
   }
 
@@ -360,17 +381,47 @@ export class Stones {
   private bury(p: number, t: number) {
     const b = this.at(p);
     if (!b) return t;
-    const a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
+    let a = { pos: new THREE.Vector3(), rot: new THREE.Quaternion() };
     b.dead = true;
     const { size } = this.layout;
     const z = this.rest(b);
-    this.time.add(t, 0.22, (k) => {
+    this.act(b, t, 0.22, (k) => {
       b.mesh.position.lerpVectors(a.pos, z.pos, inCubic(k));
       b.mesh.position.x += Math.sin(k * 40) * 0.012 * size * (1 - k);
       b.mesh.quaternion.slerpQuaternions(a.rot, z.rot, k);
       b.mesh.userData.dust(outCubic(k) * 0.8, this.env.look.dust);
-    }, { start: () => this.sound('bury', a.pos, b.side), end: () => { if (!this.time.skipping) this.dust.puff(z.pos, 0.8, 0.3 * size); } });
+    }, {
+      start: () => {
+        a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
+        this.sound('bury', a.pos, b.side);
+      },
+      end: () => {
+        if (!this.time.skipping) this.dust.puff(z.pos, 0.8, 0.3 * size);
+      },
+    });
     return t + 0.3;
+  }
+
+  private wake(p: number, t: number) {
+    const b = this.at(p);
+    if (!b) return t;
+    let a = { pos: new THREE.Vector3(), rot: new THREE.Quaternion() };
+    b.dead = false;
+    const { size } = this.layout;
+    const z = this.rest(b);
+    this.act(b, t, 0.26, (k) => {
+      this.fly(b, a, z, inOutSine(k), 0.24 * size);
+      b.mesh.userData.dust(0.8 * (1 - outCubic(k)), this.env.look.dust);
+    }, {
+      start: () => {
+        a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
+        this.sound('pinch', a.pos, b.side);
+        if (!this.time.skipping) this.dust.puff(a.pos, 0.5, 0.22 * size);
+      },
+      end: () => this.land(b, 0.6),
+    });
+    this.settle(b, t + 0.26, z);
+    return t + 0.36;
   }
 
   private take(points: number[], t: number, to: 'lost' | 'hand') {
@@ -389,7 +440,7 @@ export class Stones {
       const d = Math.hypot(z.pos.x - this.layout.point(p).x, z.pos.z - this.layout.point(p).z);
       const seconds = 0.38 + d * 0.028;
       const spin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0.3, 0.5).normalize(), 1.4);
-      this.time.add(s, 0.1, (k) => (b.mesh.position.y = a.pos.y + outCubic(k) * 0.16 * size), {
+      this.act(b, s, 0.1, (k) => (b.mesh.position.y = a.pos.y + outCubic(k) * 0.16 * size), {
         start: () => {
           a = { pos: b.mesh.position.clone(), rot: b.mesh.quaternion.clone() };
           this.sound('pinch', a.pos, b.side, { gain: i ? 0.6 : 1 });
@@ -397,11 +448,12 @@ export class Stones {
         },
         end: () => (a.pos.y += 0.16 * size),
       });
-      this.time.add(s + 0.1, seconds, (k) => {
+      this.act(b, s + 0.1, seconds, (k) => {
         this.fly(b, a, z, inOutSine(k) * 0.5 + k * 0.5, 0.9 * size + d * 0.06, spin);
         if (wasDead) b.mesh.userData.dust(0.8 * (1 - k), this.env.look.dust);
       }, { end: () => { this.put(b); this.sound('toss', z.pos, b.side, { gain: i ? 0.6 : 1 }); } });
-      end = Math.max(end, s + 0.1 + seconds * 0.7);
+      // Where one goes back, another may come down in its place as soon as it is out of the way.
+      end = Math.max(end, s + 0.1 + (to === 'hand' ? 0 : seconds * 0.7));
     });
     return end;
   }
@@ -418,6 +470,9 @@ export class Stones {
     }
     this.putBack();
     this.sound('lift', b.mesh.position, b.side);
+    // It may still have been on its way somewhere.
+    b.doing = ++this.told;
+    b.mesh.userData.dust(b.dead ? 0.8 : 0, this.env.look.dust);
     this.held = { body: b, hold, lean: new THREE.Vector2() };
   }
 
@@ -489,7 +544,7 @@ export class Stones {
     const a = { pos: h.body.mesh.position.clone(), rot: h.body.mesh.quaternion.clone() };
     const z = this.rest(h.body);
     const d = a.pos.distanceTo(z.pos);
-    this.time.add(0, 0.16 + d * 0.04, (k) => this.fly(h.body, a, z, inOutSine(k), d * 0.05), { end: () => this.put(h.body) });
+    this.act(h.body, 0, 0.16 + d * 0.04, (k) => this.fly(h.body, a, z, inOutSine(k), d * 0.05), { end: () => this.put(h.body) });
   }
 
   /** The stone shivers: this cannot be done. */
@@ -498,10 +553,10 @@ export class Stones {
     audio.play('refuse', { pan: this.pan(this.layout.point(Math.max(p, 0)).x) });
     if (!b || this.held?.body === b) return;
     const r = this.rest(b);
-    this.time.add(0, 0.3, (k) => {
+    this.act(b, 0, 0.3, (k) => {
       b.mesh.position.copy(r.pos);
       b.mesh.position.x += Math.sin(k * Math.PI * 6) * 0.045 * this.layout.size * (1 - k);
-    });
+    }, { end: () => this.put(b) });
   }
 
   /** Stones hop one after the other, to show that they belong together. */
@@ -510,7 +565,7 @@ export class Stones {
       const b = this.at(p);
       if (!b || this.held?.body === b) continue;
       const r = this.rest(b);
-      this.time.add(i * 0.035, 0.34, (k) => {
+      this.act(b, i * 0.035, 0.34, (k) => {
         b.mesh.position.copy(r.pos);
         b.mesh.position.y += Math.sin(Math.PI * k) * 0.16 * this.layout.size;
       }, { end: () => this.put(b) });

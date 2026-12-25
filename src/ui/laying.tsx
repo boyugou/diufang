@@ -121,8 +121,7 @@ function Lay() {
       if (gone) return;
       if (!isHere()) {
         gone = true;
-        l.letGo();
-        // Whoever has the board next has it from here on.
+        l.leave();
         stage.input = table;
         listing.value = false;
         return;
