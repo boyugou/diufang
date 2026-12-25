@@ -58,8 +58,9 @@ function coin(r: Rng, { around, edge }: Cut, noise: Solid['at'], chipped: boolea
     });
   const inner = (y: number) => rays.map(({ in: [x, z] }) => form.vertex(x, y, z, [x, z, written(y), 0]));
   const strip = (from: number[], to: number[]) => from.forEach((_, k) => form.quad(from[k], from[(k + 1) % around], to[(k + 1) % around], to[k]));
-  const rows = [inner(thick), ...edge.map(([k, y]) => outer(k, thick - y)), ...[...edge].reverse().map(([k, y]) => outer(k, y)), inner(0)];
-  for (let i = 0; i + 1 < rows.length; i++) strip(rows[i], rows[i + 1]);
+  // From below: a heap keeps the first corner it finds in each place, and what it has to know is the side a piece lies on.
+  const rows = [inner(0), ...edge.map(([k, y]) => outer(k, y)), ...[...edge].reverse().map(([k, y]) => outer(k, thick - y)), inner(thick)];
+  for (let i = 0; i + 1 < rows.length; i++) strip(rows[i + 1], rows[i]);
   strip(inner(0), inner(thick));
   const way = r() * TAU;
   const g = form.build(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(way), 0, Math.sin(way)), between(r, 0.03, 0.085)));

@@ -107,10 +107,11 @@ function shard(r: Rng, { around, rings, wall }: Cut, noise: Solid['at'], n: numb
       hoop((e) => ({ k: e.glazed ? -0.007 : -0.5 * flake(e), h: up * (e.glazed ? 0.41 : 0.43 - 4 * flake(e)), raw: 1 })),
     ];
   };
+  // The side below comes first: a heap keeps the first corner it finds in each place, and what it has to know is the side a piece lies on.
+  const [bottom, lower] = [vertex(0, 0, -0.5, [0, 0, 0, 1]), side(-1)];
+  const [top, upper] = [vertex(0, 0, 0.5, [0, 0, 0, 0]), side(1)];
   const flat = Array.from({ length: rings }, (_, i) => hoop((e) => ({ k: -e.far * (1 - (i + 1) / (rings + 1)), h: 0.5, raw: 0 })));
-  const [upper, lower] = [side(1), side(-1)];
   const rows = [...flat, ...upper, ...wall.map((h) => hoop((e) => ({ k: e.jag(h), h, raw: 1 }))), ...lower.reverse()];
-  const [top, bottom] = [vertex(0, 0, 0.5, [0, 0, 0, 0]), vertex(0, 0, -0.5, [0, 0, 0, 1])];
   // The outline goes from +x to +z, which is clockwise from above.
   for (let k = 0; k < around; k++) {
     const l = (k + 1) % around;
