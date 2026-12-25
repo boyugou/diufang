@@ -844,6 +844,9 @@
     "12bkbm4": { "zh": "这条链接是新版丢方做的，这一版还打不开。更新了再试", "en": "This link was made by a newer version of the app. Update this one and try again", "ro": "Linkul a fost făcut de o versiune mai nouă a aplicației. Actualizeaz-⁠o pe a ta și încearcă din nou" },
     "1hg84qp": { "zh": "这条链接不完整，棋谱没带过来。请对方再发一次", "en": "This link lost a part on the way, and the game with it. Ask for it again", "ro": "Linkul a pierdut o parte pe drum, și odată cu ea partida. Cere-⁠l din nou" }
   },
+  "src/game/world.ts": {
+    "1rdfqre": { "zh": "没取下来，多半是网断了", "en": "Nothing arrived. The connection may be down", "ro": "Nu s-⁠a descărcat nimic. Poate a căzut internetul" }
+  },
   "src/main.tsx": {
     "1xcrgki": { "zh": "都清掉了，跟头一回来一样", "en": "Everything is erased", "ro": "Totul a fost șters" },
     "dwjgf5": { "zh": "拿回来", "en": "Bring it back", "ro": "Adu înapoi" },
