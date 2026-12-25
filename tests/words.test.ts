@@ -139,4 +139,19 @@ describe('the exchange when all stones are placed', () => {
     expect(new Set(all.map((x) => x.tallied))).toEqual(new Set([true, false]));
     for (const { tallied, small } of all) expect(small).toBe(tallied ? '丢子时记下的，这会儿一并掐' : '子丢满了。拣挨着自己子的掐，才有路走');
   });
+
+  // The last stone put down may have been the other side's, and was not what is paid for now in any case.
+  it('credits nobody with the last shape, whoever made it', async () => {
+    const said = new Set<string>();
+    for (const id of ['ningxia', 'yanan', 'xinjiang', 'wufang'])
+      for (let seed = 1; seed < 12; seed++)
+        for (const { side, tallied, pending, big, small } of await exchange(id, seed % 2 ? [HERE, HAND] : [LI, HERE], seed)) {
+          if (side !== seed % 2) continue;
+          expect(big).toBe(side ? '老把式在看棋' : '该李四了');
+          if (id === 'wufang') expect(['逼子', expect.stringContaining('白成了')]).toContainEqual(small);
+          else expect(small).toBe(tallied ? `要掐你${'零一两三四五六七八九十'[pending]}子` : '逼子');
+          said.add(small);
+        }
+    expect(said.size).toBeGreaterThan(3);
+  });
 });

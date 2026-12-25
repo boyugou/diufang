@@ -278,24 +278,22 @@ function turnFor(m: Match): Prompt {
   const place = [aim(rule), L('还有 {n} 子', '{n} to go', { n: left })].filter(Boolean).join(' · ');
   const move = L('挪一子，凑成{shapes, or}就能掐', 'Move a stone. Make a {shapes, or} to take', goals(rule));
   const room = v.phase === Phase.Place ? place : v.phase === Phase.Move ? move : undefined;
-  const scored = v.pending && !own ? made(t) : null;
+  // In the exchange nothing is taken for the last stone, which may well have been the other side's.
+  const scored = v.pending && !own && v.phase !== Phase.Press ? made(t) : null;
   // One side may have noted shapes while placing, and the other none.
   const tallied = rule.placeMode === 3 && t.steps.value.some((s) => s.side === v.side && s.phase === Phase.Place && s.effect.gain);
   // The last stone is still on its way.
   if (v.phase === Phase.Over) return { big: L('下完了', 'That was it'), small: '', room: move };
   if (seat.kind !== 'human') {
-    if (scored)
-      return {
-        big: L('{who}{made}', '{Made} for {who}', { who, made: scored }),
-        small:
-          seats[1 - v.side].kind === 'human'
-            ? L('要掐你{n}子', 'Taking {n, plural, one {# stone} other {# stones}}', { n })
-            : L('要掐{n}子', 'Taking {n, plural, one {# stone} other {# stones}}', { n }),
-        room,
-      };
+    const taking =
+      seats[1 - v.side].kind === 'human'
+        ? L('要掐你{n}子', 'Taking {n, plural, one {# stone} other {# stones}}', { n })
+        : L('要掐{n}子', 'Taking {n, plural, one {# stone} other {# stones}}', { n });
+    if (scored) return { big: L('{who}{made}', '{Made} for {who}', { who, made: scored }), small: taking, room };
+    const exchange = v.again ? shutIn(m) : tallied ? taking : L('逼子', 'The exchange');
     return {
       big: seat.kind === 'remote' || alike(seats) ? L('该{who}了', '{Who} to play', { who }) : L('{who}在看棋', '{Who} is looking', { who }),
-      small: news(m) || (v.phase === Phase.Place ? L('丢子 · 还有 {n} 子', 'Placing · {n, plural, one {# stone} other {# stones}} to go', { n: left }) : v.phase === Phase.Press ? v.again ? shutIn(m) : L('逼子', 'The exchange') : L('走子', 'Moving')),
+      small: news(m) || (v.phase === Phase.Place ? L('丢子 · 还有 {n} 子', 'Placing · {n, plural, one {# stone} other {# stones}} to go', { n: left }) : v.phase === Phase.Press ? exchange : L('走子', 'Moving')),
       room,
     };
   }
