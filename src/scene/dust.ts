@@ -16,6 +16,11 @@ void main(){
   gl_Position = projectionMatrix*mv;
   float size = vGrit>.5 ? aLife.z : aLife.z*(.35+1.25*(1.-exp(-3.*vK)));
   gl_PointSize = (vK<0.||vK>1.) ? 0. : size*uScale/-mv.z;
+  // Every puff faces the viewer, and the ground would cut off its lower part in a straight line.
+  // So for its depth it is as much nearer as that part needs to lie on the ground.
+  vec3 up = (viewMatrix*vec4(0.,1.,0.,0.)).xyz;
+  vec4 near = projectionMatrix*vec4(mv.xy, mv.z + max(0., .5*size*up.y + .02 - p.y)/max(.2, up.z), 1.);
+  gl_Position.z = near.z/near.w*gl_Position.w;
 }`;
 const FRAG = /* glsl */ `
 precision highp float;

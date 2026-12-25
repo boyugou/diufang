@@ -8,7 +8,7 @@
 - 三十种文字了，比先头多了一倍。新添的是马来文、荷兰文、瑞典文、捷克文、匈牙利文、罗马尼亚文、乌克兰文、希腊文、哈萨克文、吉尔吉斯文、乌兹别克文、蒙古文、阿拉伯文、印地文和泰文。网站也有这三十种。中文、英文以外都是机器译的，又叫另一个机器从头到尾校过一遍，说那种话的人还没看过；哪句别扭，“设置”里点一下就能跟我们说。
 - 朋友发来的链接，头一回点开就问要不要换成你的文字。装到主屏幕上，图标底下的名字、日历里的月份和星期，也都照你的文字来。
 - 陕西各市各县的志书，架上的一百六十二本都翻完了，六十三本写到这种棋。“来历”里的叫法按地方分开了，又添了志书上的三段原话。十五道线的盘，还是一本也没有。网站上多了一张图，哪个县有记载，一眼就看得见。
-- 再来一盘的时候，盘上的子一个一个收回堆里，不是忽地一下全没了。首页后头那盘棋下完了，会接着下一盘。
+- 再来一盘的时候，盘上的子一个一个收回堆里，不是忽地一下全没了。子落地溅起的土，边上也不再有直印子。首页后头那盘棋下完了，会接着下一盘。
 - 手机上，攥着机子的那只手碰到盘边，不会再搅了另一只手的落子。
 - 浏览器把网页放大了看，或者自己把网页调黑了看，字和按钮都还在，也看得清。
 - 延安的规矩里，把对方堵死了要自己让出一子，复盘先头说成是掐了对家的，改过来了。新疆的五道残局，题目说的跟实际不一样，也改了。
@@ -20,7 +20,7 @@
 - The game speaks thirty languages, twice as many as before. New are Malay, Dutch, Swedish, Czech, Hungarian, Romanian, Ukrainian, Greek, Kazakh, Kyrgyz, Uzbek, Mongolian, Arabic, Hindi and Thai. The website has all thirty, too. All but Chinese and English were translated by a computer and read through by a second one, but not yet by anybody who grew up with them. If something sounds odd, the Settings take you to where you can say so.
 - Whoever opens a friend’s link for the first time is asked at once whether to go on in their own language. On the home screen the name below the icon is in your language as well, and so are the months and the days of the week in the calendar.
 - We have now been through all 162 gazetteers of Shaanxi’s cities and counties that are open to everybody, and 63 of them mention the game. The history now lists the names of the game by region, and three more passages stand there as they are in the books. A board of fifteen lines is still in none of them. The website has a map that shows at a glance which counties have it on record.
-- When you play again, the stones are gathered up and go back to their heaps, where before they were gone in an instant. And when the game behind the title page is over, another one begins.
+- When you play again, the stones are gathered up and go back to their heaps, where before they were gone in an instant. The dust that a stone raises no longer has straight edges. And when the game behind the title page is over, another one begins.
 - On a phone, a thumb of the hand that holds it may touch the edge of the board without getting in the way of the other hand.
 - With pages enlarged by the browser, or darkened by it, everything is still there and can be read.
 - By the rules of Yan’an, whoever has shut the other side in gives up a stone of their own. The review said that it was taken from the other side; now it is right. Five puzzles by the rules of Xinjiang promised something that did not happen in them, and they have been put right as well.
