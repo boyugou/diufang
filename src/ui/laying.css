@@ -67,7 +67,7 @@
 /* On an upright screen, and on small ones, in rows. The words keep their height, so that the camera has no reason to move. */
 @media (max-aspect-ratio: 21/20), (max-width: 960px), (max-height: 520px) {
   .page .bar.laying { grid-template: 'words seal' minmax(76px, auto) 'kinds kinds' 56px 'turns turns' 48px / minmax(0, 1fr) auto; width: min(640px, 100%); min-height: 0; gap: 0; padding: 0; }
-  .laying .prompt { padding: 4px 4px 4px 12px; }
+  .laying .prompt { padding: 2px 4px 2px 12px; }
   .laying .prompt strong { font-size: 24px; }
   [data-words='spaced'] .laying .prompt strong { font-size: 21px; }
   .laying .prompt[data-warn] strong { font-size: 22px; }
@@ -128,7 +128,9 @@
   .laid .act span { font-size: min(12px, 64px / (var(--long) * var(--em) * 1.02)); }
   [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 19px; line-height: 1.12; letter-spacing: 0; }
   .page[data-page='position'] .title-tag { padding-right: 6px; }
-  .page[data-page='position'] .hud-top { gap: 8px; }
+}
+@media (max-width: 400px) {
+  [data-words='spaced'] .page[data-page='position'] .hud-top { gap: 8px; }
 }
 @media (max-width: 380px) {
   [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 17px; }
