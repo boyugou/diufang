@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Salvar no celular</string>
+  <string name="missing">O Diufang desenha o tabuleiro com “%1$s”. Ele não está neste celular, ou está sendo atualizado agora. Tente de novo daqui a pouco. Se não adiantar, instale-⁠o pela loja de aplicativos.</string>
+  <string name="outdated">O Diufang desenha o tabuleiro com “%1$s”, que já está no seu celular. A versão %2$s é antiga demais: precisa ser a %3$s ou mais nova. Atualize na loja de aplicativos ou, se não aparecer lá, atualize o sistema do celular. Depois abra o jogo de novo.</string>
+  <string name="graphics">O chão e as peças são desenhados em 3D com o OpenGL ES 3.0, que o chip gráfico deste celular não tem. Para jogar, é preciso um celular mais novo.</string>
+  <string name="broken">O jogo não abriu. Feche e abra de novo. Se não adiantar, reinicie o celular ou atualize “%1$s” na loja de aplicativos.</string>
+  <string name="update">Atualizar</string>
 </resources>
