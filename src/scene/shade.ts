@@ -294,7 +294,7 @@ const TREES: Record<SceneId, { disc: [number, number]; crown(n: number, r: () =>
 
   kang: { disc: [0.5, 0.35], crown: (n, r) => flecks(n, r, 40), branch: (n, r) => sprays(n, r, 3) },
 
-  shore: { disc: [0.02, 0.1], crown: (n, r) => flecks(n, r, 34), branch: (n, r) => sprays(n, r, 3) },
+  shore: { disc: [0.02, 0.1], crown: (n, r) => flecks(n, r, 1), branch: (n, r) => sprays(n, r, 1) },
 
   rain: { disc: [0.02, 0.16], crown: (n, r) => flecks(n, r, 60), branch: (n, r) => sprays(n, r, 2) },
 
