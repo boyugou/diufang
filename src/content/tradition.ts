@@ -163,6 +163,11 @@ export const CALLED = {
     '关中五十三个区县，有三十六个的志书写到它。往北一直到府谷，榆林一带多叫下方。翻过秦岭到陕南，十处地方就有七个叫法。',
     'Of the 53 counties and districts of Guanzhong, 36 have the game in their gazetteers. To the north it goes as far as Fugu, and around Yulin it is mostly called xiafang. South of the Qinling Mountains ten places have seven names for it.',
   ),
+  /** Below the map on the website (site/map.tsx). */
+  map: T(
+    '一格一百里，一颗子一个区县。实心的，那搭有人下，有据可查；空心的，还没查到，不等于没人下。',
+    'A box is 50 km wide, and every stone is a county or a district. Solid: the game is on record there. Hollow: we have found nothing yet, which does not mean that nobody plays.',
+  ),
   lands: [
     {
       land: T('关中', 'Guanzhong'),
