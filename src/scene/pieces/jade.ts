@@ -28,7 +28,7 @@ function disc(r: Rng, q: Quality, noise: Solid['at'], carved: boolean) {
   const [around, steps, flat] = { low: [26, 2, 1], mid: [40, 3, 1], high: [66, 4, 3] }[q];
   const form = new Form();
   const [wide, hole] = [between(r, 0.338, 0.35), between(r, 0.108, 0.12)];
-  const [thick, lens] = [between(r, 0.1, 0.112), carved ? 0.04 : between(r, 0.1, 0.17)];
+  const [thick, lens] = [between(r, 0.109, 0.119), carved ? 0.04 : between(r, 0.08, 0.15)]; // thinner ones would go under when they are buried askew
   const [rim, lip] = [between(r, 0.016, 0.027), between(r, 0.013, 0.02)];
   const [o, slope, wedge] = [r() * 9, r() * TAU, between(r, 0.03, 0.09)];
   const rays = Array.from({ length: around }, (_, i) => {
@@ -135,8 +135,12 @@ vec2 clouds(vec3 p, vec3 n, out vec3 even){
 }
 // A line where something crosses zero, never thinner than a pixel but fainter from afar.
 float line(float off, float w){ float wide = max(w, fwidth(off)); return (1. - smoothstep(.3*wide, 1.3*wide, abs(off)))*(w/wide); }
-// An eye that is used to the light knows green jade by the lamp, where it would be bronze, and in blue shade, where it would be teal.
-vec3 steady(vec3 light){ return mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))), GREY*(1. - uDust)); }
+// By the lamp green jade would turn to bronze, in blue shade to teal. An eye that is used to the light still knows it for green:
+// the more colour a light has, the less of that counts.
+vec3 steady(vec3 light){
+  float tint = 1. - min(light.r, min(light.g, light.b))/max(max(light.r, max(light.g, light.b)), 1e-4);
+  return mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))), GREY*tint*(1. - uDust));
+}
 // How far it is from here to where light from e came into the stone.
 float way(vec3 e);
 // Light goes in, spreads, and comes out again a little way off: it reaches round every edge, and where the stone is thin right
@@ -154,7 +158,7 @@ const LIGHT = /* glsl */ `
   reflectedLight.directDiffuse = steady(reflectedLight.directDiffuse/body)*body*mix(.6, 1., uDust);
   reflectedLight.indirectDiffuse = steady(reflectedLight.indirectDiffuse/body)*body;
   // Edges and grains shine as jade does. A level face would mirror the lamp all over and look as pale as the other side.
-  reflectedLight.directSpecular *= mix(1.4, LEVEL, smoothstep(.90, .99, dot(normal, normalize(normalMatrix[1]))));
+  reflectedLight.directSpecular = steady(reflectedLight.directSpecular)*mix(1.4, LEVEL, smoothstep(.90, .99, dot(normal, normalize(normalMatrix[1]))));
 }
 #if NUM_DIR_LIGHTS > 0
 {
@@ -181,7 +185,7 @@ const LIGHT = /* glsl */ `
 
 const DISC = /* glsl */ `
 #define SWALLOW vec3(15., 14.6, 15.8)
-#define GREY .5
+#define GREY .65
 #define LEVEL .45
 ${JADE}
 uniform vec4 uWork;       // hole, whether it is carved, specks, wear
@@ -211,10 +215,10 @@ vec3 grains(vec2 q){
 void skin(inout Skin s, vec3 p, vec3 n){
   vec3 even;
   vec2 c = clouds(p, n, even);
-  float tone = .8*c.x + .75*c.y;
+  float tone = .8*c.x + .95*c.y;
   vec4 f = FROM_MID(fleck(uFrame*p + uShift + .012*even, vec3(9.), .7));
-  vec3 col = mix(uBody, uPale, smoothstep(.04, .42, tone));
-  col = mix(col, uDeep, .8*smoothstep(.0, .34, -tone));
+  vec3 col = mix(uBody, uPale, smoothstep(.03, .40, tone));
+  col = mix(col, uDeep, .85*smoothstep(-.02, .30, -tone));
   // Darker wisps, and a pale vein that comes and goes in a cloud of its own.
   col = mix(col, uDeep, .5*smoothstep(.09, .0, abs(c.y + .5*c.x + .06))*smoothstep(-.1, .15, c.x + .05));
   float off = dot(uVein.xyz, p) - uVein.w + .24*c.x + .12*c.y;
@@ -231,7 +235,7 @@ void skin(inout Skin s, vec3 p, vec3 n){
   float bed = min(u.x*u.x*(3. - 2.*u.x), u.y*u.y*(3. - 2.*u.y))*uWork.y;
   vec2 slope = away*(uWork.y*.0040/.013*(6.*u.y*(1. - u.y) - 6.*u.x*(1. - u.x)));
   vec2 q = p.xz/.060;
-  float worn = bed*(1. - smoothstep(.17, .36, length(fwidth(q))))*(.35 + .65*smoothstep(-.24, .06, c.x + .6*c.y));
+  float worn = bed*(1. - smoothstep(.13, .28, length(fwidth(q))))*(.35 + .65*smoothstep(-.24, .06, c.x + .6*c.y));
   vec3 g = grains(q);
   slope += g.xy*(.0042/.060*worn);
   float low = bed*(1. - g.z*worn);
@@ -248,7 +252,7 @@ void skin(inout Skin s, vec3 p, vec3 n){
 }`;
 
 const GREENS = [
-  { body: '#566659', pale: '#92a08a', deep: '#36463c', specks: 0.3 }, // sea green
+  { body: '#566553', pale: '#949f86', deep: '#364639', specks: 0.3 }, // sea green
   { body: '#434f42', pale: '#6f7c64', deep: '#29332c', specks: 1 }, // spinach
   { body: '#5c674e', pale: '#959b7e', deep: '#3c4734', specks: 0 }, // the green of young wheat
 ];
@@ -280,7 +284,7 @@ export function discs(q: Quality): Kind {
 
 const BLOCK = /* glsl */ `
 #define SWALLOW vec3(10., 11., 13.5)
-#define GREY .3
+#define GREY .4
 #define LEVEL 1.
 ${JADE}
 uniform vec4 uCut;        // half a side, tube, hole, shoulder
@@ -304,9 +308,10 @@ void skin(inout Skin s, vec3 p, vec3 n){
   float far = length(from), off = dot(uVein.xyz, from) + .22*c.x + .08*c.y;
   float split = line(off, .0022)*smoothstep(uVein.w, .12, far + .3*c.y);
   float red = far - uStain.w + .22*c.x + .30*c.y + .07*f.w - .08*exp(-30.*abs(off))*smoothstep(.45, .1, far);
-  col = mix(col, vec3(.55, .42, .26), .7*smoothstep(.17, -.05, red));
-  col = mix(col, vec3(.31, .175, .090), .8*smoothstep(.05, -.09, red + .45*c.y + .20*f.w));
-  col = mix(col, vec3(.16, .080, .042), .6*smoothstep(-.02, -.13, red + .6*c.y + .3*f.w) + .6*split);
+  float uneven = clamp(.9 + 2.2*c.x - 1.6*c.y + .8*f.w, .45, 1.3);
+  col = mix(col, vec3(.56, .43, .27), .7*smoothstep(.17, -.05, red));
+  col = mix(col, vec3(.36, .205, .105)*uneven, .75*smoothstep(.05, -.12, red + .45*c.y + .20*f.w));
+  col = mix(col, vec3(.16, .080, .042), .55*smoothstep(-.02, -.16, red + .6*c.y + .3*f.w) + .6*split);
   col *= 1. + .08*f.w;
   // Fine lines are cut round the corners, two and two.
   vec2 m = abs(vTraits.xy);
