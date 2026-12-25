@@ -277,6 +277,13 @@ class Pile {
     }
   }
 
+  /** Leaves the lowest `n` of these stones where they lie, and nothing on top of them. */
+  cut(stones: Piece[], n: number) {
+    this.stones.length = n;
+    this.top.fill(-SINK);
+    this.stones.forEach(({ spot }, i) => this.cover(stones[i], spot));
+  }
+
   /** Raises the heap by a stone that lies there now. */
   private cover({ geometry }: Piece, { pos, rot }: Spot) {
     const m = new THREE.Matrix4().compose(pos, rot, new THREE.Vector3(1, 1, 1)).elements;
@@ -411,7 +418,7 @@ export class Layout {
   private piles = new Map<string, Pile>();
   /**
    * Where the last of these stones comes to lie, on top of the others of its heap. A stone does not move
-   * when more are put there or are taken away again.
+   * when more are put there or are taken away again, nor when others than before come to lie on it.
    */
   spot(holder: Side, taken: boolean, kind: PiecesId, stones: Piece[]): Spot {
     const h = this.heap(holder, taken);
@@ -419,11 +426,13 @@ export class Layout {
     const which = `${holder} ${taken}`;
     const key = `${kind} ${size} ${h.w} ${h.d}`;
     let pile = this.piles.get(which);
-    const known = pile?.key === key ? pile.stones : [];
-    if (!pile || !known.length || stones.some((s, i) => known[i] && known[i].seed !== s.userData.seed)) {
+    if (pile?.key !== key) {
       pile = new Pile(key, h.w / size + RIM - LONG, h.d / size + RIM - LONG);
       this.piles.set(which, pile);
     }
+    const known = pile.stones;
+    const other = stones.findIndex((s, i) => known[i] && known[i].seed !== s.userData.seed);
+    if (other >= 0) pile.cut(stones, other);
     for (let i = pile.stones.length; i < stones.length; i++) pile.add(stones[i], stones[i].userData.seed, rand(i * 31 + holder * 977 + (taken ? 5000 : 0) + 7));
     const { pos, rot } = pile.stones[stones.length - 1].spot;
     return { pos: pos.clone().multiplyScalar(size).add(new THREE.Vector3(h.x, 0, h.z)), rot: rot.clone() };

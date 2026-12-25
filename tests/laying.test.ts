@@ -1,3 +1,4 @@
+import { effect } from '@preact/signals';
 import { readFileSync } from 'node:fs';
 import { beforeEach, expect, it } from 'vitest';
 import type { Ai } from '../src/engine/ai';
@@ -85,6 +86,26 @@ it('puts a stone where the finger says, and takes it away when it says so again'
   await tap(3, 7);
   expect(at(3, 7)).toEqual([0, 0]);
   expect(told.filter((t) => !t.startsWith('hold') && !t.startsWith('raise'))).toEqual(['place', 'place', 'back', 'place', 'place', 'place', 'back', 'back', 'no 7']);
+});
+
+it('moves the one stone that a hand has moved, and lays everything anew only for what came from elsewhere', async () => {
+  draft.value = { ...current.value, ruleId: 'qifang', rule: setOf('qifang').engine, cells: Array<number>(49).fill(0), placing: true };
+  const { laying, tap, told } = sit();
+  // The page asks as soon as anything has changed. A stone that is on its way must not be sent there once more.
+  const stands: boolean[] = [];
+  const stop = effect(() => void (current.value && stands.push(laying.stands)));
+  await tap(3, 3, 3);
+  laying.pick('dead');
+  await tap(3, 4);
+  laying.pick(0);
+  await tap(3);
+  laying.turn(1);
+  laying.hold(0, 5);
+  expect(told.filter((t) => ['place', 'back', 'bury'].includes(t))).toEqual(['place', 'back', 'place', 'bury', 'place', 'bury']);
+  expect(stands).toEqual(Array(9).fill(true));
+  clear();
+  expect(stands.pop()).toBe(false);
+  stop();
 });
 
 it('takes two presses of a hand that trembles for one', async () => {

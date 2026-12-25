@@ -77,6 +77,22 @@ describe('the layout of a board', () => {
   });
 });
 
+it('leaves a heap as it lies when another stone comes back to it than the one that went last', async () => {
+  const pieces = createPieces('yunzi', 'high');
+  const l = layout({ cols: 15, rows: 15 });
+  const heap = (stones: ReturnType<typeof pieces.make>[]) => stones.map((_, i) => l.spot(0, false, 'yunzi', stones.slice(0, i + 1)).pos);
+  const seeds = Array.from({ length: 60 }, (_, i) => i * 2 + 1);
+  await breathe();
+  const before = heap(seeds.map((n) => pieces.make(0, n)));
+  // Where there are many they are soon drawn together, and look a little different from below.
+  const back = [...seeds.slice(0, 55), seeds[59], seeds[56]].map((n) => pieces.crowd.make(0, n));
+  heap(back);
+  const after = heap(back);
+  expect(after.slice(0, 55)).toEqual(before.slice(0, 55));
+  // Those that lie on top of it lie on it, and not where others would.
+  for (const p of after.slice(55)) for (const q of after.slice(0, 55)) expect(p.distanceTo(q)).toBeGreaterThan(0.1 * l.size);
+});
+
 describe('a finger where lines are close together', () => {
   const l = layout({ cols: 15, rows: 15 });
   const { x, z } = l.point(112);

@@ -190,7 +190,9 @@ export class Laying implements StageInput {
   }
   /** Something that makes no difference on the ground, or is acted out there as it is said. */
   private note(d: Partial<Draft>) {
-    this.shown = draft.value = { ...current.value, ...d };
+    // Said beforehand: whoever watches the position asks at once whether everything has to be laid out anew.
+    this.shown = { ...current.value, ...d };
+    draft.value = this.shown;
   }
 
   // ---- hands on the board ----
