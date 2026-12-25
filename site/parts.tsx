@@ -185,6 +185,7 @@ const FONTS = ['ZCOOL XiaoWei', 'Ma Shan Zheng', 'Noto Sans SC'];
 function Foot() {
   const { site, language, path } = page();
   const { footer, pages, play: start, menu } = t();
+  const names = [t().name, ...MENU.map(([, name]) => pages[name]), pages.take, start].map((name) => wide(name));
   return (
     <footer class="foot" id="menu">
       <div class="wrap">
@@ -192,7 +193,7 @@ function Foot() {
         <p class="last d" data-at={(site.home + language.path).replace('https://', '')}>
           {footer.line}
         </p>
-        <nav aria-label={menu} style={`--sum:${wide([t().name, ...MENU.map(([, name]) => pages[name]), pages.take, start].join('')).toFixed(1)}`}>
+        <nav aria-label={menu} style={`--sum:${names.reduce((a, b) => a + b).toFixed(1)};--widest:${Math.max(...names).toFixed(1)}`}>
           <a class="d" href={to('')}>
             {t().name}
           </a>
