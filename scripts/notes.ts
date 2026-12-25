@@ -147,12 +147,15 @@ export const VALUES: Record<string, What> = {
   'src/ui/laying.tsx pieces': { what: 'the stones of one side, with the article they have in your language: the pebbles', like: [stones], forms: ['pieces', 'other'] },
   'src/ui/laying.tsx a': { what: 'how many stones the side has that began', like: [12, 1] },
   'src/ui/laying.tsx b': { what: 'how many stones the other side has', like: [11, 1] },
+  'src/ui/words.ts:whose who': { what: 'the stones of one side, never a person: the pebbles', like: [stones], forms: ['pieces', 'other'] },
   'src/ui/scenery.tsx a': { what: 'the stones of one side', like: [{ zh: '石子', en: 'pebbles' }] },
   'src/ui/scenery.tsx b': { what: 'the stones of the other side', like: [{ zh: '树枝', en: 'twigs' }] },
   'src/ui/puzzle-words.ts from': CHANCE,
   'src/ui/puzzle-words.ts to': { ...CHANCE, like: [percent(0.2)] },
 };
-export const valueOf = (e: Entry, name: string): What | undefined => VALUES[`${e.at[0].replace(/:[^:]*$/, '')} ${name}`] ?? VALUES[name];
+/** The names of a file or of one place in it, as in `AROUND`, say it more exactly than a name alone. */
+export const valueOf = (e: Entry, name: string): What | undefined =>
+  [...e.within[0]?.map((at) => VALUES[`${at} ${name}`]) ?? [], VALUES[`${e.at[0].replace(/:[^:]*$/, '')} ${name}`], VALUES[name]].find(Boolean);
 
 /**
  * What all texts in one place have in common, and nobody could know who does not see the page. The place is named as

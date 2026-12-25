@@ -216,7 +216,8 @@ function say(parts: Part[], values: Values, l: Lang): string {
       const known = typeof x === 'object';
       const n = known ? x.n! : (x as number);
       const own = p.how === 'plural' ? (p.cases[`=${n}`] ?? p.cases[plural(n, l)]) : p.cases[known ? x.is! : x];
-      return say(own ?? p.cases.other ?? [], values, l);
+      // Of a list every thing takes its own form, and its name stands for this thing alone in there.
+      return say(own ?? p.cases.other ?? [], Array.isArray(v) ? { ...values, [p.name]: x } : values, l);
     };
     const s = Array.isArray(v) ? chain(v.map(form), p.how, l) : form(v);
     out += p.capital && (v as Text).is !== 'name' ? (l === 'en' ? s.charAt(0).toUpperCase() : s.charAt(0).toLocaleUpperCase(locale(l))) + s.slice(1) : s;

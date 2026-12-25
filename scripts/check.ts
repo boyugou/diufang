@@ -9,6 +9,7 @@ import { languageOf, type Script } from '../src/languages';
 import { charactersOf } from './letters';
 import { valueOf } from './notes';
 import { KINDS, LINK, names, seen, SHORT, type Entry } from './pairs';
+import { palladius } from './palladius';
 import { long, longest, room, samples, teach, wide, write, type Owns } from './translations';
 
 export interface Found {
@@ -222,6 +223,10 @@ export function check(e: Entry, text: string, l: Lang): Found {
     const found = slip.exec(plain);
     if (found) odd.push(`${found[0].length < 20 ? `“${found[0]}”: ` : ''}${why}`);
   }
+
+  // The end of a name changes with the sentence: в Цяньяне, из Сианя.
+  const unnamed = l === 'ru' ? e.names.filter((n) => !plain.toLowerCase().includes(palladius(n)!.toLowerCase().replace(/[аеёиоуэюяйь]$/, ''))) : [];
+  if (unnamed.length) odd.push(`in Russian ${unnamed.map((n) => `${n} is ${palladius(n)}`).join(', ')}`);
 
   // What was left in English, whole or in part.
   const letters = !script || script === 'latin' || script === 'vietnamese';

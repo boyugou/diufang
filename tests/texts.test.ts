@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { check, forms, glossary, lacking, review, save, termsIn, tidy } from '../scripts/check';
 import { charactersOf } from '../scripts/letters';
 import { AROUND, NOTES, PAGES, valueOf } from '../scripts/notes';
+import { namesIn, palladius } from '../scripts/palladius';
 import { collect, LINK, names, type Entry, type Kind } from '../scripts/pairs';
 import { read, samples, written, type Owns } from '../scripts/translations';
 import { fill, keyOf, L, lang, learn, listed, named, parse, passage, percent, same, T, tr, type Lang, type Values } from '../src/i18n';
@@ -85,7 +86,7 @@ describe('the languages of src/texts', () => {
 });
 
 /** A text that is not in the game. */
-const text = (zh: string, en: string, kind: Kind = 'prose', at = 'src/ui/game.tsx:1'): Entry => ({ key: keyOf(zh, en), zh, en, values: /[{}]/.test(zh + en), at: [at], kinds: [kind], beside: [], within: [], calls: [] });
+const text = (zh: string, en: string, kind: Kind = 'prose', at = 'src/ui/game.tsx:1'): Entry => ({ key: keyOf(zh, en), zh, en, values: /[{}]/.test(zh + en), at: [at], kinds: [kind], beside: [], within: [], calls: [], names: [] });
 
 describe('a translation', () => {
   const wrongs = (e: Entry, own: string, l: Lang = 'es') => check(e, own, l).wrong.join('; ');
@@ -193,6 +194,17 @@ describe('a translation', () => {
     expect(odds(some, '{n, plural, one {Бей камень} few {Бей # камня} many {Бей # камней} other {Бей # камня}}', 'ru')).toMatch('`one` is for 21, 31');
     expect(odds(some, '{n, plural, =1 {Бей камень} one {Бей # камень} few {Бей # камня} many {Бей # камней} other {Бей # камня}}', 'ru')).toBe('');
     expect([...forms('ru').keys()].sort()).toEqual(['few', 'many', 'one']);
+  });
+
+  it('writes Chinese names as Russian does', () => {
+    const names = { Guanzhong: 'Гуаньчжун', 'Xi’an': 'Сиань', 'Yan’an': 'Яньань', 'Chang’an': 'Чанъань', Jingyuan: 'Цзинъюань', Zhouzhi: 'Чжоучжи', Huxian: 'Хусянь', Wugong: 'Угун', Longmen: 'Лунмэнь', Shangluo: 'Шанло', Xuzhou: 'Сюйчжоу', Sichuan: 'Сычуань', Shaanxi: 'Шэньси', Beijing: 'Пекин' };
+    for (const [name, own] of Object.entries(names)) expect(palladius(name), name).toBe(own);
+    for (const none of ['Kid', 'Play', 'Home', 'Go', 'Black']) expect(palladius(none), none).toBeNull();
+    // “Long” and “Like” would do as pinyin, but are written small elsewhere.
+    expect(namesIn('Long ago Wang Zhijie played in Xi’an’s parks. Like a WeChat game', new Set(['long', 'like']))).toEqual(['Wang', 'Zhijie', 'Xi’an']);
+    const place = { ...text('在千阳', 'In Qianyang'), names: ['Qianyang'] };
+    expect(odds(place, 'В Цяньяне', 'ru')).toBe('');
+    expect(odds(place, 'В Куаньянге', 'ru')).toBe('in Russian Qianyang is Цяньян');
   });
 
   it('has its own word between the things of a list', () => {
@@ -359,7 +371,10 @@ describe('a message', () => {
     const shapes = [T('方', 'square'), T('溜', 'line'), T('斜线', 'diagonal')];
     expect([1, 2, 3].map((n) => zh('{shapes, or}', { shapes: shapes.slice(0, n) }))).toEqual(['方', '方或溜', '方、溜或斜线']);
     expect([1, 2, 3].map((n) => en('{shapes, and}', { shapes: shapes.slice(0, n) }))).toEqual(['square', 'square and line', 'square, line and diagonal']);
-    expect(en('{shapes, " or ", other {a {shapes}}}', { shapes: ['x'] })).toBe('a x');
+    // Each thing takes the form that goes with it, and in there it is alone.
+    const several = [{ ...T('方', 'a square'), is: 'square' }, T('溜', 'a line'), T('斜线', 'a diagonal')];
+    expect(en('{shapes, or, square {one box} other {{shapes}}} counts', { shapes: several })).toBe('one box, a line or a diagonal counts');
+    expect(en('{shapes, " or ", other {a {shapes}}}', { shapes: ['x', 'y'] })).toBe('a x or a y');
     expect(listed(shapes, 'and')).toMatchObject({ zh: '方、溜和斜线', en: 'square, line and diagonal' });
     expect(passage(T('一。', 'One.'), false, T('二。', 'Two.'))).toMatchObject({ zh: '一。二。', en: 'One. Two.' });
     expect([percent(0.256), same(7)]).toMatchObject([{ zh: '26%', en: '26%' }, { zh: '7', en: '7' }]);
