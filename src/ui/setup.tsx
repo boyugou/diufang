@@ -79,6 +79,12 @@ export function SetupPage() {
     else if (opened.current) rules.current!.scrollIntoView({ block: 'nearest' });
     opened.current = listing.value;
   }, [listing.value]);
+  // Without the list the page is so much shorter that what was chosen would lie half above its upper edge.
+  const wasListing = useRef(false);
+  useLayoutEffect(() => {
+    if (wasListing.current && !listing.value) rules.current!.scrollIntoView({ block: 'nearest' });
+    wasListing.current = listing.value;
+  }, [listing.value]);
   const won = tally.value[`${c.ruleId}.${c.level}`];
   const far = c.opponent === 'friend';
   const here = far && friend.value?.here.value && friend.value;
