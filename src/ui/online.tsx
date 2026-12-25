@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { handheld } from '../device';
 import { agree, distant, friend, invite, open, refused, takeBack, type Friend } from '../game/friend';
 import { myName } from '../game/store';
@@ -164,6 +164,14 @@ const taking = (f: Friend | null): View => {
   // A phone has its camera on the back. At a desk the reply comes in a message.
   if (!handheld()) ways.reverse();
   const [first, second] = ways;
+  // The reply was to an earlier invitation. Then the next thing to do is to send the new one.
+  const again = wrong.value === 'stale';
+  const [Take, See] = again ? [Cell, Seal] : [Seal, Cell];
+  const see = () => {
+    f!.sent.value = false;
+    received.value = '';
+    wrong.value = null;
+  };
   return [
     <>
       <h2>{f ? L('等他回帖', 'Waiting for their reply') : L('他请你下', 'You were invited')}</h2>
@@ -189,20 +197,29 @@ const taking = (f: Friend | null): View => {
         )}
         {near && <Photo onCode={take} />}
       </Slot>
-      <p class="about" role="status">
-        {wrong.value ? tr(TROUBLES[wrong.value]) : blind && tr(blind)}
-      </p>
+      <Remark>{wrong.value ? tr(TROUBLES[wrong.value]) : blind && tr(blind)}</Remark>
     </>,
     <>
       {first && (
-        <Seal disabled={first.off} onClick={first.run}>
+        <Take disabled={first.off} onClick={first.run}>
           {first.long}
-        </Seal>
+        </Take>
       )}
-      {f && <Cell onClick={() => (f.sent.value = false)}>{L('看请帖', 'Invitation')}</Cell>}
+      {f && <See onClick={see}>{L('看请帖', 'Invitation')}</See>}
     </>,
   ];
 };
+
+/** Says why nothing comes of what was pasted. A low window shows it only when it is moved there. */
+function Remark({ children }: { children: preact.ComponentChildren }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => void (wrong.value && line.current!.scrollIntoView({ block: 'nearest' })), [wrong.value]);
+  return (
+    <p class="about" role="status" ref={line}>
+      {children}
+    </p>
+  );
+}
 
 function Slot({ onText, children }: { onText: (text: string) => void; children: preact.ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);

@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 1.3.0
+
+- 请帖发出去，页面不小心关了也不要紧：再点“远处的人”，他的回帖照样接得上。先头关了就不算数了。
+- 手机上，一盘下完那几个字大了些，按钮也排成一排了。
+
+- An invitation stays good when its page was closed by mistake. Choose “A friend far away” again, and the reply still fits; before, it was refused.
+- On phones, the small print is larger, and after a game the buttons stand in one row.
+
 ## 1.2.0
 
 - 来历进了游戏，首页上就有。一层一层往下挖，读到哪一条，地上就换成那一条里说的盘和子；还有二十个叫法，会下的人说过的话，和至今没人说得清的事。

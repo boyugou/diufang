@@ -19,7 +19,7 @@
 import { signal } from '@preact/signals';
 import { keepAwake } from './awake';
 import { newCertificate, storedCertificate } from './certificate';
-import { findCode, fromCode, toCode } from './code';
+import { findCode, fromCode, markOf, noteIn, toCode } from './code';
 import type { Note } from './protocol';
 import { leadsOut, type Name, type Peer } from './sdp';
 import { LinkError, type Trouble } from './trouble';
@@ -158,29 +158,34 @@ export class Link<M> {
       const [invite, reply] = hosting ? [code, theirs] : [theirs, code];
       link.replaceAttempt({ hosting, name, invite, reply });
       link.go(hosting && reply ? 'connecting' : 'waiting');
+      if (hosting && !reply) void link.readdress();
     }
     link.keepTicket();
     return link;
   }
 
-  /** Makes an invitation. An earlier one that was not answered is void from here on. */
+  /** Makes an invitation. While nobody has answered, another one goes by the same name, so that the reply to either fits. */
   async host(note: Note | null = null): Promise<string> {
+    const { next } = this;
+    const as = next?.hosting && !next.reply ? next.name : null;
     const attempt = this.begin(true);
     const { wire } = attempt;
-    const me = await this.current(attempt, wire.offer().then(() => wire.describe()));
+    const me = await this.current(attempt, wire.offer(as ?? undefined).then(() => wire.describe()));
     if (!me.routes.length) throw this.drop('offline');
     if (this.stun && !me.routes.some(leadsOut)) throw this.drop('hidden');
     attempt.invite = toCode(me, undefined, note);
     return this.handOut(attempt, me);
   }
 
-  /** Takes an invitation, in any text around it, and makes the reply. */
+  /** Takes an invitation, in any text around it, and makes the reply. To the same one with other addresses, it goes by the same name. */
   async join(text: string): Promise<string> {
     const invite = read(text);
     const host = fromCode(invite, 'invite');
+    const { next } = this;
+    const as = next && !next.hosting && next.invite && markOf(next.invite) === markOf(invite) ? next.name : null;
     const attempt = this.begin(false);
     const { wire } = attempt;
-    const me = await this.current(attempt, wire.answer(host, false).then(() => wire.describe()));
+    const me = await this.current(attempt, wire.answer(host, false, as ?? undefined).then(() => wire.describe()));
     if (!me.routes.length && !host.routes.length) throw this.drop('offline');
     if (this.stun && !me.routes.some(leadsOut)) throw this.drop('hidden');
     attempt.invite = invite;
@@ -261,6 +266,15 @@ export class Link<M> {
       ? wire.offer(a.name!).then(() => (a.reply ? wire.accept(fromCode(a.reply, 'reply'), true) : undefined))
       : wire.answer(fromCode(a.invite, 'invite'), false, a.name!);
     meeting.catch(() => this.next === attempt && this.drop('expired'));
+  }
+
+  /** The addresses in an invitation are gone with the page that wrote it. This one writes its own into it, and the name stays. */
+  private async readdress() {
+    const { next } = this;
+    const me = await next!.wire.describe().catch(() => null);
+    if (this.next !== next || next!.reply || !me?.routes.length || (this.stun && !me.routes.some(leadsOut))) return;
+    next!.invite = toCode(me, undefined, noteIn(next!.invite));
+    this.keepTicket();
   }
 
   /** Waits until this side has described itself, unless the player has started over since. */

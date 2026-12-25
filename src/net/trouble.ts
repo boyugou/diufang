@@ -31,16 +31,16 @@ export const TROUBLES = {
     en: 'This is a reply. It goes to the player who sent the invitation.',
   },
   stale: {
-    zh: '这张回帖答的是另一张请帖。请对方打开你最新的那张。',
-    en: 'This reply answers another invitation. Ask them to open your latest one.',
+    zh: '这张回帖答的是先头那张请帖，那张不算数了。把现在这张发给他，叫他再回一张。',
+    en: 'This reply answers an earlier invitation, which no longer counts. Send them the one you have now and ask for a new reply.',
   },
   expired: {
     zh: '等得太久，帖子失效了。重新做一张就行。',
     en: 'This code waited too long and no longer works. Make a new one.',
   },
   elsewhere: {
-    zh: '写请帖的不是这一页。把回帖抄过去，贴在那一页上。',
-    en: 'This is not the page that sent the invitation. Copy the reply and paste it there.',
+    zh: '写请帖的不是这一页。把回帖拷上，粘到那一页上。那一页要是关了，就在那个浏览器里再点“远处的人”，请帖多半还在。',
+    en: 'This is not the page that sent the invitation. Copy the reply and paste it there. If that page was closed, choose “A friend far away” again in the same browser: the invitation is usually still there.',
   },
   moved: {
     zh: '这盘棋挪到另一页去了。',

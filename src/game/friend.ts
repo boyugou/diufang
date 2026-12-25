@@ -446,10 +446,17 @@ function chosen(): Terms {
   return { rule, clock, side: seats[0].kind === 'human' ? 0 : 1 };
 }
 
+/** An invitation from a page that is gone, if nobody has answered it. The next one goes by its name, so that the reply to it still fits. */
+async function unanswered(): Promise<Partial<Kept>> {
+  const { id, ticket, them, by } = lastKept() ?? {};
+  const out = !!ticket?.hosting && !!ticket.code && !ticket.theirs && !them;
+  return out && (await isFree(id!)) ? { ticket, by } : {};
+}
+
 /** Writes an invitation, to a new game or back to one that was interrupted. */
 export const invite = () =>
   step(async () => {
-    const f = friend.value ?? (await connect({}));
+    const f = friend.value ?? (await connect(await unanswered()));
     if (!f) return;
     if (!f.session.state.value) {
       f.session.start(chosen());
@@ -507,22 +514,28 @@ function resume(f: Friend) {
 async function accept(invitation: string) {
   const { routes } = fromCode(invitation, 'invite');
   const mark = markOf(invitation);
-  const now = friend.value;
+  const waits = (f: Friend) => !f.met.value && !!f.link.ticket.value?.code;
+  // The reply is out, and now the invitation has come again from another address, or for another board.
+  const isNews = (f: Friend) => f.by.value === mark && waits(f) && !f.link.ticket.value!.hosting && f.link.ticket.value!.theirs !== invitation;
+  let now = friend.value;
   // The same one again, from the chat or after a reload, or one's own.
-  if (now?.by.value === mark && (now.met.value || now.link.ticket.value?.code)) return resume(now);
+  if (now?.by.value === mark && (now.met.value || waits(now)) && !isNews(now)) return resume(now);
   const k = now ? null : lastKept();
   if (k?.by === mark) {
     // Another tab has it open. It stays there unless the player wants it here: a way out to another network belongs to that tab.
     if (!(await isFree(k.id))) throw new LinkError('there');
-    const f = await connect(k);
-    if (!f) return;
-    if (f.playing || (!f.met.value && f.link.ticket.value?.code)) return resume(f);
-    f.leave();
+    now = await connect(k);
+    if (!now) return;
+    if (now.playing || (waits(now) && !isNews(now))) return resume(now);
+    if (!isNews(now)) {
+      now.leave();
+      now = null;
+    }
   }
   if (now?.playing && now.here.value) throw new LinkError('busy');
   if (used.value.includes(mark)) throw new LinkError('used');
   // The two may have lost each other in the middle of a game. That goes on, whoever invites.
-  const f = now?.met.value && !now.here.value ? now : await connect({});
+  const f = now && (isNews(now) || (now.met.value && !now.here.value)) ? now : await connect({});
   if (!f) return;
   f.session.meetAgain();
   f.note.value = noteIn(invitation);
