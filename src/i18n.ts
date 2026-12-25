@@ -158,7 +158,7 @@ const LTR = /(?=\p{L})\P{Script=Arabic}|\d\D+\d/u;
  * What runs from left to right, such as the name of a point, within a line that runs the other way: between these two
  * signs, which nobody sees, it keeps its own order and disturbs no other. Every value in a message is written like this.
  */
-export const apart = (s: string, l: Lang = lang.value): string => (languageOf(l).rtl && LTR.test(s) ? `\u2068${s}\u2069` : s);
+export const apart = (s: string, l: Lang = lang.value): string => (languageOf(l).rtl && s[0] !== '\u2068' && LTR.test(s) ? `\u2068${s}\u2069` : s);
 
 /** The language that is on, as `Intl` wants to hear it. */
 export const locale = (l: Lang = lang.value): string => languageOf(l).locale ?? languageOf(l).tag;
@@ -244,7 +244,7 @@ function say(parts: Part[], values: Values, l: Lang): string {
 }
 
 /** As a sentence begins with it. Turkish alone has its own rule, i and İ; those of Greek are for whole words in capitals, which lose their accents. */
-const begun = (s: string, l: Lang) => (l === 'tr' ? s.charAt(0).toLocaleUpperCase(l) : s.charAt(0).toUpperCase()) + s.slice(1);
+export const begun = (s: string, l: Lang = lang.value) => (l === 'tr' ? s.charAt(0).toLocaleUpperCase(l) : s.charAt(0).toUpperCase()) + s.slice(1);
 
 const word = (x: One, l: Lang) => (typeof x !== 'object' ? String(x) : l === 'zh' ? x.zh : l === 'en' ? x.en : tr(x));
 

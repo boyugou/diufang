@@ -11,13 +11,14 @@
 .scenery nav [aria-current] { color: var(--ink); }
 .scenery nav [aria-current]::before { opacity: 1; }
 .scenery > .icon-cell { grid-area: shut; }
-.scenery .tale { grid-area: tale; align-items: center; padding: 4px 8px 4px 18px; font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
+.scenery .tale { grid-area: tale; align-items: center; padding: 4px 8px; padding-inline-start: 18px; font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
 .scenery .tale > :last-child { color: rgb(245 241 233 / 0.86); animation: tell 0.36s ease backwards; }
 @keyframes tell { from { opacity: 0; } }
 
 /* It goes on below the edge of the stone, where the pictures fade into the black. A field is as wide as its name needs, with
    one line for a place and two for the pieces: --wide is how many ems that is. */
 .film { --size: 17px; --card: max(108px, var(--wide) * 17px + 14px); --to: 90deg; --before: 0px; --after: 0px; position: relative; grid-area: film; margin: 0 -6px; padding: 0 12px 5px; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(var(--to), transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); mask-image: linear-gradient(var(--to), transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
+[dir='rtl'] .film { --to: -90deg; }
 .film[data-more~='before'] { --before: 34px; }
 .film[data-more~='after'] { --after: 34px; }
 .film::-webkit-scrollbar { display: none; }
@@ -50,11 +51,13 @@
 }
 @media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
   .scenery { --high: 70px; --page: min(400px, max(42vw, 330px)); top: calc(var(--gap) + var(--safe-t)); left: auto; width: var(--page); grid-template-rows: auto minmax(0, 1fr) auto; }
+  [dir='rtl'] .scenery { left: calc(var(--gap) + var(--safe-l)); right: auto; }
   .scenery nav { --large: 19px; padding: 1px 6px; }
   [data-words='spaced'] .scenery nav { --large: 17px; }
   .scenery nav .cell { min-height: 44px; }
   .scenery .tale { padding: 6px 12px 4px; font-size: 13.5px; line-height: 1.42; }
-  .film { --size: min(16px, (var(--page) - 66px) / 3 / var(--wide)); --to: 180deg; align-self: stretch; margin: 0; padding: 0 6px; overflow-x: hidden; overflow-y: auto; }
+  .film, [dir='rtl'] .film { --to: 180deg; }
+  .film { --size: min(16px, (var(--page) - 66px) / 3 / var(--wide)); align-self: stretch; margin: 0; padding: 0 6px; overflow-x: hidden; overflow-y: auto; }
   .film .pick { display: grid; width: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .scenery .film .pick .cell { width: auto; }
   .film.sets { --size: min(16px, (var(--page) - 30px) / 2 / var(--wide) - 1px); }

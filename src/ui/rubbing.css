@@ -11,11 +11,11 @@
 .under .icon-cell { flex: none; }
 .under p { padding: 0 14px; padding-inline-start: 6px; font: 400 18px/1.4 var(--display); text-wrap: balance; }
 /* A narrow phone takes from the air around the words before it breaks them. */
-.under .seal { min-width: min(150px, 0.38 * var(--wide)); padding-inline: clamp(6px, (var(--wide) - 312px) / 3, 34px); }
-.under .seal ~ .cell { padding-inline: clamp(4px, (var(--wide) - 312px) / 8, 14px); }
+.under .seal { min-width: min(150px, 0.38 * var(--wide)); padding: 0 clamp(6px, (var(--wide) - 312px) / 3, 34px); }
+.under .seal ~ .cell { padding: 8px clamp(4px, (var(--wide) - 312px) / 8, 14px); }
 /* Long words take the rest of it, and then become smaller: the frame stays in the window. */
-[data-words='spaced'] .under .seal { font-size: min(24px, (0.58 * var(--wide) - 80px) / (var(--long) * var(--em))); padding-inline: clamp(6px, min((var(--wide) - 312px) / 3, 0.29 * var(--wide) - 40px - var(--long) * var(--em) * 12px), 34px); }
-[data-words='spaced'] .under .seal ~ .cell { font-size: min(19px, (0.42 * var(--wide) - 52px) / (var(--long) * var(--em))); padding-inline: clamp(4px, min((var(--wide) - 312px) / 8, 0.21 * var(--wide) - 26px - var(--long) * var(--em) * 9.5px), 14px); }
+[data-words='spaced'] .under .seal { font-size: min(24px, (0.58 * var(--wide) - 80px) / (var(--long) * var(--em))); padding: 0 clamp(6px, min((var(--wide) - 312px) / 3, 0.29 * var(--wide) - 40px - var(--long) * var(--em) * 12px), 34px); }
+[data-words='spaced'] .under .seal ~ .cell { font-size: min(19px, (0.42 * var(--wide) - 52px) / (var(--long) * var(--em))); padding: 8px clamp(4px, min((var(--wide) - 312px) / 8, 0.21 * var(--wide) - 26px - var(--long) * var(--em) * 9.5px), 14px); }
 @media (max-width: 374px) {
   .under { gap: 3px; padding-inline-end: 5px; }
 }

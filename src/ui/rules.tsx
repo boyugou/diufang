@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { familiar, isOwn } from '../content/own';
 import { LORE } from '../content/lore';
 import { describeRule, type Section } from '../content/rules';
+import { capital } from '../content/say';
 import { presetById, readRule, type RuleSpec } from '../engine/rules';
 import { choice, saved, type Setup } from '../game/store';
 import { match, stage, takeBoard } from '../game/world';
@@ -192,7 +193,7 @@ function Shapes({ rule, section, onPlay }: { rule: RuleSpec; section: Section; o
             }}
           >
             <ShapeBoard rule={rule} size={58} points={s.cells} />
-            <b>{tr(s.name)}</b>
+            <b>{capital(tr(s.name))}</b>
             <small>{L('掐{n}子', 'takes {n}', { n: s.gain })}</small>
           </Cell>
         ))}

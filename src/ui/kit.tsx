@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ComponentChildren, HTMLAttributes, Ref, VNode } from 'preact';
+import { toChildArray, type ButtonHTMLAttributes, type ComponentChildren, type HTMLAttributes, type Ref, type VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { dense, L, rtl } from '../i18n';
 import { Icon, type IconName } from './icons';
@@ -24,6 +24,8 @@ export const together = (label: ComponentChildren): number => {
 
 /** The place of something on a line that is followed as one reads. */
 export const fromStart = (at: string) => (rtl() ? { right: at } : { left: at });
+/** Buttons that wind a game back and on. Time runs from left to right in every language, as in all players of films and on the thread of the review. */
+export const InTime = ({ children }: { children: ComponentChildren }) => <>{rtl() ? toChildArray(children).reverse() : children}</>;
 
 /** A sheet of black rubbing on its margin of paper. */
 export function Plaque({ class: c, children, ...rest }: Omit<HTMLAttributes<HTMLDivElement>, 'class'> & { class?: string; children?: ComponentChildren }) {
@@ -278,7 +280,7 @@ export function Slider({ label, ...track }: { label: string; value: number; onCh
 }
 
 /** What the player has written about something, in red ink. Between two lines, phrases of up to ten characters stay whole. */
-export const Written = ({ text }: { text: string }) => <q data-short={!/[^\s\p{P}]{11}/u.test(text) || undefined}>{text}</q>;
+export const Written = ({ text }: { text: string }) => <q dir="auto" data-short={!/[^\s\p{P}]{11}/u.test(text) || undefined}>{text}</q>;
 
 /** Something to write on: a line carved under the text. With `lines` it is a sheet for longer text. */
 export function Field({
@@ -304,10 +306,12 @@ export function Field({
     <label class="field">
       <span>{label}</span>
       {lines ? (
-        <textarea rows={lines} value={value} spellcheck={false} placeholder={placeholder} readOnly={readOnly} onInput={(e) => onChange?.(e.currentTarget.value)} />
+        <textarea rows={lines} dir={value ? 'auto' : undefined} value={value} spellcheck={false} placeholder={placeholder} readOnly={readOnly} onInput={(e) => onChange?.(e.currentTarget.value)} />
       ) : (
         <input
           type="text"
+          // In whatever direction somebody writes. As long as nothing stands there, in that of the page.
+          dir={value ? 'auto' : undefined}
           value={value}
           spellcheck={false}
           autocomplete="off"

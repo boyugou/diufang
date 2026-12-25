@@ -33,17 +33,15 @@
 
 /* ---- the thread ---- */
 
-.strand { grid-area: strand; position: relative; height: 134px; border-bottom: 1px solid var(--rule); cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+/* A game runs from left to right in every language, as films do. */
+.strand { grid-area: strand; direction: ltr; position: relative; height: 134px; border-bottom: 1px solid var(--rule); cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
 /* Each lies where the thread ends up when that side has won. */
 .strand > img { position: absolute; left: 10px; width: 46px; height: 46px; margin: -23px 0; filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); pointer-events: none; }
-[dir='rtl'] .strand > img { left: auto; right: 10px; }
 .strand > img:nth-of-type(1) { top: 34px; }
 .strand > img:nth-of-type(2) { bottom: 22px; }
 .pull, .spans { position: absolute; left: 62px; right: 24px; }
-[dir='rtl'] .pull, [dir='rtl'] .spans { left: 24px; right: 62px; }
 .pull { top: 26px; bottom: 14px; }
 .pull svg { display: block; overflow: visible; }
-[dir='rtl'] .pull svg, [dir='rtl'] .steps-row .icon { transform: scaleX(-1); }
 .pull path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .pull .even { stroke: var(--rule); stroke-dasharray: 1 5; }
 .pull .shade { stroke: #000; stroke-width: 5; opacity: 0.6; transform: translateY(2px); }
@@ -84,10 +82,8 @@
   .talk { grid-template: 'strand' auto 'words' auto 'steps' auto 'ways' auto / 100%; width: 100%; }
   .strand { height: 112px; }
   .strand > img { left: 2px; width: 40px; height: 40px; margin: -20px 0; }
-  [dir='rtl'] .strand > img { left: auto; right: 2px; }
   .tie { width: 11px; height: 10px; margin: -5px 0 0; margin-inline-start: -5.5px; }
   .pull, .spans { left: 42px; right: 18px; }
-  [dir='rtl'] .pull, [dir='rtl'] .spans { left: 18px; right: 42px; }
   .talk > .prompt { padding: 15px 12px 6px; min-height: 92px; align-self: start; }
   .talk .prompt strong { font-size: 27px; }
   [data-words='spaced'] .talk .prompt strong { font-size: 23px; }
@@ -120,7 +116,6 @@
 /* ---- phones lying on their side ---- */
 
 [data-flat] { position: absolute; top: calc(var(--gap) + var(--safe-t)); right: calc(var(--gap) + var(--safe-r)); bottom: calc(var(--gap) + var(--safe-b)); width: 320px; }
-
 [dir='rtl'] [data-flat] { left: calc(var(--gap) + var(--safe-l)); right: auto; }
 .talk[data-flat] { grid-template: 'head' auto 'strand' 1fr 'words' auto 'steps' auto 'ways' auto / 100%; }
 [data-flat] header { grid-area: head; display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
@@ -131,10 +126,8 @@
 [data-flat] header .icon-cell { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 [data-flat] .strand { height: auto; min-height: 84px; max-height: 122px; }
 [data-flat] .strand > img { left: 2px; width: 38px; height: 38px; margin: -19px 0; }
-[dir='rtl'] [data-flat] .strand > img { left: auto; right: 2px; }
 [data-flat] .tie { width: 10px; height: 9px; margin: -4.5px 0 0; margin-inline-start: -5px; }
 [data-flat] .pull, [data-flat] .spans { left: 40px; right: 16px; }
-[dir='rtl'] [data-flat] .pull, [dir='rtl'] [data-flat] .spans { left: 16px; right: 40px; }
 [data-flat] > .prompt { padding: 13px 12px 5px; min-height: 80px; align-self: start; }
 [data-flat] .prompt strong { font-size: 22px; }
 [data-words='spaced'] [data-flat] .prompt strong { font-size: 20px; }
@@ -143,7 +136,8 @@
 [data-flat] .ways .cell:first-child, [data-flat] .steps-row .cell:first-child { border-inline-start: 0; }
 .talk[data-flat] .ways .cell { --size: 17px; --room: 118px; padding: 0 4px; line-height: 1.15; }
 .talk[data-flat] .ways .seal { --size: 18px; --room: 134px; flex: 1.3; min-width: 0; min-height: 40px; margin: 3px 0 1px; margin-inline-start: 3px; padding: 0 6px; }
-.page [data-flat] .menu-pop { top: 50px; bottom: auto; left: 0; right: 0; width: auto; max-height: calc(100% - 50px); overflow-y: auto; }
+.page [data-flat] .menu-pop, [dir='rtl'] .page [data-flat] .menu-pop { left: 0; right: 0; }
+.page [data-flat] .menu-pop { top: 50px; bottom: auto; width: auto; max-height: calc(100% - 50px); overflow-y: auto; }
 /* In one column it would be taller than the screen. */
 .page [data-flat] .menu-pop:not(.form) { display: grid; grid-template-columns: 1fr 1fr; }
 .page [data-flat] .menu-pop:not(.form) p { grid-column: 1 / -1; }

@@ -10,7 +10,7 @@ import { type Card, Coach, Lesson, type Line, type Place, type Plan, readBoard, 
 import { Match } from '../game/match';
 import { choice, kept, learned, settings, type Setup } from '../game/store';
 import { ai, desk, lay, stage, table } from '../game/world';
-import { joint, L, tr } from '../i18n';
+import { apart, joint, L, tr } from '../i18n';
 import { list, orNull, record, string, whole } from '../readers';
 import { useView } from './app';
 import { MiniBoard } from './board';
@@ -224,7 +224,7 @@ function Frame({ card, children }: { card: Card; children: ComponentChildren }) 
   const set = LESSONS.filter((l) => l.rule === card.rule);
   return (
     <>
-      <Hud top={<TitleTag title={tr(card.title)} sub={`${ruleName(card.rule)} · ${set.indexOf(card) + 1} / ${set.length}`} onBack={back} />}>{children}</Hud>
+      <Hud top={<TitleTag title={tr(card.title)} sub={`${ruleName(card.rule)} · ${apart(`${set.indexOf(card) + 1} / ${set.length}`)}`} onBack={back} />}>{children}</Hud>
       <BoardGrid table={table} />
       <Announcer table={table} />
     </>

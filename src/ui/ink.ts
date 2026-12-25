@@ -32,6 +32,8 @@ export interface Subject {
   cells: ArrayLike<number>;
   pieces: PieceId;
   writing: [string, string, string];
+  /** It is written from right to left, and the seal comes at the end of it. */
+  rtl: boolean;
   /** the same number always gives the same hand */
   seed: number;
 }
@@ -144,9 +146,10 @@ export interface Rubbing {
   paper: HTMLCanvasElement;
   ink: HTMLCanvasElement;
   seal: HTMLCanvasElement;
+  rtl: boolean;
 }
 
-export async function rub({ rule, cells, pieces, writing, seed }: Subject): Promise<Rubbing> {
+export async function rub({ rule, cells, pieces, writing, rtl, seed }: Subject): Promise<Rubbing> {
   const roll = dice(seed);
   const [texture, first, second] = await Promise.all([load(field), relief(pieces, 0), relief(pieces, 1), document.fonts.load('40px Display', writing.join('')), document.fonts.load('40px Earth', '丢方')]);
 
@@ -240,14 +243,15 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
 
   // Written below by hand, once the ink is dry.
   d.globalCompositeOperation = 'source-over';
-  d.textAlign = 'left';
+  d.textAlign = rtl ? 'right' : 'left';
+  d.direction = rtl ? 'rtl' : 'ltr';
   d.textBaseline = 'alphabetic';
   const ROOM = 730;
   /** As large as the longest of these lines allows. */
   const write = (px: number, ...lines: [text: string, y: number][]) => {
     d.font = `${px}px ${HAND}`;
     d.font = `${Math.min(px, (px * ROOM) / Math.max(...lines.map(([text]) => d.measureText(text).width)))}px ${HAND}`;
-    for (const [text, y] of lines) d.fillText(text, 62, y);
+    for (const [text, y] of lines) d.fillText(text, rtl ? WIDE - 62 : 62, y);
   };
   const [said, ...rest] = writing;
   d.font = `46px ${HAND}`;
@@ -267,7 +271,7 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
   const ink = press(d, black, grain, 0.72);
 
   const stamp = sheet();
-  const [sx, sy, s] = [876, 1206, 150];
+  const [sx, sy, s] = [rtl ? 54 : 876, 1206, 150];
   stamp.fillStyle = INK;
   stamp.fillRect(sx, sy, s, s);
   stamp.globalCompositeOperation = 'destination-out';
@@ -293,7 +297,7 @@ export async function rub({ rule, cells, pieces, writing, seed }: Subject): Prom
       plain.data[i + 3] = 255;
     }
   paper.putImageData(plain, 0, 0);
-  return { paper: paper.canvas, ink, seal };
+  return { paper: paper.canvas, ink, seal, rtl };
 }
 
 /** All of it on one sheet, ready to be sent. */

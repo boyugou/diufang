@@ -81,8 +81,7 @@ b { font-weight: 400; }
 .ui { position: fixed; inset: 0; pointer-events: none; zoom: var(--grown); forced-color-adjust: none; }
 /* Firefox cuts up border images wrongly when they are zoomed. Elsewhere a scale would blur the thin lines. */
 @supports (-moz-appearance: none) {
-  .ui { zoom: 1; width: calc(100% / var(--grown)); height: calc(100% / var(--grown)); transform: scale(var(--grown)); transform-origin: 0 0; }
-  [dir='rtl'] .ui { transform-origin: 100% 0; }
+  .ui { zoom: 1; right: auto; width: calc(100% / var(--grown)); height: calc(100% / var(--grown)); transform: scale(var(--grown)); transform-origin: 0 0; }
 }
 .page { position: absolute; inset: 0; animation: appear 0.34s var(--out) backwards; }
 .page[data-leaving] { animation: vanish 0.2s ease forwards; }
@@ -498,9 +497,9 @@ q { display: block; color: var(--red-lit); font: 400 14px/1.42 var(--text); quot
 
 /* How far a lesson or a puzzle has come: a cord above the bar with a knot for every turn. */
 .cord { position: absolute; bottom: calc(100% + 3px); height: 14px; }
-.cord::before, .cord::after { content: ''; position: absolute; left: 0; top: 6px; height: 2.5px; border-radius: 1.5px; box-shadow: 0 2px 2px rgb(30 15 0 / 0.55); }
-.cord::before { right: 0; background: repeating-linear-gradient(105deg, #5d4a30 0 2.5px, #b59b6d 2.5px 5px); }
-.cord::after { width: calc(var(--k) * 100%); background: repeating-linear-gradient(105deg, #b01050 0 3px, #e2417c 3px 5px); transition: width 0.7s var(--out); }
+.cord::before, .cord::after { content: ''; position: absolute; top: 6px; height: 2.5px; border-radius: 1.5px; box-shadow: 0 2px 2px rgb(30 15 0 / 0.55); }
+.cord::before { left: 0; right: 0; background: repeating-linear-gradient(105deg, #5d4a30 0 2.5px, #b59b6d 2.5px 5px); }
+.cord::after { left: 0; width: calc(var(--k) * 100%); background: repeating-linear-gradient(105deg, #b01050 0 3px, #e2417c 3px 5px); transition: width 0.7s var(--out); }
 [dir='rtl'] .cord::after { left: auto; right: 0; }
 .cord i { position: absolute; z-index: 1; top: 2px; width: 11px; height: 10px; margin-inline-start: -6px; border-radius: 50% 46% 52% 48%; background: radial-gradient(circle at 35% 30%, #d6bd8d, #7c6340 72%); box-shadow: 0 2px 3px rgb(30 15 0 / 0.6); }
 .cord i[data-tied] { top: 1px; width: 13px; height: 12px; margin-inline-start: -7px; background: radial-gradient(circle at 35% 30%, #ff8fb8, #cb1259 60%, #8e0a3e); transition: background 0.1s 0.55s; }

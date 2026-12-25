@@ -13,8 +13,7 @@ import { copy } from './copy';
 import { Announcer, BoardGrid } from './grid';
 import { Big, Hud, PromptBar, TitleTag } from './hud';
 import { Tallied } from './icons';
-import { arrow } from './keys';
-import { Act, Cell, fromStart, IconCell, Plaque, Pop, Seal } from './kit';
+import { Act, Cell, fromStart, IconCell, InTime, Plaque, Pop, Seal } from './kit';
 import { dayIn } from './month';
 import { portrait } from './portrait';
 import { after, dateOf, EFFORT, inARow, praise, promptOf, question, report } from './puzzle-words';
@@ -145,11 +144,11 @@ function Board({ id, s, day, late }: { id: string; s: Solve; day: number | null;
     };
     // With nothing left to find, the arrows walk through the line instead of over the board.
     const walk = (e: KeyboardEvent) => {
-      const by = over && plain(e) ? arrow(e.key) : 0;
+      const by = over && plain(e) && ({ ArrowLeft: -1, ArrowRight: 1 } as const)[e.key as 'ArrowLeft'];
       if (!by) return;
       e.preventDefault();
       e.stopPropagation();
-      void s.step(by > 0 ? 1 : -1);
+      void s.step(by);
     };
     window.addEventListener('keydown', key);
     window.addEventListener('keydown', walk, true);
@@ -212,10 +211,10 @@ function Cord({ found, goal, done }: { found: number; goal: number; done: boolea
 /** Walks through the line, once there is nothing left to find. */
 function Steps({ s }: { s: Solve }) {
   return (
-    <>
+    <InTime>
       <Act icon="prev" name={L('退一步', 'Back')} disabled={!table.at.value} onClick={() => void s.step(-1)} />
       <Act icon="next" name={L('走一步', 'On')} disabled={table.at.value === s.puzzle.line.length && !s.stray.value} onClick={() => void s.step(1)} />
-    </>
+    </InTime>
   );
 }
 

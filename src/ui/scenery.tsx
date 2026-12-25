@@ -5,7 +5,7 @@ import { ABOUT_PIECES, ABOUT_PLACES } from '../content/scenery';
 import { placeFor } from '../game/season';
 import { change, settings } from '../game/store';
 import { follow, furnish, moveTo, still, take } from '../game/world';
-import { dense, L, tr } from '../i18n';
+import { dense, L, rtl, tr } from '../i18n';
 import type { PieceId, SceneId } from '../scene/types';
 import { useView } from './app';
 import { byKey, useEscape } from './keys';
@@ -256,7 +256,7 @@ function Film<T extends string>({
           const b = box.current!;
           if (e.deltaX || b.scrollWidth <= b.clientWidth) return;
           e.preventDefault();
-          b.scrollLeft += e.deltaY;
+          b.scrollLeft += rtl() ? -e.deltaY : e.deltaY;
         }}
       >
         <Pick label={label} value={value} options={options} onPick={onPick} />

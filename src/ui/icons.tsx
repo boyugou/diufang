@@ -87,8 +87,8 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** They say back or on, or are part of a page, and point the other way where one reads from right to left. */
-const TURNS: IconName[] = ['back', 'forward', 'undo', 'prev', 'next', 'first', 'last', 'keep'];
+/** They lead from page to page, take something back or are a page, and turn round where one reads from right to left. Those that wind a game do not. */
+const TURNS: IconName[] = ['back', 'forward', 'undo', 'keep'];
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   return (
