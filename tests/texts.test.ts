@@ -371,7 +371,10 @@ describe('a message', () => {
     const shapes = [T('方', 'square'), T('溜', 'line'), T('斜线', 'diagonal')];
     expect([1, 2, 3].map((n) => zh('{shapes, or}', { shapes: shapes.slice(0, n) }))).toEqual(['方', '方或溜', '方、溜或斜线']);
     expect([1, 2, 3].map((n) => en('{shapes, and}', { shapes: shapes.slice(0, n) }))).toEqual(['square', 'square and line', 'square, line and diagonal']);
-    expect(en('{shapes, " or ", other {a {shapes}}}', { shapes: ['x'] })).toBe('a x');
+    // Each thing takes the form that goes with it, and in there it is alone.
+    const several = [{ ...T('方', 'a square'), is: 'square' }, T('溜', 'a line'), T('斜线', 'a diagonal')];
+    expect(en('{shapes, or, square {one box} other {{shapes}}} counts', { shapes: several })).toBe('one box, a line or a diagonal counts');
+    expect(en('{shapes, " or ", other {a {shapes}}}', { shapes: ['x', 'y'] })).toBe('a x or a y');
     expect(listed(shapes, 'and')).toMatchObject({ zh: '方、溜和斜线', en: 'square, line and diagonal' });
     expect(passage(T('一。', 'One.'), false, T('二。', 'Two.'))).toMatchObject({ zh: '一。二。', en: 'One. Two.' });
     expect([percent(0.256), same(7)]).toMatchObject([{ zh: '26%', en: '26%' }, { zh: '7', en: '7' }]);
