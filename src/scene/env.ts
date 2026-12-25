@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { apply, type Pose } from './camera';
+import { Canopy } from './crown';
 import { Casters } from './env/casters';
 import { Contact } from './env/contact';
 import { Lanterns } from './env/lanterns';
@@ -13,9 +14,10 @@ import { LAYER } from './ground/plate';
 import { boardStrokes, Drawing, HIDDEN, lay, wipe, wordStrokes } from './ground/strokes';
 import { BEYOND, look, view } from './ground/view';
 import type { Written } from './ground/words';
+import { places, type Place } from './places';
 import { createProps, type Props } from './props';
 import { Sight, type Bars } from './props/sight';
-import { Canopy, shadeFor, shadeUniforms } from './shade';
+import { shadeFor, shadeUniforms } from './shade';
 import type { BoardSpec, Clear, Look, Quality, SceneId } from './types';
 
 export interface DrawOptions {
@@ -56,7 +58,7 @@ const wordsRect = ({ box: [x, z, w, h], turn = 0 }: Words): Rect => {
 };
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Ground, light, sky, leaf shadows and props of one of the five scenes. */
+/** Ground, light, sky, leaf shadows and props of one of the places. */
 export class Environment {
   readonly group = new THREE.Group();
   look: Look = { dust: new THREE.Color(), dustAmount: 1, mark: new THREE.Color(), markLight: false, dark: false };
@@ -81,7 +83,8 @@ export class Environment {
   /** stones and threads, which are somebody else's, and the props */
   private things = new Casters();
   private litter = new Casters();
-  private id: SceneId = 'loess';
+  id: SceneId = 'loess';
+  private place!: Place;
   private clear: Clear = { x: 6.9, z: 3.9 };
   private board: BoardSpec | null = null;
   private words: Words | null = null;
@@ -149,8 +152,10 @@ export class Environment {
     if (this.ground) this.setScene(this.id);
   };
 
+  /** Which place this is. It has to be there already, see places.ts. */
   setScene(id: SceneId) {
     this.id = id;
+    this.place = places.get(id);
     const m = MOODS[id];
     const d = new THREE.Vector3(...m.sun).normalize();
     this.sun.color.set(m.sunlight);
@@ -191,7 +196,7 @@ export class Environment {
       this.lanterns.hang(m.lanterns);
       this.group.add(this.lanterns.group);
     }
-    this.painter.set(m.ground, m.lanterns ? new THREE.Vector4(...m.lanterns.hang[0].at, 1) : new THREE.Vector4(d.x, d.y, d.z, 0), 0.3, 1);
+    this.painter.set(this.place.ground, m.lanterns ? new THREE.Vector4(...m.lanterns.hang[0].at, 1) : new THREE.Vector4(d.x, d.y, d.z, 0), 0.3, 1);
 
     // Drivers build programs at the same time as we draw leaves and model cups, so they are given theirs first.
     this.painter.compile();
@@ -199,7 +204,7 @@ export class Environment {
     this.sky = new SkyMap(this.renderer, m.sky, d);
     this.scene.environment = this.sky.texture;
     this.crown?.dispose();
-    this.crown = new Canopy(this.renderer, id);
+    this.crown = new Canopy(this.renderer, this.place.tree);
     u.shTex.value = this.crown.texture;
     this.brushes = new Set(this.programs);
     this.furnish();
@@ -297,12 +302,12 @@ export class Environment {
   }
 
   private groundFor(q: Quality) {
-    return new Ground(this.renderer, this.view, this.folds, MOODS[this.id].ground, q, this.lit);
+    return new Ground(this.renderer, this.view, this.folds, this.place.table, q, this.lit);
   }
 
   private propsFor(q: Quality) {
     // On a slow machine only a flame is alive.
-    const props = createProps(this.id, q, { still: this.o.still || (q === 'low' && !MOODS[this.id].lamp) });
+    const props = createProps(this.place, q, { still: this.o.still || (q === 'low' && !MOODS[this.id].lamp) });
     if (this.words) props.setWords(this.words.box, this.words.turn ?? 0);
     if (this.seen) props.setSight(this.seen);
     props.setClear(this.clear);
@@ -523,7 +528,7 @@ export class Environment {
     if (at.equals(this.lamp.position)) return;
     this.lamp.position.copy(at);
     // The furrows throw shadows away from the lamp, wherever it has been put.
-    this.painter.set('loess', new THREE.Vector4(...at.toArray(), 1), 0.5, 0.2);
+    this.painter.set(this.place.ground, new THREE.Vector4(...at.toArray(), 1), 0.5, 0.2);
   }
 
   /**

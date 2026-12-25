@@ -1,30 +1,27 @@
 import * as THREE from 'three';
 import type { Side } from '../engine/engine';
-import { backs, faces } from './pieces/cap';
-import { coins, porcelain } from './pieces/coin';
-import { beans, kernels } from './pieces/corn';
 import { Ranks } from './pieces/crowd';
-import { dates, ginkgos } from './pieces/date';
-import { blocks, discs } from './pieces/jade';
-import { pits, shards } from './pieces/pit';
-import { droppings, reeds } from './pieces/reed';
 import { pebbles, twigs } from './pieces/stone';
 import { surface, type Kind } from './pieces/surface';
-import { black, white } from './pieces/yunzi';
+import { Stock } from './stock';
 import type { Crowd, Piece, PieceSet, PiecesId, Quality } from './types';
 
-const SETS: Record<PiecesId, [(q: Quality) => Kind, (q: Quality) => Kind]> = {
-  stone: [pebbles, twigs],
-  pit: [pits, shards],
-  reed: [droppings, reeds],
-  corn: [kernels, beans],
-  date: [dates, ginkgos],
-  cap: [faces, backs],
-  coin: [coins, porcelain],
-  yunzi: [black, white],
-  jade: [discs, blocks],
-  shard: [pebbles, shards],
-};
+type Make = (q: Quality) => Kind;
+/** What the two sides play with. Those of the first game are there from the start, and the others are fetched when somebody takes them. */
+export const sets = new Stock<PiecesId, [Make, Make]>(
+  { stone: [pebbles, twigs] },
+  {
+    pit: () => import('./pieces/pit').then((m) => [m.pits, m.shards]),
+    reed: () => import('./pieces/reed').then((m) => [m.droppings, m.reeds]),
+    corn: () => import('./pieces/corn').then((m) => [m.kernels, m.beans]),
+    date: () => import('./pieces/date').then((m) => [m.dates, m.ginkgos]),
+    cap: () => import('./pieces/cap').then((m) => [m.faces, m.backs]),
+    coin: () => import('./pieces/coin').then((m) => [m.coins, m.porcelain]),
+    yunzi: () => import('./pieces/yunzi').then((m) => [m.black, m.white]),
+    jade: () => import('./pieces/jade').then((m) => [m.discs, m.blocks]),
+    shard: () => import('./pieces/pit').then((m) => [pebbles, m.shards]),
+  },
+);
 
 /**
  * Dust in the air has light all through it. What comes to lie is duller: loess a little, the
@@ -35,8 +32,10 @@ function settle({ r, g, b }: THREE.Color, out: THREE.Color) {
   out.setRGB(Math.sqrt(r) * k, Math.sqrt(g) * k, Math.sqrt(b) * k, THREE.LinearSRGBColorSpace);
 }
 
+/** Such a set, which has to be there already. */
 export function createPieces(id: PiecesId, q: Quality): PieceSet {
-  const kinds = SETS[id].map((make) => make(q));
+  const makers = sets.get(id);
+  const kinds = makers.map((make) => make(q));
   const shapeOf = shapesOf(kinds);
   const materials = new Set<THREE.Material>();
   let crowd: (Crowd & { dispose(): void }) | null = null;
@@ -59,7 +58,7 @@ export function createPieces(id: PiecesId, q: Quality): PieceSet {
     },
     get crowd() {
       // Where there are so many, each is small, and needs no finer shape than at middle quality.
-      return (crowd ??= gather(kinds, q, q === 'high' ? shapesOf(SETS[id].map((make) => make('mid'))) : shapeOf));
+      return (crowd ??= gather(kinds, q, q === 'high' ? shapesOf(makers.map((make) => make('mid'))) : shapeOf));
     },
     dispose() {
       shapeOf.dispose();

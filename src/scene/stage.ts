@@ -14,7 +14,8 @@ import { Loupe } from './loupe';
 import { type Mark, type MarkKind, Marks } from './marks';
 import { Names } from './names';
 import { Beat, driverless, guess, next, type Rate, ratioOf, type Sharp, STEPS, Watch } from './pace';
-import { createPieces } from './pieces';
+import { createPieces, sets } from './pieces';
+import { places } from './places';
 import { Pointer, type StageInput } from './pointer';
 import { shadeUniforms } from './shade';
 import { type BoardState, type Hold, type StageEvent, Stones } from './stones';
@@ -313,30 +314,38 @@ export class Stage {
   /**
    * Fades out, changes the place, and comes back when everything there is ready. Other pieces, and whatever
    * else `unseen` changes, are there when the picture comes back. Whoever wants yet another place meanwhile
-   * does not wait for this one: it is given up where it stands.
+   * does not wait for this one: it is given up where it stands. Says no if the place could not be fetched: then
+   * the picture comes back as it was.
    */
-  async setScene(id: SceneId, pieces = this.o.pieces, unseen?: () => void) {
-    if (id === this.o.scene) return;
+  async setScene(id: SceneId, pieces = this.o.pieces, unseen?: () => void): Promise<boolean> {
+    if (id === this.o.scene) return true;
     // Known from now on, so that pieces which are chosen before the place is there come after these.
     Object.assign(this.o, { scene: id, pieces });
     const mine = ++this.changes;
     const wanted = () => mine === this.changes;
     this.coming.value = id;
+    const on = Promise.all([places.bring(id), sets.bring(pieces)]);
     const { style } = this.canvas;
     style.transition = 'opacity .24s ease';
     style.opacity = '0';
     // Where nothing is seen any more, it is only a moment for a finger that is still going on.
     await new Promise((r) => setTimeout(r, this.away ? 90 : 260));
-    if (!wanted()) return;
+    if (!wanted()) return true;
     if (!this.away) this.busy++;
     this.away = true;
+    const [came, too] = await on;
+    if (!wanted()) return true;
+    if (!came) this.o.scene = this.env.id;
+    if (!too) this.stay(pieces);
     await this.inTurn(async () => {
       if (!wanted()) return;
-      this.env.setScene(id);
-      void this.env.setBoard(this.board);
-      if (this.titled) void this.setTitle(this.titled);
-      this.relight();
-      this.stones.soil();
+      if (came) {
+        this.env.setScene(id);
+        void this.env.setBoard(this.board);
+        if (this.titled) void this.setTitle(this.titled);
+        this.relight();
+        this.stones.soil();
+      }
       await this.dress();
       unseen?.();
       // Nothing is still on its way from the last place.
@@ -345,22 +354,31 @@ export class Stage {
       await this.settleIn(false, wanted);
       this.awake = 3;
     });
-    if (!wanted()) return;
+    if (!wanted()) return true;
     this.away = false;
     this.busy--;
     style.transition = 'opacity .6s ease';
     style.opacity = '1';
     setTimeout(() => wanted() && (this.coming.value = null), 650);
+    return came;
   }
 
-  setPieces(id: PiecesId): Promise<void> {
+  /** Says no if they could not be fetched. Then those that lie there stay. */
+  async setPieces(id: PiecesId): Promise<boolean> {
     this.o.pieces = id;
-    return this.inTurn(() => this.dress());
+    const came = await sets.bring(id);
+    if (!came) this.stay(id);
+    await this.inTurn(() => this.dress());
+    return came;
   }
-  /** Lays down the pieces that were chosen last. */
+  /** These did not come. Unless others have been chosen in the meantime, one goes on with those that lie there. */
+  private stay(gone: PiecesId) {
+    if (this.o.pieces === gone) this.o.pieces = this.stones.set.id;
+  }
+  /** Lays down the pieces that were chosen last. If those are still on their way, that is done when they have come. */
   private async dress() {
     const id = this.o.pieces;
-    if (this.stones.set.id === id) return;
+    if (this.stones.set.id === id || !sets.has(id)) return;
     const set = createPieces(id, this.tier);
     await this.env.admit(samples(set, this.stones.many));
     this.stones.dress(set, this.stones.many);
@@ -721,7 +739,8 @@ export class Stage {
   }
 
   /** A picture of one piece on a transparent ground. scripts/portraits.mjs saves these for the interface. */
-  portrait(id: PieceId, side: Side, px = 160): string {
+  async portrait(id: PieceId, side: Side, px = 160): Promise<string> {
+    await sets.bring(id);
     const set = id === this.o.pieces ? this.stones.set : createPieces(id, this.tier);
     const mesh = set.make(side, side ? 6 : 3);
     const scene = new THREE.Scene();

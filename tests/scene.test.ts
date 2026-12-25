@@ -9,7 +9,7 @@ import { Layout, type BoardSize } from '../src/scene/layout';
 import { beside, GAP, R, type Spot } from '../src/scene/loupe';
 import { Marks } from '../src/scene/marks';
 import { signs } from '../src/scene/names';
-import { createPieces } from '../src/scene/pieces';
+import { createPieces, sets } from '../src/scene/pieces';
 import { Stones } from '../src/scene/stones';
 import { Timeline } from '../src/scene/timeline';
 import { breathe } from './setup';
@@ -83,6 +83,7 @@ describe('the layout of a board', () => {
 });
 
 it('leaves a heap as it lies when another stone comes back to it than the one that went last', async () => {
+  await sets.bring('yunzi');
   const pieces = createPieces('yunzi', 'high');
   const l = layout({ cols: 15, rows: 15 });
   const heap = (stones: ReturnType<typeof pieces.make>[]) => stones.map((_, i) => l.spot(0, false, 'yunzi', stones.slice(0, i + 1)).pos);
