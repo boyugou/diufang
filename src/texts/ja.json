@@ -604,10 +604,10 @@
     "x3mu0c": { "zh": "哪个子都能掐，{where}的也不护", "en": "Any enemy stone will do, even one in {shapes, or}", "ja": "どの石でもつまめます。{shapes, or}の石も守られません" }
   },
   "src/content/tradition.ts": {
-    "1ohp3n6": { "zh": "没人说得清。", "en": "Nobody can say.", "ja": "誰にも、はっきりとは言えません。" },
+    "1ohp3n6": { "zh": "没人说得清。", "en": "Nobody can say.", "ja": "誰にも、​はっきりとは​言えません。" },
     "1brsqgq": { "zh": "是谁想出来的，有多少年了，我们找到的书上都没写。关中的志书翻了近八十本，四十来本写到它，一本也就几行，剩下的都在会下的人嘴里。能抄的都抄在这里，点出处就能看见原文。", "en": "Who thought of it, and how long ago, is in none of the books we have found. We went through nearly eighty gazetteers of Guanzhong. Some forty of them mention the game, each in a few lines; the rest lives with the people who play. What could be copied out is here, and every source is a link. Most of them are in Chinese.", "ja": "誰が思いついたのか、いつからあるのかは、わたしたちが見つけた本のどれにも書かれていません。関中の志書は八十冊近く調べ、四十冊ほどが触れていますが、どれも数行です。残りは、打つ人の口の中にあります。写せるものは、ここに写しました。出典は、すべてリンクです。ほとんどは中国語です。" },
-    "1962q2l": { "zh": "往下挖", "en": "Digging down", "ja": "掘り下げる" },
-    "19qtj6g": { "zh": "一层一层往回追。越往下，字越淡：凭据越来越少了。", "en": "Layer by layer, back in time. The deeper it goes, the fainter the ink, for there is less and less to go by.", "ja": "一層ずつ、時をさかのぼります。深くなるほど、インクはかすれます。よりどころが、だんだん少なくなるからです。" },
+    "1962q2l": { "zh": "往下挖", "en": "Digging down", "ja": "深掘り" },
+    "19qtj6g": { "zh": "一层一层往回追。越往下，字越淡：凭据越来越少了。", "en": "Layer by layer, back in time. The deeper it goes, the fainter the ink, for there is less and less to go by.", "ja": "一層ずつ、時をさかのぼります。深くなるほど、インクはかすれます。手がかりが、だんだん減るからです。" },
     "11dn4nv": { "zh": "2024年", "en": "2024", "ja": "2024年" },
     "75dibv": { "zh": "千阳", "en": "Qianyang", "ja": "千陽" },
     "15z3cxu": { "zh": "县体育馆里比丁方，来了三十多个人，有各镇选来的农民，也有县城里的人。一盘三十分钟，到了时候数子，剩得多的赢。", "en": "More than thirty people meet for a tournament in the county gymnasium, farmers sent by their townships and people from the county seat. A game lasts thirty minutes. Then the stones are counted, and whoever has more has won.", "ja": "県の体育館で大会があり、三十人あまりが集まります。各鎮から選ばれた農民も、県城の人もいます。一局は三十分。時間が来たら石を数え、残りの多い方が勝ちです。" },
@@ -1023,7 +1023,7 @@
     "17dxasf": { "zh": "残局", "en": "Position", "ja": "局面" },
     "18b43kt": { "zh": "盘上 {a} 子对 {b} 子", "en": "{a} against {b} on the board", "ja": "盤上は、{a}個に対して{b}個" },
     "bqzy3t": { "zh": "手里还有 {n} 子", "en": "{n} still in hand", "ja": "手元にあと{n}個" },
-    "ikqwem": { "zh": "下这盘", "en": "Play it", "ja": "ここから打つ" },
+    "ikqwem": { "zh": "下这盘", "en": "Play it", "ja": "ここから​打つ" },
     "1gfjc5o": { "zh": "问机器", "en": "Ask", "ja": "相談" },
     "di5hn8": { "zh": "问问机器", "en": "Ask the computer", "ja": "機械に聞く" },
     "16e3rvv": { "zh": "改一改", "en": "Change", "ja": "直す" },
@@ -1664,7 +1664,7 @@
   },
   "src/ui/tradition.tsx": {
     "1telkp": { "zh": "丢方的来历", "en": "Where Diufang comes from", "ja": "丢方の由来" },
-    "e0sn3z": { "zh": "往下挖", "en": "Digging", "ja": "掘り下げ" },
+    "e0sn3z": { "zh": "往下挖", "en": "Digging", "ja": "深掘り" },
     "19jg4nj": { "zh": "叫法", "en": "Names", "ja": "呼び名" },
     "1rfu9je": { "zh": "原话", "en": "Voices", "ja": "生の声" },
     "xxckxs": { "zh": "还差啥", "en": "Missing", "ja": "欠けた所" },

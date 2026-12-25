@@ -1197,7 +1197,7 @@
     "16tlbx1": { "zh": "点开这个：", "en": "Open this:", "pl": "Otwórz to:" },
     "17mg8f5": { "zh": "打开丢方，点“开局”“远处的人”“有人请我”，把这个粘进去：", "en": "In the game, choose “Play”, “A friend far away” and “I was invited”, and paste this:", "pl": "W grze wybierz „Graj”, „Przyjaciel z daleka” i „Zaproszono mnie” i wklej to:" },
     "1kiqcrs": { "zh": "发回帖", "en": "Send reply", "pl": "Wyślij odpowiedź" },
-    "uowjfy": { "zh": "发请帖", "en": "Send invitation", "pl": "Wyślij zaproszenie" },
+    "uowjfy": { "zh": "发请帖", "en": "Send invitation", "pl": "Zaproś" },
     "p40a5t": { "zh": "拷回帖", "en": "Copy reply", "pl": "Kopiuj odpowiedź" },
     "1kk4ap5": { "zh": "拷请帖", "en": "Copy invitation", "pl": "Kopiuj zaproszenie" },
     "unymmq": { "zh": "二维码", "en": "QR code", "pl": "Kod QR" }
@@ -1820,7 +1820,7 @@
     "13yyqwl": { "zh": "{who}赢了", "en": "{Who} won", "pl": "{who, select, you {Wygrana} other {Wygrana: {who}}}" }
   },
   "rules/presets.json": {
-    "5h0mkf": { "zh": "关中七方", "en": "Guanzhong Seven", "pl": "Siódemka z Guanzhong" },
+    "5h0mkf": { "zh": "关中七方", "en": "Guanzhong Seven", "pl": "Siódemka z Guanzhong" },
     "1fhu2cm": { "zh": "七横七竖", "en": "7 × 7", "pl": "7 × 7" },
     "1hqygj": { "zh": "关中下得最多的是七道线。丢子时成方就掐，丢满了再走；七子连线叫溜，一次吃三。", "en": "Seven lines, the commonest board in the Guanzhong plain. Squares pinch even while placing; a full line of seven takes three.", "pl": "Siedem linii, najczęstsza plansza na równinie Guanzhong. Za kwadrat zbija się już podczas stawiania, a za pełną linię siedmiu trzy kamienie." },
     "1iz0thc": { "zh": "五方", "en": "Little Five", "pl": "Mała Piątka" },

@@ -1673,7 +1673,7 @@
     "19ammc2": { "zh": "还差啥", "en": "What is missing", "vi": "Còn thiếu gì" },
     "1x193gk": { "zh": "有的书我们没见着，有的事书上没说全。哪一条你晓得，给我们说一声。", "en": "Some books we have not seen, and some things the books leave out. If you know about any of these, tell us.", "vi": "Có sách chúng tôi chưa thấy, và có chuyện sách không nói hết. Nếu bạn biết điều nào, hãy nói cho chúng tôi." },
     "hg72tq": { "zh": "说给我们听", "en": "Tell us", "vi": "Kể cho chúng tôi" },
-    "1qy9k0c": { "zh": "各地规矩", "en": "Local rules", "vi": "Luật các nơi" },
+    "1qy9k0c": { "zh": "各地规矩", "en": "Local rules", "vi": "Luật các nơi" },
     "h44z7h": { "zh": "“{text}”", "en": "“{text}”", "vi": "“{text}”" }
   },
   "src/ui/words.ts": {

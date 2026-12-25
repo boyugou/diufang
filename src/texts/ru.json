@@ -1014,7 +1014,7 @@
     "92chlq": { "zh": "拿掉了还能再摆", "en": "You can always put it back", "ru": "Вернуть можно всегда" },
     "1ibfmnj": { "zh": "点哪个，哪个是死子", "en": "Tap the stones that are dead", "ru": "Укажи мёртвые камни" },
     "rx2okv": { "zh": "丢子时叫人掐了、还没拿走的", "en": "Taken during placing, and still lying there", "ru": "Побитые при расстановке и ещё не убранные" },
-    "12alcoq": { "zh": "点哪搭，子落哪搭", "en": "Tap to put one down", "ru": "Коснись точки — встанет камень" },
+    "12alcoq": { "zh": "点哪搭，子落哪搭", "en": "Tap to put one down", "ru": "Коснись, чтобы поставить" },
     "1fhn9qh": { "zh": "再点一下就拿掉", "en": "Tap it again to take it off", "ru": "Коснись ещё раз, чтобы убрать" },
     "15ce11m": { "zh": "空了", "en": "empty", "ru": "пусто" },
     "4956sa": { "zh": "死子", "en": "a dead stone", "ru": "мёртвый камень" },
@@ -1197,7 +1197,7 @@
     "16tlbx1": { "zh": "点开这个：", "en": "Open this:", "ru": "Открой это:" },
     "17mg8f5": { "zh": "打开丢方，点“开局”“远处的人”“有人请我”，把这个粘进去：", "en": "In the game, choose “Play”, “A friend far away” and “I was invited”, and paste this:", "ru": "В игре выбери «Играть», «Друг вдалеке», «Меня пригласили» и вставь это:" },
     "1kiqcrs": { "zh": "发回帖", "en": "Send reply", "ru": "Отправить ответ" },
-    "uowjfy": { "zh": "发请帖", "en": "Send invitation", "ru": "Отправить приглашение" },
+    "uowjfy": { "zh": "发请帖", "en": "Send invitation", "ru": "Пригласить" },
     "p40a5t": { "zh": "拷回帖", "en": "Copy reply", "ru": "Скопировать ответ" },
     "1kk4ap5": { "zh": "拷请帖", "en": "Copy invitation", "ru": "Скопировать приглашение" },
     "unymmq": { "zh": "二维码", "en": "QR code", "ru": "QR-код" }
@@ -1820,7 +1820,7 @@
     "13yyqwl": { "zh": "{who}赢了", "en": "{Who} won", "ru": "{who, select, you {Победа за тобой} pieces {{Who} победили} name {Победа: {who}} other {{Who} победил}}" }
   },
   "rules/presets.json": {
-    "5h0mkf": { "zh": "关中七方", "en": "Guanzhong Seven", "ru": "Гуаньчжун, семь линий" },
+    "5h0mkf": { "zh": "关中七方", "en": "Guanzhong Seven", "ru": "Гуаньчжун, семь линий" },
     "1fhu2cm": { "zh": "七横七竖", "en": "7 × 7", "ru": "7 × 7" },
     "1hqygj": { "zh": "关中下得最多的是七道线。丢子时成方就掐，丢满了再走；七子连线叫溜，一次吃三。", "en": "Seven lines, the commonest board in the Guanzhong plain. Squares pinch even while placing; a full line of seven takes three.", "ru": "Семь линий, самая обычная доска на равнине Гуаньчжун. За квадрат бьют уже при расстановке, за полный ряд из семи — три камня." },
     "1iz0thc": { "zh": "五方", "en": "Little Five", "ru": "Пять линий" },
