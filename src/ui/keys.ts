@@ -39,11 +39,11 @@ export function useEscape(shut: () => void, on = true) {
 /** Leaves a page with a board. A stone that was picked up is put down first, and whoever has come closer sees all of it again. */
 export const useWayOut = (leave: () => void, on = true) => useEscape(() => void (table.key('cancel') || stage.whole() || leave()), on);
 
-/** What was opened by a key takes the focus, and gives it back when it goes. */
+/** What was opened by a key takes the focus, unless something in it has it already, and gives it back when it goes. */
 export function useFocus(box: RefObject<HTMLElement | null>, first = 'button') {
   useLayoutEffect(() => {
-    if (!typing) return;
     const before = document.activeElement as HTMLElement | null;
+    if (!typing || box.current!.contains(before)) return;
     box.current!.querySelector<HTMLElement>(first)?.focus();
     return () => before?.focus();
   }, []);
@@ -55,9 +55,11 @@ export function arrow(key: string, cols = 0): number {
   return rtl() && /t$/.test(key) ? -by : by;
 }
 
-/** Up and down go from one button to the next. */
+/** Up and down go from one button to the next. Where these stand in columns, left and right go from one column to another. */
 export function walk(e: KeyboardEvent & { currentTarget: HTMLElement }) {
-  const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const { gridAutoFlow, gridTemplateRows } = getComputedStyle(e.currentTarget);
+  const column = gridAutoFlow === 'column' ? gridTemplateRows.split(' ').length : 0;
+  const by = { ArrowDown: 1, ArrowUp: -1 }[e.key] ?? arrow(e.key) * column;
   if (!by || e.defaultPrevented) return;
   e.preventDefault();
   e.stopPropagation();

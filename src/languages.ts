@@ -25,40 +25,41 @@ export interface Language {
 }
 
 /**
- * Every language there is, in the order in which they are offered. Chinese and English are in the source, all others in
- * src/texts, and one whose file is not there yet is not offered.
+ * Every language there is, in the order in which they are offered: Chinese and English, which are in the source, then the
+ * others, so that everybody finds their own: those of East Asia, where the game is from, and after them all by the alphabet.
+ * Their texts are in src/texts, and one whose file is not there yet is not offered.
  */
 export const LANGUAGES = [
   { id: 'zh', name: '中文', tag: 'zh-CN', dense: true },
   { id: 'en', name: 'English', tag: 'en', locale: 'en-GB' },
-  { id: 'ru', name: 'Русский', tag: 'ru', script: 'cyrillic', game: 'Дю фон', also: ['be', 'tt', 'ba', 'cv', 'sah', 'os', 'ce', 'tg', 'tk'] },
-  { id: 'es', name: 'Español', tag: 'es', script: 'latin', also: ['ca', 'gl', 'eu', 'ast', 'qu', 'gn'] },
-  { id: 'pt', name: 'Português', tag: 'pt-BR', script: 'latin' },
-  { id: 'fr', name: 'Français', tag: 'fr', script: 'latin', also: ['br', 'oc', 'co'] },
-  { id: 'de', name: 'Deutsch', tag: 'de', script: 'latin', also: ['gsw', 'lb', 'rm'] },
-  { id: 'it', name: 'Italiano', tag: 'it', script: 'latin', also: ['fur', 'sc'] },
-  { id: 'pl', name: 'Polski', tag: 'pl', script: 'latin' },
-  { id: 'tr', name: 'Türkçe', tag: 'tr', script: 'latin', also: ['az'] },
-  { id: 'vi', name: 'Tiếng Việt', tag: 'vi', script: 'vietnamese' },
+  { id: 'hant', name: '繁體中文', tag: 'zh-Hant', dense: true, script: 'traditional', also: ['yue'] },
+  { id: 'ja', name: '日本語', tag: 'ja', dense: true, script: 'japanese' },
+  { id: 'ko', name: '한국어', tag: 'ko', script: 'korean' },
   { id: 'id', name: 'Bahasa Indonesia', tag: 'id', script: 'latin', also: ['jv', 'su'] },
   { id: 'ms', name: 'Bahasa Melayu', tag: 'ms', script: 'latin' },
-  { id: 'nl', name: 'Nederlands', tag: 'nl', script: 'latin', also: ['af', 'fy'] },
-  { id: 'sv', name: 'Svenska', tag: 'sv', script: 'latin' },
   { id: 'cs', name: 'Čeština', tag: 'cs', script: 'latin', also: ['sk'] },
+  { id: 'de', name: 'Deutsch', tag: 'de', script: 'latin', also: ['gsw', 'lb', 'rm'] },
+  { id: 'es', name: 'Español', tag: 'es', script: 'latin', also: ['ca', 'gl', 'eu', 'ast', 'qu', 'gn'] },
+  { id: 'fr', name: 'Français', tag: 'fr', script: 'latin', also: ['br', 'oc', 'co'] },
+  { id: 'it', name: 'Italiano', tag: 'it', script: 'latin', also: ['fur', 'sc'] },
   { id: 'hu', name: 'Magyar', tag: 'hu', script: 'latin' },
-  { id: 'ro', name: 'Română', tag: 'ro', script: 'latin' },
+  { id: 'nl', name: 'Nederlands', tag: 'nl', script: 'latin', also: ['af', 'fy'] },
   { id: 'uz', name: 'Oʻzbekcha', tag: 'uz', script: 'latin', also: ['uz-Cyrl'] },
-  { id: 'uk', name: 'Українська', tag: 'uk', script: 'cyrillic' },
-  { id: 'kk', name: 'Қазақша', tag: 'kk', script: 'cyrillic', game: 'Дю фон' },
-  { id: 'ky', name: 'Кыргызча', tag: 'ky', script: 'cyrillic', game: 'Дю фон' },
-  { id: 'mn', name: 'Монгол', tag: 'mn', script: 'cyrillic' },
+  { id: 'pl', name: 'Polski', tag: 'pl', script: 'latin' },
+  { id: 'pt', name: 'Português', tag: 'pt-BR', script: 'latin' },
+  { id: 'ro', name: 'Română', tag: 'ro', script: 'latin' },
+  { id: 'sv', name: 'Svenska', tag: 'sv', script: 'latin' },
+  { id: 'vi', name: 'Tiếng Việt', tag: 'vi', script: 'vietnamese' },
+  { id: 'tr', name: 'Türkçe', tag: 'tr', script: 'latin', also: ['az'] },
   { id: 'el', name: 'Ελληνικά', tag: 'el', script: 'greek' },
+  { id: 'ky', name: 'Кыргызча', tag: 'ky', script: 'cyrillic', game: 'Дю фон' },
+  { id: 'kk', name: 'Қазақша', tag: 'kk', script: 'cyrillic', game: 'Дю фон' },
+  { id: 'mn', name: 'Монгол', tag: 'mn', script: 'cyrillic' },
+  { id: 'ru', name: 'Русский', tag: 'ru', script: 'cyrillic', game: 'Дю фон', also: ['be', 'tt', 'ba', 'cv', 'sah', 'os', 'ce', 'tg', 'tk'] },
+  { id: 'uk', name: 'Українська', tag: 'uk', script: 'cyrillic' },
   { id: 'ar', name: 'العربية', tag: 'ar', locale: 'ar-u-nu-latn', script: 'arabic', rtl: true },
   { id: 'hi', name: 'हिन्दी', tag: 'hi', locale: 'hi-u-nu-latn', script: 'devanagari', also: ['mr', 'ne'] },
   { id: 'th', name: 'ไทย', tag: 'th', locale: 'th-u-nu-latn', script: 'thai' },
-  { id: 'ja', name: '日本語', tag: 'ja', dense: true, script: 'japanese' },
-  { id: 'ko', name: '한국어', tag: 'ko', script: 'korean' },
-  { id: 'hant', name: '繁體中文', tag: 'zh-Hant', dense: true, script: 'traditional', also: ['yue'] },
 ] as const satisfies readonly Language[];
 
 export type Lang = (typeof LANGUAGES)[number]['id'];

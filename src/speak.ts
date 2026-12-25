@@ -13,6 +13,11 @@ export const OFFERED: Lang[] = LANGUAGES.map((l) => l.id).filter((id) => isSourc
 
 /** What a visitor most likely wants, by the languages that the browser asks for. */
 export const theirs = (asked: readonly string[], offered = OFFERED): Lang | undefined => meant(asked, offered);
+/** For a list of all of them: those that the browser asks for come first, and after them the others in their order. */
+export function inOrder(asked: readonly string[]): { first: Lang[]; others: Lang[] } {
+  const first = [...new Set(asked.flatMap((tag) => theirs([tag]) ?? []))];
+  return { first, others: OFFERED.filter((l) => !first.includes(l)) };
+}
 
 /** The one that is being fetched, if any. */
 export const coming = signal<Lang | null>(null);

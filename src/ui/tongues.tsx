@@ -2,10 +2,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { still } from '../game/world';
 import { chosenLang, L, lang, type Lang } from '../i18n';
 import { isSource, languageOf } from '../languages';
-import { coming, OFFERED, speak, theirs } from '../speak';
+import { coming, inOrder, OFFERED, speak, theirs } from '../speak';
 import { Icon } from './icons';
 import { useEscape } from './keys';
-import { Cell, Choices, IconCell, Item, Pop } from './kit';
+import { Cell, Choices, IconCell, Item, Pop, Scroll } from './kit';
 import { route } from './route';
 import { toast } from './toast';
 
@@ -22,19 +22,22 @@ const nameOf = (l: Lang) => (
   </span>
 );
 
-/** How many of them stand below each other in one to four columns. The page takes what it has room for. */
-const BELOW = Object.fromEntries(['--one', '--two', '--three', '--four'].map((name, i) => [name, Math.ceil(OFFERED.length / (i + 1))]));
+/** How many of them stand below each other in two, three or five columns. The page takes what it has room for. */
+const BELOW = Object.fromEntries(Object.entries({ '--two': 2, '--three': 3, '--five': 5 }).map(([name, columns]) => [name, Math.ceil(OFFERED.length / columns)]));
 
-/** All of them, one column after the other. */
-const All = ({ onPick }: { onPick: (l: Lang) => void }) => (
-  <Choices label={L('语言', 'Language')} class={OFFERED.length > 7 ? 'speech many' : 'speech'} style={BELOW}>
-    {OFFERED.map((l) => (
-      <Cell key={l} role="option" aria-selected={l === (coming.value ?? lang.value)} onClick={() => (onPick(l), void pick(l))}>
-        {nameOf(l)}
-      </Cell>
-    ))}
-  </Choices>
-);
+/** All of them, one column after the other. A line ends those that the browser asks for. */
+function All({ onPick }: { onPick: (l: Lang) => void }) {
+  const { first, others } = inOrder(navigator.languages ?? []);
+  return (
+    <Choices label={L('语言', 'Language')} class="speech" style={BELOW}>
+      {[...first, ...others].map((l, i) => (
+        <Cell key={l} class={i === first.length - 1 ? 'asked' : ''} role="option" aria-selected={l === (coming.value ?? lang.value)} onClick={() => (onPick(l), void pick(l))}>
+          {nameOf(l)}
+        </Cell>
+      ))}
+    </Choices>
+  );
+}
 
 /** On the title page: one tap to the language that a visitor most likely wants, and a list of all. */
 export function Tongues() {
@@ -48,10 +51,12 @@ export function Tongues() {
       <button type="button" class="tag-button" data-busy={next === likely || undefined} onClick={() => void pick(likely)}>
         {nameOf(likely)}
       </button>
-      {OFFERED.length > 2 && <IconCell icon="tongues" label={L('语言', 'Language')} aria-expanded={open} data-busy={(next && next !== likely) || undefined} onClick={() => setOpen(true)} />}
+      <IconCell icon="tongues" label={L('语言', 'Language')} aria-expanded={open} data-busy={(next && next !== likely) || undefined} onClick={() => setOpen(true)} />
       {open && (
         <Pop class="form" onAway={shut}>
-          <All onPick={shut} />
+          <Scroll>
+            <All onPick={shut} />
+          </Scroll>
         </Pop>
       )}
     </div>

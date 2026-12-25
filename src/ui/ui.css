@@ -352,40 +352,46 @@ a.cell { color: inherit; }
 /* The names of the languages are always in the same letters, whichever is on: each in its own. */
 .speech .cell, .tongue b, .tongues .tag-button { font-family: Sans, system-ui, sans-serif; font-weight: 500; letter-spacing: 0; }
 .own-name { font-family: Names, Sans, system-ui, sans-serif; }
-.speech { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--one), auto); }
-.speech .cell { min-height: 46px; padding: 6px 16px; font-size: 17px; }
+/* Thirty names, read downwards in every column. */
+.speech { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--three), auto); }
+.speech .cell { min-height: 46px; padding: 6px 16px; font-size: 17px; line-height: 1.2; }
 /* Which of two unfinished games to go on with, in the place of the menu. */
 .two-games { position: relative; z-index: 3; width: 340px; max-width: calc(var(--wide) - 40px); }
 .two-games header { display: flex; align-items: center; gap: 12px; padding-inline-end: 14px; }
 .two-games h1 { font: 400 min(23px, 6.2vw)/1.2 var(--display); }
 .two-games .item { border: 0; border-top: 1px solid var(--rule); }
-.tongues > .menu-pop { top: 52px; right: 0; display: block; width: max-content; min-width: 190px; max-width: calc(var(--wide) - 20px); }
+.tongues > .menu-pop { --high: 100vh; --from: 52px; top: var(--from); right: 0; width: max-content; min-width: 0; max-width: calc(var(--wide) - 20px - var(--safe-l) - var(--safe-r)); max-height: calc(var(--high) / var(--grown) - var(--from) - 22px - var(--safe-t) - var(--safe-b)); }
 [dir='rtl'] .tongues > .menu-pop { left: 0; right: auto; }
-.tongues .speech.many { grid-template-rows: repeat(var(--three), auto); }
-.tongues .speech .cell { border: 0; white-space: nowrap; }
+@supports (height: 1dvh) {
+  .tongues > .menu-pop { --high: 100dvh; }
+}
+.tongues .scroll { padding: 0; }
+.tongues .speech .cell { border: 0; }
+/* The last of those that the browser asks for. */
+.tongues .speech .asked { border-bottom: 1px solid var(--rule); }
+/* Two columns where a phone is high enough for them, three where it is not, and five where there is more room beside than
+   below. In a low window the list covers the button that it came from. */
 @media (max-width: 540px) {
-  .tongues .speech.many { grid-template-rows: repeat(var(--two), auto); }
+  .tongues .speech .cell { padding: 6px; font-size: calc(clamp(15px, var(--wide) * 0.044, 16px) / var(--zoom)); }
 }
-/* Below each other they would not all be seen in a low window. */
-@media (max-height: 520px) {
-  .tongues > .menu-pop { min-width: 0; }
+@media (max-width: 540px) and (min-height: 840px) {
   .tongues .speech { grid-template-rows: repeat(var(--two), auto); }
-  .tongues .speech.many { grid-template-rows: repeat(var(--three), auto); }
+  .tongues .speech .cell { min-height: 44px; padding: 6px 16px; font-size: 17px; }
 }
-@media (max-height: 520px) and (max-width: 540px) {
-  .tongues .speech .cell { padding: 6px 8px; font-size: 16px; line-height: 1.2; white-space: normal; }
+@media (max-height: 559px) {
+  .tongues > .menu-pop { --from: 0px; }
+  .tongues .speech .cell { min-height: 40px; padding: 2px 6px; }
 }
-@media (max-height: 350px) and (min-width: 541px) {
-  .tongues > .menu-pop { top: 0; }
-  .tongues .speech.many { grid-template-rows: repeat(var(--four), auto); }
-  .tongues .speech .cell { min-height: 40px; }
+@media (max-height: 559px) and (min-width: 541px) {
+  .tongues .speech { grid-template-rows: repeat(var(--five), auto); }
+  .tongues .speech .cell { min-height: 44px; padding: 2px 10px; font-size: 16px; }
 }
 /* In the settings they are fields like all others there, below the one that is on. */
 .tongue { align-items: center; padding: 9px 14px; }
 .tongue b { font-size: 18px; }
 .tongue .end { display: flex; color: var(--soft); }
-.group .speech { grid-template-rows: repeat(var(--three), minmax(46px, auto)); grid-auto-columns: minmax(0, 1fr); padding: 0 0 1px; padding-inline-end: 1px; }
-.group .speech .cell { margin: 0 0 -1px; margin-inline-end: -1px; padding: 6px 2px; border: 1px solid var(--rule); border-top-width: 1px; font-size: clamp(14px, 4.4vw, 16px); line-height: 1.2; text-align: center; }
+.group .speech { grid-auto-columns: minmax(0, 1fr); padding: 0 0 1px; padding-inline-end: 1px; }
+.group .speech .cell { margin: 0 0 -1px; margin-inline-end: -1px; padding: 6px 2px; border: 1px solid var(--rule); border-top-width: 1px; font-size: calc(clamp(14px, var(--wide) * 0.044, 16px) / var(--zoom)); text-align: center; }
 
 /* ---- in a game ---- */
 
