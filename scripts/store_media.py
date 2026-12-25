@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 
 from listing import LANGS, ROOT, VERSION, call, drafts, relation, save
 
-DISPLAYS = {'iphone': 'APP_IPHONE_61', 'ipad': 'APP_IPAD_PRO_3GEN_129', 'mac': 'APP_DESKTOP'}
+DISPLAYS = {'iphone': 'APP_IPHONE_61', 'ipad': 'APP_IPAD_PRO_3GEN_129', 'mac': 'APP_DESKTOP', 'vision': 'APP_APPLE_VISION_PRO'}
 
 
 def state(asset):
@@ -76,9 +76,12 @@ def upload(locale, device, localization):
 
 
 if __name__ == '__main__':
-    _, versions = drafts()
-    for device in sys.argv[1:] or DISPLAYS:
-        v = versions['MAC_OS' if device == 'mac' else 'IOS']
+    devices = sys.argv[1:] or ['iphone', 'ipad', 'mac']
+    if 'vision' in devices and devices != ['vision']:
+        raise ValueError('Run vision separately')
+    _, versions = drafts(spatial=devices == ['vision'])
+    for device in devices:
+        v = versions[{'mac': 'MAC_OS', 'vision': 'VISION_OS'}.get(device, 'IOS')]
         if v['attributes']['versionString'] != VERSION:
             raise ValueError('The version does not match package.json')
         for loc in call('appStoreVersions/'+v['id']+'/appStoreVersionLocalizations', {'limit': 50}):

@@ -1,43 +1,47 @@
-# Mac, iPad and iPhone
+# Mac, iPad, iPhone and Apple Vision Pro
 
-A small app in Swift that holds the web version and shows it in a window of its own. This page is for people who change it, and for the owner, who alone can publish it.
+The Swift app runs the bundled game locally. On Apple Vision Pro it also draws a playable board in a RealityKit volume. This page is for people who change it, and for the owner, who alone can publish it.
 
-The [Mac download](https://github.com/boyugou/diufang/releases/download/v1.1.0/diufang.dmg) is signed and notarized. The Mac App Store and iOS use one App Store Connect record with separate signed builds.
+The [Mac download](https://github.com/boyugou/diufang/releases/download/v1.1.0/diufang.dmg) is signed and notarized. The Mac App Store, iOS and visionOS share one App Store Connect record with separate signed builds.
 
 - [Build it](#build-it)
 - [How it works](#how-it-works)
 - [What may go to other people](#what-may-go-to-other-people)
-- [What only the owner can do](#what-only-the-owner-can-do): [once](#once), [a version for the Mac](#a-version-for-the-mac), [App Store](#app-store), [countries](#countries)
+- [What only the owner can do](#what-only-the-owner-can-do): [once](#once), [a version for the Mac](#a-version-for-the-mac), [App Store](#app-store), [Native visionOS release](#native-visionos-release), [countries](#countries)
 - [What can never change](#what-can-never-change)
 - [What has been tried, and what has not](#what-has-been-tried-and-what-has-not)
 
 ## Build it
 
-It takes a Mac, [Node](https://nodejs.org) 22 or later, and Xcode 26 or later from the App Store. Open Xcode once and let it download the platform for iOS. No account is needed.
+It takes a Mac, [Node](https://nodejs.org) 22 or later, and Xcode 26 or later from the App Store. Open Xcode once and install the platform and simulator runtime for iOS or visionOS as needed. No account is needed.
 
 ```bash
 npm install
 npm run mac
 npm run ios
+npm run vision
 ```
 
 | Command | What comes out |
 |---|---|
 | `npm run mac` | `apple/build/diufang-<version>-unsigned.dmg`, for Apple silicon and Intel, in a minute and a half. It is for this Mac only |
 | `npm run mas` | a sandboxed `apple/build/diufang-<version>.pkg` for App Store Connect. Requires a team |
+| `npm run vision` | `apple/build/vision-simulator/Diufang.app` and, with signing configured, `apple/build/diufang-<version>-vision.ipa` |
 | `npm run ios` | `apple/build/simulator/Diufang.app`, in less than a minute. Drag it onto the window of a simulator |
 
-`scripts/apple.mjs` does the work and says what is missing. The version comes from `package.json`, the build number is the time. With the [variables of a developer account](#once) in the environment, the same two commands make what can be published.
+`scripts/apple.mjs` does the work and says what is missing. The version comes from `package.json`, the build number is the time. With the [variables of a developer account](#once) in the environment, the same commands make what can be published.
 
 To work in Xcode, run one of them first: they put the web version and the version number into `apple/build/`, where the project looks for them. Then open `apple/Diufang.xcodeproj`. Do not choose a team under Signing & Capabilities. Xcode would write it into the project file, which everybody can read; the environment is the place for it.
 
 ## How it works
 
-The shell does what a page cannot do by itself, and nothing else. Everything a player sees is the page, so whatever could be done there belongs there, where every device has it.
+The page owns the rules, input, game history and settings on every platform. The native shell connects it to the device.
 
 | File | What is in it |
 |---|---|
-| `apple/App/Game.swift` | the page and all about it that is the same on the three systems: what it asks for, links, the camera, the end of its process |
+| `apple/App/Game.swift` | the page and all about it that is the same on the four systems: what it asks for, links, the camera, the end of its process |
+| `apple/App/Vision.swift`, `apple/App/Tabletop.swift` | the volume, glass controls, wood grain, stones, hover targets and movement |
+| `src/ui/spatial.ts` | projects one match into immutable turns and routes spatial input through the existing table |
 | `apple/App/Mac.swift` | the window and the menu bar of a Mac, its panels for saving |
 | `apple/App/Phone.swift` | the screen of a phone or the window on an iPad: status bar, keyboard, swipe back, share sheet, photos |
 | `apple/App/Files.swift` | gives the page its files, at `diufang://localhost/` |
@@ -58,6 +62,14 @@ The shell does what a page cannot do by itself, and nothing else. Everything a p
 - **The app does not look for new versions.** Whoever has it from a download finds the next one in the same place; the App Store does it by itself.
 - **The pictures** come from `npm run icons`: the two layers of the icon, which Xcode turns into the shape each system wants, the launch picture, and the ground of the downloaded window. How that window looks is written into a `.DS_Store` by `scripts/dmg.mjs`, byte by byte. Otherwise only the Finder could write it, steered by a script on a Mac with somebody in front of it.
 
+### Spatial board
+
+The visionOS 2 or later build uses the existing project and Swift language mode to share its WebKit shell, saved games and bundled Rust engine. It needs no hand tracking permission or room scan. The system handles targeting. One volume holds one live page and an optional RealityKit board. A second rules engine or a second copy of the match would allow undo, captures and the computer opponent to drift out of sync.
+
+Start an untimed game against the computer or a local player. Pinch an intersection to play. For a move, pick a stone first. The table may ask for a second pinch on the largest boards. Lay the board flat and move the volume down to look at it from above, or tilt it toward you. Flat board restores the full game controls, such as the top-right menu. Spatial board brings the same position back. VoiceOver uses the flat grid of labelled controls. The clock, remote play, spectators, lessons, puzzles and reviews keep their existing panels.
+
+Only this target enables the spatial bridge. A turn carries a revision, occupied points, legal targets from the engine and the same prompts as the flat game. A gesture includes the revision it saw. The page discards old gestures, including those from a closed game. No change to saved games or the engine wire format is needed.
+
 ## What may go to other people
 
 **No direct Mac download is published unless it is signed with a Developer ID, checked by Apple (“notarized”) and carries the proof with it (“stapled”).** A Mac refuses any other app that was downloaded, and the only way around it leads through the system settings. Nobody should have to be told that way. The scripts hold to this:
@@ -66,7 +78,7 @@ The shell does what a page cannot do by itself, and nothing else. Everything a p
 - With them it signs the app, has Apple check it, staples the answer to it, and does the same once more with the image it goes into. Then it asks macOS itself whether it would open both. Only what has passed all of this is called `diufang-<version>.dmg`.
 - `npm run release` takes only that file, and asks macOS again.
 
-iPhones and iPads take apps from TestFlight and the App Store alone.
+Use App Store Connect for the iOS and visionOS packages. Never attach them to a public release.
 
 ## What only the owner can do
 
@@ -107,7 +119,7 @@ What Apple asks for was read on its pages in December 2026. Look again before yo
 
 ### App Store
 
-The owner chose direct submission of both platforms on 24 December 2026. Do not distribute builds to TestFlight groups. The primary language is US English, with Simplified Chinese and the same bundle ID on both platforms. Ship the Mac binary on Macs. Leave iPad compatibility distribution off for Mac and Vision Pro.
+iOS and macOS went directly to App Review on 24 December 2026 (Pacific time). Do not distribute builds to TestFlight groups. The primary language is US English, with Simplified Chinese and the same bundle ID on both platforms. Ship the native Mac binary on Macs and the native visionOS binary on Apple Vision Pro. Leave iPad compatibility distribution off for Mac and Vision Pro.
 
 1. Run `npm run ios` and `npm run mas` in sequence with the account environment. They share a work directory. The latter archives with `About/Store.entitlements` for the sandbox, camera, player-selected files and two-way network play. The direct build keeps `About/Mac.entitlements`. Never attach the store package to a public release.
 2. Verify both exported signatures, the app identifiers, privacy manifests, encryption flags and the Mac sandbox. Validate each file with `xcrun altool --validate-app`, then use `xcrun altool --upload-package` with the same key. Check for `VALID` and select the correct build under each platform.
@@ -116,6 +128,13 @@ The owner chose direct submission of both platforms on 24 December 2026. Do not 
 5. Inspect all five scenes for each device and language. The first shows a completed square and the opponent’s stones that can be taken. The others show a puzzle, lamplight, a lesson and the turning point in a replay. Run `uv run --with 'pyjwt[crypto]' python scripts/store_media.py` to upload and verify order, checksums and processing. A changed gallery requires reviewing the old assets in App Store Connect first.
 6. Recheck age rating, privacy, rights, pricing and territories. The initial listing is free, Games → Board and Strategy. Messaging covers preset phrases in private matches. There are no accounts, ads, analytics or public chat. The optional public STUN lookup is described in [PRIVACY.md](../PRIVACY.md). Reassess data collection if any service starts retaining player data. The app credits its MIT and OFL dependencies and cites short quotations in the historical commentary. Third-party content is declared.
 7. Submit each platform for App Review, verify each state, then check the public listing after approval before linking to it in the player documentation.
+
+### Native visionOS release
+
+1. Run `npm run vision` with the private account environment. Inspect the signed arm64 IPA, device family 7, spatial icon and privacy manifest. Validate and upload it separately from the iOS IPA.
+2. For the editable visionOS version, run `uv run --with 'pyjwt[crypto]' python scripts/listing.py vision` with the review contact variables above. This uses [the spatial listing](../apple/store/vision.md) without changing any other platform.
+3. Run `STORE_RUNTIME=com.apple.CoreSimulator.SimRuntime.xrOS-27-0 node scripts/store.mjs vision`. Check that both languages fit and that the square shows the capture prompt, the complete board and the controls. The 3840 × 2160 captures come from a disposable Apple Vision Pro simulator. Only the simulator copy has the saved position and test inputs.
+4. Run `uv run --with 'pyjwt[crypto]' python scripts/store_media.py vision`. Select the validated visionOS build, verify the existing privacy, rights, price and regions, and submit its own review item. Verify the resulting state.
 
 ### Countries
 
@@ -141,13 +160,15 @@ All of it on one Mac, with simulated touch and mouse.
 | macOS 26.5, Apple silicon | a whole game, with the app ended by force in the middle; saving and opening files, clipboard, menus in both languages, five sizes of the window, closing and opening it, quitting |
 | iPhone 17 Pro in the simulator, iOS 26.5 | the same whole game; every page in both languages, upright and on its side; a new version over an old one; each of the two stores wiped; the process of the page ended; the app ended in the background and opened again; share sheet, files, photos allowed and refused, copy and paste, also from Safari, links, swipe, keyboard, the picture of the camera; all games moved out and into an empty app, as a file and as a text |
 | iPad Pro 11-inch in the simulator, iPadOS 26.5 | the same whole game; four ways up; windows from 375 × 486 points to the whole screen; share sheet, swipe, keyboard; a game against the iPhone, connected directly |
+| iPhone 17 Pro in the simulator, iOS 27.0 | clean install and startup through the full main menu |
+| Apple Vision Pro simulator, visionOS 27.0 | the native volume displayed a seven-line match, including a move, a capture and the computer’s reply. The simulator test drove the input bridge. Switching views retained the game. Physical gaze, hand input and device performance remain untested. |
 
-Version 1.1.0 was signed with Xcode 27.3. Both store packages passed Apple validation and upload. The direct app and disk image passed notarization, stapling and Gatekeeper checks.
+Version 1.1.0 was signed with Xcode 27.3. The iOS and Mac packages passed Apple validation and were submitted for review. The direct app and disk image passed notarization, stapling and Gatekeeper checks.
 
 Never tried:
 
 - **Any real iPhone or iPad, and any other Mac.** The camera has only shown the test picture of the simulator and never read a code, and nobody has heard what the silent switch does.
-- **Other systems**: macOS 27 and iOS 27, which are the current ones, and everything before 26. The app is built for macOS 12 and iOS 15 and later, and for Intel, but has not run there.
+- **Other systems**: macOS 27 and everything before 26. The app is built for macOS 12 and iOS 15 and later, and for Intel, but has not run there.
 - The window of the image in the Finder, and the full screen of a Mac.
 - A keyboard or a trackpad on an iPad. The simulator passes on neither.
 

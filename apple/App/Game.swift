@@ -14,6 +14,9 @@ protocol Shell: AnyObject {
   func share(_ text: String, _ file: URL?, at: CGPoint)
   /// Puts a picture among the player's own. False where that is not usual, or not allowed.
   func keep(_ picture: Data, _ done: @escaping (Bool) -> Void)
+  #if os(visionOS)
+  func spatial(_ json: String)
+  #endif
   func open(_ url: URL)
 }
 
@@ -71,7 +74,10 @@ final class Game: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageH
     case "awake": shell.awake(on(1))
     case "share": shell.share(text(1), text(2).isEmpty ? nil : put(bytes(3), as: text(2)), at: CGPoint(x: words[4] as? Double ?? 0, y: words[5] as? Double ?? 0))
     case "keep": return shell.keep(bytes(1)) { reply($0, nil) }
-    #if os(iOS)
+    #if os(visionOS)
+    case "spatial": shell.spatial(text(1))
+    #endif
+    #if os(iOS) || os(visionOS)
     case "paste":
       let board = UIPasteboard.general
       return reply(board.contains(pasteboardTypes: ["com.apple.WebKit.custom-pasteboard-data"]) ? board.string : nil, nil)
@@ -99,7 +105,10 @@ final class Game: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageH
       return leave(to: url)
     }
     // What the page is told before it begins is not the same each time it loads.
-    let facts: [String: Any] = ["kept": store.all ?? NSNull(), "way": trail, "insets": shell?.insets ?? ""]
+    var facts: [String: Any] = ["kept": store.all ?? NSNull(), "way": trail, "insets": shell?.insets ?? ""]
+    #if os(visionOS)
+    facts["spatial"] = true
+    #endif
     let json = String(decoding: try! JSONSerialization.data(withJSONObject: facts), as: UTF8.self)
     let scripts = view.configuration.userContentController
     scripts.removeAllUserScripts()

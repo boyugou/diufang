@@ -26,6 +26,7 @@
 
   const { clipboard } = navigator;
   const [writeText, readText] = [clipboard.writeText, clipboard.readText].map((f) => f.bind(clipboard));
+  if (app.spatial) window.spatialBoard = (position) => tell('spatial', JSON.stringify(position));
   window.phone = {
     way: () => app.way,
     insets: () => app.insets,

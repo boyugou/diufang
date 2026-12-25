@@ -52,7 +52,9 @@ save('android/icon/back.png', back);
 // Apple's icon shows all of its layers. Its systems round the corners.
 const [upper, lower] = await page.evaluate(() => studio.layers(1024, 11.7, true));
 save('apple/App/AppIcon.icon/Assets/stones.png', upper);
+save('apple/App/Assets.xcassets/SpatialIcon.solidimagestack/Stones.solidimagestacklayer/Content.imageset/stones.png', upper);
 save('apple/App/AppIcon.icon/Assets/ground.png', lower);
+save('apple/App/Assets.xcassets/SpatialIcon.solidimagestack/Earth.solidimagestacklayer/Content.imageset/ground.png', lower);
 
 // ---- the same picture, flat: a black rubbing, white stones, magenta thread ----
 
