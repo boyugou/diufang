@@ -190,8 +190,10 @@ const MANY = 40;
 function Counter({ f, label, hint, image, onSet }: { f: Field; label: string; hint?: string; image?: ComponentChildren; onSet: (v: number) => void }) {
   const i = f.values.indexOf(f.value);
   const last = f.values.length - 1;
+  /** 掐2子 has room beside the name of a shape. Where it takes words to say that, they stand below the name. */
+  const wordy = image && f.values.some((v) => tr(f.text(v)).length > 4);
   return (
-    <div class="row stepper" role="group" aria-label={label} data-long={last >= MANY || undefined}>
+    <div class="row stepper" role="group" aria-label={label} data-shape={image && (wordy ? 'words' : 'signs')}>
       {image}
       <span class="row-text">
         <span>{label}</span>

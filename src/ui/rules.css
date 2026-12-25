@@ -87,7 +87,11 @@
 .rules .ask > p:first-child { padding-bottom: 8px; font-size: 16px; line-height: 1.5; }
 .rules .ask .about { min-height: 0; }
 .rules .row + .ask, .rules .ask + .row { border-top: 1px solid var(--rule); }
-.rules .stepper .row-text { flex: 1; line-height: 1.5; }
+/* Where the longest word has no room beside the steps, they stand below it. */
+.rules .stepper { flex-wrap: wrap; row-gap: 4px; }
+.rules .stepper .row-text { flex: 1 1 64px; line-height: 1.5; }
+.rules .stepper[data-shape] .row-text { flex-basis: 32px; }
+.rules .steps { margin-left: auto; }
 .rules .steps output { min-width: 84px; font-size: 20px; }
 [data-words='spaced'] .rules .steps output { font-size: 18px; }
 .rules .written { margin-top: 16px; padding: 2px 0 2px 16px; border-left: 2px solid var(--rule); font-size: 14px; line-height: 1.8; color: var(--soft); }
@@ -99,7 +103,6 @@
   animation: write 0.7s ease-out;
 }
 
-.rules .stepper[data-long] { flex-wrap: wrap; row-gap: 4px; }
 .rules .stepper .track { flex: 1 0 100%; max-width: none; }
 
 .rules .size { display: flex; align-items: center; gap: 26px; padding: 18px 0 20px 13px; }
@@ -147,6 +150,13 @@
   /* Never so large that the stone at its corner is not to be seen at first. */
   .rules .lattice { max-width: 176px; }
 }
+/* The steps of a shape below its name, in all rows alike. */
+@media (max-aspect-ratio: 21/20), (max-width: 540px), (max-height: 520px) {
+  .rules .stepper[data-shape='words'] { display: grid; grid-template-columns: auto 1fr; gap: 3px 16px; padding: 8px 0 11px; }
+  .rules .stepper[data-shape='words'] > .mini { grid-row: 1 / 3; }
+  .rules .stepper[data-shape='words'] .steps { margin: 0; }
+  .rules .stepper[data-shape='words'] output { flex: 1; }
+}
 
 /* Between the bars of a browser there is little room for what one came to read or to change. */
 @media (max-aspect-ratio: 21/20) and (max-height: 740px), (max-width: 540px) and (max-height: 740px) {
@@ -158,12 +168,19 @@
   .rules .chapters { padding-top: 1px; padding-bottom: 1px; }
   .panel.rules > footer { padding: 9px 14px 8px; }
   .panel.rules > footer .seal { min-height: 48px; font-size: calc(21px / var(--zoom)); }
-  [data-words='dense'] .panel.own > footer { flex-direction: row; align-items: center; gap: 14px; }
-  .panel.own > footer .about { flex: 1; font-size: 13px; line-height: 1.45; }
+  /* Side by side, unless too little would be left beside the button. */
+  [data-words='dense'] .panel.own > footer { flex-flow: row wrap; align-items: center; gap: 8px 14px; }
+  .panel.own > footer .about { flex: 1000 1 120px; font-size: 13px; line-height: 1.45; }
   [data-words='spaced'] .panel.own > footer { gap: 6px; }
-  .panel.rules.own > footer .seal { flex: none; }
+  [data-words='spaced'] .panel.own > footer .about { flex-basis: auto; }
+  .panel.rules.own > footer .seal { flex: 1 0 auto; }
 }
 
+@media (max-width: 376px) {
+  .rules .stepper { gap: 12px; }
+  [data-words='dense'] .rules .steps output { min-width: 58px; padding: 0 2px; font-size: 18px; }
+  [data-words='spaced'] .rules.read > footer .cell { min-width: 80px; padding: 8px 4px; font-size: calc(17px / var(--zoom)); }
+}
 @media (max-width: 352px) {
   .panel.rules > footer .seal { padding: 0 8px; font-size: calc(20px / var(--zoom)); }
   .rules.read > footer .cell { min-width: 80px; padding: 8px 4px; font-size: calc(17px / var(--zoom)); }
