@@ -24,7 +24,7 @@ export function Story() {
             {dig.layers.map(({ when, where, text, from }, i) => (
               <li>
                 <h3>
-                  <span style={{ opacity: +(1 - i * 0.1).toFixed(2) }}>{large(when)}</span> <span>{where}</span>
+                  <span style={{ opacity: +(1 - i * 0.08).toFixed(2) }}>{large(when)}</span> <span>{where}</span>
                 </h3>
                 <div>
                   <p>{say(text)}</p>
