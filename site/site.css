@@ -170,6 +170,8 @@ main:focus { outline: 0; }
 .lead > p, .dig .lead p { font-size: 18px; }
 [data-words='dense'] .big { writing-mode: vertical-rl; white-space: nowrap; font-size: 66px; line-height: 1; letter-spacing: 0.08em; }
 [data-words='dense'] .lead { display: flex; align-items: flex-start; gap: 24px; }
+/* See .begin: in Safari a link that breaks only after a comma would make the page wider than a telephone. */
+[data-words='dense'] .lead > div { min-width: 0; }
 [data-words='dense'] .lead > p, [data-words='dense'] .dig .lead p { padding-top: 4px; }
 [data-words='spaced'] .lead > p, [data-words='spaced'] .dig .lead p { margin-top: 18px; max-width: 34em; }
 [data-words='spaced'] .printed .lead > div { margin-top: 18px; }
