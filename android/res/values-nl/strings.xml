@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Bewaar op telefoon</string>
+  <string name="missing">Diufang tekent zijn bord met ‘%1$s’. Dat staat niet op deze telefoon, of het wordt net bijgewerkt. Probeer het zo meteen opnieuw. Helpt dat niet, installeer het dan vanuit je appstore.</string>
+  <string name="outdated">Diufang tekent zijn bord met ‘%1$s’, dat al op je telefoon staat. Versie %2$s is daar te oud voor, je hebt %3$s of nieuwer nodig. Werk het bij in je appstore of, als het daar niet te vinden is, werk het systeem van de telefoon bij. Open het spel daarna opnieuw.</string>
+  <string name="graphics">De grond en de stenen worden in 3D getekend met OpenGL ES 3.0, en dat kan de grafische chip van deze telefoon niet. Voor het spel heb je een nieuwere telefoon nodig.</string>
+  <string name="broken">Het spel is niet gestart. Sluit het en open het opnieuw. Helpt dat niet, start de telefoon dan opnieuw op, of werk ‘%1$s’ bij in je appstore.</string>
+  <string name="update">Bijwerken</string>
 </resources>

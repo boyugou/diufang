@@ -1,6 +1,6 @@
 CFBundleName = "丟方";
 CFBundleDisplayName = "丟方";
 NSHumanReadableCopyright = "開源軟體，Apache 授權條款 2.0";
-NSCameraUsageDescription = "掃朋友螢幕上的代碼要用相機。不開也行，把他發來的文字貼進來就能下。";
-NSLocalNetworkUsageDescription = "跟連著同一個 Wi-⁠Fi 的朋友對下，兩台機器直接連線。";
+NSCameraUsageDescription = "掃朋友螢幕上的 QR Code 要用相機。不開也行，把他傳來的文字貼進來就能下。";
+NSLocalNetworkUsageDescription = "跟連著同一個 Wi-⁠Fi 的朋友對下，兩台裝置直接連線。";
 NSPhotoLibraryAddUsageDescription = "把棋的拓片存進相簿。只往裡存，不看你別的照片。";

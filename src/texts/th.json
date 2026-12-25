@@ -608,7 +608,7 @@
     "1o5o9q5": { "zh": "老虎爪", "en": "a tiger claw", "th": "กรงเล็บเสือ" },
     "161bx0t": { "zh": "老虎爪", "en": "tiger claws", "th": "กรงเล็บเสือ" },
     "j5hsex": { "zh": "{n}个老虎爪", "en": "{n, plural, one {# tiger claw} other {# tiger claws}}", "th": "กรงเล็บเสือ {n} อัน" },
-    "36bufv": { "zh": "{n}斜", "en": "diagonal of {n}", "th": "แนวเฉียง {n} ตัว" },
+    "36bufv": { "zh": "{n}斜", "en": "diagonal of {n}", "th": "แนวเฉียง {n} ตัว" },
     "dvxrno": { "zh": "{n}斜", "en": "a diagonal of {n}", "th": "แนวเฉียง {n} ตัว" },
     "d3xuog": { "zh": "围死{n}子", "en": "{n, plural, one {# stone} other {# stones}} surrounded", "th": "ล้อมหมากได้ {n} ตัว" },
     "bgh2eo": { "zh": "对家的子，哪个都能掐", "en": "Any enemy stone will do", "th": "หมากฝ่ายตรงข้ามตัวไหนก็เด็ดได้" },

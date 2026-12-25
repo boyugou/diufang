@@ -1,6 +1,6 @@
 import { effect } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
-import { BEGIN, CALLED, columns, DIG, EVENING, LEAD, MISSING, SOURCES, VOICES, type Saying, type Trace } from '../content/tradition';
+import { BEGIN, CALLED, columns, DIG, EVENING, LEAD, MISSING, recorded, SOURCES, VOICES, type Saying, type Trace } from '../content/tradition';
 import { depart, visit } from '../game/past';
 import { takeBoard } from '../game/world';
 import { dense, L, lang, tr } from '../i18n';
@@ -87,15 +87,18 @@ export function StoryPage() {
             <section class="land" key={land.en}>
               <h3>{tr(land)}</h3>
               <ul class="aliases">
-                {names.map(({ name, sound, where }) => (
-                  <li key={name}>
-                    <b lang="zh-CN">{name}</b>
-                    <small>
-                      {lang.value !== 'zh' && <i>{sound}</i>}
-                      {tr(where)}
-                    </small>
-                  </li>
-                ))}
+                {names.map(({ name, sound, where }) => {
+                  const [written, tag] = recorded(name);
+                  return (
+                    <li key={name}>
+                      <b lang={tag}>{written}</b>
+                      <small>
+                        {lang.value !== 'zh' && <i>{sound}</i>}
+                        {tr(where)}
+                      </small>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}
