@@ -106,7 +106,8 @@
 [data-flat] .prompt span { font-size: 12.5px; line-height: 1.35; }
 .talk[data-flat] .ways .cell, .talk[data-flat] .steps-row .cell { flex: 1; min-width: 0; min-height: 0; height: 44px; margin: 0; border-top: 1px solid var(--rule); font-size: 17px; }
 [data-flat] .ways .cell:first-child, [data-flat] .steps-row .cell:first-child { border-left: 0; }
-.talk[data-flat] .ways .seal { flex: 1.3; min-width: 0; min-height: 40px; margin: 3px 0 1px 3px; font-size: 18px; }
+.talk[data-flat] .ways .cell { padding: 0 4px; line-height: 1.15; }
+.talk[data-flat] .ways .seal { flex: 1.3; min-width: 0; min-height: 40px; margin: 3px 0 1px 3px; padding: 0 6px; font-size: 18px; }
 .page [data-flat] .menu-pop { top: 50px; bottom: auto; left: 0; right: 0; width: auto; max-height: calc(100% - 46px); overflow-y: auto; }
 /* In one column it would be taller than the screen. */
 .page [data-flat] .menu-pop:not(.form) { display: grid; grid-template-columns: 1fr 1fr; }
@@ -114,6 +115,19 @@
 .page [data-flat] .menu-pop:not(.form) .cell { min-height: 46px; padding: 0 10px; font-size: 16px; line-height: 1.15; }
 [data-words='spaced'] .page [data-flat] .menu-pop:not(.form) .cell { padding-right: 6px; font-size: 15.5px; letter-spacing: 0; }
 @media (max-height: 345px) {
+  .talk[data-flat] .strand { min-height: 62px; }
+  .talk[data-flat] > .prompt { min-height: 60px; padding: 5px 12px 3px; }
+  .talk[data-flat] .ways .cell, .talk[data-flat] .steps-row .cell { height: 40px; }
+  .talk[data-flat] .ways .seal { min-height: 36px; }
   .page [data-flat] .menu-pop:not(.form) p { display: flex; align-items: baseline; gap: 10px; padding: 0 14px 3px; }
   .page [data-flat] .menu-pop:not(.form) .cell { min-height: 40px; }
+}
+/* Lower still, there is no room for the line: the buttons lead through the game as well. Whatever opens covers all the rest. */
+@media (max-height: 300px) {
+  .talk[data-flat] { grid-template: 'head' auto 'words' 1fr 'steps' auto 'ways' auto / 100%; }
+  .talk[data-flat] .strand { display: none; }
+  .page [data-flat] .menu-pop { top: 0; max-height: 100%; }
+  .page [data-flat] .menu-pop:not(.form) p { padding-bottom: 1px; }
+  .page [data-flat] .menu-pop p b { font-size: 21px; }
+  .page [data-flat] .menu-pop:not(.form) .cell { min-height: 37px; }
 }

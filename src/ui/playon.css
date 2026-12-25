@@ -36,12 +36,9 @@
   .menu-pop.play-on { gap: 5px; padding-bottom: 6px; }
   .play-on .pick .cell { min-height: 39px; }
 }
-/* A window as low as this has no room for anything beside the question. */
 @media (max-height: 300px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
-  .page [data-flat] .menu-pop.play-on { top: 0; max-height: 100%; }
   .menu-pop.play-on { padding: 0 14px 2px; gap: 3px; }
   .menu-pop.play-on p { padding-top: 0; }
-  .menu-pop.play-on p b { font-size: 21px; }
   .play-on .pick .cell { min-height: 32px; padding: 2px; }
   .menu-pop.play-on .seal { min-height: 38px; }
 }
