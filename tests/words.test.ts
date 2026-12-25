@@ -20,6 +20,9 @@ const LI: Seat = { kind: 'remote', name: '李四' };
 const FRIEND: Seat = { kind: 'remote', name: '' };
 const SOMEBODY: Shown = { kind: 'somebody' };
 
+const wasm = new WebAssembly.Module(readFileSync(new URL('../src/engine/diufang.wasm', import.meta.url)));
+const ai = { setRule: async () => {}, analyse: () => new Promise(() => {}), choose: () => new Promise(() => {}) } as unknown as Ai;
+beforeAll(() => void vi.stubGlobal('window', globalThis));
 afterEach(() => {
   lang.value = 'zh';
   settings.value = { ...settings.value, pieces: 'stone' };
@@ -69,28 +72,31 @@ describe('the two sides of a game', () => {
   });
 });
 
-describe('a game of two at one screen', () => {
-  const wasm = new WebAssembly.Module(readFileSync(new URL('../src/engine/diufang.wasm', import.meta.url)));
-  const ai = { setRule: async () => {}, analyse: () => new Promise(() => {}), choose: () => new Promise(() => {}) } as unknown as Ai;
-  beforeAll(() => void vi.stubGlobal('window', globalThis));
+/** Plays a game on a board that nobody looks at, by lot, and has somebody listen before every action. */
+async function listen(id: string, seats: [Seat, Seat], hear: (m: Match) => void, seed = 5) {
+  const nothing = () => {};
+  const stage = { near: false, time: { finish: nothing, wait: async () => {} }, layout: { point: () => ({ distanceTo: () => 0 }) }, play: async () => {} };
+  for (const f of ['arrange', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop', 'whole']) Object.assign(stage, { [f]: nothing });
+  const m = new Match(new Table(stage as unknown as Stage, new Engine(wasm)), { ruleId: id, rule: presetById(id)!.engine, seats, clock: null }, ai);
+  m.begin();
+  let k = seed;
+  for (let i = 0; i < 400 && m.table.view.value.phase !== Phase.Over; i++) {
+    hear(m);
+    const { options } = m.table;
+    m.play(options[(k = (k * 16807) % 2147483647) % options.length]);
+    await m.settled;
+  }
+  m.close(false);
+}
 
-  /** All that the big line says from the first stone to the last, on a board that nobody looks at. */
+describe('a game of two at one screen', () => {
+  /** All that the big line says from the first stone to the last. */
   async function heard(seats: [Seat, Seat]) {
-    const nothing = () => {};
-    const stage = { near: false, time: { finish: nothing, wait: async () => {} }, layout: { point: () => ({ distanceTo: () => 0 }) }, play: async () => {} };
-    for (const f of ['arrange', 'mark', 'untie', 'carry', 'putBack', 'refuse', 'hop', 'whole']) Object.assign(stage, { [f]: nothing });
-    const m = new Match(new Table(stage as unknown as Stage, new Engine(wasm)), { ruleId: 'qifang', rule: presetById('qifang')!.engine, seats, clock: null }, ai);
-    m.begin();
     const all = new Set<string>();
-    let k = 5;
-    for (let i = 0; i < 400 && m.table.view.value.phase !== Phase.Over; i++) {
+    await listen('qifang', seats, (m) => {
       const { big, small } = promptFor(m);
       all.add(big).add(small);
-      const { options } = m.table;
-      m.play(options[(k = (k * 16807) % 2147483647) % options.length]);
-      await m.settled;
-    }
-    m.close(false);
+    });
     return [...all];
   }
 
@@ -105,5 +111,32 @@ describe('a game of two at one screen', () => {
     expect(turns(en, 'anne')).toEqual(expect.arrayContaining(['anne: place a stone', 'anne: take one stone', 'anne to move']));
     expect(turns(en, 'ebbles')).toEqual(expect.arrayContaining(['Pebbles: place a stone', 'Pebbles: take one stone', 'Pebbles to move']));
     expect(turns(en, 'wigs')).toEqual([]);
+  });
+});
+
+describe('the exchange when all stones are placed', () => {
+  /** What is said in it, to or of whoever takes, with the number of stones that this side was to be paid for its shapes. */
+  async function exchange(id: string, seats: [Seat, Seat], seed: number) {
+    const out: { side: Side; tallied: boolean; pending: number; big: string; small: string }[] = [];
+    await listen(
+      id,
+      seats,
+      (m) => {
+        const { phase, side, pending, again } = m.table.view.value;
+        if (phase !== Phase.Press || again) return;
+        const tallied = m.table.steps.value.some((s) => s.side === side && s.phase === Phase.Place && s.effect.gain > 0);
+        out.push({ side, tallied, pending, ...promptFor(m) });
+      },
+      seed,
+    );
+    return out;
+  }
+
+  it('speaks of a tally only to the side that has one', async () => {
+    // By these rules a side without any still takes one stone, if the other has something to take for.
+    const all = [];
+    for (let seed = 1; seed < 60; seed++) all.push(...(await exchange('ningxia', [HERE, HERE], seed)));
+    expect(new Set(all.map((x) => x.tallied))).toEqual(new Set([true, false]));
+    for (const { tallied, small } of all) expect(small).toBe(tallied ? '丢子时记下的，这会儿一并掐' : '子丢满了。拣挨着自己子的掐，才有路走');
   });
 });

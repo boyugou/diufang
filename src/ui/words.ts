@@ -279,6 +279,8 @@ function turnFor(m: Match): Prompt {
   const move = L('挪一子，凑成{shapes, or}就能掐', 'Move a stone. Make a {shapes, or} to take', goals(rule));
   const room = v.phase === Phase.Place ? place : v.phase === Phase.Move ? move : undefined;
   const scored = v.pending && !own ? made(t) : null;
+  // One side may have noted shapes while placing, and the other none.
+  const tallied = rule.placeMode === 3 && t.steps.value.some((s) => s.side === v.side && s.phase === Phase.Place && s.effect.gain);
   // The last stone is still on its way.
   if (v.phase === Phase.Over) return { big: L('下完了', 'That was it'), small: '', room: move };
   if (seat.kind !== 'human') {
@@ -313,7 +315,7 @@ function turnFor(m: Match): Prompt {
       big: duo ? L('{who}：掐对家{n}子', '{Who}: take {n, plural, one {# stone} other {# stones}}', { who, n }) : L('掐对家{n}子', 'Take {n, plural, one {# stone} other {# stones}}', { n }),
       small: v.again
         ? shutIn(m)
-        : t.steps.value.some((s) => s.phase === Phase.Place && s.effect.gain) && rule.placeMode === 3
+        : tallied
         ? L('丢子时记下的，这会儿一并掐', 'What was tallied while placing is paid out now')
         : L('子丢满了。拣挨着自己子的掐，才有路走', 'Board full. Take one beside your own stones, to make room'),
     };
