@@ -60,7 +60,8 @@ function shard(r: Rng, { around, rings, wall }: Cut, noise: Solid['at'], n: numb
   const at = corners(r, n, lip, away);
   const sides = at.map((from, i) => {
     const to = at[(i + 1) % n];
-    return { from, to, long: Math.hypot(to[0] - from[0], to[1] - from[1]), bow: between(r, -0.036, 0.036), start: 0 };
+    // out or in, but three straight sides would leave little to see
+    return { from, to, long: Math.hypot(to[0] - from[0], to[1] - from[1]), bow: n === 3 ? between(r, 0.03, 0.065) : between(r, -0.036, 0.036), start: 0 };
   });
   let length = 0;
   for (const s of sides) {
@@ -129,7 +130,11 @@ uniform vec3 uInk;       // what the cobalt swallows of red, green and blue
 uniform vec4 uPlace;     // how far from the middle of the dish this was, where round it, and how it is turned
 uniform vec4 uKept;      // how dark it is painted, how stained the break is, how much earth is left, and how crackled the glaze is
 float press;    // how hard the brush was pressed on
-float brush(float d, float wide, float soft){ return 1. - smoothstep(wide*press - soft, wide*press + soft, abs(d)); }
+// A stroke that is thinner than a pixel gets fainter, or it would look wider from afar.
+float brush(float d, float wide, float soft){
+  wide *= max(press, .05);
+  return (1. - smoothstep(wide - soft, wide + soft, abs(d)))*wide/(wide + .19*max(0., soft - wide));
+}
 // A petal or a leaf from end to end of x = -1…1: a dark outline with a vein, and a pale wash in it.
 float leaf(float x, float y, float wide, float soft){
   float d = abs(y) - wide*(1. - x*x);
@@ -175,10 +180,12 @@ void skin(inout Skin s, vec3 p, vec3 n){
   vec2 at = vec2(dot(vTraits.xy, uPlace.zw), dot(vTraits.xy, vec2(-uPlace.w, uPlace.z)) + uPlace.x);
   at = vec2(at.x*cos(uPlace.y) + at.y*sin(uPlace.y), at.y*cos(uPlace.y) - at.x*sin(uPlace.y));
   press = 1. + .6*b.w + 1.9*a.w;
-  float ink = painted(at + vec2(.05*a.w + .014*b.w, .014*c.w - .05*a.w), soft)*(1. - vTraits.w)*uKept.x;
-  ink *= 1. + 1.7*a.w + 1.4*b.w + 1.5*c.w;
+  float ink = painted(at + vec2(.05*a.w + .014*b.w, .014*c.w - .05*a.w), soft)*(1. - vTraits.w);
+  float thick = uKept.x*(1. + 1.7*a.w + 1.4*b.w + 1.5*c.w);
+  // From afar a pixel holds both ink and white, and then it is mostly their light that is mixed. Ink spread thin over all of it would make a shard blue.
+  vec3 light = mix(exp(-ink*thick*uInk), 1. - ink*(1. - exp(-thick*uInk)), .55*smoothstep(.0065, .020, soft));
   // the glaze is bluer where it is thick
-  vec3 col = uGlaze*(1. + vec3(.34, .20, .10)*a.w + .06*b.w)*exp(-ink*uInk);
+  vec3 col = uGlaze*(1. + vec3(.34, .20, .10)*a.w + .06*b.w)*light;
   // the lip of the dish was dipped in brown
   col = mix(col, vec3(.085, .040, .017)*(1. + 1.5*b.w + 1.5*c.w), .92*smoothstep(-.024, -.012, length(at) - DISH + .04*b.w)*(1. - vTraits.w));
 
