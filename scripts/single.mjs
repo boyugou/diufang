@@ -55,23 +55,27 @@ export const single = () => ({
     // The loader answers `fetch` for these names.
     experimental: { renderBuiltUrl: (file, { hostType }) => (hostType === 'js' ? { runtime: JSON.stringify('packed:' + nameOf(file)) } : undefined) },
   }),
-  async generateBundle(_, bundle) {
-    // For browsers that cannot unpack anything themselves.
-    const { code: zip } = await transformWithEsbuild(read('../src/engine/gunzip.ts'), 'gunzip.ts', { format: 'iife', globalName: 'zip', minify: true, target: 'chrome86', sourcemap: false });
-    const files = new Map();
-    let page = '';
-    for (const [id, x] of Object.entries(bundle)) {
-      if (id.endsWith('.html')) page = String(x.source);
-      else files.set(x.type === 'chunk' ? 'app.js' : id.endsWith('.css') ? 'app.css' : nameOf(id), Buffer.from(x.code ?? x.source));
-      delete bundle[id];
-    }
-    const packed = [...files].map(pack);
-    const icon = encodeURIComponent(read('../public/icons/favicon.svg').trim());
-    page = page
-      .replace(/\s*<(script type="module"|link |meta (property="og:|name="twitter:))[^>]*>(<\/script>)?/g, '')
-      .replace('<style>', () => `<link rel="icon" href="data:image/svg+xml,${icon}" />\n    <style>`)
-      .replace('</body>', () => `${packed.join('')}<script>\n${zip}${read('./single-loader.js')}</script>\n  </body>`);
-    this.emitFile({ type: 'asset', fileName: 'diufang.html', source: page });
-    this.info([...files.keys()].map((name, i) => `${name} ${(packed[i].length / 1024).toFixed(0)}`).join(', ') + ' KB');
+  // Last of all: until then Vite has not finished what it writes around `import()`.
+  generateBundle: {
+    order: 'post',
+    async handler(_, bundle) {
+      // For browsers that cannot unpack anything themselves.
+      const { code: zip } = await transformWithEsbuild(read('../src/engine/gunzip.ts'), 'gunzip.ts', { format: 'iife', globalName: 'zip', minify: true, target: 'chrome86', sourcemap: false });
+      const files = new Map();
+      let page = '';
+      for (const [id, x] of Object.entries(bundle)) {
+        if (id.endsWith('.html')) page = String(x.source);
+        else files.set(x.type === 'chunk' ? 'app.js' : id.endsWith('.css') ? 'app.css' : nameOf(id), Buffer.from(x.code ?? x.source));
+        delete bundle[id];
+      }
+      const packed = [...files].map(pack);
+      const icon = encodeURIComponent(read('../public/icons/favicon.svg').trim());
+      page = page
+        .replace(/\s*<(script type="module"|link |meta (property="og:|name="twitter:))[^>]*>(<\/script>)?/g, '')
+        .replace('<style>', () => `<link rel="icon" href="data:image/svg+xml,${icon}" />\n    <style>`)
+        .replace('</body>', () => `${packed.join('')}<script>\n${zip}${read('./single-loader.js')}</script>\n  </body>`);
+      this.emitFile({ type: 'asset', fileName: 'diufang.html', source: page });
+      this.info([...files.keys()].map((name, i) => `${name} ${(packed[i].length / 1024).toFixed(0)}`).join(', ') + ' KB');
+    },
   },
 });
