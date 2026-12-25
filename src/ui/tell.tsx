@@ -7,7 +7,7 @@ const PATHS: Partial<Record<Lang, string>> = { zh: '', hant: '', ru: 'ru/' };
 export const yours = () => `${SITE}${PATHS[lang.value] ?? 'en/'}yours/`;
 
 /** Something that asks for an answer, and the way to give it: by default what the website asks about the rules. */
-export const Tell = ({ to = yours(), class: name = 'tell', children }: { to?: string; class?: string; children: string }) => (
+export const Tell = ({ to = yours(), class: name = 'tell leads', children }: { to?: string; class?: string; children: string }) => (
   <p class={name}>
     {children}
     {joint('', ' ')}

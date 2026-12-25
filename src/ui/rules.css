@@ -76,6 +76,9 @@
   .rules .book a:hover { color: var(--white); text-decoration-color: var(--red-lit); }
 }
 .rules.read .text > .tell { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--rule); }
+/* Where a line may end between any two characters, those of a link still go to the next one together. */
+[data-words='dense'] .rules.read .leads { text-align: left; }
+[data-words='dense'] .rules.read .leads > a { display: inline-block; }
 
 /* The second button may take two lines, and has one of its own if even that is too much. */
 .rules.read > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

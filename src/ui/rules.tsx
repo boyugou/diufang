@@ -245,7 +245,7 @@ function Story({ id, rule, mine }: { id: string; rule: RuleSpec; mine: boolean }
         </ul>
       </div>
       <Tell>{L('你们那搭下得不一样？', 'Is it played differently where you come from?')}</Tell>
-      <p>
+      <p class="leads">
         {L('这棋是谁想出来的，有多少年了？', 'Who thought of the game, and how long ago?')}
         {joint('', ' ')}
         <a
