@@ -10,7 +10,7 @@
     "13eocl9": { "zh": "后手", "en": "second player", "el": "δεύτερος παίκτης" },
     "udhpla": { "zh": "丢子", "en": "place", "el": "τοποθετώ" },
     "1iulp70": { "zh": "逼子", "en": "exchange", "el": "ανταλλαγή" },
-    "sdtdf8": { "zh": "走子", "en": "move", "el": "μετακινώ" },
+    "sdtdf8": { "zh": "走子", "en": "move", "el": "μετακινώ", "also": "κίν κιν" },
     "1hgpohx": { "zh": "掐", "en": "pinch", "el": "τσιμπώ" },
     "14j8mw9": { "zh": "方", "en": "square", "el": "τετράγωνο" },
     "kvw590": { "zh": "双方", "en": "double square", "el": "διπλό τετράγωνο" },

@@ -61,7 +61,11 @@ export function palladius(name: string): string | null {
 }
 
 /** Words that could be Chinese names by their letters and are none, or keep their Latin letters in Russian. */
-const OTHERS = 'American Apache Asia China Chinese Diufang Erase Fine Gate Haha House Landing License Ma Manchu Masukawa Mute Radio Resume Safari Shade Shan Xiaomi Zheng'.split(' ');
-/** The Chinese names in an English text. `small` has the words that English also writes with a small letter. */
-export const namesIn = (en: string, small: Set<string>): string[] =>
-  [...new Set([...en.matchAll(/(?<![\p{L}’])\p{Lu}[\p{Ll}’]+(?!\p{L})/gu)].map(([w]) => w.replace(/’s?$/, '')))].filter((w) => palladius(w) && !small.has(w.toLowerCase()) && !OTHERS.includes(w));
+const OTHERS = 'American Apache Asia China Chinese Diufang Erase Fine Gate Haha House June Landing License Ma Manchu Masukawa Mute Radio Resume Safari Shade Shan Xiaomi Zheng'.split(' ');
+/** The Chinese names in an English text. `small` has the words that English also writes with a small letter: they are names only before another one, as in Kang Laosan. */
+export function namesIn(en: string, small: Set<string>): string[] {
+  const words = [...en.matchAll(/(?<![\p{L}’])\p{Lu}[\p{Ll}’]+(?!\p{L})/gu)].map((m) => ({ w: m[0].replace(/’s?$/, ''), next: /^ (\p{Lu}[\p{Ll}’]+)/u.exec(en.slice(m.index + m[0].length))?.[1].replace(/’s?$/, '') }));
+  const could = (w: string) => palladius(w) && !OTHERS.includes(w);
+  const sure = (w: string) => could(w) && !small.has(w.toLowerCase());
+  return [...new Set(words.filter(({ w, next }) => sure(w) || (could(w) && next && sure(next))).map(({ w }) => w))];
+}

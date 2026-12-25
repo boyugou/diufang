@@ -17,7 +17,7 @@
     "g1yfrd": { "zh": "溜", "en": "line", "th": "แถว" },
     "1cr1nan": { "zh": "边溜", "en": "edge line", "th": "แถวขอบ" },
     "sgu6z0": { "zh": "中溜", "en": "inner line", "th": "แถวใน" },
-    "19cfl78": { "zh": "斜", "en": "diagonal", "th": "แนวเฉียง" },
+    "19cfl78": { "zh": "斜", "en": "diagonal", "th": "แนวเฉียง", "also": "เฉียง" },
     "g8bsbi": { "zh": "通天", "en": "full diagonal", "th": "เฉียงสุดมุม" },
     "vbw2kh": { "zh": "大老虎爪", "en": "big tiger claw", "th": "กรงเล็บเสือใหญ่" },
     "tovr4q": { "zh": "小老虎爪", "en": "small tiger claw", "th": "กรงเล็บเสือเล็ก" },
