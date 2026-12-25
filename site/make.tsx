@@ -80,6 +80,7 @@ export async function assets(): Promise<Built> {
   folder('site/pictures', 'pictures', /\.(webp|jpg)$/);
   folder('src/assets/ui', 'assets', /\.webp$/);
   folder('site/fonts', 'fonts', /\.woff2$/);
+  folder('src/assets/fonts', 'fonts', /^names\.woff2$/);
   const faces = Object.entries(covered()).map(([file, chars]) => `@font-face{font-family:${FACES[file] ?? file};src:url(fonts/${file}.woff2) format('woff2');font-display:swap;unicode-range:${range(chars)}}`);
   const css = (faces.join('') + readFileSync(join(root, 'site/site.css'), 'utf8')).replace(/url\(([^)]+)\)/g, (_, name: string) => {
     if (!names[name]) throw new Error(`site.css asks for ${name}`);

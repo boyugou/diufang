@@ -3,6 +3,7 @@
  * print for the one thing to press, and the ground itself. The page is the sheet that they are mounted on, and what
  * stands on it in ink is our commentary.
  */
+@font-face { font-family: Names; src: url(fonts/names.woff2) format('woff2'); font-display: swap; }
 :root {
   --ink: #15120f;
   --white: #f5f1e9;
@@ -351,6 +352,10 @@ main:focus { outline: 0; }
 .ledger li { padding: 22px 0 24px; border-bottom: 1px solid var(--line); }
 .ledger h3 { font-size: 26px; line-height: 1.3; }
 .ledger p { margin-top: 6px; }
+/* Languages, each in its own letters. */
+.tongues { display: flex; flex-wrap: wrap; gap: 0 clamp(10px, (100vw - 336px) / 3, 16px); }
+.tongues > span { flex: 1 0 100%; }
+.own-name { padding: 6px 0; font: 16px/1.7 Names, var(--text); white-space: nowrap; text-decoration-color: rgb(21 18 15 / 0.36); }
 .ledger .plaque { margin: 20px 5px 5px; }
 .note { padding-top: 20px; color: var(--pale); font-size: 15.5px; }
 
@@ -695,6 +700,7 @@ main:focus { outline: 0; }
   .ledger li { display: grid; grid-template-columns: 3fr 7fr; column-gap: 32px; align-items: baseline; padding: 24px 0; }
   .ledger h3 { font-size: 28px; }
   .ledger p { margin: 0; }
+  .ledger .tongues { margin-top: 10px; }
   .ledger .plaque { grid-column: 2; justify-self: start; margin: 20px 5px 5px; }
 
   .night .ask { right: clamp(40px, 5.4vw, 92px); bottom: 12%; width: 470px; padding: 24px 30px 34px; }

@@ -1,7 +1,8 @@
 import { NAMES } from '../../src/content/tradition';
 import { lang, tr } from '../../src/i18n';
+import { LANGUAGES as SPOKEN } from '../../src/languages';
 import { Onward, Quote, Seal, Shell, Slip } from '../parts';
-import { LANGUAGES, Photo, SHOTS, file, megabytes, page, placeOf, placing, play, say, srcset, t, to } from '../site';
+import { LANGUAGES, Photo, SHOTS, file, megabytes, page, placeOf, placing, play, say, srcset, t, to, up } from '../site';
 
 /** Which photograph of the ground fits a window: how wide it may be for its height. */
 const HEROES = [
@@ -28,7 +29,7 @@ export function Front() {
         applicationCategory: 'GameApplication',
         operatingSystem: 'Any',
         browserRequirements: 'WebAssembly, WebGL',
-        inLanguage: LANGUAGES.map((l) => l.tag),
+        inLanguage: SPOKEN.map((l) => l.tag),
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: 0, priceCurrency: 'CNY' },
         url: `${site.home}play/`,
@@ -202,6 +203,8 @@ function Places() {
   );
 }
 
+/** The languages of the game in which there are no pages here. */
+const MORE = SPOKEN.filter((l) => !LANGUAGES.some(({ code }) => code === l.id));
 /** A file is saved under the name that stands on its button. */
 const saved = (button: string) => ({ download: button.slice(button.lastIndexOf(' ') + 1) });
 
@@ -215,7 +218,7 @@ function Take() {
     take.apple,
     { ...take.mac, href: 'https://github.com/boyugou/diufang/releases/download/v1.1.0/diufang.dmg' },
     { ...take.paper, href: to('how/#sheet'), more: {} },
-  ] as { title: string; text: string; link?: string; href?: string; more?: Record<string, unknown> }[];
+  ] as { title: string; text: string; tongues?: string; link?: string; href?: string; more?: Record<string, unknown> }[];
   return (
     <section class="take wrap" id="take">
       <div class="lead">
@@ -223,10 +226,22 @@ function Take() {
         <p>{take.lead}</p>
       </div>
       <ul class="ledger">
-        {rows.map(({ title, text, link, href, more }) => (
+        {rows.map(({ title, text, tongues, link, href, more }) => (
           <li>
             <h3>{title}</h3>
-            <p>{say(text)}</p>
+            <div>
+              <p>{say(text)}</p>
+              {tongues && (
+                <p class="tongues">
+                  <span>{tongues}</span>
+                  {MORE.map(({ id, name, tag }) => (
+                    <a class="own-name" href={`${up()}play/`} lang={tag} data-tongue={id}>
+                      {name}
+                    </a>
+                  ))}
+                </p>
+              )}
+            </div>
             {href && (
               <a class="plaque cell d" href={href} {...more}>
                 {link}

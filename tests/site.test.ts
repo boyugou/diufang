@@ -2,8 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LORE } from '../src/content/lore';
 import { PRESETS } from '../src/engine/rules';
+import { LANGUAGES as SPOKEN } from '../src/languages';
 import { LANGUAGES } from '../site/languages';
 import { ASKED } from '../site/pages/yours';
+import { charactersOf } from '../scripts/letters';
 import { assets, boards, covered, HOME, lists, mark, pages, sheets } from '../site/make';
 
 const { files, names } = await assets();
@@ -146,16 +148,25 @@ describe('the website', () => {
     for (const [name, { html }] of site) expect(html, name).not.toMatch(/[\w.+-]+@[\w-]+\.\w|mailto:|tel:/);
   });
 
+  it('leads into the game in the languages that it does not speak itself', () => {
+    const more = SPOKEN.filter(({ id }) => !LANGUAGES.some((l) => l.code === id));
+    expect(more.length).toBeGreaterThan(0);
+    for (const l of LANGUAGES) {
+      const links = [...text(`${l.path}index.html`).matchAll(/<a [^>]*href="[./]*play\/" lang="([^"]+)" data-tongue="([^"]+)">([^<]+)</g)].map(([, tag, id, name]) => ({ tag, id, name }));
+      expect(links).toEqual(more.map(({ tag, id, name }) => ({ tag, id, name })));
+    }
+  });
+
   it('has every character in its fonts', () => {
-    const has = covered();
+    const has = { ...covered(), names: [...charactersOf('src/assets/fonts/names.woff2')].map((c) => String.fromCodePoint(c)).join('') };
     const all = [...withApp.values(), ...site.values(), ...sheets(names).values()];
     const faces = new Set(all.flatMap((p) => Object.keys(p.faces)));
-    expect([...faces].sort()).toEqual(['cyrillic-display', 'cyrillic-sans', 'display', 'sans']);
+    expect([...faces].sort()).toEqual(['cyrillic-display', 'cyrillic-sans', 'display', 'names', 'sans']);
     for (const face of faces) {
       // The two that a script has for itself hold whole words of it. What is Chinese is always in the first two, and so are the names of the languages.
-      const [script, own] = face.includes('-') ? face.split('-') : [null, face];
+      const [script, own] = face.includes('-') ? face.split('-') : [face === 'names' ? face : null, face];
       const first = Object.keys(has).filter((file) => file.startsWith(`${own}-`) || (own === 'display' && file.endsWith('-name')));
-      const missing = new Set(all.flatMap((p) => [...(p.faces[face] ?? [])]).filter((c) => c > ' ' && !(script && !/[\u2e80-\uffef]/.test(c) ? [face] : first).some((file) => has[file].includes(c))));
+      const missing = new Set(all.flatMap((p) => [...(p.faces[face] ?? [])]).filter((c) => c > ' ' && !(script && (own === 'names' || !/[\u2e80-\uffef]/.test(c)) ? [face] : first).some((file) => has[file as 'names'].includes(c))));
       expect([...missing].join(''), `${face}: run npm run site:fonts`).toBe('');
     }
   });
@@ -166,7 +177,7 @@ describe('the website', () => {
         const { html, faces } = site.get(l.path + page)!;
         expect(html).toContain(`<html lang="${l.tag}" data-lang="${l.code}" data-words="${l.dense ? 'dense' : 'spaced'}"${l.script ? ` data-script="${l.script}"` : ''}>`);
         expect(every(html, /(data-script)/g)).toHaveLength(l.script ? 1 : 0);
-        expect(Object.keys(faces).sort(), page).toEqual((l.script ? [`${l.script}-display`, `${l.script}-sans`] : ['display', 'sans']));
+        expect(Object.keys(faces).filter((f) => f !== 'names').sort(), page).toEqual(l.script ? [`${l.script}-display`, `${l.script}-sans`] : ['display', 'sans']);
       }
     }
     // Styles go by how a language is written, never by which one it is.

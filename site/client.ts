@@ -12,14 +12,15 @@ const kept = (key: string) => {
   }
 };
 
-// The game speaks the language of the page that one comes from. It has more of them than there are pages: whoever has chosen one of the others keeps it.
+// The game speaks the language of the page that one comes from, or the one whose name was tapped. It has more of them than there are pages: whoever has chosen one of the others keeps it.
 const ours = all<HTMLLinkElement>('link[hreflang]').map((l) => l.hreflang.slice(0, 2));
 for (const a of all<HTMLAnchorElement>('a[href*="play/"]')) {
   a.addEventListener('click', () => {
+    const { tongue } = a.dataset;
     const chosen = kept('lang');
-    if (chosen && !ours.includes(chosen)) return;
+    if (!tongue && chosen && !ours.includes(chosen)) return;
     try {
-      localStorage.setItem('diufang.lang', page.lang!);
+      localStorage.setItem('diufang.lang', tongue ?? page.lang!);
     } catch {
       // it is not allowed to remember anything, and starts in Chinese
     }

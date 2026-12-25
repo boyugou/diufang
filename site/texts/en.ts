@@ -56,7 +56,7 @@ const en: Texts = {
     take: {
       title: 'Take it home',
       lead: 'It costs nothing, has no advertisements, asks for no account and does not keep track of you.',
-      web: { title: 'On the web', text: 'Open it and play. Once it has been open in a browser, it works there without a connection, too.', link: 'Play' },
+      web: { title: 'On the web', text: 'Open it and play. Once it has been open in a browser, it works there without a connection, too.', tongues: 'The game speaks these languages, too:', link: 'Play' },
       file: { title: 'On a computer', text: 'The whole game is one file of {size}\u00a0MB. Double-click it, and it opens in your browser, ready to play. Keep it on a stick, or send it on.', link: 'Download diufang.html' },
       apk: { title: 'Android phone or tablet', text: 'Download it, tap it and follow the steps. It is {size}\u00a0MB, and goes online only when you play somebody elsewhere.', link: 'Download diufang.apk' },
       android: { title: 'Android phone or tablet', text: 'Open the [web version](play/) in Chrome, tap\u00a0⋮ at the top right, then “Add to Home screen”. After that it opens from its icon, without a connection, too.' },

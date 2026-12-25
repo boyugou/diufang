@@ -57,7 +57,7 @@ export default {
     take: {
       title: '带回家',
       lead: '不要钱，没广告，不用注册，也不记你是谁。',
-      web: { title: '网页', text: '点开就下。在浏览器里开过一回，没有网也打得开。', link: '开局' },
+      web: { title: '网页', text: '点开就下。在浏览器里开过一回，没有网也打得开。', tongues: '它还会说这些话：', link: '开局' },
       file: { title: '电脑', text: '整副棋就一个文件，{size}\u00a0MB。双击，浏览器一打开就能下。存在 U 盘里、发给别人，都行。', link: '下载 丢方.html' },
       apk: { title: '安卓手机、平板', text: '下载，点开，照着提示装上，{size}\u00a0MB。除了跟人联机，它不连网。', link: '下载 diufang.apk' },
       android: { title: '安卓手机、平板', text: '用 Chrome 打开[网页版](play/)，点右上角的“⋮”，再点“添加到主屏幕”。往后点图标就开，没有网也能下。' },

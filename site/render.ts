@@ -90,7 +90,10 @@ const dashed = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase
 
 export interface Page {
   html: string;
-  /** The characters that stand in each of the two faces, `display` and `sans`. What has a `data-script` is in the faces of that script: `cyrillic-sans`. */
+  /**
+   * The characters that stand in each of the two faces, `display` and `sans`. What has a `data-script` is in the faces of that script: `cyrillic-sans`.
+   * The names of the game's languages are in `names`, a font of the game.
+   */
   faces: Record<string, Set<string>>;
 }
 
@@ -101,7 +104,7 @@ export interface Page {
 export function render(root: VNode): Page {
   const page: Page = { html: '', faces: {} };
   const note = (s: string, display: boolean, script: string) => {
-    const face = (page.faces[script + (display ? 'display' : 'sans')] ??= new Set());
+    const face = (page.faces[script === 'names' ? script : script + (display ? 'display' : 'sans')] ??= new Set());
     for (const c of s) face.add(c);
   };
   const write = (x: ComponentChildren, display: boolean, tongue: string, script: string): string => {
@@ -109,7 +112,7 @@ export function render(root: VNode): Page {
     if (Array.isArray(x)) return x.map((y) => write(y, display, tongue, script)).join('');
     if (typeof x !== 'object') {
       const text = close(String(x), tongue);
-      if (!tongue.startsWith('zh') && WORD.test(text)) return write(foreign(text), display, tongue, script);
+      if (!/^(?:zh|ja)/.test(tongue) && WORD.test(text)) return write(foreign(text), display, tongue, script);
       note(text, display, script);
       return whole(safe(text), tongue);
     }
@@ -118,7 +121,7 @@ export function render(root: VNode): Page {
     if (typeof type === 'function') return write((type as (p: unknown) => ComponentChildren)(props), display, tongue, script);
     const { children, dangerouslySetInnerHTML: raw, ...rest } = props;
     const shown = DISPLAY.test(type) || String(rest.class ?? '').split(' ').includes('d') || (display && !String(rest.class ?? '').split(' ').includes('s'));
-    const own = rest['data-script'] ? `${rest['data-script']}-` : script;
+    const own = rest['data-script'] ? `${rest['data-script']}-` : rest.class === 'own-name' ? 'names' : script;
     let out = `<${type}`;
     for (const [name, value] of Object.entries(rest)) {
       if (value === false || value === null || value === undefined || name === 'key') continue;
