@@ -112,7 +112,7 @@ export function Sheet() {
       <div class="beside">
         <header>
           <b class="earth" lang="zh-CN">丢方</b>
-          {!page().language.tag.startsWith('zh') && <i class="d">{name}</i>}
+          {!/^\p{Script=Han}+$/u.test(name) && <i class="d">{name}</i>}
           <p class="d">{sheet.line}</p>
         </header>
         <figure>
