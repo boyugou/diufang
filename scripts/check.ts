@@ -279,9 +279,10 @@ export function termsIn(e: Entry): Term[] {
   // 周围 are the surroundings.
   let [zh, en] = [e.zh.replace(/周围/g, ''), seen(e.en)];
   return terms.filter((t) => {
-    if (e.key === t.key || !zh.includes(t.zh) || !en.replace(t.is, '\u0000').includes('\u0000')) return false;
+    const rest = en.replace(t.is, '\u0000');
+    if (e.key === t.key || !zh.includes(t.zh) || rest === en) return false;
     zh = zh.split(t.zh).join('\u0000');
-    en = en.replace(t.is, '\u0000');
+    en = rest;
     return true;
   });
 }

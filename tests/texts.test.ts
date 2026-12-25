@@ -291,6 +291,8 @@ describe('a language as a whole', () => {
     expect(odd(own())).toEqual(['Open this square: “cuadrado” is your word for 方 square, and it is not in here']);
     expect(odd(own({ 'Open this square': 'Abre este cuadrado' }))).toEqual([]);
     expect(termsIn(all[6]).map((t) => t.en)).toEqual(['double square']);
+    // What only the Chinese says is not asked for.
+    expect(termsIn(text('没有散子，方也拆得', 'No loose stones left')).map((t) => t.en)).toEqual(['loose stone']);
     expect(odd(own({ 'Open this square': 'Abre este cuadrado', 'Stay with this box': 'Quédate en este cuadrado' }))).toMatchObject([expect.stringMatching(/Stay with this box: .*The English speaks of a box/)]);
   });
 
