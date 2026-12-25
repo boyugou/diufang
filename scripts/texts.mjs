@@ -19,7 +19,8 @@ const { collect, isOfSite, KINDS, names } = await load('/scripts/pairs.ts');
 const { notesOn, PAGES, valueOf } = await load('/scripts/notes.ts');
 const { inOrder, onSite, read, room, samples, teach, written } = await load('/scripts/translations.ts');
 const { palladius } = await load('/scripts/palladius.ts');
-const { check, glossary, lacking, review, save, termsIn, tidy } = await load('/scripts/check.ts');
+const { check, lacking, review, save, tidy } = await load('/scripts/check.ts');
+const { glossary, termsIn } = await load('/scripts/words.ts');
 const { writeApps } = await load('/scripts/apps.ts');
 const { isLang, languageOf, LANGUAGES } = await load('/src/languages.ts');
 const { keyOf, parse } = await load('/src/i18n.ts');
@@ -187,14 +188,15 @@ if (what === 'next') {
     own.set(key, { ...own.get(key), also: also.join(' ') || undefined });
     save(root, l, entries, own);
   }
-  for (const { term, word, also: more, forms, without } of glossary(entries, own, l)) {
+  for (const { term, word, also: more, forms, without, instead } of glossary(entries, own, l)) {
     if (key && key !== term.key) continue;
     const all = new Set([...forms.values()].flat()).size + without.length;
     if (!all) continue;
     say('', `${term.key}  ${term.zh} ${term.en} = ${word}${more ? `, also ${more} …` : ''}: in ${all - without.length} of ${all} texts`);
     const some = [...forms].sort((a, b) => b[1].length - a[1].length);
     if (some.length) say(`   ${some.map(([form, es]) => `${form} ${es.length > 2 ? es.length : `(${es.map((e) => e.key).join(', ')})`}`).join(' · ')}`);
-    for (const e of without.slice(0, key ? 200 : 12)) say(`   without  ${e.key}  ${show(e.en).slice(0, 70)}`, `            ${show(own.get(e.key).text).slice(0, 110)}`);
-    if (!key && without.length > 12) say(`   and ${without.length - 12} more: npm run texts ${l} words ${term.key}`);
+    if (instead.length) say(`   The other ${without.length} often have ${instead.map(([w, n]) => `${w} ${n}`).join(' · ')}. If some of these are the same word, say how they begin: npm run texts ${l} words ${term.key} …`);
+    for (const e of without.slice(0, key ? 200 : 3)) say(`   without  ${e.key}  ${show(e.en).slice(0, 70)}`, `            ${show(own.get(e.key).text).slice(0, 110)}`);
+    if (!key && without.length > 3) say(`   and ${without.length - 3} more: npm run texts ${l} words ${term.key}`);
   }
 } else fail(`What is “${what}”? next, take, read or words.`);

@@ -7,6 +7,7 @@ Every text of the game is written in Chinese and in English, side by side in the
 - [How it should sound](#how-it-should-sound)
 - [The words of the game](#the-words-of-the-game)
 - [What stays as it is](#what-stays-as-it-is)
+- [Marks, numbers and other scripts](#marks-numbers-and-other-scripts)
 - [Values in curly brackets](#values-in-curly-brackets)
 - [Links and quotations](#links-and-quotations)
 - [Room](#room)
@@ -82,7 +83,7 @@ Like people who sit on the ground together and play: plain, warm, a little dry. 
 - The computer’s remarks on a game are sober: what happened, what would have been better.
 - Buttons are short and say what they do, in the form your language uses on buttons.
 - Traditional Chinese is a translation like any other, and not the same text in other characters. The Chinese here speaks as people do in Guanzhong (咋, 那搭, 耍); write as people speak where your readers live, with their words for screens and files.
-- Write as a printed book does: the quotation marks of your language (« » in Russian, French and Spanish, „ “ in German, 「 」 in Japanese) and never `"` or `'`, its dashes (– or —, never a hyphen between spaces), every accent, ё with its dots. An ellipsis is one character: …
+- Write as a printed book does: see [marks, numbers and other scripts](#marks-numbers-and-other-scripts).
 
 ## The words of the game
 
@@ -117,17 +118,26 @@ The six players of the computer are people of a village: a small child, a young 
 The tool looks for your words in every text that is about them. If a word changes much in its other forms, tell it once how those begin, or it will ask you about every one:
 
 ```
-npm run texts es words                 every word of the game: its forms, and the texts that do without it
+npm run texts es words                 every word of the game: its forms, how many texts do without it, and what those often have in its place
 npm run texts es words sdtdf8 muev     mover is also mueve, mueven, muevas
 ```
 
 ## What stays as it is
 
-- **The name of the game** is **Diufang**, in Latin letters, and 丢方 in languages written with Chinese characters (丟方 in Traditional Chinese). It is never translated and never changes its form. One language has a name of its own for it: in Russian it is **дю фон**, as the Dungans say, who brought it to Central Asia. That is two words with a no-break space between them, in small letters within a sentence, never declined. `src/languages.ts` says so where it is the case.
+- **The name of the game** is **Diufang**, in Latin letters, and 丢方 in languages written with Chinese characters (丟方 in Traditional Chinese). It is never translated and never changes its form. Some languages have a name of their own for it: in Russian, Kazakh and Kyrgyz it is **дю фон**, as the Dungans say, who brought it to Central Asia. That is two words with a no-break space between them, in small letters within a sentence, never declined. `src/languages.ts` says so where it is the case.
 - Chinese words that the English has, with their pinyin: “dead (死子 sǐ zǐ)” becomes “muerta (死子 sǐ zǐ)”. The tool misses them if they are gone.
 - Points and moves: c3, c3-c4, d4xc3.
-- Names of people and of places as your language writes Chinese names: Шэньси, 陝西. Russian does it by a fixed table, and the tool shows the result. Where your language has no way of its own, as in the English. In Japanese and in Traditional Chinese they are written with your characters: 関中, 關中.
+- Names of people and of places as your language writes Chinese names: Шэньси, 陝西. Russian does it by a fixed table, and the tool shows the result. Where your language has no way of its own, as in the English. Whichever it is, one place has one name in all texts. In Japanese and in Traditional Chinese they are written with your characters: 関中, 關中.
 - three.js, Preact, Wi-Fi, WeChat, SIL Open Font License and other names of programs. Where a text says what to tap in another program (Share, Add to Home Screen), take the very words that this program shows in your language.
+
+## Marks, numbers and other scripts
+
+- **Quotation marks** are those of a printed book in your language, and never `"` or `'`: « » in French, Spanish, Italian, Greek, Arabic, Russian and Ukrainian, „ “ in German and Czech, „ ” in Polish, Hungarian and Romanian, ” ” in Swedish, “ ” in many others, 「 」 in Japanese.
+- **A dash** is – or —, never a hyphen between spaces, and an ellipsis is one character: …
+- **Every letter has its marks**: ё with its dots, ő and ű with their strokes, ș and ț with a comma and no cedilla, ʻ in oʻ and gʻ. Take care that no letter of another alphabet slips in because it looks alike.
+- **Stops** are those of your language as well: । at the end of a sentence in Hindi, ، ؛ ؟ in Arabic, ; for a question in Greek. Thai has none: a space stands between two sentences, and nothing between the words of one. The browser knows where they end.
+- **Numbers** are written with 0 to 9 in every language, because the game writes them so.
+- **From right to left.** Write everything in the order in which it is read, with ( before a remark and ) after it. The screen turns it around, and c3-c4 or Diufang in the middle of an Arabic sentence runs the other way by itself.
 
 ## Values in curly brackets
 
@@ -165,6 +175,12 @@ Many texts have something put into them while the game runs. That stands in `{ }
 ```
 {Who} resigned             {Who} сдаётся                    not Партию сдал {who}
 Against {foe}              Соперник: {foe}                  not Против {foe}
+```
+
+It is the same with endings that follow the sound of the word before them, as in Turkish, Hungarian, Kazakh or Mongolian: nobody knows which word will stand there. Something may be joined to a value only if it is right behind all of them.
+
+```
+Against {foe}              Rakip: {foe}                    not {foe}’ne karşı
 ```
 
 Or give the forms yourself, where there are only a few:
