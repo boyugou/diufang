@@ -133,14 +133,23 @@ it('waits for another tap where a finger covers more than one point', () => {
 
 it('knows what is meant beside what waits for another tap', async () => {
   const { laying, brief, tap } = sit();
-  await tap(6, 24);
-  // The stone that lies beside the point is not what another tap is after, but another empty point may be.
+  await tap(24);
+  laying.pick(1);
+  await tap(6);
+  laying.pick(0);
+  // The stone of the other side is not what another tap is after, but another empty point may be, or a stone of one's own.
   brief(7);
   expect(laying.pull(7)).toBeGreaterThan(laying.pull(8));
-  expect([6, 8, 24].map((p) => laying.pull(p))).toEqual([0, 1, 0]);
+  expect([6, 8, 24].map((p) => laying.pull(p))).toEqual([0, 1, 1]);
   brief(6);
-  expect(at(6, 7)).toEqual([1, 1]);
-  // Farther away the stone itself is meant, and that is asked again as well.
+  expect(at(6, 7)).toEqual([2, 1]);
+  await Promise.resolve();
+  // Whoever has just put a stone down can take it away again, also where another point has been aimed at by mistake.
+  brief(8);
+  expect(brief(7)).toBe(true);
+  expect([laying.aimed.value, laying.wish.value]).toEqual([7, 'away']);
+  laying.letGo();
+  // Farther away it is the same.
   brief(12);
   expect(brief(24)).toBe(true);
   expect(laying.wish.value).toBe('away');
@@ -152,7 +161,7 @@ it('knows what is meant beside what waits for another tap', async () => {
   expect(brief(24)).toBe(false);
   expect(at(24)).toEqual([0]);
   expect(brief(6)).toBe(true);
-  expect(at(6)).toEqual([1]);
+  expect(at(6)).toEqual([2]);
   expect(brief(20)).toBe(false);
 });
 

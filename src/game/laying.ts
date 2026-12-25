@@ -246,11 +246,15 @@ export class Laying implements StageInput {
     this.refresh();
   }
 
-  /** A stone is put down on an empty point and not on another one, and what is done with stones is done where one lies. */
+  /**
+   * A stone is put down on an empty point, or its own kind is taken away again, but hardly ever is it meant for the place
+   * of one of the other side. What is done with stones is done where one lies.
+   */
   pull(p: number) {
     // Another tap most likely means what waits for it, and yet has to be able to mean the point beside it.
     if (p === this.aimed.value) return 1.65;
-    return (typeof this.tool.value === 'number') !== !!lying(current.value)[p] ? 1 : 0;
+    const [tool, c] = [this.tool.value, lying(current.value)[p]];
+    return (typeof tool === 'number' ? !c || (c - 1) % 2 === tool : c) ? 1 : 0;
   }
   /** A tap here may well have meant a point beside it, if there is something to do there as well. */
   private mistakable(p: number) {
