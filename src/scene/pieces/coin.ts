@@ -118,6 +118,9 @@ void skin(inout Skin s, vec3 p, vec3 n){
   metal = .9*hand*(1. - green)*(1. - soil);
   s.hollow = clamp(.10 + .35*foot + .10*(1. - high) - .4*c.w - .3*d.w, 0., 1.);
   s.rough = mix(mix(.64, .38 + .3*b.w + .3*c.w + .3*d.w, hand), .97, max(green, soil));
+  // The flanks turn so fast that with this polish the sun in them would be thinner than a pixel, and look like stitches.
+  float flank = max(max(outer.y, lip.y), ink.y)*soft;
+  s.rough = mix(s.rough, max(s.rough, .71), face*smoothstep(.0, .05, flank));
   s.slope = .0115*face*vec3(up.x, 0., up.y);
   s.slope += a.xyz*.0035 + b.xyz*(.0016 + .004*raw) + c.xyz*(.0005 + .0014*max(green, soil) + .003*raw) + d.xyz*.0002;
 }`;

@@ -101,6 +101,12 @@ function lines({ strokes, box: [left, top, right, bottom] }: Character) {
   return calls.join(' ');
 }
 
+/** The same, for those near it: whoever is further away than its shadow reaches need not ask every line. */
+const near = ({ strokes, box }: Character) => {
+  const [x, y] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+  return `if (max(abs(q.x - ${num(x)}) - ${num((box[2] - box[0]) / 2)}, abs(q.y - ${num(y)}) - ${num((box[3] - box[1]) / 2)}) < .034) { ${lines({ strokes, box })} }`;
+};
+
 /** `written(q)` is the way from the nearest line of the inscription to `q`, and the square of its length. */
 export const INSCRIPTION = /* glsl */ `
 vec3 closest;
@@ -113,11 +119,11 @@ void line(vec2 q, vec2 from, vec2 way, float k){
 vec3 written(vec2 q){
   closest = vec3(1., 0., 1.);
   if (abs(q.x) < abs(q.y)) {
-    if (q.y < 0.) { ${lines(KAI)} }
-    else { ${lines(YUAN)} }
+    if (q.y < 0.) { ${near(KAI)} }
+    else { ${near(YUAN)} }
   }
-  else if (q.x > 0.) { ${lines(TONG)} }
-  else { ${lines(BAO)} }
+  else if (q.x > 0.) { ${near(TONG)} }
+  else { ${near(BAO)} }
   return closest;
 }
 `;
