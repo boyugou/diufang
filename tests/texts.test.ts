@@ -194,6 +194,7 @@ describe('a translation', () => {
     expect(wrongs(ask, 'Кто - первый', 'ru')).toMatch('A dash');
     expect(tidy('Игра дю фон — для двоих', 'ru')).toBe('Игра дю\u00a0фон\u00a0— для двоих');
     expect(tidy('On joue « ici » ?', 'es')).toBe('On joue «\u00a0ici\u00a0»\u00a0?');
+    expect(tidy('Кто-то в 1970-х, по-своему: c3-c4', 'ru')).toBe('Кто-\u2060то в 1970-\u2060х, по-своему: c3-c4');
     const some = text('掐{n}子', 'Take {n, plural, one {# stone} other {# stones}}');
     expect(wrongs(some, '{n, plural, one {Бей # камень} few {Бей # камня} many {Бей # камней} other {Бей # камня}}', 'ru')).toBe('');
     expect(wrongs(some, '{n, plural, one {Бей # камень} other {Бей # камней}}', 'ru')).toMatch(/no form `many`, which 0 takes; .*no form `few`, which 2 takes/);
