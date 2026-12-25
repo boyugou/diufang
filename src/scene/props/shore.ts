@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { driftwoodMesh } from './driftwood';
 import { Rand, type Kit, type Part } from './kit';
+import type { Layout, Spot } from './layout';
 import { lostValve, musselMaterial, openMussel } from './mussel';
 import { MARGIN, river, shoreline } from './river';
+import { outline } from './sight';
 import { MIRROR, mirrored, sproutMaterial, sprouts } from './sprouts';
 import { wagtail } from './wagtail';
 
@@ -44,11 +46,22 @@ function reeds(kit: Kit, water: THREE.Object3D): Part {
   };
 }
 
+/** Something alone on open sand looks like a mistake when the far edge of the window cuts it in two: then it goes on over that edge. */
+function whole(thing: THREE.Object3D) {
+  let points: THREE.Vector3[] | undefined;
+  return (l: Layout, turn: number) => (s: Spot) => {
+    points ??= outline(thing);
+    const at = new THREE.Matrix4().makeRotationY(turn).setPosition(s.x, 0, s.z);
+    return !l.sight || l.tall || l.sight.share(points.map((p) => p.clone().applyMatrix4(at)), false) > 0.8 ? s : { x: s.x, z: s.z - 3 };
+  };
+}
+
 export function shore(kit: Kit): Part[] {
   const pearl = musselMaterial(kit);
   const mussel = kit.mesh(openMussel(kit), pearl);
   const lost = kit.mesh(lostValve(kit), pearl);
   const wood = driftwoodMesh(kit);
+  const seen = whole(mussel);
   const water = river(kit);
   return [
     water,
@@ -64,7 +77,7 @@ export function shore(kit: Kit): Part[] {
       object: mussel,
       place(l) {
         const [x, z] = l.tall ? [-1.7, -l.clear.z - 0.75] : [-3.5, -l.clear.z - 0.95];
-        const at = l.stand(mussel, x, z, 0.5, 0.8);
+        const at = l.stand(mussel, x, z, 0.5, 0.8, { snap: seen(l, 0.5) });
         l.touch(at, 1.0, 0.92, 0.5, 0.6, 0.4);
       },
     },
