@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { familiar, isOwn } from '../content/own';
-import { describeRule, LORE, type Section } from '../content/rules';
+import { LORE } from '../content/lore';
+import { describeRule, type Section } from '../content/rules';
 import { presetById, readRule, type RuleSpec } from '../engine/rules';
 import { choice, saved, type Setup } from '../game/store';
 import { match, stage, takeBoard } from '../game/world';

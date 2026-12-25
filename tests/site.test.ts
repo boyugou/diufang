@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LORE } from '../src/content/rules';
+import { LORE } from '../src/content/lore';
 import { PRESETS } from '../src/engine/rules';
 import { LANGUAGES } from '../site/languages';
 import { ASKED } from '../site/pages/yours';

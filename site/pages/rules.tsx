@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import { describeRule, LORE } from '../../src/content/rules';
+import { LORE } from '../../src/content/lore';
+import { describeRule } from '../../src/content/rules';
 import type { RuleSet } from '../../src/engine/rules';
 import { tr } from '../../src/i18n';
 import { Onward, Opening, Seal, Shell } from '../parts';

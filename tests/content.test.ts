@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TERMS } from '../src/content/glossary';
-import { LORE, describeRule } from '../src/content/rules';
+import { LORE } from '../src/content/lore';
+import { describeRule } from '../src/content/rules';
 import { capital, enNumber, madeText, safeText, shapeName, zhNumber } from '../src/content/say';
 import {
   at,
