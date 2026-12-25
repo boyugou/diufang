@@ -76,7 +76,7 @@
 
 动手以前记住这几样限度：
 
-- [主包 4 MB，连分包一共 30 MB](https://developers.weixin.qq.com/minigame/dev/guide/base-ability/subPackage/useSubPackage.html)。网页版如今 6 MB 多，网络得放进分包。
+- [主包 4 MB，连分包一共 30 MB](https://developers.weixin.qq.com/minigame/dev/guide/base-ability/subPackage/useSubPackage.html)。网页版光一种文字也有 5 MB 多，网络得放进分包。
 - [WASM](https://developers.weixin.qq.com/minigame/dev/guide/performance/perf-webassembly.html) 只能从包里的文件打开，基础库 2.13.0 起，放在 Worker 里要 2.15.0 起。
 - [Worker](https://developers.weixin.qq.com/minigame/dev/guide/base-ability/workers.html) 一回只能开一个。现在的机器对手会同时用好几个，到那边想得慢。
 - [WebGL2](https://developers.weixin.qq.com/minigame/dev/guide/game-engine/unity-webgl-transform/Design/WebGL2.html)：安卓的微信 8.0.24 起。苹果要开[高性能模式](https://developers.weixin.qq.com/minigame/dev/guide/performance/perf-high-performance.html)，官方劝 iOS 15.5 以上才用，内存也卡得紧，老机型只给 1 GB。
@@ -182,7 +182,7 @@ What can be used again: the rules engine, the networks of the computer players, 
 
 Limits to know beforehand:
 
-- [4 MB for the main package, 30 MB in all](https://developers.weixin.qq.com/minigame/dev/guide/base-ability/subPackage/useSubPackage.html). The web version is more than 6 MB, so the networks belong in a subpackage.
+- [4 MB for the main package, 30 MB in all](https://developers.weixin.qq.com/minigame/dev/guide/base-ability/subPackage/useSubPackage.html). The web version is more than 5 MB with a single language, so the networks belong in a subpackage.
 - [WASM](https://developers.weixin.qq.com/minigame/dev/guide/performance/perf-webassembly.html) only from files in the package, from base library 2.13.0, and inside a worker from 2.15.0.
 - [One worker](https://developers.weixin.qq.com/minigame/dev/guide/base-ability/workers.html) at a time. The computer players now use several and would think more slowly.
 - [WebGL2](https://developers.weixin.qq.com/minigame/dev/guide/game-engine/unity-webgl-transform/Design/WebGL2.html) on Android from WeChat 8.0.24. On iPhones only in [high performance mode](https://developers.weixin.qq.com/minigame/dev/guide/performance/perf-high-performance.html), advised from iOS 15.5, and with little memory: 1 GB on older models.

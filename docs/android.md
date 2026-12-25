@@ -6,7 +6,7 @@
 
 ## 装到手机上
 
-1. 用手机下载 [diufang.apk](https://github.com/boyugou/diufang/releases/latest/download/diufang.apk)，或者叫朋友传给你。不到 5 MB。
+1. 用手机下载 [diufang.apk](https://github.com/boyugou/diufang/releases/latest/download/diufang.apk)，或者叫朋友传给你。7 MB 上下。
 2. 点开它。手机会拦一下，问你让不让装，答应就行。为啥要问，看下一节。
 3. 点“安装”，再点“打开”。往后没有网也能下。
 
@@ -120,9 +120,9 @@ First how to install the game on a phone. After that, for those who change the c
 
 ### Install it on a phone
 
-1. Download [diufang.apk](https://github.com/boyugou/diufang/releases/latest/download/diufang.apk) with your phone, or let a friend send it to you. It is smaller than 5 MB.
+1. Download [diufang.apk](https://github.com/boyugou/diufang/releases/latest/download/diufang.apk) with your phone, or let a friend send it to you. It is about 7 MB.
 2. Tap it. The phone stops you and asks whether it may be installed. Say yes; the next section tells you why it asks.
-3. Tap “Install”, then “Open”. From then on it works without a connection. It starts in Chinese; “English” is at the top right.
+3. Tap “Install”, then “Open”. From then on it works without a connection. It starts in Chinese; “English” is at the top right, and thirteen more languages behind the sign beside it.
 
 #### What the phone asks
 
