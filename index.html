@@ -69,9 +69,9 @@
 
         // On an iPhone or iPad an icon on the home screen opens the page it was made on, with everything that
         // src/ui/moving.tsx has put into its address, but only if there is no manifest to say where to begin.
+        // All others get the one of the language that the game will speak, see scripts/manifests.ts.
         var manifest = document.getElementById('manifest');
         var hand = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-        if (manifest && !hand) manifest.rel = 'manifest';
 
         // What the page says by itself, until there is a game or if there can be none, comes at its end and in every
         // language: see scripts/early.ts. One does for whoever has chosen it, or has a browser that speaks it. For all
@@ -105,6 +105,11 @@
           if (chosen) {
             html.lang = chosen.tag;
             document.title = chosen.name || words.en.name;
+          }
+          if (manifest && !hand) {
+            var its = manifest.getAttribute('data-own');
+            if (its && chosen && spoken !== 'zh') manifest.href = its.replace('*', spoken);
+            manifest.rel = 'manifest';
           }
           var cover = document.getElementById('cover');
           if (spoken) cover.querySelector('img').alt = words[spoken].name || words.en.name;

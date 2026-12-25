@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { early, earlyWords, spoken } from '../scripts/early';
+import { early, earlyWords, KNOWN, spoken } from '../scripts/early';
+import { manifests, SAID } from '../scripts/manifests';
 import { collect } from '../scripts/pairs';
 import { SYSTEM } from '../src/content/phone';
-import { LANGUAGES, meant } from '../src/languages';
+import { keyOf } from '../src/i18n';
+import { LANGUAGES, languageOf, meant } from '../src/languages';
 import { OFFERED } from '../src/speak';
 
 // What index.html says before there is a game, by running the script in it on a page that has no more than this.
@@ -13,9 +15,12 @@ class Node {
   lang = '';
   dir = '';
   alt = '丢方';
+  rel = '';
+  href = './manifest.webmanifest';
   children: (Node | string)[] = [];
   constructor(readonly tag: string) {}
   setAttribute() {}
+  getAttribute = (name: string) => (name === 'data-own' ? './manifest.*.webmanifest' : null);
   appendChild(x: Node | string) {
     this.children.push(x);
   }
@@ -44,13 +49,14 @@ function open({ languages = [], chosen, agent = '', file = false, without }: Whe
   const body = new Node('body');
   const img = new Node('img');
   const lines = [new Node('p'), new Node('p')];
+  const manifest = new Node('link');
   const document = {
     documentElement: html,
     body,
     title: '丢方',
     createElement: (tag: string) => new Node(tag),
     createTextNode: (s: string) => s,
-    getElementById: (id: string) => (id === 'cover' ? { querySelector: () => img, querySelectorAll: () => lines } : body.all.find((n) => n.id === id)),
+    getElementById: (id: string) => (id === 'cover' ? { querySelector: () => img, querySelectorAll: () => lines } : id === 'manifest' ? manifest : body.all.find((n) => n.id === id)),
   };
   const window: Record<string, unknown> = { WebAssembly, WebGL2RenderingContext: Node, FontFace: Node, addEventListener: () => {} };
   if (without) delete window[without];
@@ -64,6 +70,7 @@ function open({ languages = [], chosen, agent = '', file = false, without }: Whe
     said: () => (body.children as Node[]).flatMap((box) => box.children as Node[]),
     lines,
     img,
+    manifest,
     document,
     html,
   };
@@ -158,9 +165,44 @@ describe('the page itself', () => {
   });
 });
 
+describe('what is said about the game once it is installed', () => {
+  const base = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
+
+  it('is in every language', () => {
+    const all = manifests();
+    expect(Object.keys(all)).toEqual(spoken().flatMap((l) => (l === 'zh' ? [] : [`manifest.${l}.webmanifest`])));
+    for (const l of spoken().filter((x) => x !== 'zh')) {
+      const m = JSON.parse(all[`manifest.${l}.webmanifest`]);
+      expect([m.lang, m.dir], l).toEqual([languageOf(l).tag, languageOf(l).rtl ? 'rtl' : undefined]);
+      expect(m.short_name, 'as the apps').toBe(l === 'hant' ? '丟方' : (languageOf(l).game ?? 'Diufang'));
+      const said: string[] = [m.description, ...m.shortcuts.map((s: { name: string }) => s.name)];
+      expect(said.filter((s) => l !== 'en' && Object.values(SAID).some((t) => t.en === s)), l).toEqual([]);
+      expect(JSON.stringify(m)).not.toMatch(/phone\.webp|undefined/);
+      // Everything else is as in the first one, or a browser would take it for another app.
+      expect({ ...m, ...Object.fromEntries(['name', 'short_name', 'description', 'lang', 'screenshots'].map((k) => [k, base[k]])), dir: undefined, shortcuts: null }).toEqual({ ...base, dir: undefined, shortcuts: null });
+      expect(m.shortcuts.map((s: { url: string }) => s.url)).toEqual(base.shortcuts.map((s: { url: string }) => s.url));
+    }
+  });
+
+  it('is asked for in the language of the game', () => {
+    const asked = (where: Where) => (({ manifest }) => [manifest.rel, manifest.href])(opened(where));
+    expect(asked({ languages: ['zh-CN'], chosen: 'tr' })).toEqual(['manifest', './manifest.tr.webmanifest']);
+    // It begins in Chinese, so an installed 丢方 must not get another name on a phone in English.
+    for (const where of [{ languages: ['en-US'] }, { languages: ['tr-TR'], chosen: 'zh' }, { languages: ['tr-TR'], chosen: 'klingon' }]) expect(asked(where)).toEqual(['manifest', './manifest.webmanifest']);
+    // An icon on the home screen of an iPhone has to begin where it was made, which it does only without a manifest.
+    expect(asked({ languages: ['tr-TR'], chosen: 'tr', agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)' })[0]).toBe('');
+  });
+});
+
 describe('the texts that are said outside of the game', () => {
-  it('stand nowhere else, because the files that the game fetches leave them out', () => {
-    const { entries } = collect(fileURLToPath(new URL('..', import.meta.url)));
+  const { entries } = collect(fileURLToPath(new URL('..', import.meta.url)));
+
+  it('are translated for the game if they stand there as well', () => {
+    const all = new Set(entries.filter((e) => e.at.some((at) => at.startsWith('src/ui/'))).map((e) => e.key));
+    expect(Object.values({ ...KNOWN, ...SAID }).filter((t) => !all.has(keyOf(t.zh, t.en)))).toEqual([]);
+  });
+
+  it('stand nowhere else otherwise, because the files that the game fetches leave them out', () => {
     const outside = entries.filter((e) => e.at.some((at) => at.startsWith('src/content/phone.ts')));
     expect(outside.length).toBeGreaterThan(Object.keys(SYSTEM).length);
     expect(outside.filter((e) => e.at.some((at) => !at.startsWith('src/content/phone.ts'))).map((e) => `${e.zh} in ${e.at.join(' and ')}`)).toEqual([]);

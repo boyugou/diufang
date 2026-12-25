@@ -14,6 +14,7 @@ const NAMES: Partial<Record<Lang, string>> = { zh: '丢方', hant: '丟方' };
 const APPLE: Partial<Record<Lang, string>> = { zh: 'zh-Hans', hant: 'zh-Hant' };
 const ANDROID: Partial<Record<Lang, string>> = { en: '', hant: '-b+zh+Hant', id: '-in' };
 export const appleTag = (l: Lang) => APPLE[l] ?? l;
+export const nameOf = (l: Lang) => NAMES[l] ?? languageOf(l).game ?? 'Diufang';
 
 type Name = keyof typeof SYSTEM;
 /** What a language says there. Without what it lacks, the systems take the English. `own` is null for the two in the source. */
@@ -21,7 +22,7 @@ const say = (l: Lang, own: Owns | null, name: Name) => (own ? own.get(keyOf(SYST
 
 /** Every file for one language, by where it belongs. */
 export function appFiles(l: Lang, own: Owns | null): [string, string][] {
-  const name = NAMES[l] ?? languageOf(l).game ?? 'Diufang';
+  const name = nameOf(l);
   const strings: [string, string | null][] = [
     ['CFBundleName', name],
     ['CFBundleDisplayName', name],

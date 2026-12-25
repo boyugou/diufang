@@ -11,9 +11,10 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url));
 
 /**
  * @param {string} site address of the published game, empty if there is none
+ * @param {() => Record<string, string>} manifests one for each language that has its own, by the names of the files
  * @returns {import('vite').Plugin}
  */
-export const web = (site) => ({
+export const web = (site, manifests) => ({
   name: 'web',
   apply: 'build',
   enforce: 'post',
@@ -28,6 +29,8 @@ export const web = (site) => ({
       const wasm = Object.keys(bundle).find((id) => id.endsWith('.wasm'));
       const early = [['rel="preload" as="fetch"', './' + wasm], ...late.map((tag) => [tag.includes('<script') ? 'rel="modulepreload"' : 'rel="preload" as="style"', /(?:src|href)="([^"]+)"/.exec(tag)[1]])];
       html = html.replace('<style>', () => early.map(([kind, url]) => `<link ${kind} crossorigin href="${url}">\n    `).join('') + '<style>');
+      // Only where the others have been built as well may the page ask for one of them.
+      html = html.replace(/(<link id="manifest" href=")([^"]*)\.webmanifest"/, '$1$2.webmanifest" data-own="$2.*.webmanifest"');
       // Whoever makes the preview of a link wants to have the whole address of the picture.
       if (site) html = html.replace(/(property="og:image" content=")[^"]*/, `$1${site}preview.jpg`).replace(/\s*<meta property="og:image"/, `\n    <meta property="og:url" content="${site}" />$&`);
       return html.replace(/\s*<\/body>/, () => `${late.join('')}\n  </body>`);
@@ -37,10 +40,15 @@ export const web = (site) => ({
     // The page comes last: if the files it needs have gone from the server, it is not kept without them.
     const built = Object.keys(bundle).filter((id) => id.startsWith('assets/')).sort();
     const files = [...SMALL, ...built.filter((f) => !ofTongue(f)), './'];
-    const later = built.filter(ofTongue);
+    const own = Object.entries(manifests());
+    const later = [...built.filter(ofTongue), ...own.map(([fileName]) => fileName)];
     const { code } = await transformWithEsbuild(String(read('src/sw.ts')), 'sw.ts', { minify: true, target: 'chrome86', format: 'esm', sourcemap: false });
     const hash = createHash('sha256').update(bundle['index.html'].source).update(files.join()).update(later.join()).update(code);
     for (const f of SMALL) hash.update(read('public/' + f));
+    for (const [fileName, source] of own) {
+      hash.update(source);
+      this.emitFile({ type: 'asset', fileName, source });
+    }
     const version = hash.digest('hex').slice(0, 10);
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const VERSION=${JSON.stringify(version)},FILES=${JSON.stringify(files)},LATER=${JSON.stringify(later)};${code.replace(/export\s*\{\s*\};?/, '')}` });
   },

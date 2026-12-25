@@ -22,8 +22,8 @@ export function inWords<K extends string>(l: Lang, texts: Record<K, Text>): Part
   return Object.fromEntries(own.filter(([name, text]) => l === 'en' || text !== texts[name as K].en)) as Partial<Record<K, string>>;
 }
 
-/** The name of the game and what is on the button. Both stand in the game as well. */
-const KNOWN = { name: { zh: '丢方', en: 'Diufang' }, again: { zh: '再试', en: 'Try again' } };
+/** The name of the game and what is on the button. Both stand in the game as well, where they are translated. */
+export const KNOWN = { name: { zh: '丢方', en: 'Diufang' }, again: { zh: '再试', en: 'Try again' } };
 
 /**
  * What the script in the page needs: the sentences of every language, and which one a browser means by what it is asked

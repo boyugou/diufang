@@ -4,7 +4,7 @@ import { audio } from '../audio';
 import { comeBack } from '../game/friend';
 import { forgetful, settings } from '../game/store';
 import { naming, setVolume, stage } from '../game/world';
-import { dense, L, lang } from '../i18n';
+import { chosenLang, dense, L, lang } from '../i18n';
 import { languageOf } from '../languages';
 import type { Reach } from '../scene/camera';
 import type { View } from '../scene/stage';
@@ -80,6 +80,14 @@ export function App() {
     document.documentElement.lang = languageOf(lang.value).tag;
     // What an iPhone writes below the icon on its home screen.
     document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content', L('丢方', 'Diufang'));
+    // What all others write there, and ask before they install it. The page came with the right one; Chrome only looks again if the link is a new one.
+    const link = document.querySelector<HTMLLinkElement>('#manifest[data-own]');
+    const own = chosenLang() ?? 'zh';
+    const href = link?.dataset.own!.replace('.*', own === 'zh' ? '' : `.${own}`);
+    if (!link || link.getAttribute('href') === href) return;
+    const other = link.cloneNode() as HTMLLinkElement;
+    other.href = href!;
+    link.replaceWith(other);
   }, [lang.value]);
   useEffect(() => void (document.title = title.value), [title.value]);
   useEffect(sounds, []);
