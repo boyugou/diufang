@@ -448,7 +448,6 @@ export class Solve {
     const { table, puzzle } = this;
     this.stop();
     this.through.value = false;
-    table.stage.time.finish();
     if (this.stray.value) {
       // The solver's own way is on the board. The book's begins where they parted.
       this.stray.value = false;

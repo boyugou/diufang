@@ -295,7 +295,6 @@ export class Table implements StageInput {
     // One step ahead is played properly.
     this.view.value = step.view;
     this.ask();
-    this.stage.time.finish();
     this.stage.untie();
     const done = this.stage.play(eventsOf(step, before));
     if (kindOf(step.action) === TAKE && step.view.pending === 0) this.stage.untie(0.25);
