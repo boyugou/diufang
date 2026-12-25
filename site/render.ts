@@ -11,6 +11,8 @@ const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 const quoted = (s: string) => safe(s).replace(/"/g, '&quot;');
 
 const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length;
+/** With all signs and spaces. A syllable of Korean is as wide as two letters. */
+const lengthOf = (s: string) => s.replace(/[\uac00-\ud7af]/g, '··').length;
 /** So many letters are a line in the narrowest columns. What is longer has to be divided there after all, and nobody makes one piece of it. */
 const MOST = 17;
 const flat = (x: ComponentChildren): ComponentChildren[] => (Array.isArray(x) ? x.flatMap(flat) : x === null || x === undefined || typeof x === 'boolean' || x === '' ? [] : [x]);
@@ -70,8 +72,8 @@ export function together(children: ComponentChildren): ComponentChildren {
       end.unshift(kept);
       break;
     } else {
-      const words = text.replace(/([^ ]*) ([^ ]{0,9})$/, (both, before: string, last: string) => (both.length > MOST ? both : `${before}\u00a0${last}`));
-      return [...parts, words.replace(/ (?=[^ ]+ [^ ]+$)(?=.{1,12}$)([^ ]+) /, ' $1\u00a0'), ...end];
+      const words = text.replace(/([^ ]*) ([^ ]*)$/, (both, before: string, last: string) => (lengthOf(last) > 9 || lengthOf(both) > MOST ? both : `${before}\u00a0${last}`));
+      return [...parts, words.replace(/ ([^ ]+) ([^ ]+)$/, (both, before: string, last: string) => (lengthOf(both) > 13 ? both : ` ${before}\u00a0${last}`)), ...end];
     }
   }
   return parts.length ? [...parts, h('span', { class: 'tail' }, end)] : children;
