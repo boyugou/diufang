@@ -20,7 +20,7 @@
     "zh": { "name": "十五方", "tag": "十五横十五竖", "brief": "横竖各十五道的大方，一家一百一十来个子。规矩跟五方差不多，就是盘大，一盘能下一后晌。" },
     "en": { "name": "Great Fifteen", "tag": "15 × 15", "brief": "Fifteen lines each way and well over a hundred stones a side. The rules are much like those of Little Five, but a game can fill an afternoon." },
     "engine": { "cols": 15, "rows": 15, "hand": [113, 112], "centerFirst": 0, "noCorners": 0, "placeMode": 2, "press": 2, "pressBonus": 0, "pressFirst": 1, "moveFirst": 1, "slide": 1, "palace": 0, "square": 1, "lineEdge": 0, "lineInner": 0, "diag": [0, 0, 0, 0, 0, 0], "tigerBig": 0, "tigerSmall": 0, "protect": 0, "loseBelow": 4, "stuck": 2, "quiet": 20, "quietResult": 1, "repeat": 0, "surround": 0 },
-    "sources": ["https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/#:~:text=乾县志", "https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/#:~:text=周至县志"],
+    "sources": ["https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/#:~:text=乾县志", "https://web.archive.org/web/20030810215456/http://www.bookhome.net/jishi/other1/dggm/037.html", "https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/#:~:text=周至县志"],
     "gap": { "zh": "书上有七道、九道、十一道、十三道的盘，十五道的是听会下的人说的，规矩照五方。谁也吃不着了就数子，是照《乾县志》，它没说数的是剩下的还是掐到手的；各走二十步才数，跟七方一样。", "en": "Books have boards of seven, nine, eleven and thirteen lines. Fifteen we know only from people who play it, and the rules follow Little Five. Counting stones when neither side can take is in the Qianxian gazetteer, which does not say whether stones left or stones taken are meant; the wait of twenty quiet moves each is that of Guanzhong Seven." }
   },
   {

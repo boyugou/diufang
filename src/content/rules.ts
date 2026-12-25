@@ -742,8 +742,8 @@ export const LORE: Partial<Record<string, Lore>> = {
         'Fifteen lines each way, 225 points and well over a hundred stones a side: the largest board here. We went through nearly eighty gazetteers of Guanzhong, and not one of them goes beyond thirteen lines. We have this size from people who play it: where they come from, they say, the board is that large.',
       ),
       t(
-        '大盘倒是有记载。《乾县志》数丢方的名目，七方、九方，还有十一方、十三方，后头这两样就叫“大方”。《宝鸡县志》里也有“十二大方”。',
-        'Large boards as such are on record. The gazetteer of Qianxian county lists the game with seven, nine, eleven and thirteen lines, and calls the last two 大方 (dà fāng), the great squares. The one of Baoji county has a great board of twelve.',
+        '大盘倒是有记载。《乾县志》数丢方的名目，七方、九方，还有十一方、十三方，后头这两样就叫“大方”。礼泉也下十三方，《宝鸡县志》里还有“十二大方”。',
+        'Large boards as such are on record. The gazetteer of Qianxian county lists the game with seven, nine, eleven and thirteen lines, and calls the last two 大方 (dà fāng), the great squares. In Liquan they play on thirteen as well, and the gazetteer of Baoji county has a great board of twelve.',
       ),
       t(
         '规矩跟五方差不多，下起来可是两回事。光丢子就得两百来手，这头掐着，那头又起了方；走开了，一子能从地这头溜到那头。急不得，一盘就是一后晌。',
@@ -754,6 +754,10 @@ export const LORE: Partial<Record<string, Lore>> = {
       recorded(
         '七道、九道、十一道、十三道的盘，见《乾县志》。它还说，下到最后“以数目的多少分胜负”。',
         'Boards of seven, nine, eleven and thirteen lines are in the Qianxian gazetteer. It adds that in the end the numbers decide.',
+      ),
+      recorded(
+        '礼泉的丢方有五方、七方、十三方，下法写在一处：丢满了，两家各拿掉对家一子，再走；成一方吃一子，方拆开又合上，还能吃；谁一子不剩，谁输。见卢跃刚《大国寡民》。',
+        'In Liquan the game has five, seven or thirteen lines, and the writer Lu Yuegang describes them together: fill the board, take one stone off each other, then move. A square takes one stone, and one more when it is opened and closed again. Whoever has no stone left has lost.',
       ),
       ours(
         '《乾县志》没说数的是剩下的子，还是掐到手的。这里数剩下的。两样算法只差先手多丢的那一子，盘这么大，一子不打紧。',
@@ -772,7 +776,7 @@ export const LORE: Partial<Record<string, Lore>> = {
         'If you play it differently, change it under “House rules”, and tell us about it.',
       ),
     ],
-    sources: [QIANXIAN, BAOJI, ZHOUZHI],
+    sources: [QIANXIAN, LU_ON_THE_GAME, BAOJI, ZHOUZHI],
   },
 
   qiafang: {
