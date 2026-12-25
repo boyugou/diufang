@@ -1,7 +1,8 @@
+import { effect } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { audio } from '../audio';
 import { comeBack } from '../game/friend';
-import { settings } from '../game/store';
+import { forgetful, settings } from '../game/store';
 import { naming, setVolume, stage } from '../game/world';
 import { dense, L, lang } from '../i18n';
 import { languageOf } from '../languages';
@@ -21,7 +22,7 @@ import { OnlinePage } from './online';
 import { PuzzlesPage } from './puzzles';
 import { RecordsPage } from './records';
 import { ReviewPage } from './review';
-import { route, type Page, type Route } from './route';
+import { go, route, type Page, type Route } from './route';
 import { RubbingPage } from './rubbing';
 import { RulesPage } from './rules';
 import { SettingsPage } from './settings';
@@ -81,6 +82,7 @@ export function App() {
   }, [lang.value]);
   useEffect(() => void (document.title = title.value), [title.value]);
   useEffect(sounds, []);
+  useEffect(warn, []);
   useEffect(() => void comeBack(), []);
   return (
     <div class="ui" data-words={dense() ? 'dense' : 'spaced'} data-script={languageOf(lang.value).script}>
@@ -109,6 +111,22 @@ function Whole() {
       </Cell>
     </Plaque>
   );
+}
+
+/** Says that nothing stays here any more, if that is so. Once a visit is enough. */
+function warn() {
+  let timer = 0;
+  let told = false;
+  return effect(() => {
+    clearTimeout(timer);
+    if (!forgetful.value || told) return;
+    // An archive that does not fit is taken out again at once, and then all is well.
+    timer = window.setTimeout(() => {
+      told = true;
+      const action = { label: L('搬出去', 'Take them along'), run: () => go('moving') };
+      toast(L('这搭存不住东西了。往后下的棋、改的设置，关了这一页就没了', 'Nothing more can be stored here. New games and settings are gone when you close this page'), action, 12_000);
+    }, 1000);
+  });
 }
 
 /** Everything that can be pressed makes a sound, in one place. */

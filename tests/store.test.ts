@@ -46,6 +46,25 @@ it('finds everything as it was left', async () => {
   for (const [k, v] of Object.entries(all)) expect(now[k as keyof typeof now].value, k).toEqual(JSON.parse(JSON.stringify(v)));
 });
 
+it('forgets no old game, nor counts it twice, when there is no room for a new one', async () => {
+  const home = (id: string): GameRecord => ({ ...game, id, kept: undefined, setup: { ...setup, seats: [{ kind: 'human', name: '王二' }, { kind: 'human' }] } });
+  put('records', Array.from({ length: 300 }, (_, i) => home(`g${i}`)));
+  put('remarks', { g299: '头一盘' });
+  const s = await wake();
+  const { setItem } = localStorage;
+  localStorage.setItem = (k, v) => {
+    if (v.length > (shelf.get(k)?.length ?? 0)) throw new Error('full');
+    setItem(k, v);
+  };
+  s.remember({ ...home('new'), actions: [...game.actions, 24, 23, 22] });
+  expect([s.records.value[0].id, s.records.isSafe(), s.forgetful.value]).toEqual(['new', false, true]);
+  expect([(lies('records') as GameRecord[]).length, lies('past'), lies('remarks')]).toEqual([300, null, { g299: '头一盘' }]);
+  localStorage.setItem = setItem;
+  s.remember(home('newer'));
+  expect([s.records.isSafe(), s.forgetful.value]).toEqual([true, false]);
+  expect((lies('records') as GameRecord[]).slice(0, 2).map((r) => r.id)).toEqual(['newer', 'new']);
+});
+
 it('makes the best of what another version left', async () => {
   const { quietResult: _, ...older } = setup.rule;
   put('settings', { scene: 'moon', pieces: 'date', effects: 7, language: 'fr' });

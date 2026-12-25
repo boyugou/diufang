@@ -21,6 +21,11 @@ function stored(name: string): unknown {
   }
 }
 
+/** What was changed and did not get into the store. */
+const lost = new Set<string>();
+/** Whether there is any of it, because the store is full or closed. The game still works, it just forgets. */
+export const forgetful = signal(false);
+
 /** What it takes to pass on what is kept, and to take in what comes from elsewhere: see archive.ts. */
 export type Kept<T> = Signal<T> & {
   usual: T;
@@ -42,18 +47,17 @@ export function kept<T>(key: string, usual: T, read: Read<T>): Kept<T> {
   const s = signal(load());
   const whole = () => (read.onto ? read.onto(s.value, stored(name)) : s.value);
   let loading = true;
-  let safe = true;
   effect(() => {
     const value = s.value;
     if (loading) return;
     try {
       if (value === null) localStorage.removeItem(name);
       else localStorage.setItem(name, JSON.stringify(whole()));
-      safe = true;
+      lost.delete(name);
     } catch {
-      // The game still works, it just forgets.
-      safe = false;
+      lost.add(name);
     }
+    forgetful.value = lost.size > 0;
   });
   loading = false;
   globalThis.addEventListener?.('storage', (e: StorageEvent) => {
@@ -62,7 +66,7 @@ export function kept<T>(key: string, usual: T, read: Read<T>): Kept<T> {
     s.value = load();
     loading = false;
   });
-  return Object.assign(s, { usual, read, whole, isSafe: () => safe });
+  return Object.assign(s, { usual, read, whole, isSafe: () => !lost.has(name) });
 }
 
 export interface Settings {
@@ -259,6 +263,8 @@ export const remember = (r: GameRecord) => {
   const stays = new Set(all.filter((x) => x.kept || room-- > 0));
   const gone = all.filter((x) => !stays.has(x));
   records.value = [...stays];
+  // Where the new book did not get into the store, the old one is still there, and these games in it.
+  if (!records.isSafe()) return;
   if (gone.length) past.value = scored(gone, past.value);
   for (const { id } of gone) remark(id, '');
 };
