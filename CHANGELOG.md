@@ -6,14 +6,14 @@
 - 请帖发出去，页面不小心关了也不要紧：再点“远处的人”，他的回帖照样接得上。他在别处的，得给他再发一张，页面上会说；先头只怪网不行。
 - 两个人在一个屋里，却选了“在别处”，先头接不上，如今行了。
 - 十五方也有残局了，四十道，都是一盘快下完的时候。
-- 手机上，一盘下完那几个字大了些，按钮也排成一排了。
+- 手机上，一盘下完那几个字大了些，按钮也排成一排了。拓片底下的“发给朋友”不再断成两行。
 - 网站也有俄文的了。
 
 - The game speaks fifteen languages now. Beside Chinese, English and Russian there are Spanish, Portuguese, French, German, Italian, Polish, Turkish, Vietnamese, Indonesian, Japanese, Korean and Traditional Chinese. Choose yours at the top right of the title page, or in the Settings.
 - An invitation stays good when its page was closed by mistake. Choose “A friend far away” again, and the reply still fits. Somebody who is elsewhere needs a new one, and the page says so; before, it blamed the network.
 - Two people in the same house who had chosen “Elsewhere” could not connect. Now they can.
 - Great Fifteen has puzzles now: forty, all from near the end of a game.
-- On phones, the small print is larger, and after a game the buttons stand in one row.
+- On phones, the small print is larger, and after a game the buttons stand in one row. The words below a rubbing no longer break into two lines.
 - The website speaks Russian, too.
 
 ## 1.2.0

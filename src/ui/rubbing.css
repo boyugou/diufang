@@ -10,9 +10,9 @@
 .under button { min-width: 0; text-align: center; text-wrap: balance; }
 .under .icon-cell { flex: none; }
 .under p { padding: 0 14px 0 6px; font: 400 18px/1.4 var(--display); text-wrap: balance; }
-.under .seal { min-width: 150px; }
+/* A narrow phone takes from the air around the words before it breaks them. */
+.under .seal { min-width: min(150px, 38vw); padding-inline: clamp(6px, (100vw - 312px) / 3, 34px); }
+.under .seal ~ .cell { padding-inline: clamp(4px, (100vw - 312px) / 8, 14px); }
 @media (max-width: 374px) {
   .under { gap: 3px; padding-right: 5px; }
-  .under .seal { min-width: 0; padding-inline: 11px; }
-  .under .seal ~ .cell { padding-inline: 6px; }
 }
