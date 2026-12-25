@@ -9,6 +9,8 @@ const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 const quoted = (s: string) => safe(s).replace(/"/g, '&quot;');
 
 const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length;
+/** So many letters are a line in the narrowest columns. What is longer has to be divided there after all, and nobody makes one piece of it. */
+const MOST = 17;
 const flat = (x: ComponentChildren): ComponentChildren[] => (Array.isArray(x) ? x.flatMap(flat) : x === null || x === undefined || typeof x === 'boolean' || x === '' ? [] : [x]);
 const INLINE = /^(a|b|em|i|span)$/;
 /** Whether a text ends in Chinese or Japanese. English ones may well have Chinese words in them. */
@@ -57,7 +59,7 @@ export function together(children: ComponentChildren): ComponentChildren {
       need -= letters(kept);
       if (kept.length < text.length) break;
     } else {
-      const words = text.replace(/ ([^ ]{0,9})$/, '\u00a0$1');
+      const words = text.replace(/([^ ]*) ([^ ]{0,9})$/, (both, before: string, last: string) => (both.length > MOST ? both : `${before}\u00a0${last}`));
       return [...parts, words.replace(/ (?=[^ ]+ [^ ]+$)(?=.{1,12}$)([^ ]+) /, ' $1\u00a0'), ...end];
     }
   }
@@ -89,7 +91,7 @@ const leading = (words: string): Rule => [new RegExp(`(?<![\\p{L}\\p{N}])(${word
 const CLOSE: Record<string, Rule[]> = {
   // The particles же, ли and бы stay with what is before them.
   ru: [[/ (?=(?:же|ли|бы)(?!\p{L}))/gu, STAY], leading('[аивкосу]|во|да|до|за|из|ко|на|не|ни|но|об|от|по|со|с\\.')],
-  uk: [[/ (?=(?:же?|чи|би?)(?!\p{L}))/gu, STAY], leading('[аівузйо]|до|за|із|зі|на|не|ні|об|по|та|від|під')],
+  uk: [[/ (?=(?:же?|би?)(?!\p{L}))/gu, STAY], leading('[аівузйо]|до|за|із|зі|на|не|ні|об|по|та|чи|від|під')],
   pl: [leading('[aiouwz]')],
   cs: [leading('[aikosuvz]')],
   fr: [
@@ -102,17 +104,18 @@ const CLOSE: Record<string, Rule[]> = {
 };
 const close = (text: string, tongue: string) => [...EVERYWHERE, ...(CLOSE[tongue.split('-')[0]] ?? [])].reduce((s, [what, by]) => s.replace(what, by), text);
 /**
- * Words that no line parts at their hyphen: where the texts say so with a sign that nobody sees and no font has, and
- * where one or two letters would be left alone, кто-то, по-своему, 1870-х.
+ * Words that no line parts at their hyphen: where the texts say so with a sign that nobody sees (U+2060), and where one
+ * or two letters would be left alone, кто-то, по-своему, 1870-х. That sign does the same without a hyphen, inside of a
+ * name in Thai and between a bracket and an ending in Korean. There it stays: what it holds together is no word that
+ * could be marked.
  */
-const WHOLE = /(?<![\p{L}\p{M}\p{N}-])(?:\p{L}{1,2}-[\p{L}\p{M}-]+|[\p{L}\p{M}\p{N}-]+-\p{L}{1,2}|[^\s\u00a0<>]*[-‑]\u2060[^\s\u00a0<>]*)(?![\p{L}\p{M}\p{N}-])/gu;
+const WHOLE = /(?<![\p{L}\p{M}\p{N}’ʼ-])(?:\p{L}{1,2}-[\p{L}\p{M}-]+|[\p{L}\p{M}\p{N}-]+-\p{L}{1,2}|[^\s\u00a0<>]*[-‑]\u2060[^\s\u00a0<>]*)(?![\p{L}\p{M}\p{N}’ʼ-])/gu;
 const whole = (html: string) =>
   html
-    .replace(WHOLE, '<span class="word">$&</span>')
-    .replace(/\u2060/g, '')
+    .replace(WHOLE, (word) => `<span class="word">${word.replace(/\u2060/g, '')}</span>`)
     // A place where a long word may be broken after all.
     .replace(/\u200b/g, '<wbr>');
-/** Nobody sees these. */
+/** Nobody sees these, so no font has to have them. */
 const UNSEEN = /[\u00ad\u200b\u2060]/g;
 
 const dashed = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
