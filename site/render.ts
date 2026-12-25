@@ -79,8 +79,8 @@ export function together(children: ComponentChildren): ComponentChildren {
   return parts.length ? [...parts, h('span', { class: 'tail' }, end)] : children;
 }
 
-/** Chinese words in another language: with their reading, which goes into one line with them and is no matter for the display face, or alone. */
-const WORD = /(\([\u4e00-\u9fff]+[ \u00a0][a-z\u00e0-\u01dc \u00a0]+\)|[\u4e00-\u9fff]+(?:[ \u00a0]\([a-z\u00e0-\u01dc \u00a0]+\))?)/;
+/** Chinese words in another language: with their reading, and perhaps with what they mean, which goes into one line with them and is no matter for the display face, or alone. */
+const WORD = /(\([\u4e00-\u9fff]+[ \u00a0][a-z\u00e0-\u01dc \u00a0]+(?:, [«„“”][^()]+)?\)|[\u4e00-\u9fff]+(?:[ \u00a0]\([a-z\u00e0-\u01dc \u00a0]+\))?)/;
 const CHINA = 'zh-CN';
 const chinese = (words: string) => words.split(/([\u4e00-\u9fff]+)/).map((part, i) => (i % 2 ? h('span', { lang: CHINA }, part) : part));
 /** A reading that stands by itself, known by a tone that no language here writes in its own words. It is in the smaller of the two faces, which has all of them. */
