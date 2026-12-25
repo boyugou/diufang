@@ -81,20 +81,33 @@ void main() {
   {
     vec2 dx = dFdx(vGround), dy = dFdy(vGround), at = vGround - vec2(0., ${AHEAD});
     float k = 1. - smoothstep(${NEAR - 1}., ${NEAR - 0.1}, max(abs(at.x), abs(at.y)));
-    if (k > 0.) { a = textureGrad(gNearA, at/${2 * NEAR}. + .5, dx/${2 * NEAR}., dy/${2 * NEAR}.); r = textureGrad(gNearR, at/${2 * NEAR}. + .5, dx/${2 * NEAR}., dy/${2 * NEAR}.); calm = textureLod(gNearR, at/${2 * NEAR}. + .5, 3.5).xy; }
+    if (k > 0.) {
+      vec2 uv = at/${2 * NEAR}. + .5, u = dx/${2 * NEAR}., v = dy/${2 * NEAR}.;
+      a = textureGrad(gNearA, uv, u, v); r = textureGrad(gNearR, uv, u, v);
+      #ifndef COARSE
+      calm = textureLod(gNearR, uv, 3.5).xy;
+      #endif
+    }
     if (k < 1.) {
-      vec4 a1 = textureGrad(gFarA, vGround/${TILE}., dx/${TILE}., dy/${TILE}.), r1 = textureGrad(gFarR, vGround/${TILE}., dx/${TILE}., dy/${TILE}.);
-      vec2 calm1 = textureLod(gFarR, vGround/${TILE}., 3.).xy;
-      a = k > 0. ? mix(a1, a, k) : a1; r = k > 0. ? mix(r1, r, k) : r1; calm = k > 0. ? mix(calm1, calm, k) : calm1;
+      vec2 uv = vGround/${TILE}., u = dx/${TILE}., v = dy/${TILE}.;
+      vec4 a1 = textureGrad(gFarA, uv, u, v), r1 = textureGrad(gFarR, uv, u, v);
+      a = k > 0. ? mix(a1, a, k) : a1; r = k > 0. ? mix(r1, r, k) : r1;
+      #ifndef COARSE
+      vec2 calm1 = textureLod(gFarR, uv, 3.).xy;
+      calm = k > 0. ? mix(calm1, calm, k) : calm1;
+      #endif
     }
   }
   float broad = texture2D(gGrain, vGround*.0043 + .13, 1.).b - .5, mid = texture2D(gGrain, vGround*.0127, 2.).b - .5, small = texture2D(gGrain, vGround*.083, 1.).b - .5;
+  #ifdef COARSE
+  // a small picture shows no grain, and the relief that is there already is smooth enough
+  vec4 fine = vec4(.5); calm = mix(vec2(.5), r.xy, .6);
+  #else
   vec4 fine = texture2D(gGrain, vGround/${GRAIN_SIDE}.);
-
-  float beyond = vAt.y;
-  if (beyond < -.94) discard;
+  #endif
 
   // The hollows. The stone around each is worn down towards it, and it is full to the brim.
+  float beyond = vAt.y;
   vec2 wave = vec2(0.), out_ = vec2(0., 1.);
   float inside = 0., bank = 0., deep = 0., rim = -9., off = 9.;
   float clear_ = 1. - smoothstep(.022, .075, pixel);
@@ -118,10 +131,16 @@ void main() {
   float ragged = 1.2*mid + .4*broad + .16*small;
   float edge = max(beyond + .34, .54 - off) + (ragged > 0. ? ragged*smoothstep(-.95, -.50, beyond) : ragged);
   edge = max(edge, rim + .2*small);
-  float rough = 1. + 1.6*small + 1.4*(fine.b - .5);
+  #ifdef WHOLE
+  float soaked = 1.;
+  #else
   float soaked = smoothstep(-.05, .09, edge);
-  soaked = max(soaked, .8*max(spots(vAt, .31, .5, 5., rough), spots(vAt, .13, .34, 9., rough)));
+  if (soaked < 1.) {
+    float rough = 1. + 1.6*small + 1.4*(fine.b - .5);
+    soaked = max(soaked, .8*max(spots(vAt, .31, .5, 5., rough), spots(vAt, .13, .34, 9., rough)));
+  }
   if (soaked <= 0.) discard;
+  #endif
   float film = max(smoothstep(.10, .55, edge), max(inside, .7*bank));
 
   // water stands where the stone is low, and most of all where all the drops come down
@@ -179,35 +198,40 @@ export function wet(kit: Kit): Part {
   // With reduced motion the rings stand still, as in a photograph.
   const uTime = { value: 3 };
   const uAside = { value: 0 };
-  const material = kit.keep(
-    new THREE.ShaderMaterial({
-      uniforms: {
-        ...Object.fromEntries(['gNearA', 'gNearR', 'gFarA', 'gFarR', 'gGrain', 'gHaze', 'gAirAt', 'gForm'].map((k) => [k, ground[k]])),
-        uYard: { value: yard(kit) },
-        uAbove: light(m.above, m.ambient),
-        uBelow: light(m.below, m.ambient),
-        uOpen: { value: new THREE.Vector3(...m.open).normalize() },
-        uSun: light(m.sunlight, m.power),
-        uFrom: { value: new THREE.Vector3(...m.sun).normalize() },
-        uTime,
-        uAside,
-      },
-      defines: kit.quality === 'high' ? {} : { PLAIN: '' },
+  const uniforms = {
+    ...Object.fromEntries(['gNearA', 'gNearR', 'gFarA', 'gFarR', 'gGrain', 'gHaze', 'gAirAt', 'gForm'].map((k) => [k, ground[k]])),
+    uYard: { value: yard(kit) },
+    uAbove: light(m.above, m.ambient),
+    uBelow: light(m.below, m.ambient),
+    uOpen: { value: new THREE.Vector3(...m.open).normalize() },
+    uSun: light(m.sunlight, m.power),
+    uFrom: { value: new THREE.Vector3(...m.sun).normalize() },
+    uTime,
+    uAside,
+  };
+  const object = new THREE.Group();
+  /** The film between two distances from the eaves. Where all is wet for certain it hides the ground: `whole`. */
+  const film = (from: number, to: number, whole: boolean) => {
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      defines: { ...(kit.quality !== 'high' && { PLAIN: '' }), ...(kit.light && { COARSE: '' }), ...(whole && { WHOLE: '' }) },
       vertexShader: VERTEX,
       fragmentShader: `float sq(float x) { return x*x; }\n${FRAGMENT}`,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.SrcAlphaFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blending: whole ? THREE.NoBlending : THREE.CustomBlending,
       // The canvas stays opaque, or the page behind it would shine through where the wet ends.
       blendSrcAlpha: THREE.ZeroFactor,
       blendDstAlpha: THREE.OneFactor,
-      depthWrite: false,
-    }),
-  );
-  const g = kit.keep(new THREE.PlaneGeometry(130, 72).rotateX(-Math.PI / 2).translate(0, 0, -34));
-  const object = new THREE.Mesh(g, material);
-  object.frustumCulled = false;
-  object.renderOrder = 0.7;
+      depthWrite: whole,
+    });
+    const sheet = new THREE.PlaneGeometry(130, to - from).rotateX(-Math.PI / 2).translate(0, 0, -(from + to) / 2);
+    const mesh = new THREE.Mesh(kit.keep(sheet), kit.keep(material));
+    mesh.frustumCulled = false;
+    // What hides the ground comes before it, so that no chip works out stone that nobody sees.
+    mesh.renderOrder = whole ? 0.4 : 0.7;
+    object.add(mesh);
+  };
+  film(-0.94, 1.2, false);
+  film(1.2, 70, true);
   return {
     object,
     place(l) {
