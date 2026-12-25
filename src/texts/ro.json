@@ -5,10 +5,10 @@
   "src/content/glossary.ts": {
     "1i0k8qa": { "zh": "丢方", "en": "Diufang", "ro": "Diufang" },
     "e3lnnw": { "zh": "点", "en": "point", "ro": "punct" },
-    "179em38": { "zh": "子", "en": "stone", "ro": "piatră" },
+    "179em38": { "zh": "子", "en": "stone", "ro": "piatră", "also": "pietr" },
     "1xmn6ol": { "zh": "先手", "en": "first player", "ro": "primul jucător" },
     "13eocl9": { "zh": "后手", "en": "second player", "ro": "al doilea jucător" },
-    "udhpla": { "zh": "丢子", "en": "place", "ro": "a pune" },
+    "udhpla": { "zh": "丢子", "en": "place", "ro": "a pune", "also": "pus pun" },
     "1iulp70": { "zh": "逼子", "en": "exchange", "ro": "schimb" },
     "sdtdf8": { "zh": "走子", "en": "move", "ro": "a muta" },
     "1hgpohx": { "zh": "掐", "en": "pinch", "ro": "a ciupi" },

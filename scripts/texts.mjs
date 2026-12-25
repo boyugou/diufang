@@ -195,7 +195,7 @@ if (what === 'next') {
     say('', `${term.key}  ${term.zh} ${term.en} = ${word}${more ? `, also ${more} …` : ''}: in ${all - without.length} of ${all} texts`);
     const some = [...forms].sort((a, b) => b[1].length - a[1].length);
     if (some.length) say(`   ${some.map(([form, es]) => `${form} ${es.length > 2 ? es.length : `(${es.map((e) => e.key).join(', ')})`}`).join(' · ')}`);
-    if (instead.length) say(`   The other ${without.length} often have ${instead.map(([w, n]) => `${w} ${n}`).join(' · ')}. If some of these are the same word, say how they begin: npm run texts ${l} words ${term.key} …`);
+    if (instead.length) say(`   The other ${without.length} often have ${instead.map((x) => `${x.word} ${x.texts.length}`).join(' · ')}. If some of these are the same word, say how they begin: npm run texts ${l} words ${term.key} …`);
     for (const e of without.slice(0, key ? 200 : 3)) say(`   without  ${e.key}  ${show(e.en).slice(0, 70)}`, `            ${show(own.get(e.key).text).slice(0, 110)}`);
     if (!key && without.length > 3) say(`   and ${without.length - 3} more: npm run texts ${l} words ${term.key}`);
   }

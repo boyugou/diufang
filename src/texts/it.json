@@ -10,7 +10,7 @@
     "13eocl9": { "zh": "后手", "en": "second player", "it": "secondo giocatore" },
     "udhpla": { "zh": "丢子", "en": "place", "it": "posare" },
     "1iulp70": { "zh": "逼子", "en": "exchange", "it": "scambio" },
-    "sdtdf8": { "zh": "走子", "en": "move", "it": "muovere" },
+    "sdtdf8": { "zh": "走子", "en": "move", "it": "muovere", "also": "moss muov" },
     "1hgpohx": { "zh": "掐", "en": "pinch", "it": "mangiare" },
     "14j8mw9": { "zh": "方", "en": "square", "it": "quadrato" },
     "kvw590": { "zh": "双方", "en": "double square", "it": "doppio quadrato" },

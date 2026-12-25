@@ -8,7 +8,7 @@
     "179em38": { "zh": "子", "en": "stone", "id": "batu" },
     "1xmn6ol": { "zh": "先手", "en": "first player", "id": "pemain pertama" },
     "13eocl9": { "zh": "后手", "en": "second player", "id": "pemain kedua" },
-    "udhpla": { "zh": "丢子", "en": "place", "id": "taruh" },
+    "udhpla": { "zh": "丢子", "en": "place", "id": "taruh", "also": "menaruh ditaruh" },
     "1iulp70": { "zh": "逼子", "en": "exchange", "id": "tukar batu" },
     "sdtdf8": { "zh": "走子", "en": "move", "id": "jalan" },
     "1hgpohx": { "zh": "掐", "en": "pinch", "id": "makan", "also": "memakan dimakan" },

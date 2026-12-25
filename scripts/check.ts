@@ -7,10 +7,10 @@ import { locale, parse, type Lang, type Part } from '../src/i18n';
 import { languageOf, type Script } from '../src/languages';
 import { charactersOf, unwritten } from './letters';
 import { valueOf } from './notes';
-import { isOfSite, KINDS, LINK, names, seen, SHORT, shown, type Entry } from './pairs';
+import { isOfSite, KINDS, LINK, literal, names, seen, SHORT, shown, type Entry } from './pairs';
 import { palladius } from './palladius';
 import { eachOf, isList, long, longest, room, samples, teach, wide, write, type Owns } from './translations';
-import { glossary, PLAIN, runs, spelled } from './words';
+import { glossary, PLAIN, runs, sameWord, spelled } from './words';
 
 export interface Found {
   wrong: string[];
@@ -21,8 +21,6 @@ const HAN = /[\u2e80-\u2fdf\u3005-\u3007\u3400-\u9fff\uf900-\ufaff]/;
 
 // ---- the values ----
 
-/** What is written around the values, in all forms one after the other. */
-const literal = (parts: Part[]): string => parts.map((p) => (typeof p === 'string' ? p : `\u0000${Object.values(p.cases ?? {}).map(literal).join('\u0000')}\u0000`)).join('');
 /** Whether a value stands there as it is. */
 const shows = (parts: Part[], name: string): boolean => parts.some((p) => typeof p !== 'string' && (p.cases ? Object.values(p.cases).some((c) => shows(c, name)) : p.name === name));
 /** Whether a value stands everywhere as {name} and nothing else. */
@@ -57,21 +55,18 @@ export function forms(l: Lang, given: Iterable<string> = []): Map<string, number
   return out;
 }
 
+/** Whether a word comes right after a value, which may have to change with it. */
+const beforeWord = (parts: Part[], name: string): boolean => parts.some((p, i) => typeof p !== 'string' && (p.cases ? Object.values(p.cases).some((c) => beforeWord(c, name)) : p.name === name && /^\s\p{L}/u.test(String(parts[i + 1] ?? ''))));
 /** After a number a thing keeps its one form there: üç taş, three stone. */
 const AFTER_NUMBERS: Lang[] = ['tr', 'hu', 'uz', 'kk', 'ky', 'mn'];
 
 function values(e: Entry, parts: Part[], l: Lang): Found {
   const wrong: string[] = [];
   const odd: string[] = [];
-  const dense = !!languageOf(l).dense;
   const [had, has, hasZh] = [names(parse(e.en)), names(parts), names(parse(e.zh))];
   const counted = plurals(parts);
   // What only one of the two texts says may be left out, or taken over.
-  for (const name of (dense ? hasZh : had).keys())
-    if (!has.has(name)) {
-      if (had.has(name) && hasZh.has(name)) wrong.push(`{${name}} is missing`);
-      else if (!dense) odd.push(`{${name}} is missing. The Chinese does without it, too`);
-    }
+  for (const name of had.keys()) if (hasZh.has(name) && !has.has(name)) wrong.push(`{${name}} is missing`);
   for (const [name, given] of has) {
     if (!had.has(name) && !hasZh.has(name)) {
       wrong.push(`there is no {${name}} in this text`);
@@ -95,7 +90,7 @@ function values(e: Entry, parts: Part[], l: Lang): Found {
       }
   }
   for (const joint of joints(parts)) if (/\p{L}/u.test(joint) && joints(parse(e.en)).includes(joint)) wrong.push(`${joint} is still English. It joins the things of a list, and is translated like the rest`);
-  if (forms(l).size > 1 && !AFTER_NUMBERS.includes(l)) for (const name of plurals(parse(e.en)).keys()) if (has.has(name) && !counted.has(name)) odd.push(`does nothing around {${name}} change with the number, as it does in the English?`);
+  if (forms(l).size > 1 && !AFTER_NUMBERS.includes(l)) for (const name of plurals(parse(e.en)).keys()) if (!counted.has(name) && beforeWord(parts, name)) odd.push(`does nothing around {${name}} change with the number, as it does in the English?`);
   return { wrong, odd };
 }
 
@@ -118,6 +113,8 @@ function setOf(encoding: string): Set<string> {
 
 const word = (...any: string[]) => new RegExp(`(?<!\\p{L})(?:${any.join('|')})(?!\\p{L})`, 'iu');
 const KAZAKH: [RegExp, string] = [/[әғқұһі]/iu, 'this is a letter of Kazakh'];
+/** What the Dungans call the shapes and the ways to play. Any language with Cyrillic letters may have it from the Russian. */
+const DUNGAN = 'вуҗүәзы|ё-\u2060?лёнфон|чон фон|сынсы да дуан|чи дар фон';
 /** Slips that only one language knows. */
 const HABITS: Partial<Record<Lang, [slip: RegExp, why: string][]>> = {
   ru: [
@@ -192,8 +189,14 @@ const ONES = 'zero one two three four five six seven eight nine ten eleven twelv
 const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
 const SPELLED = new RegExp(`\\b(?:(${TENS.join('|')})(?:-(${ONES.slice(1, 10).join('|')}))?|(${ONES.join('|')}))\\b`, 'gi');
 /** The numbers that an English text has in words. */
-const inWords = (en: string): string[] => [...en.toLowerCase().matchAll(SPELLED)].map(([, ten, one, alone]) => String(alone ? ONES.indexOf(alone) : (TENS.indexOf(ten) + 2) * 10 + (one ? ONES.indexOf(one) : 0)));
+const inWords = (en: string): string[] => [
+  ...[...en.toLowerCase().matchAll(SPELLED)].map(([, ten, one, alone]) => String(alone ? ONES.indexOf(alone) : (TENS.indexOf(ten) + 2) * 10 + (one ? ONES.indexOf(one) : 0))),
+  ...[/\b(?:an?|once|first)\b/i, /\b(?:both|twice|second)\b/i, /\bthird\b/i].flatMap((is, i) => (is.test(en) ? [String(i + 1)] : [])),
+];
 
+/** What an iPhone, a Mac or Chrome calls these things where it does not speak the language. The translation stands beside it. */
+const ENGLISH_PHONES: Lang[] = ['kk', 'ky', 'mn', 'uz'];
+const ON_PHONES = /\b(?:Share|View More|Add to Home [Ss]creen|Add to Dock|Install and create shortcut|Applications|File|Add)\b/g;
 /** Names that stay in Latin letters everywhere. Others the Chinese has in Latin letters, too. */
 const LATIN = /^(?:\p{L}*fang|guamin|kang|WeChat|Xiaomi|Android|iPhone|iPad|cookies?|Enter|Dock|ZCOOL|XiaoWei|Noto|Sans|Shan|Zheng|SIL|Apache|License|Preact|three|Sohu)$/iu;
 /** Whether a word is a name that a translation may leave as it is. */
@@ -211,12 +214,14 @@ function closed(s: string): boolean {
 }
 const OPENS = '«»„“”「『‹';
 
-/** How many letters a text has for each letter of the English, or of the Chinese for languages without spaces: about so many. */
-const LENGTH: Partial<Record<Script, number>> = { japanese: 1.8, korean: 0.55, traditional: 1, arabic: 0.9, thai: 0.9 };
+/** How many letters a text has for each letter of the English, and for each character of the Chinese: about so many. */
+const LENGTH: Partial<Record<Script, [en: number, zh: number]>> = { japanese: [0.6, 1.8], korean: [0.55, 1.6], traditional: [0.33, 1], arabic: [0.9, 2.7], thai: [0.9, 2.7] };
 /** The marks of a sentence as English has them. Hindi ends one with a stroke, Arabic turns its marks around, and Greek asks with a semicolon. */
 const marks = (s: string, l: Lang) => (l === 'el' ? s.replace(/[;\u037e]/g, '?') : s).replace(/।/g, '.').replace(/؟/g, '?');
 const sentences = (s: string) => runs(s, /[.?!…]+[”»“)]*(?=\s|$)|[。？！]/g).length;
 
+/** The room in KINDS is what a translator is told to aim at. A letter or two more do no harm. */
+const about = (room: number) => room * 1.15 + 1;
 /** How many characters stand below each other in a quotation. More would not be seen at once on a phone. */
 const COLUMN = 14;
 
@@ -242,7 +247,7 @@ export function check(e: Entry, text: string, l: Lang): Found {
     wrong.push(...found.wrong);
     odd.push(...found.odd);
     [plain, zh, en] = [literal(parts), literal(parse(e.zh)), literal(parse(e.en))];
-    const name = amid(parts);
+    const name = script && CASELESS.includes(script) ? undefined : amid(parts);
     if (name) odd.push(`{${name[0].toUpperCase()}${name.slice(1)}} is for the beginning of a sentence. In the middle of one it is {${name}}`);
   } else if (/[{}]/.test(text)) wrong.push('there are no values in this text, so no { or }');
 
@@ -305,8 +310,7 @@ export function check(e: Entry, text: string, l: Lang): Found {
   const foreign = encodings ? [...new Set(plain)].filter((c) => HAN.test(c) && !OURS.includes(c) && !encodings.some((x) => setOf(x).has(c))) : [];
   if (foreign.length) odd.push(`${foreign.join('')} is not a ${whose} character. Is it the Chinese of the mainland?`);
   if (dense && /[\u3040-\u30ff\u3400-\u9fff][,?:;]/.test(plain)) odd.push('between characters it is 、 ， ？ ： and not , ? :');
-  // Words that the English has in Cyrillic letters are Dungan or Russian.
-  const mine = runs(en, /[\p{Script=Cyrillic}-]{2,}/gu).reduce((s, w) => s.split(w).join(''), plain);
+  const mine = plain.replace(new RegExp([DUNGAN, ...runs(en, /[\p{Script=Cyrillic}-]{2,}/gu)].join('|'), 'g'), '');
   for (const [slip, why] of HABITS[l] ?? []) {
     const found = slip.exec(mine);
     if (found) odd.push(`${found[0].length < 20 ? `“${found[0]}”: ` : ''}${why}`);
@@ -319,47 +323,50 @@ export function check(e: Entry, text: string, l: Lang): Found {
 
   // What was left in English, whole or in part.
   const letters = !script || script === 'latin' || script === 'vietnamese';
-  const words = plain.replace(/\b[\w-]+(?:\.[\w-]+)+|QR codes?/gi, '');
-  // The name of a file may stay as it is.
-  if (text === e.en && !/^[a-z]+(?:-[a-z]+)+$/.test(en) && runs(en, /[a-z]{3,}/gi).some((w) => !stays(w, e) && !(letters && PEOPLE.test(w)))) odd.push('this is still the English');
-  else {
+  // The name of a file or of a website may stay as it is, and so may a word that many languages have, alone: Auto, Normal, Pause.
+  const words = plain.replace(/\b[\w-]+(?:\.[\w-]+)+|^[a-z]+(?:-[a-z]+)+$|QR codes?/gi, '').replace(ENGLISH_PHONES.includes(l) ? ON_PHONES : /^$/, '');
+  if (text === e.en && letters) {
+    if (runs(words, /\p{L}{2,}/gu).length > 1 && runs(words, /[a-z]{3,}/gi).some((w) => !stays(w, e) && !PEOPLE.test(w))) odd.push('this is still the English');
+  } else {
     const left = letters ? runs(words, /\b(?:the|your|with)\b/giu) : runs(words, /(?<!\p{L})[A-Za-z]{3,}(?!\p{L})/gu).filter((w) => !stays(w, e));
     if (left.length) odd.push(`“${[...new Set(left)].join(' ')}” is still English`);
   }
 
   const model = dense ? zh : en;
-  // What the English has in words may be written in figures. Thai counts one, where English has “a stone”.
-  const counted = [...inWords(en), ...(script === 'thai' ? ['1'] : [])];
-  const figures = runs(en, /\d+/g);
-  const digits = (s: string) => runs(s, /\d+/g).filter((n) => figures.includes(n) || !counted.includes(n)).sort();
-  // The 1870s and 80s may be written out: the 1870s and the 1880s.
-  const alike = (a: string[], b: string[]) => a.length === b.length && b.every((n) => a.includes(n) || (n.length === 2 && a.some((long) => long.length === 4 && long.endsWith(n))));
-  if (!open && !alike(digits(plain), digits(en)) && !alike(digits(plain), digits(zh))) odd.push(`other numbers than in the English: ${digits(plain).join(' ') || 'none'} and ${digits(en).join(' ') || 'none'}`);
-  const ends = (s: string) => /([.。…:：?？!！])[”»“」』)）]*\u0000*$/.exec(marks(s, l))?.[1].replace('。', '.').replace('：', ':').replace('？', '?').replace('！', '!') ?? '';
-  if (stops && ends(plain) !== ends(model) && !(ends(model) === '!' && ends(plain) === '.')) odd.push(`it ends ${ends(plain) ? `with ${ends(plain)}` : 'without a stop'}, and the ${dense ? 'Chinese' : 'English'} ${ends(model) ? `with ${ends(model)}` : 'without'}`);
+  // A small number may be in words here and in figures there, and Thai counts one step where English takes a step. Others are the same in both, but every language has its own way with the 1870s and 80s.
+  const digits = (s: string) => [...new Set(runs(s, /\d+/g))];
+  const like = (s: string) => digits(plain).every((n) => digits(s).includes(n) || inWords(en).includes(n) || (n === '1' && script === 'thai')) && digits(s).every((n) => +n <= 12 || digits(plain).includes(n));
+  if (!open && !/\d0s\b/.test(en) && !like(en) && !like(zh)) odd.push(`other numbers than in the English: ${digits(plain).join(' ') || 'none'} and ${digits(en).join(' ') || 'none'}`);
+  const ends = (s: string) => /([.。…:：?？!！])(?:\s?[”»“’‘」』)）])*\u0000*$/.exec(marks(s, l))?.[1].replace('。', '.').replace('：', ':').replace('？', '?').replace('！', '!') ?? '';
+  const [is, was] = [ends(plain), ends(model)];
+  // What English says without a verb is often a question elsewhere, “!” is never needed, and Hungarian has a stop behind a date.
+  const free = [is, was].every((x) => !x || x === '?') || (was === '!' && is === '.') || (!was && /\d\.$/.test(plain));
+  if (stops && is !== was && is !== ends(dense ? en : zh) && !free) odd.push(`it ends ${is ? `with ${is}` : 'without a stop'}, and the ${dense ? 'Chinese' : 'English'} ${was ? `with ${was}` : 'without'}`);
 
   const [all, allEn, allZh] = [samples(e, text, l), samples(e, e.en, 'en'), samples(e, e.zh, 'zh')];
-  // What begins with a number goes on with a small letter.
-  const small = (s: string) => /^[^\p{L}\p{N}]*\p{Ll}/u.test(s) && !/^\P{L}*[a-o]\d/u.test(s);
+  // What begins with a number goes on with a small letter, and some things have one everywhere: c3, macOS, diufang.apk, “me”.
+  const small = (s: string) => /^[^\p{L}\p{N}]*\p{Ll}/u.test(s) && !/^(?:\P{L}*[a-o]\d|\p{Ll}+\p{Lu}|[\w-]+\.\w|[«„“「])/u.test(s);
   if (!(script && CASELESS.includes(script)) && /^\p{Lu}/u.test(allEn[0]) && eachOf(e, all).some(small)) odd.push(/^[^\p{L}{]*\{/u.test(text) ? 'it begins with a small letter once something is put in: write {Who} instead of {who}' : 'the English begins with a capital letter');
   if (e.kinds.includes('word') && e.en === e.en.toLowerCase() && /^\p{Lu}/u.test(text) && !/^de\b/.test(languageOf(l).tag)) odd.push('the English begins with a small letter: this goes into the middle of sentences');
 
   const most = room(e, l);
   if (most) {
     const is = Math.ceil(long(eachOf(e, all), l));
-    if (is > most.all) odd.push(`too long for ${KINDS[most.kind].what}: ${is}, and there is room for about ${most.all}`);
+    if (is > about(most.all)) odd.push(`too long for ${KINDS[most.kind].what}: ${is}, and there is room for about ${most.all}`);
     const word = longest(all);
     const line = dense && most.kind === 'fifth' && all.flatMap((s) => s.split('\u200b')).find((s) => long([s], l) > 3);
     if (line) odd.push(`“${line}” is too long for one line of ${KINDS[most.kind].what}, where three characters stand beside each other. Write \\u200b where it may go on in a second line`);
-    if (!dense && long([word], l) > most.word) odd.push(`“${word}” is too long a word for ${KINDS[most.kind].what}, where there is room for about ${most.word} letters in one. Take a shorter one, or write \\u00ad where it may be divided`);
+    if (!dense && long([word], l) > about(most.word)) odd.push(`“${word}” is too long a word for ${KINDS[most.kind].what}, where there is room for about ${most.word} letters in one. Take a shorter one, or write \\u00ad where it may be divided`);
   }
   const size = (s: string) => [...seen(s)].length;
-  const [is, was] = [size(all[0]), size((dense ? allZh : allEn)[0])];
-  const share = is / was / ((script && LENGTH[script]) ?? 1.1);
-  if (!open && was >= (dense ? 12 : 24)) {
-    if (share < 0.45) odd.push(`very short: ${is} letters, and the ${dense ? 'Chinese' : 'English'} has ${was}. Is something missing?`);
-    else if (share > 2) odd.push(`very long: ${is} letters, and the ${dense ? 'Chinese' : 'English'} has ${was}`);
-    else if (stops && share < 0.8 && sentences(marks(plain, l)) < sentences(model)) odd.push(`${sentences(marks(plain, l))} of ${sentences(model)} sentences, and shorter. Is something missing?`);
+  const per = (script && LENGTH[script]) ?? [1.1, 3.3];
+  const shares = [allEn[0], allZh[0]].map((s, i) => size(all[0]) / size(s) / per[i]);
+  const [stand, want] = [sentences(marks(plain, l)), Math.min(sentences(en), sentences(zh))];
+  // Where one of the two is short itself, a translation may be, too.
+  if (!open && size(allEn[0]) >= 24) {
+    if (Math.max(...shares) < 0.4 && size(allEn[0]) >= 40) odd.push(`very short: ${size(all[0])} letters, and the English has ${size(allEn[0])}. Is something missing?`);
+    else if (Math.min(...shares) > 2) odd.push(`very long: ${size(all[0])} letters, and the English has ${size(allEn[0])}`);
+    else if (stops && shares[dense ? 1 : 0] < 0.65 && stand < want) odd.push(`${stand} of ${want} sentences, and much shorter. Is something missing?`);
   }
   return { wrong, odd };
 }
@@ -383,19 +390,20 @@ export function review(entries: Entry[], own: Owns, l: Lang) {
     note(odd, e, ...found.odd);
   }
 
-  // One word for one thing.
-  for (const { term, word, find, forms, without, instead } of glossary(entries, own, l)) {
+  // One word for one thing. A text may well do without it, but where several have the same other word, there are two.
+  for (const { term, find, forms, without, instead } of glossary(entries, own, l)) {
     // The boxes between the lines are what is most often taken for squares.
     if (term.en === 'square')
       for (const e of there) {
-        const found = /\bbox(?:es)?\b/i.test(e.en) && !/squar/i.test(e.en) ? find(own.get(e.key)!.text) : [];
+        const found = /格/.test(e.zh) && !/方/.test(e.zh) && /\bbox(?:es)?\b/i.test(e.en) && !/squar/i.test(e.en) ? find(own.get(e.key)!.text) : [];
         if (found.length) note(odd, e, `“${found[0]}” is your word for 方 square, which is four stones. The English speaks of a box, the small field between the lines, and that is another thing`);
       }
     if (PLAIN.includes(term.en)) continue;
     const all = new Set([...forms.values()].flat()).size + without.length;
-    const itself = byKey.get(term.key)!;
-    if (without.length > 4 && without.length > all / 3) note(odd, itself, `this is in ${all - without.length} of ${all} texts about ${term.zh} ${term.en}. ${instead.length ? `The others often have ${instead.slice(0, 5).map(([w]) => w).join(', ')}. ` : ''}Is that another word? If it is this one, only much changed, say how its other forms begin: npm run texts ${l} words ${term.key} …`);
-    else for (const e of without) note(odd, e, `“${word}” is your word for ${term.zh} ${term.en}, and it is not in here`);
+    const [second] = instead;
+    const same = `If that is only another form of it, say how it begins: npm run texts ${l} words ${term.key} …`;
+    if (second) note(odd, byKey.get(term.key)!, `${second.texts.length} of ${all} texts about ${term.zh} ${term.en} have “${second.word}” in its place: ${second.texts.slice(0, 12).map((e) => e.key).join(', ')}${second.texts.length > 12 ? ' …' : ''}. One thing has one word. ${same}`);
+    else if (without.length > 4 && without.length > all / 3) note(odd, byKey.get(term.key)!, `this is in ${all - without.length} of ${all} texts about ${term.zh} ${term.en}. What do the others have? ${same}`);
   }
 
   // One spelling for one name.
@@ -406,7 +414,7 @@ export function review(entries: Entry[], own: Owns, l: Lang) {
   for (const page of new Set(chapters.flatMap(({ e }) => e.within.flat().filter((w) => /:(?:parts|names|pages)$/.test(w))))) {
     const row = chapters.filter(({ e }) => e.within.flat().includes(page)).sort((a, b) => b.n - a.n);
     const [all, most] = [row.reduce((n, x) => n + x.n, 0), (page.startsWith('site/') ? 56 : 43) * (wide(l) ? 0.51 : 1)];
-    if (all > most) note(odd, row[0].e, `the ${row.length} words side by side have ${all} letters together, and there is room for about ${Math.ceil(most)}`);
+    if (all > most * 1.1) note(odd, row[0].e, `the ${row.length} words side by side have ${all} letters together, and there is room for about ${Math.ceil(most)}`);
   }
 
   // What a text calls by its name has that name, and two things have two.
@@ -423,12 +431,15 @@ export function review(entries: Entry[], own: Owns, l: Lang) {
       if (!name) continue;
       const quoted = inQuotes(text);
       const more = quoted.includes(plain(name)) ? undefined : quoted.find((part) => part.includes(plain(name)));
-      if (more || !bareName(text).includes(bareName(name))) note(odd, e, `${other.zh} ${other.en} is called “${name}” where it stands, and here ${more ? `“${more}”` : 'it has another name'}`);
+      // A single word may have another ending in a sentence, but not in quotation marks.
+      const bent = /^\p{L}+$/u.test(name) && runs(plain(text), /\p{L}+/gu).some(sameWord(plain(name), l));
+      if (more || !(bareName(text).includes(bareName(name)) || bent)) note(odd, e, `${other.zh} ${other.en} is called “${name}” where it stands, and here ${more ? `“${more}”` : 'it has another name'}`);
     }
     if (e.en.length > SHORT || e.kinds.includes('word')) continue;
     const place = `${e.at[0].replace(/:[^:]*$/, '')} ${plain(text)}`;
     const other = labels.get(place);
-    if (other && other.zh !== e.zh && other.en !== e.en) note(odd, e, `“${text}” is also what you have for ${other.zh} ${other.en}. Can one tell them apart where they stand?`);
+    // Beside each other one has to tell them apart. Elsewhere the same word may be right for both.
+    if (other && other.zh !== e.zh && other.en !== e.en && e.beside.some((row) => row.replace(/[[\]]/g, '').split(' | ').includes(other.en))) note(odd, e, `“${text}” is also what you have for ${other.zh} ${other.en}. Can one tell them apart where they stand?`);
     else if (!other) labels.set(place, e);
   }
 
