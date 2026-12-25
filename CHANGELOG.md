@@ -9,6 +9,7 @@
 - 大盘上，两根指头一撑就能拉近了看，按“看全盘”就回来。上一手从哪搭来、掐了谁，盘上都留着印子，下一手才抹掉。
 - 棋谱里能给一盘棋写上一句，比如在谁家下的。写了的那一页一直留着，复盘的时候也看得见。
 - 十五方的机器又练了一茬，比先头还难赢，跟它一般大的盘也一样。
+- 有俄文了，在首页右上角挑。中亚的东干人祖上从陕甘过去，至今把这种棋叫 дю фон，俄文里就照他们的叫法。
 - 哪里不对，“设置”里能直接跟我们说。
 - 跟远处的朋友下了一半，隔几天也能接着下，首页上有。先头过了半天，那盘棋就寻不见了。换个页面接着下完的，棋谱里也不会再叫先头那半盘顶掉。
 - 手机上下大盘，子悬着的时候点回原处，或者点旁边自家的另一个子，先头会给走出去。如今是放回去，或者换一个走。
@@ -23,6 +24,7 @@
 - On large boards, spread two fingers to look closer, and press “Whole board” to come back. The board now shows where the last stone came from and what was taken, until the next one moves.
 - You can write a line about a game in the game book, such as where it was played. A game with a note always stays in the book, and the note is shown in the review too.
 - The computer has been trained again for Great Fifteen and other large boards, and is harder to beat there.
+- The game speaks Russian; choose it at the top right of the title page. The Dungans of Central Asia, whose forebears came from Shaanxi and Gansu, still call it дю фон, and that is its name in Russian.
 - If something is wrong, you can tell us from the Settings.
 - A game with a friend far away can wait for days, and the title page takes you back to it. Before, an unfinished one was gone after twelve hours. And when you finish it on another page, the half that was left on the first no longer takes its place in the book.
 - On a phone, with a stone held over its point on a large board, a tap on the place it came from, or on another of your stones beside it, played the move. Now it puts the stone back, or takes up the other one.

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { read, teach, wide, written } from '../scripts/translations';
 import { LESSONS } from '../src/content/lessons';
 import { PUZZLES, THEMES, type Puzzle } from '../src/content/puzzles';
 import type { Ai } from '../src/engine/ai';
@@ -12,6 +14,7 @@ import { better, dayOf, nextFor, puzzleFor, puzzleOf, runOn, skill, Solve } from
 import { daily, learned, solved, tried } from '../src/game/store';
 import { Table } from '../src/game/table';
 import { lang } from '../src/i18n';
+import { isLang, isSource } from '../src/languages';
 import type { Stage } from '../src/scene/stage';
 import { after, promptOf, question } from '../src/ui/puzzle-words';
 
@@ -61,12 +64,14 @@ it('has no puzzle twice, not even as a mirror image', () => {
   expect(new Set(PUZZLES.map((p) => p.id)).size).toBe(PUZZLES.length);
 });
 
-it.each(['zh', 'en'] as const)('asks its questions in one line of %s', (l) => {
+const root = fileURLToPath(new URL('..', import.meta.url));
+it.each(['zh', 'en', ...written(root)].filter(isLang))('asks its questions in one line of %s', (l) => {
+  if (!isSource(l)) teach(l, read(root, l));
   lang.value = l;
   for (const p of PUZZLES) {
-    // The display face draws 一 as nothing but a dash.
-    expect(question(p)).not.toMatch(/undefined|一/);
-    expect(question(p).length).toBeLessThanOrEqual(l === 'zh' ? 14 : 42);
+    // The display face of Chinese draws 一 as nothing but a dash.
+    expect(question(p)).not.toMatch(l === 'zh' ? /undefined|一/ : /undefined|[{}]/);
+    expect(question(p).length).toBeLessThanOrEqual(wide(l) ? 14 : 42);
   }
 });
 

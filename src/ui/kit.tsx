@@ -70,7 +70,7 @@ export function Act({ icon, name, says = name, letter, ...rest }: ButtonProps & 
   return (
     <button type="button" class="cell act" aria-label={says} title={letter ? `${says} (${letter})` : says} aria-keyshortcuts={letter} {...rest}>
       <Icon name={icon} />
-      <span style={{ '--long': together(name) }}>{name}</span>
+      <span style={{ '--long': name.length - 0.6 * (name.split(' ').length - 1) }}>{name}</span>
     </button>
   );
 }

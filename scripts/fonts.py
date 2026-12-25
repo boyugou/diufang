@@ -312,7 +312,14 @@ def names(languages):
     from the others, in a small font of its own.
     """
     model = original(FONTS["sans"], "sans")
-    glyphs, widths = {".notdef": TTGlyphPen(None).glyph()}, {".notdef": (500, 0)}
+    # The box for what is not there is drawn: a font without a single line in it is broken to Android's WebView.
+    box = TTGlyphPen(None)
+    for (x, y), *rest in ([(50, 0), (50, 700), (450, 700), (450, 0)], [(90, 40), (410, 40), (410, 660), (90, 660)]):
+        box.moveTo((x, y))
+        for point in rest:
+            box.lineTo(point)
+        box.closePath()
+    glyphs, widths = {".notdef": box.glyph()}, {".notdef": (500, 50)}
     for name, script in languages.values():
         for c in name:
             if ord(c) in model.getBestCmap() or c in glyphs:

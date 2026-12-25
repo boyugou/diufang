@@ -109,11 +109,16 @@
   }
   .laid .acts .onward { flex: 1.7 1 0; min-width: 0; margin: 0 4px 0 6px; padding: 0 6px; }
   .laid .acts .onward.cell { flex: 1.7 1 0; margin: 0; }
-  [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 19px; letter-spacing: 0; white-space: nowrap; }
+  .laid .act span { font-size: min(12px, 62px / (var(--long) * var(--em) * 1.02)); }
+  [data-words='spaced'] .page[data-page='position'] .title-tag h1 { font-size: 19px; letter-spacing: 0; }
   .page[data-page='position'] .title-tag { padding-right: 6px; }
   .page[data-page='position'] .title-tag small { white-space: nowrap; }
-  [data-words='spaced'] .kinds .cell { font-size: 17px; letter-spacing: 0; }
-  [data-words='spaced'] .turns .phase { grid-template-columns: 5fr 6fr; }
+  /* The words share what the two pictures leave them: --all is how many letters they have together. */
+  [data-words='spaced'] .kinds .pick .cell, [data-words='spaced'] .kinds > .cell { font-size: min(17px, (100vw - 190px) / (var(--all) * var(--em))); letter-spacing: 0; }
+  [data-words='spaced'] .kinds:not([data-hundreds]) .pick { grid-auto-columns: minmax(auto, 1fr); }
+  [data-words='spaced'] .kinds:not([data-hundreds]) .pick .cell:nth-child(-n + 2) { min-width: 60px; }
+  [data-words='spaced'] .kinds:not([data-hundreds]) > .cell { padding: 0 6px; }
+  [data-words='spaced'] .turns .phase { grid-template-columns: auto auto; }
   [data-words='spaced'] .turns .phase .cell { font-size: 16px; }
 }
 @media (max-width: 380px) {
@@ -122,7 +127,13 @@
   .corner .which { padding: 0 9px 0 6px; gap: 7px; font-size: 18px; }
   .turns > span { padding: 0 7px 0 10px; }
   .turns .who .cell { width: 46px; }
-  [data-words='spaced'] .turns .phase .cell { font-size: 14.5px; }
+  [data-words='spaced'] .turns .phase .cell { font-size: min(14.5px, (100vw - 206px) / (var(--all) * var(--em) * 0.87)); }
+}
+/* Where the words under the signs are long, the button gives way. */
+@media (max-width: 540px) and (min-height: 521px) {
+  .page .bar.laid .acts { display: grid; grid-template-columns: repeat(3, minmax(auto, 1fr)) minmax(118px, max(154px, 36vw + 3px)); }
+  .page .bar.laid .acts .onward { min-width: 0; padding: 0 6px; }
+  .page .bar.laid .acts .act { min-width: auto; padding: 0 1px; }
 }
 /* The narrowest phones there are, 320 pixels */
 @media (max-width: 340px) {
@@ -137,12 +148,13 @@
   .kinds[data-hundreds] b { font-size: 18px; }
   .kinds[data-hundreds] .cell { min-width: 0; }
   .kinds > .cell { min-width: 54px; padding: 0 4px; }
-  [data-words='spaced'] .kinds .cell { font-size: 14.5px; }
+  [data-words='spaced'] .kinds .pick .cell, [data-words='spaced'] .kinds > .cell { font-size: min(14.5px, (100vw - 170px) / (var(--all) * var(--em))); }
   .turns > span { padding: 0 3px 0 7px; font-size: 13px; }
   .turns .who .cell { min-width: 0; width: 40px; }
   .turns .phase .cell { font-size: 15.5px; }
   [data-words='spaced'] .turns .phase .cell { font-size: 13.5px; }
   .laid .acts .onward { flex-grow: 1.4; }
+  .laid .act span { font-size: min(12px, 51px / (var(--long) * var(--em) * 1.02)); }
 }
 
 /* ---- a position that is complete ---- */
@@ -186,7 +198,7 @@
 .beside .turns > span { padding: 0 7px 0 10px; }
 .beside .turns .who .cell { width: 42px; }
 .beside .turns .phase .cell { padding: 0; font-size: 15.5px; }
-[data-words='spaced'] .beside .turns .phase { grid-template-columns: 5fr 6fr; }
+[data-words='spaced'] .beside .turns .phase { grid-template-columns: auto auto; }
 [data-words='spaced'] .beside .turns .phase .cell { font-size: 14px; }
 .beside .holding { grid-area: holding; }
 .beside .holding > span:first-child { padding: 0 2px 0 10px; }

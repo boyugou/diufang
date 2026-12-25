@@ -102,6 +102,8 @@ const Words = ({ big, small, warn, waits, mean }: Prompt & { mean?: () => void }
   </div>
 );
 const Piece = ({ side }: { side: Side }) => <img src={portrait(settings.value.pieces, side)} alt="" />;
+/** How many letters the words have together that stand in one row: see `--all` in the styles. */
+const letters = (labels: ComponentChildren[]) => labels.filter((x) => typeof x === 'string').join('').length;
 
 // ---- laying out ----
 
@@ -162,6 +164,11 @@ function Lay() {
     ...(buries(d) ? [{ value: 'dead' as const, label: L('死子', 'Dead') }] : []),
     { value: 'away', label: L('拿掉', 'Take off') },
   ];
+  const emptying = L('清空', 'Clear');
+  const phases = [
+    { value: 0, label: L('子丢完了', 'All placed') },
+    { value: 1, label: L('还没丢完', 'Still placing') },
+  ];
   const off = spare(d);
   return (
     <>
@@ -192,25 +199,16 @@ function Lay() {
       >
         <Words {...say(l, d, found?.d === d ? found.flaw : null)} mean={() => l.mean()} />
         <Seal onClick={finish}>{L('摆好了', 'Done')}</Seal>
-        <div class="kinds" data-hundreds={Math.max(...d.rule.hand) > 99 || undefined}>
+        <div class="kinds" data-hundreds={Math.max(...d.rule.hand) > 99 || undefined} style={{ '--all': letters([...tools.map((o) => o.label), emptying]) }}>
           <Pick label={L('往盘上放啥', 'What a tap does')} value={l.tool.value} options={tools} onPick={(t) => l.pick(t)} />
           <Cell disabled={!cells.some(Boolean)} onClick={() => undone(clear(), L('盘上清空了', 'The board is empty now'))}>
-            {L('清空', 'Clear')}
+            {emptying}
           </Cell>
         </div>
-        <div class="turns">
+        <div class="turns" style={{ '--all': letters(phases.map((o) => o.label)) }}>
           <span aria-hidden="true">{L('该谁了', 'To play')}</span>
           <Pick label={L('该谁了', 'To play')} class="who" value={d.side} onPick={(s) => l.turn(s)} options={SIDES.map((s) => ({ value: s, label: <Piece side={s} />, name: tr(sideOf(s)) }))} />
-          <Pick
-            class="phase"
-            label={L('子丢完了没有', 'Whether placing is over')}
-            value={+d.placing}
-            onPick={(v) => change({ placing: !!v })}
-            options={[
-              { value: 0, label: L('子丢完了', 'All placed') },
-              { value: 1, label: L('还没丢完', 'Still placing') },
-            ]}
-          />
+          <Pick class="phase" label={L('子丢完了没有', 'Whether placing is over')} value={+d.placing} onPick={(v) => change({ placing: !!v })} options={phases} />
         </div>
         {lifts(d) && (
           <div class="holding">

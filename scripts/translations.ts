@@ -98,6 +98,8 @@ export const long = (texts: string[], l: Lang) => Math.max(...texts.map((s) => [
 export const longest = (texts: string[]) => texts.flatMap((s) => seen(s).split(/[\s\-\u00ad]/)).reduce((a, b) => (b.length > a.length ? b : a), '');
 
 type Narrow = { [K in Kind]: (typeof KINDS)[K] extends { room: unknown } ? K : never }[Kind];
+/** There is no more room in these than that, however long the English is. */
+const FULL: Kind[] = ['menu', 'icon', 'three', 'title'];
 /** The narrowest place that a text stands in, if any is narrow, and how many letters it has room for there: in all, and in one word. */
 export function room(e: Entry, l: Lang): { kind: Kind; all: number; word: number } | null {
   const dense = !!languageOf(l).dense;
@@ -109,8 +111,7 @@ export function room(e: Entry, l: Lang): { kind: Kind; all: number; word: number
   const all = dense ? long(samples(e, e.zh, 'zh'), 'zh') * 1.6 : long(samples(e, e.en, 'en'), 'en') * 1.35 * part;
   return {
     kind: least,
-    // Under an icon and on the title page there is no more room than that.
-    all: Math.ceil(least === 'icon' || least === 'menu' ? most : Math.max(most, all)),
+    all: Math.ceil(FULL.includes(least) ? most : Math.max(most, all)),
     word: Math.ceil(Math.max(KINDS[least].word, longest(samples(e, e.en, 'en')).length) * part),
   };
 }

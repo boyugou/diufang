@@ -37,6 +37,8 @@ export interface Entry {
 export const KINDS = {
   menu: { what: 'a field on the title page', room: [11, 4], word: 11 },
   icon: { what: 'the word under an icon', room: [9, 4], word: 9 },
+  three: { what: 'one of three short words side by side', room: [8, 4], word: 8 },
+  title: { what: 'the title in the small plaque at the top left', room: [15, 5], word: 12 },
   count: { what: 'a word beside a number', room: [9, 4], word: 9 },
   chapter: { what: 'one of seven words side by side', room: [8, 3], word: 8 },
   part: { what: 'one of four words side by side', room: [11, 4], word: 11 },
@@ -179,6 +181,10 @@ const NARROW: Record<string, Kind> = {
   'Key turns': 'button',
   'Play on': 'button',
   'Watch on': 'button',
+  'Set up a position': 'title',
+  Dead: 'three',
+  'Take off': 'three',
+  Clear: 'three',
 };
 
 /** The name that `p` gives to its part `c`, or to all that is in it: a property, a variable, a function, or an object by its `id`. */

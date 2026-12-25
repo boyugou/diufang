@@ -32,8 +32,10 @@ THE SOFTWARE.
 
 ## Fonts
 
-Subsets of these typefaces, each under the SIL Open Font License 1.1.
+Subsets of these typefaces, each under the SIL Open Font License 1.1. Chinese and English use the first three, other languages the rest.
 
 - **ZCOOL XiaoWei** (站酷小薇体). Copyright 2018 The ZCOOL XiaoWei Project Authors (https://github.com/googlefonts/zcool-xiaowei/). [Full text](src/assets/fonts/licenses/zcoolxiaowei-OFL.txt)
 - **Noto Sans SC** (思源黑体). Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. [Full text](src/assets/fonts/licenses/notosanssc-OFL.txt)
 - **Ma Shan Zheng** (马善政楷书). Copyright 2018 The Ma Shan Zheng Project Authors (https://github.com/googlefonts/mashanzheng). [Full text](src/assets/fonts/licenses/mashanzheng-OFL.txt)
+- **Philosopher**. Copyright 2011 The Philosopher Project Authors (https://github.com/alexeiva/philosopher). Letters that it does not have are put together from its own letters and accents. [Full text](src/assets/fonts/licenses/philosopher-OFL.txt)
+- **Source Sans 3**, here as Diufang Sans. Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries. [Full text](src/assets/fonts/licenses/sourcesans3-OFL.txt)

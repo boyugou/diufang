@@ -29,6 +29,7 @@ export function PlayOn({ title, note, names, onStart, onAway, ...usual }: { titl
         {note && <small>{note}</small>}
       </p>
       <Pick
+        class="seats"
         label={L('你下哪家', 'Your side')}
         value={me}
         onPick={setMe}

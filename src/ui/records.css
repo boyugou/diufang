@@ -32,6 +32,7 @@
 .tools > div { flex: 1 1 auto; display: flex; }
 .tools .tool { flex: 1 1 auto; flex-direction: column; gap: 3px; min-width: 54px; height: 58px; padding: 0 1px; }
 .tools .tool span { font: 400 12px/1.2 var(--text); letter-spacing: 0; opacity: 0.8; white-space: nowrap; }
+[data-words='spaced'] .tools .tool { padding: 0 3px; }
 .writing { margin: -4px 0 12px; animation: appear 0.2s var(--out) backwards; }
 /* Three, four or five ways, in one row or in two that are both full. */
 .passing { display: grid; grid-template-columns: repeat(6, 1fr); margin: -2px 0 12px; padding: 0 1px 1px 0; animation: appear 0.2s var(--out) backwards; }
@@ -101,11 +102,12 @@
 }
 @media (max-width: 380px) {
   .tools .tool { min-width: 48px; }
+  [data-words='spaced'] .tools .tool { padding: 0 2px; }
   [data-words='spaced'] .panel > footer .tools .seal { font-size: calc(19px / var(--zoom)); }
 }
 @media (max-width: 352px) {
   .tools { gap: 6px 3px; }
-  .tools .tool { min-width: 43px; }
+  .tools .tool, [data-words='spaced'] .tools .tool { min-width: 43px; padding: 0 1px; }
   .tools .tool span { font-size: 11px; }
   .panel > footer .tools .seal { padding: 0; font-size: calc(19px / var(--zoom)); }
   [data-words='spaced'] .panel > footer .tools .seal { font-size: calc(17px / var(--zoom)); }
