@@ -113,7 +113,9 @@ export class Match {
     this.table.onChoose = (a) => {
       if (!this.far || this.far.act(a, this.left.value[this.me])) this.play(a);
     };
-    this.table.open(rule, { start: this.from?.start, actions: this.from?.actions, seconds: this.from ? 0.6 : 0, lost: true });
+    // The stones of the last game go back from where they lie. Without one they are in their heaps from the start.
+    const seconds = this.from || this.table.rule ? 0.6 : 0;
+    this.table.open(rule, { start: this.from?.start, actions: this.from?.actions, seconds, lost: true });
     this.left.value = this.from?.left ?? [clock?.game ?? 0, clock?.game ?? 0];
     this.hints = this.from?.hints ?? 0;
     this.undos = this.from?.undos ?? 0;
@@ -270,7 +272,7 @@ export class Match {
   }
   /** Offers the engine a draw. It agrees as soon as the stones are placed, unless it has the better of it. */
   async offer(): Promise<'yes' | 'no' | 'early' | null> {
-    if (this.canAsk && this.table.view.value.phase !== Phase.Move) return 'early';
+    if (this.canAsk && this.table.view.value.phase === Phase.Place) return 'early';
     const t = await this.consult(700);
     if (!t) return null;
     // Where there is only one way to go on, the engine does not weigh the game.
@@ -334,6 +336,7 @@ export class Match {
     this.quit();
     clearInterval(this.timer);
     this.table.hands.value = 'none';
+    this.table.cancel();
     this.table.refresh();
     void this.settled.then(() => {
       // Until that stone lay still, the turn may have been taken back, or the game closed.

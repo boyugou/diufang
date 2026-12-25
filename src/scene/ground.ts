@@ -1,11 +1,10 @@
 import * as THREE from 'three';
-import { AHEAD, NEAR, type GroundKind, type Rect } from './ground/painter';
+import { AHEAD, NEAR, type Rect } from './ground/painter';
 import { Plate } from './ground/plate';
-import { Table } from './ground/table';
+import type { TableOf, TableTop } from './ground/tabletop';
 import { groundMaterial, type View } from './ground/view';
 import type { Clear, Quality } from './types';
 
-export type { GroundKind } from './ground/painter';
 export { wordTexture } from './ground/words';
 
 const FAR = 70;
@@ -85,48 +84,50 @@ export class Folds {
 export class Ground {
   readonly group = new THREE.Group();
   /** On slow machines the ground is a picture that is only taken again where something moves. */
-  readonly plate: Plate | null = null;
+  readonly plate: Plate | null;
   private floor: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
-  private table: Table | null = null;
+  private table: TableTop | null = null;
 
-  /** `lit` is how much light reaches things in the open. */
+  /** `lit` is how much light reaches things in the open. The bare ground goes on for ever, unless there is a `table`. */
   constructor(
     renderer: THREE.WebGLRenderer,
     private view: View,
     private folds: Folds,
-    kind: GroundKind,
+    table: TableOf | undefined,
     quality: Quality,
     lit: THREE.Color,
   ) {
-    const slab = kind === 'slate' || kind === 'kang';
-    if (quality === 'low') this.plate = new Plate(renderer, view, slab);
-    if (slab) this.table = new Table(renderer, view, quality, lit, this.plate?.top);
-    else if (!this.plate) {
+    const low = quality === 'low';
+    let plate: Plate | null = null;
+    if (table) this.table = table.make({ renderer, view, quality, lit }, (m) => (low ? (plate = new Plate(renderer, view, true, m)).top : undefined));
+    else if (low) plate = new Plate(renderer, view, false);
+    else {
       this.floor = new THREE.Mesh(folds.flat, groundMaterial(view, { bent: true }));
       this.floor.receiveShadow = true;
       this.floor.matrixAutoUpdate = false;
     }
+    this.plate = plate;
     this.group.add((this.table?.group ?? this.plate?.floor ?? this.floor)!);
     // After the stones, so that no chip works out ground that they hide, and before the shade that props bring for it.
     this.group.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.renderOrder = 0.5;
+      if (o instanceof THREE.Mesh) o.renderOrder ||= 0.5;
     });
   }
 
   /** Starts building the programs that are not built along with the rest of the scene. */
   compile(scene: THREE.Scene) {
     this.plate?.compile(scene);
-    this.table?.compile();
+    this.table?.compile?.();
   }
 
-  /** The table is cut to the playing area; bare ground goes on for ever. */
+  /** The table is cut to the playing area. */
   setClear(c: Clear) {
-    this.table?.fit(c);
+    if (this.table?.fit(c)) this.plate?.touch();
   }
 
   /** Paints what lies around the table, if that has changed. Says whether it had. */
   paint(): boolean {
-    return this.table?.paint() ?? false;
+    return this.table?.paint?.() ?? false;
   }
 
   /**

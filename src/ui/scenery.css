@@ -1,0 +1,81 @@
+/*
+ * Where one plays and with what: a low rubbing along the lower edge, with all there is to choose from side by side, so that
+ * most of the window is left to the place itself. On a phone lying on its side it stands beside the board.
+ */
+.scenery { --page: 640px; --side: 16px; --high: 80px; position: absolute; right: calc(var(--gap) + var(--safe-r)); bottom: calc(var(--gap) + var(--safe-b)); left: calc(var(--gap) + var(--safe-l)); display: grid; grid-template: 'parts tale shut' auto 'film film film' auto / auto minmax(0, 1fr) auto; align-items: center; max-width: 1400px; margin: 0 auto; animation: lift 0.36s var(--out) backwards; }
+@keyframes lift { from { transform: translateY(40%); opacity: 0; } }
+.scenery nav { --large: 21px; grid-area: parts; display: flex; padding: 5px 6px; }
+[data-words='spaced'] .scenery nav { --large: 19px; }
+.scenery nav .cell { min-height: 46px; padding: 4px var(--side); font-size: min(var(--large), (var(--page) - 84px - 4 * var(--side)) / var(--wide)); letter-spacing: 0; white-space: nowrap; }
+[data-words='dense'] .scenery nav .cell { letter-spacing: 0.03em; }
+.scenery nav [aria-current] { color: var(--ink); }
+.scenery nav [aria-current]::before { opacity: 1; }
+.scenery > .icon-cell { grid-area: shut; }
+.scenery .tale { grid-area: tale; align-items: center; padding: 4px 8px 4px 18px; font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
+.scenery .tale > :last-child { color: rgb(245 241 233 / 0.86); animation: tell 0.36s ease backwards; }
+@keyframes tell { from { opacity: 0; } }
+
+/* It goes on below the edge of the stone, where the pictures fade into the black. A field is as wide as its name needs, with
+   one line for a place and two for the pieces: --wide is how many ems that is. */
+.film { --size: 17px; --card: max(108px, var(--wide) * 17px + 14px); --to: 90deg; --before: 0px; --after: 0px; position: relative; grid-area: film; margin: 0 -6px; padding: 0 12px 5px; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(var(--to), transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); mask-image: linear-gradient(var(--to), transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
+.film[data-more~='before'] { --before: 34px; }
+.film[data-more~='after'] { --after: 34px; }
+.film::-webkit-scrollbar { display: none; }
+.film .pick { display: flex; align-items: flex-start; width: max-content; min-width: 100%; padding: 0; }
+.scenery .film .pick .cell { flex: 1 0 auto; flex-direction: column; justify-content: flex-start; gap: 6px; width: var(--card); min-width: 0; padding: 5px 5px 7px; border: 0; margin: 0; font-size: var(--size); line-height: 1.15; }
+.film b, .now b { text-wrap: balance; }
+.scenery .film .pick .season { flex-grow: 1.5; width: calc(var(--card) * 1.5); }
+.film img { display: block; }
+/* Photographs with a narrow margin of paper, as in an album. The chosen one lies on a sheet of it. */
+.film .cell > img, .year { width: 100%; height: var(--high); border: 1.5px solid var(--paper); }
+.film .cell > img { object-fit: cover; }
+.year { display: flex; gap: 1.5px; background: var(--paper); }
+.year img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }
+.year img:first-child { flex-grow: 3; }
+
+.film.sets { --size: 16px; --card: max(134px, var(--wide) * 16px + 14px); }
+.film .pair { display: flex; justify-content: center; width: 100%; height: var(--high); }
+.film .pair img { width: 82px; height: 82px; margin: auto -13px; }
+
+@media (max-aspect-ratio: 21/20), (max-width: 540px) {
+  .scenery { right: calc(8px + var(--safe-r)); bottom: calc(8px + var(--safe-b)); left: calc(8px + var(--safe-l)); }
+}
+/* As in an album: the words stand below the pictures, and what a short text leaves of the room is a wider margin. */
+@media (max-width: 699px), (max-height: 520px) {
+  .scenery { --page: calc(100vw - 16px); grid-template: 'parts shut' auto 'film film' auto 'tale tale' auto / minmax(0, 1fr) auto; }
+  .scenery .tale { align-items: start; padding: 5px 14px 7px; line-height: 1.45; }
+}
+@media (max-width: 359px) {
+  .scenery { --side: 11px; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 21/20) and (min-width: 541px) {
+  .scenery { --high: 70px; --page: min(400px, max(42vw, 330px)); top: calc(var(--gap) + var(--safe-t)); left: auto; width: var(--page); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .scenery nav { --large: 19px; padding: 1px 6px; }
+  [data-words='spaced'] .scenery nav { --large: 17px; }
+  .scenery nav .cell { min-height: 44px; }
+  .scenery .tale { padding: 6px 12px 4px; font-size: 13.5px; line-height: 1.42; }
+  .film { --size: min(16px, (var(--page) - 66px) / 3 / var(--wide)); --to: 180deg; align-self: stretch; margin: 0; padding: 0 6px; overflow-x: hidden; overflow-y: auto; }
+  .film .pick { display: grid; width: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .scenery .film .pick .cell { width: auto; }
+  .film.sets { --size: min(16px, (var(--page) - 30px) / 2 / var(--wide) - 1px); }
+  .film.sets .pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .film .pick .season { grid-column: span 2; }
+}
+
+/* What is chosen now, in the settings and where a game is set up: two fields of one height, side by side if the names allow it */
+.now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 0 14px; }
+.now[data-below] { grid-template-columns: minmax(0, 1fr); }
+.now .group { display: flex; flex-direction: column; }
+.now .cell { flex: 1; flex-direction: column; justify-content: flex-start; gap: 7px; padding: 7px 7px 9px; border: 1px solid var(--rule); font-size: calc(var(--size) / var(--zoom)); line-height: 1.2; text-align: center; }
+[data-words='spaced'] .now .cell { letter-spacing: 0; }
+.now small { margin-top: -4px; font: 400 13px/1.3 var(--text); letter-spacing: 0; }
+.now .cell > img { display: block; width: 100%; height: 88px; object-fit: cover; border: 1.5px solid var(--paper); }
+.now .pair { display: flex; justify-content: center; width: 100%; height: 88px; }
+.now .pair img { width: 62%; max-width: 88px; height: 88px; margin: 0 -4.5%; object-fit: contain; }
+/* On black, dark pieces need an edge of light. */
+.film .pair img, .now .pair img { filter: drop-shadow(0 0 1px rgb(245 241 233 / 0.6)); }
+
+/* The place that is being made: its photograph through the empty canvas, out of focus. */
+.coming { position: absolute; inset: 0; object-fit: cover; }
+.coming.over { animation: tell 0.24s ease backwards; }
+#stage .ground { position: relative; }

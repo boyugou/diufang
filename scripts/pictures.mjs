@@ -59,11 +59,11 @@ async function close(page) {
   await page.evaluate(() => df.match.value.play(window.last));
 }
 
-/** Puts pictures side by side and writes them as one file. */
-async function save(name, shots, { width, gap = 0, round = 0, quality = 0.86 }) {
+/** Puts pictures side by side, in one row or in several, and writes them as one file. */
+async function save(name, shots, { width, rows = 1, gap = 0, round = 0, quality = 0.86 }) {
   const page = await browser.newPage();
   const url = await page.evaluate(
-    async ({ shots, width, gap, round, quality }) => {
+    async ({ shots, width, rows, gap, round, quality }) => {
       const all = await Promise.all(
         shots.map(async (b) => {
           const i = new Image();
@@ -72,23 +72,27 @@ async function save(name, shots, { width, gap = 0, round = 0, quality = 0.86 }) 
           return i;
         }),
       );
-      const each = (width - gap * (all.length - 1)) / all.length;
+      const row = all.length / rows;
+      const each = (width - gap * (row - 1)) / row;
+      const high = Math.round((each * all[0].height) / all[0].width);
       const c = document.createElement('canvas');
       c.width = width;
-      c.height = Math.round((each * all[0].height) / all[0].width);
+      c.height = high * rows + gap * (rows - 1);
       const g = c.getContext('2d', { alpha: round > 0 || gap > 0 });
       g.imageSmoothingQuality = 'high';
       all.forEach((i, n) => {
+        const x = (n % row) * (each + gap);
+        const y = Math.floor(n / row) * (high + gap);
         g.save();
         g.beginPath();
-        g.roundRect(n * (each + gap), 0, each, c.height, round);
+        g.roundRect(x, y, each, high, round);
         g.clip();
-        g.drawImage(i, n * (each + gap), 0, each, c.height);
+        g.drawImage(i, x, y, each, high);
         g.restore();
       });
       return c.toDataURL('image/webp', quality);
     },
-    { shots: shots.map((b) => b.toString('base64')), width, gap, round, quality },
+    { shots: shots.map((b) => b.toString('base64')), width, rows, gap, round, quality },
   );
   const bytes = Buffer.from(url.split(',')[1], 'base64');
   writeFileSync(join(docs, name), bytes);
@@ -136,9 +140,21 @@ for (const lang of langs) {
   await day.close();
 }
 
-// The same moment on every ground, with the interface out of the way.
+// The same moment in every place, with the interface out of the way.
+const PAIRS = [
+  ['loess', 'stone'],
+  ['wheat', 'corn'],
+  ['slate', 'yunzi'],
+  ['brick', 'cap'],
+  ['shore', 'coin'],
+  ['rain', 'pit'],
+  ['snow', 'date'],
+  ['kang', 'jade'],
+  ['lamp', 'reed'],
+  ['lantern', 'date'],
+];
 const grounds = [];
-for (const [scene, pieces] of [['loess', 'stone'], ['snow', 'date'], ['slate', 'yunzi'], ['brick', 'pit'], ['lamp', 'stone']]) {
+for (const [scene, pieces] of PAIRS) {
   const page = await open([480, 760], 'zh', { scene, pieces }, '');
   await close(page);
   await page.addStyleTag({ content: '.ui { visibility: hidden; }' });
@@ -146,7 +162,7 @@ for (const [scene, pieces] of [['loess', 'stone'], ['snow', 'date'], ['slate', '
   grounds.push(await calm(page));
   await page.close();
 }
-await save('grounds.webp', grounds, { width: 1600, gap: 0 });
+await save('grounds.webp', grounds, { width: 1600, rows: 2 });
 
 await browser.close();
 await server.close();

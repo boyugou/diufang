@@ -10,7 +10,7 @@ import { isUnplayed, NotationError, pack, replay, turnsOf, unpack, write, type G
 import { Review, type Knot } from '../game/review';
 import { choice, newId, records, remark, remarkOn, remember, settings, type Draft, type GameRecord, type Setup } from '../game/store';
 import { ai, desk, furnish, lay, stage, startMatch, still, table, takeUp, waits } from '../game/world';
-import { joint, L, lang, percent, same, tr, type Text } from '../i18n';
+import { chinese, joint, L, listed, percent, same, tr, type Text } from '../i18n';
 import { linkTo } from '../net/share';
 import { canFile, canShare } from '../wechat';
 import { useNames, useView } from './app';
@@ -61,7 +61,7 @@ export const useGameCard = (page: 'position' | 'review' | 'rubbing', id: string,
 /** Opens on any device. Null in a file and in the Android app, whose addresses mean nothing elsewhere. */
 export const gameLink = (g: Game) => linkTo(pageOf(g));
 /** The notation has words of its own, in Chinese and English, by which any copy of the game can read it. */
-const textOf = (g: Game | GameRecord) => write(desk, 'id' in g ? { ...g, remark: remarkOn(g.id) } : g, lang.value === 'zh' ? 'zh' : 'en');
+const textOf = (g: Game | GameRecord) => write(desk, 'id' in g ? { ...g, remark: remarkOn(g.id) } : g, chinese() ? 'zh' : 'en');
 
 export const copyText = (g: Game) => copy(textOf(g));
 
@@ -257,22 +257,23 @@ function deed({ review: { steps, turns, game } }: Walk, k: number): string {
   const [first, ...rest] = steps.slice(from, to);
   const at = (a: number) => pointName(toOf(a), rule);
   const taking = kindOf(first.action) === TAKE && !first.yielding;
-  const taken = (taking ? [first, ...rest] : rest).map((s) => same(at(s.action)));
+  const taken = (taking ? [first, ...rest] : rest).filter((s) => !s.yielding).map((s) => same(at(s.action)));
   const values = { k, who: called(setupOf(game).seats, side), point: at(first.action), from: pointName(fromOf(first.action), rule), points: taken };
   const made = !taking && kindOf(first.action) !== TAKE && madeText(first.effect, rule);
-  return [
+  // Whoever has shut the other side in lifts stones of their own, in the same turn.
+  const own = [first, ...rest].filter((s) => s.yielding).map((s) => same(at(s.action)));
+  const given = own.length > 0 && L('第 {k} 手，{who}让出 {point}', 'Turn {k}, {who}: {point} given up', { ...values, point: listed(own, 'and') });
+  if (given && first.yielding) return given;
+  const done = [
     taking
       ? L('第 {k} 手，{who}掐 {points}', 'Turn {k}, {who}: {points, and} {n, plural, one {comes} other {come}} off', { ...values, n: taken.length })
-      : kindOf(first.action) === TAKE
-        ? L('第 {k} 手，{who}让出 {point}', 'Turn {k}, {who}: {point} given up', values)
-        : kindOf(first.action) === MOVE
-          ? L('第 {k} 手，{who} {from} 走到 {point}', 'Turn {k}, {who}: {from} to {point}', values)
-          : L('第 {k} 手，{who}丢在 {point}', 'Turn {k}, {who}: {point}', values),
+      : kindOf(first.action) === MOVE
+        ? L('第 {k} 手，{who} {from} 走到 {point}', 'Turn {k}, {who}: {from} to {point}', values)
+        : L('第 {k} 手，{who}丢在 {point}', 'Turn {k}, {who}: {point}', values),
     made && tr(made),
     !taking && taken.length > 0 && L('掐 {points}', '{points, and} {n, plural, one {comes} other {come}} off', { points: taken, n: taken.length }),
-  ]
-    .filter(Boolean)
-    .join(joint('，', ', '));
+  ];
+  return [done.filter(Boolean).join(joint('，', ', ')), given].filter(Boolean).join(joint('。', '. '));
 }
 
 /** Two big words for what went wrong. In the display face 一 is nothing but a dash, so they do without it. */

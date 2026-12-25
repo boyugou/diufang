@@ -51,7 +51,7 @@
 .said[data-side='far'] { left: 0; top: 74px; }
 .said[data-side='near'] { right: 0; bottom: 76px; }
 
-.phrases { position: absolute; right: -9px; bottom: calc(100% + 18px); z-index: 4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(420px, calc(100vw - 24px)); animation: appear 0.2s var(--out) backwards; }
+.phrases { position: absolute; right: -9px; bottom: calc(100% + 18px); z-index: 4; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(420px, calc(var(--wide) - 24px)); animation: appear 0.2s var(--out) backwards; }
 .phrases .cell { justify-content: flex-start; min-height: 46px; border-top: 1px solid var(--rule); }
 .phrases .cell:nth-child(-n + 2) { border-top: 0; }
 .phrases .cell:nth-child(even) { border-left: 1px solid var(--rule); }
@@ -102,8 +102,9 @@
   .panel.coded { width: 70vw; }
   .coded .scroll { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: min-content; column-gap: 22px; }
   .coded .scroll > * { grid-column: 1; }
-  /* Whole, above the fade at the lower edge: 205 px are taken by what lies over and under it. */
-  .code { width: clamp(128px, 100vh - 205px, 51vh); width: clamp(128px, 100dvh - 205px, 51vh); max-width: none; grid-column: 2 !important; grid-row: 1 / span 9; }
+  /* Whole, above the fade at the lower edge: 205 px are taken by what lies over and under it. In a window that is hardly
+     wider than high it leaves room for the words beside it. */
+  .code { width: clamp(128px, 100vh - 205px, min(51vh, 30vw)); width: clamp(128px, 100dvh - 205px, min(51vh, 30vw)); max-width: none; grid-column: 2 !important; grid-row: 1 / span 9; }
   [data-words='spaced'] .meet > footer .seal { padding: 0 4px; font-size: calc(20px / var(--zoom)); }
   .meet h2 { font-size: 22px; }
 }

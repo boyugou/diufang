@@ -226,8 +226,8 @@ export const LORE: Partial<Record<string, Lore>> = {
   shiwufang: {
     story: [
       t(
-        '横竖各十五道，两百二十五个点，一家一百一十来个子，是这里头最大的盘。关中的志书我们翻了近八十本，最大的写到十三道，十五道的一本也没有。是会下的乡党捎话来说：他们那搭丢的就是这么大。',
-        'Fifteen lines each way, 225 points and well over a hundred stones a side: the largest board here. We went through nearly eighty gazetteers of Guanzhong, and not one of them goes beyond thirteen lines. We have this size from people who play it: where they come from, they say, the board is that large.',
+        '横竖各十五道，两百二十五个点，一家一百一十来个子，是这里头最大的盘。陕西各市各县的志书我们翻了一百六十二本，最大的写到十三道，十五道的一本也没有。是会下的乡党捎话来说：他们那搭丢的就是这么大。',
+        'Fifteen lines each way, 225 points and well over a hundred stones a side: the largest board here. We went through the gazetteers of Shaanxi’s cities and counties, 162 volumes, and not one of them goes beyond thirteen lines. We have this size from people who play it: where they come from, they say, the board is that large.',
       ),
       t(
         '大盘倒是有记载。《乾县志》数丢方的名目，七方、九方，还有十一方、十三方，后头这两样就叫“大方”。礼泉也下十三方，《宝鸡县志》里还有“十二大方”。',

@@ -1,12 +1,8 @@
 import type { Words } from '../src/i18n';
 import { languageOf, type Script } from '../src/languages';
-import game from '../src/texts/ru.json';
-import en from './texts/en';
-import ru from './texts/ru';
-import zh from './texts/zh';
+import { gameOf, textsOf, type Texts } from './texts';
 
-/** What a language has to say: the same keys as the Chinese, in which everything is written first. */
-export type Texts = typeof zh;
+export type { Texts };
 
 export interface Language {
   /** as the game calls it, in `Text` and in the store of the browser */
@@ -37,7 +33,7 @@ const from = (code: Language['code']) => (({ tag, name, dense, script }) => ({ c
  * stands at the root, and is what search engines show to everybody else.
  */
 export const LANGUAGES: Language[] = [
-  { ...from('zh'), path: '', locale: 'zh_CN', texts: zh },
-  { ...from('en'), path: 'en/', locale: 'en_US', texts: en },
-  { ...from('ru'), path: 'ru/', locale: 'ru_RU', texts: ru, words: game },
+  { ...from('zh'), path: '', locale: 'zh_CN', texts: textsOf('zh')! },
+  { ...from('en'), path: 'en/', locale: 'en_US', texts: textsOf('en')! },
+  { ...from('ru'), path: 'ru/', locale: 'ru_RU', texts: textsOf('ru')!, words: gameOf('ru') },
 ];

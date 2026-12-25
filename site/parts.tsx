@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { fill, lang } from '../src/i18n';
 import { together } from './render';
 import { LANGUAGES, Photo, file, page, play, say, spoken, t, to, up, type ShotName } from './site';
 
@@ -36,6 +37,8 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
         <meta name="description" content={about} />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content={open ? '#8d7455' : '#15120f'} />
+        {/* Some browsers darken a page by themselves. The writing would turn white, and the paper, being a picture, stay as it is. */}
+        <meta name="color-scheme" content="only light" />
         <meta name="format-detection" content="telephone=no" />
         {lost && <meta name="robots" content="noindex" />}
         {!lost && <link rel="canonical" href={address()} />}
@@ -107,6 +110,8 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
   );
 }
 
+/** All of them are under the SIL Open Font License. */
+const FONTS = ['ZCOOL XiaoWei', 'Ma Shan Zheng', 'Noto Sans SC', 'Philosopher', 'Source Sans 3'];
 function Foot() {
   const { site, language, path, lost } = page();
   const { footer, pages, play: start, menu } = t();
@@ -135,7 +140,7 @@ function Foot() {
         </nav>
         <div class="small">
           <p>{say(footer.tell)}</p>
-          <p>{say(footer.source)}</p>
+          <p>{say(fill(footer.source, { fonts: FONTS }, lang.value))}</p>
           <p>{footer.pictures}</p>
         </div>
         <ul class="d" id="languages">

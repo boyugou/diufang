@@ -1,0 +1,6 @@
+CFBundleName = "Diufang";
+CFBundleDisplayName = "Diufang";
+NSHumanReadableCopyright = "Cod sursă deschis, licență Apache 2.0";
+NSCameraUsageDescription = "Ca să scanezi codul de pe ecranul prietenului. În loc de asta, poți lipi textul pe care ți-⁠l trimite.";
+NSLocalNetworkUsageDescription = "Ca să joci cu un prieten pe același Wi-⁠Fi. Cele două dispozitive vorbesc direct între ele.";
+NSPhotoLibraryAddUsageDescription = "Ca să salvezi estampa partidei în pozele tale. La celelalte poze nu se uită.";

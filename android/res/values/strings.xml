@@ -2,4 +2,9 @@
 <resources>
   <string name="name">Diufang</string>
   <string name="save">Save to phone</string>
+  <string name="missing">Diufang draws its board with “%1$s”. It is not on this phone, or it is being updated right now. Try again in a moment. If that does not help, install it from your app store.</string>
+  <string name="outdated">Diufang draws its board with “%1$s”, which is already on your phone. Version %2$s is too old for that; it takes %3$s or newer. Update it in your app store or, if it is not there, update the phone’s system. Then open the game again.</string>
+  <string name="graphics">The ground and the stones are drawn in 3D with OpenGL ES 3.0, which the graphics chip of this phone does not have. The game needs a newer phone.</string>
+  <string name="broken">The game did not start. Close it and open it again. If that does not help, restart the phone, or update “%1$s” in your app store.</string>
+  <string name="update">Update</string>
 </resources>

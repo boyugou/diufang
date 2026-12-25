@@ -1,0 +1,6 @@
+CFBundleName = "Дю фон";
+CFBundleDisplayName = "Дю фон";
+NSHumanReadableCopyright = "Ашық код, Apache лицензиясы 2.0";
+NSCameraUsageDescription = "Досыңның экранындағы кодты оқу үшін. Оның орнына ол жіберген мәтінді қоюға да болады.";
+NSLocalNetworkUsageDescription = "Бір Wi-⁠Fi желісіндегі доспен ойнау үшін. Екі құрылғы бір-бірімен тікелей байланысады.";
+NSPhotoLibraryAddUsageDescription = "Ойыныңның тас бедерін суреттеріңе сақтау үшін.";
