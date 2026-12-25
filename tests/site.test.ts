@@ -14,6 +14,7 @@ import { assets, drawn, HOME, lists, pages, printed } from '../site/make';
 const { files, names } = await assets();
 const site = pages(names, { html: 5.6e6, apk: null });
 const withApp = pages(names, { html: 5.6e6, apk: 3e6 });
+const sheets = drawn(names);
 /** What `npm run site` puts next to the pages. */
 const taken = ['diufang.html', 'diufang.apk', ...printed().values()];
 const text = (name: string) => site.get(name)!.html;
@@ -175,8 +176,7 @@ describe('the website', () => {
       }
     }
     // Each comes from a page of its own.
-    const pages = drawn(names);
-    for (const file of printed().keys()) expect(pages.get(file.split('.')[0])!.kinds).toContain(file.split('.')[1]);
+    for (const file of printed().keys()) expect(sheets.get(file.split('.')[0])!.kinds).toContain(file.split('.')[1]);
   });
 
   it('has a page for every set of rules, which opens that set in the game and says where it comes from', () => {
@@ -215,12 +215,13 @@ describe('the website', () => {
   });
 
   it('has every character in its fonts', () => {
-    const has: Record<string, string> = { ...covered(), names: [...charactersOf('src/assets/fonts/names.woff2')].map((c) => String.fromCodePoint(c)).join('') };
-    const all = [...withApp.values(), ...site.values(), ...drawn(names).values()];
+    const names = ['names', 'names.arabic', 'names.devanagari'].flatMap((f) => [...charactersOf(`src/assets/fonts/${f}.woff2`)]);
+    const has: Record<string, string> = { ...covered(), names: String.fromCodePoint(...names) };
+    const all = [...withApp.values(), ...site.values(), ...sheets.values()];
     for (const face of new Set(all.flatMap((p) => Object.keys(p.faces)))) {
-      // The two that a script has for itself hold whole words of it. A sign that they do not have comes from the first two, like what is Chinese.
+      // The two that a script has for itself hold whole words of it. A sign that they do not have comes from the first two, like what is Chinese, and three letters of Dungan words from where the names of the languages are.
       const own = /^(?:(\w+)-)?(display|sans)$/.exec(face);
-      const from = own ? [...(own[1] ? filesOf(own[2] as Kind, own[1] as 'latin') : []), ...filesOf(own[2] as Kind).filter((f) => !own[1] || /-(?:letters|quoted)$/.test(f))] : [face];
+      const from = own ? [...(own[1] ? filesOf(own[2] as Kind, own[1] as 'latin') : []), ...filesOf(own[2] as Kind).filter((f) => !own[1] || /-(?:letters|quoted)$/.test(f)), ...(own[2] === 'sans' ? ['names'] : [])] : [face];
       expect(from.length, face).toBeGreaterThan(0);
       const missing = new Set(all.flatMap((p) => [...(p.faces[face] ?? [])]).filter((c) => c > ' ' && c !== '\u00a0' && !from.some((file) => has[file].includes(c))));
       expect([...missing].join(''), `${face}: run npm run site:fonts`).toBe('');

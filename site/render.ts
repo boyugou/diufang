@@ -11,8 +11,8 @@ const quoted = (s: string) => safe(s).replace(/"/g, '&quot;');
 const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length;
 const flat = (x: ComponentChildren): ComponentChildren[] => (Array.isArray(x) ? x.flatMap(flat) : x === null || x === undefined || typeof x === 'boolean' || x === '' ? [] : [x]);
 const INLINE = /^(a|b|em|i|span)$/;
-/** Whether a text ends in Chinese. English ones may well have Chinese words in them. */
-const CHINESE = /(?:[\u4e00-\u9fff][^\p{L}\p{N}]*|[。？！）》])$/u;
+/** Whether a text ends in Chinese or Japanese. English ones may well have Chinese words in them. */
+const CHINESE = /(?:[\u3040-\u30ff\u4e00-\u9fff][^\p{L}\p{N}]*|[。？！）》])$/u;
 const WORDS = new Intl.Segmenter('zh', { granularity: 'word' });
 
 /**
@@ -68,24 +68,52 @@ export function together(children: ComponentChildren): ComponentChildren {
 const WORD = /(\([\u4e00-\u9fff]+[ \u00a0][a-z\u00e0-\u01dc \u00a0]+\)|[\u4e00-\u9fff]+(?:[ \u00a0]\([a-z\u00e0-\u01dc \u00a0]+\))?)/;
 const CHINA = 'zh-CN';
 const chinese = (words: string) => words.split(/([\u4e00-\u9fff]+)/).map((part, i) => (i % 2 ? h('span', { lang: CHINA }, part) : part));
+/** In Chinese and Japanese the reading stands in the smaller of the two faces, which has its accents. */
+const READING = /((?:[a-z]*[\u00e0-\u01dc][a-z\u00e0-\u01dc]*[ \u00a0]?)+)/;
+const readings = (text: string) => text.split(READING).map((part, i) => (i % 2 ? h('span', { class: 's' }, part) : part));
 const foreign = (text: string) => text.split(WORD).map((part, i) => (i % 2 ? (/[a-z]/.test(part) ? h('span', { class: 's gloss' }, chinese(part)) : chinese(part)) : part));
 
-/** Where a printed book does not end a line, by the language of the text. The texts are written without a thought of it. */
-const CLOSE: Record<string, [RegExp, string][]> = {
-  ru: [
-    // With this the game keeps a word such as кто-то whole. A page does so below, in WHOLE, and needs no font to know it.
-    [/\u2060/g, ''],
-    // A dash and the particles же, ли and бы stay with what is before them.
-    [/ (?=—|(?:же|ли|бы)(?!\p{L}))/gu, '\u00a0'],
-    // Short prepositions and conjunctions stay with what comes after them, be it a link, and a number with what is counted.
-    [/(?<![\p{L}\p{N}])([аивкосу]|во|да|до|за|из|ко|на|не|ни|но|об|от|по|со|с\.|\d+) (?=[\p{L}\p{N}«„]|$)/giu, '$1\u00a0'],
-    [/(\d) × (?=\d)/g, '$1\u00a0×\u00a0'],
+/** What stays with the word before it, or after it, where a printed book does not end a line. The texts are written without a thought of it. */
+const STAY = '\u00a0';
+type Rule = [what: RegExp, by: string];
+const EVERYWHERE: Rule[] = [
+  // The fonts have one space that does not break, and French asks for a narrower one here and there.
+  [/\u202f/g, STAY],
+  // No line begins with a dash, and none ends with a number whose thing stands in the next one.
+  [/ (?=[—–](?![\p{L}\p{N}]))/gu, STAY],
+  [/(?<![\p{L}\p{N}])(\d+(?:[.,]\d+)?) (?=\p{L})/gu, `$1${STAY}`],
+  [/(\d) × (?=\d)/g, `$1${STAY}×${STAY}`],
+];
+/** Short words that lead to the next one, be it a link: a preposition, or «and». */
+const leading = (words: string): Rule => [new RegExp(`(?<![\\p{L}\\p{N}])(${words}) (?=[\\p{L}\\p{N}«„“]|$)`, 'giu'), `$1${STAY}`];
+const CLOSE: Record<string, Rule[]> = {
+  // The particles же, ли and бы stay with what is before them.
+  ru: [[/ (?=(?:же|ли|бы)(?!\p{L}))/gu, STAY], leading('[аивкосу]|во|да|до|за|из|ко|на|не|ни|но|об|от|по|со|с\\.')],
+  uk: [[/ (?=(?:же?|чи|би?)(?!\p{L}))/gu, STAY], leading('[аівузйо]|до|за|із|зі|на|не|ні|об|по|та|від|під')],
+  pl: [leading('[aiouwz]')],
+  cs: [leading('[aikosuvz]')],
+  fr: [
+    [/ (?=[:;!?»])/g, STAY],
+    [/« /g, `«${STAY}`],
   ],
+  // The sign that ends a sentence, and the one that says a word twice.
+  hi: [[/ (?=[।॥])/g, STAY]],
+  th: [[/ (?=ๆ)/g, STAY]],
 };
-const close = (text: string, tongue: string) => (CLOSE[tongue] ?? []).reduce((s, [what, by]) => s.replace(what, by), text);
-/** Words that no line parts at their hyphen, because one or two letters would be left alone: кто-то, по-своему, 1870-х. */
-const WHOLE: Record<string, RegExp> = { ru: /(?<![\p{L}\p{N}-])(?:\p{L}{1,2}-[\p{L}-]+|[\p{L}\p{N}-]+-\p{L}{1,2})(?![\p{L}\p{N}-])/gu };
-const whole = (html: string, tongue: string) => (WHOLE[tongue] ? html.replace(WHOLE[tongue], '<span class="word">$&</span>') : html);
+const close = (text: string, tongue: string) => [...EVERYWHERE, ...(CLOSE[tongue.split('-')[0]] ?? [])].reduce((s, [what, by]) => s.replace(what, by), text);
+/**
+ * Words that no line parts at their hyphen: where the texts say so with a sign that nobody sees and no font has, and
+ * where one or two letters would be left alone, кто-то, по-своему, 1870-х.
+ */
+const WHOLE = /(?<![\p{L}\p{M}\p{N}-])(?:\p{L}{1,2}-[\p{L}\p{M}-]+|[\p{L}\p{M}\p{N}-]+-\p{L}{1,2}|[^\s\u00a0<>]*[-‑]\u2060[^\s\u00a0<>]*)(?![\p{L}\p{M}\p{N}-])/gu;
+const whole = (html: string) =>
+  html
+    .replace(WHOLE, '<span class="word">$&</span>')
+    .replace(/\u2060/g, '')
+    // A place where a long word may be broken after all.
+    .replace(/\u200b/g, '<wbr>');
+/** Nobody sees these. */
+const UNSEEN = /[\u00ad\u200b\u2060]/g;
 
 const dashed = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -117,9 +145,11 @@ export function render(root: VNode): Page {
     if (Array.isArray(x)) return x.map((y) => write(y, before, tongue, script)).join('');
     if (typeof x !== 'object') {
       const text = close(String(x), tongue);
-      if (!/^(?:zh|ja)/.test(tongue) && WORD.test(text)) return write(foreign(text), before, tongue, script);
-      note(text, before, script);
-      return whole(safe(text), tongue);
+      const east = /^(?:zh|ja)/.test(tongue);
+      if (!east && WORD.test(text)) return write(foreign(text), before, tongue, script);
+      if (east && before === 'display' && READING.test(text)) return write(readings(text), before, tongue, script);
+      note(text.replace(UNSEEN, ''), before, script);
+      return whole(safe(text));
     }
     const { type, props } = x as VNode<Record<string, unknown>>;
     if (type === Fragment) return write(props.children as ComponentChildren, before, tongue, script);
@@ -136,12 +166,12 @@ export function render(root: VNode): Page {
     for (const [name, value] of Object.entries(rest)) {
       if (value === false || value === null || value === undefined || name === 'key') continue;
       // What the browser writes there, and what site/client.ts does.
-      if (/^(?:placeholder|data-(?:resume|copied|hand|long|sure))$/.test(name)) note(String(value), hand, own);
+      if (/^(?:placeholder|data-(?:resume|copied|hand|long|sure))$/.test(name)) note(String(value).replace(UNSEEN, ''), hand, own);
       const text = name === 'style' && typeof value === 'object' ? Object.entries(value).map(([k, v]) => `${k.startsWith('--') ? k : dashed(k)}:${v}`).join(';') : value;
-      out += text === true ? ` ${name}` : ` ${name}="${quoted(String(text))}"`;
+      out += text === true ? ` ${name}` : ` ${name}="${quoted(String(text).replace(/[\u200b\u2060]/g, ''))}"`;
     }
     if (VOID.has(type)) return `${out}>`;
-    const inner = raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children)) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), hand, String(rest.lang ?? tongue), own);
+    const inner = raw ? (raw as { __html: string }).__html : type === 'title' ? safe(String(children).replace(UNSEEN, '')) : write(PARAGRAPH.test(type) ? together(children as ComponentChildren) : (children as ComponentChildren), hand, String(rest.lang ?? tongue), own);
     return `${out}>${inner}</${type}>`;
   };
   page.html = `<!doctype html>\n${write(root, 'sans', CHINA, '')}\n`;

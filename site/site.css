@@ -4,6 +4,10 @@
  * stands on it in ink is our commentary.
  */
 @font-face { font-family: Names; src: url(fonts/names.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Names; src: url(fonts/names.arabic.woff2) format('woff2'); font-display: swap; unicode-range: U+600-6FF; }
+@font-face { font-family: Names; src: url(fonts/names.devanagari.woff2) format('woff2'); font-display: swap; unicode-range: U+900-97F; }
+/* Three letters of Dungan words, on the pages whose own fonts do not have them. */
+@font-face { font-family: Dungan; src: url(fonts/names.woff2) format('woff2'); font-display: swap; unicode-range: U+497, U+4AF, U+4D9; }
 :root {
   --ink: #15120f;
   --white: #f5f1e9;
@@ -15,7 +19,7 @@
   --red: #d1145c;
   --red-lit: #ff6da3;
   --display: Display, 'Songti SC', 'Noto Serif SC', STSong, serif;
-  --text: Sans, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  --text: Sans, Dungan, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
   --out: cubic-bezier(0.2, 0.75, 0.2, 1);
   /* What people write themselves is set in a face that has every character. */
   --own: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
@@ -25,7 +29,7 @@
   --k: 1;
 }
 /* What these two do not have comes from a pair that every other script has for itself, with Latin letters and figures too: a whole word is always in one hand. */
-[data-script] { --display: 'Own Display', Display, Georgia, serif; --text: 'Own Sans', Sans, system-ui, sans-serif; font-family: var(--text); }
+[data-script] { --display: 'Own Display', Display, Georgia, serif; --text: 'Own Sans', Sans, Dungan, system-ui, sans-serif; font-family: var(--text); }
 * { box-sizing: border-box; }
 html { background: var(--ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: no-preference) {

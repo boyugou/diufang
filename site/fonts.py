@@ -1,15 +1,16 @@
 """Called by site/fonts.mjs: cuts the fonts named in site/fonts/fonts.json to the characters given there."""
-import json, pathlib, sys
+import json, pathlib, sys, unicodedata
+from fontTools.ttLib import TTFont
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "scripts"))
-from fonts import FEATURES, FONTS, PHILOSOPHER, SCRIPTS, compose, cut, fit, instancer, keep, lend, narrow, original, save, wide
+from fonts import FONTS, JOINED, PHILOSOPHER, SCRIPTS, WEIGHT, common, compose, cut, enter, features, fit, keep, lend, narrow, original, save, weigh, wide
 
 LIST = HERE / "fonts/fonts.json"
 
 
 def own(script, face, text, to):
-    """One of the two fonts that a script has for itself, made as the game has it. Returns what is in it, and what the original does not have."""
+    """One of the two fonts that a script has for itself, made as the game has it. Returns what is in it."""
     *paths, alphabet = SCRIPTS[script]
     path = paths[face == "sans"]
     font = original(path)
@@ -18,36 +19,45 @@ def own(script, face, text, to):
         compose(font, letters)
     if script == "japanese" and face == "display":
         lend(font, text)
+    whole = set(text)
     # The whole alphabet, so that no other word ever needs new fonts.
     if not to.stem.endswith("rest"):
-        text = "".join(sorted(set(text) | {c for c in letters if ord(c) in font.getBestCmap()}))
-    missing, opt = keep(font, text, FEATURES)
+        whole |= {c for c in letters if ord(c) in font.getBestCmap()}
+    if script in JOINED:
+        whole = {c for c in whole if not common(c)}
+        enter(font, "\u00a0", font.getBestCmap()[ord(" ")])
+    text = "".join(sorted(whole))
+    missing, opt = keep(font, text, features(script))
     if marks := wide(font, "‘’“”"):
         narrow(font, marks)
-    if face == "sans":
-        instancer.instantiateVariableFont(font, {"wght": 400}, inplace=True)
+    # Of the text the site has a single weight, which is half the size.
+    if face == "sans" or path in WEIGHT:
+        weigh(font, WEIGHT.get(path, 400))
     fit(font, path, original(FONTS[face], face))
     save(font, to, opt, text, missing)
-    return "".join(c for c in text if c not in missing), set(missing)
+    return whole - set(missing)
 
 
 files = json.loads(LIST.read_text("utf8"))
 to = lambda file: HERE / f"fonts/{file}.woff2"
-lent = {"display": set(), "sans": set()}
-for file in files:
+for file, wanted in list(files.items()):
     script, *face = file.split("-")
-    if script in SCRIPTS:
-        files[file], missing = own(script, face[0], files[file], to(file))
-        lent[face[0]] |= missing
-for face, chars in lent.items():
-    # A sign that a script does not have comes from where its Chinese words do.
-    for file in files:
-        if file.startswith(face):
-            files[file] = "".join(c for c in files[file] if c not in chars)
-    files[f"{face}-quoted"] = "".join(sorted({*files.get(f"{face}-quoted", ""), *chars}))
+    if script not in SCRIPTS:
+        continue
+    there = own(script, face[0], wanted, to(file))
+    files[file] = "".join(sorted(there))
+    # What a script does not have comes from the first fonts: its signs from where they have their letters, and the rest from where they have its Chinese words.
+    for c in set(wanted) - there:
+        chinese = unicodedata.category(c) == "Lo"
+        first = f"{face[0]}-{'quoted' if chinese else 'letters'}"
+        if chinese:
+            for part in ("front", "rest"):
+                files[f"{face[0]}-{part}"] = files.get(f"{face[0]}-{part}", "").replace(c, "")
+        files[first] = "".join(sorted({*files.get(first, ""), c}))
 for file, chars in files.items():
     face = file.split("-")[0]
     if face in FONTS:
-        # Of the text the site has a single weight, which is half the size.
         cut(face, chars, to(file), 400 if face == "sans" else None)
+        there = TTFont(to(file)).getBestCmap()
+        files[file] = "".join(c for c in chars if ord(c) in there)
 LIST.write_text(json.dumps(files, ensure_ascii=False, indent=1) + "\n", "utf8")

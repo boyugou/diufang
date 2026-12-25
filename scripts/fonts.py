@@ -182,9 +182,7 @@ def dots(font):
         for table in ("HVAR", "VVAR"):
             if table in font:
                 del font[table]
-    for table in font["cmap"].tables:
-        if table.isUnicode():
-            table.cmap[ord("⋮")] = "dots"
+    enter(font, "⋮", "dots")
 
 
 def keep(font, text, features):

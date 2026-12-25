@@ -69,7 +69,7 @@ export async function assets(): Promise<Built> {
   folder('site/pictures', 'pictures', /\.(webp|jpg)$/);
   folder('src/assets/ui', 'assets', /\.webp$/);
   folder('site/fonts', 'fonts', /\.woff2$/);
-  folder('src/assets/fonts', 'fonts', /^names\.woff2$/);
+  folder('src/assets/fonts', 'fonts', /^names\b.*\.woff2$/);
   // The same for everybody, but for the fonts in front of it. Nobody ever fetches those of another script.
   const css = readFileSync(join(root, 'site/site.css'), 'utf8');
   for (const l of LANGUAGES) {

@@ -1,14 +1,15 @@
 // The fonts of the site: files of site/fonts, cut down to the characters that stand on its pages. fonts.mjs makes them
 // and writes the list that is read here.
 //
-//   display-letters, sans-letters     a to z, figures and marks: what English is written with, and what Chinese has of it
+//   display-letters, sans-letters     a to z, figures and marks: what English is written with, and what others have of it
 //   display-quoted, sans-quoted       Chinese words that stand on the pages of other languages
 //   display-front, sans-front         what the Chinese front page needs beside these
 //   display-rest, sans-rest           the rest of the Chinese
 //   earth                             丢方, as it is carved into the ground
-//   thai-display, thai-sans           the two of every script that has some of its own, with Latin letters and figures: a
-//                                     whole word is always in one hand. Those with thousands of characters are in two
-//                                     files, thai-sans-front and thai-sans-rest
+//   greek-display, greek-sans         the two that every other script has for itself. Those with thousands of characters
+//                                     are in two files, korean-sans-front and korean-sans-rest. They have Latin letters
+//                                     and figures, too, for a whole word is always in one hand; only Arabic, Hindi and
+//                                     Thai have none, see JOINED in scripts/fonts.py
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Script } from '../src/languages';
@@ -25,7 +26,7 @@ export const filesOf = (kind: Kind, script?: Script): string[] => Object.keys(co
 export function facesFor(script?: Script): { file: string; family: string; chars: string }[] {
   const all = covered();
   const of = (family: string, files: string[]) => files.map((file) => ({ file, family, chars: all[file] }));
-  const chinese = (kind: Kind) => filesOf(kind).filter((f) => !script || f.endsWith('-quoted'));
+  const chinese = (kind: Kind) => filesOf(kind).filter((f) => !script || /-(?:letters|quoted)$/.test(f));
   return [
     ...(script ? [...of('Own Display', filesOf('display', script)), ...of('Own Sans', filesOf('sans', script))] : []),
     ...of('Display', chinese('display')),
