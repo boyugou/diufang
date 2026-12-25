@@ -913,7 +913,7 @@ main:focus { outline: 0; }
   .plaque, .slip { --white: #f5f1e9; --soft: rgb(245 241 233 / 0.74); --rule: rgb(245 241 233 / 0.22); --red-lit: #ff6da3; }
   .plaque, .slip { box-shadow: none; border-image-outset: 0; }
   .pick { box-shadow: 0 0 0 1px var(--line); }
-  .skip, .strip, .stele .cell, .says, .take .plaque, .printed, .said, .now, .foot nav, #languages, .seal, .more { display: none !important; }
+  .skip, .strip, .stele .cell, .says, .take .plaque, .printed, .said, .now, .foot nav, .foot .small, #languages, .seal, .more { display: none !important; }
 
   /* The picture on top was chosen for the window, and the paper has another shape: it keeps its own, without the stones. */
   .hero { height: auto; min-height: 0; background: none; }
