@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="save">Telefonga saqlash</string>
+  <string name="missing">Diufang taxtani “%1$s” yordamida chizadi. U bu telefonda yoʻq yoki hozir yangilanyapti. Birozdan keyin yana urinib koʻr. Yordam bermasa, uni ilovalar doʻkonidan oʻrnat.</string>
+  <string name="outdated">Diufang taxtani telefoningdagi “%1$s” yordamida chizadi. Unda hozir %2$s-versiya turibdi, bu juda eski, %3$s yoki undan yangisi kerak. Uni ilovalar doʻkonida yangila, u yerda boʻlmasa, telefon tizimini yangila. Keyin oʻyinni qaytadan och.</string>
+  <string name="graphics">Yer va toshlar uch oʻlchamli, ular OpenGL ES 3.0 yordamida chiziladi, bu telefonning grafik chipida esa u yoʻq. Oʻyin uchun yangiroq telefon kerak.</string>
+  <string name="broken">Oʻyin ochilmadi. Uni yopib, qaytadan och. Yordam bermasa, telefonni oʻchirib yoq yoki ilovalar doʻkonida “%1$s”ni yangila.</string>
+  <string name="update">Yangilash</string>
 </resources>
