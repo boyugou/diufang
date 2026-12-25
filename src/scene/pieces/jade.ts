@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Quality } from '../types';
 import { axis, drift, pick, spin, tint } from './dress';
+import { covered } from './earth';
 import { Form, type Corner } from './form';
 import { THROUGH } from './light';
 import { between, random, type Rng } from './random';
@@ -29,7 +30,7 @@ function disc(r: Rng, q: Quality, noise: Solid['at'], carved: boolean) {
   const [around, steps, under, flat] = { low: [24, 2, 2, 1], mid: [40, 3, 2, 1], high: [66, 4, 3, 3] }[q];
   const form = new Form();
   const [wide, hole] = [between(r, 0.338, 0.35), between(r, 0.108, 0.12)];
-  const [thick, lens] = [between(r, 0.109, 0.119), carved ? 0.04 : between(r, 0.08, 0.15)]; // thinner ones would go under when they are buried askew
+  const [thick, lens] = [between(r, 0.109, 0.119), carved ? 0.04 : between(r, 0.08, 0.15)];
   const [rim, lip] = [between(r, 0.016, 0.027), between(r, 0.013, 0.02)];
   const [o, slope, wedge] = [r() * 9, r() * TAU, between(r, 0.03, 0.09)];
   const rays = Array.from({ length: around }, (_, i) => {
@@ -265,6 +266,7 @@ export function discs(q: Quality): Kind {
     shape: (i) => disc(random(1500 + i), q, soft(q).at, i % 7 !== 3 && i % 3 !== 1),
     glsl: DISC,
     lit: LIGHT,
+    stiff: covered(),
     dress(seed, shape) {
       const r = random(seed * 7 + 1500);
       const green = pick(seed, GREENS);
