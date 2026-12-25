@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { Engine, kindOf, makePosition, mkMove, Phase, PLACE, TAKE, type Side } from '../src/engine/engine';
+import { Engine, kindOf, makePosition, mkMove, Phase, PLACE, TAKE, toOf, type Side } from '../src/engine/engine';
 import { presetById, PRESETS } from '../src/engine/rules';
 import { why } from '../src/game/why';
 
@@ -44,6 +44,19 @@ describe('what speaks for a move', () => {
     expect(why(e, TAKE | at(3, 1))).toEqual({ t: 'blocks' });
   });
 
+  test('taking a stone that leaves the enemy another square to complete', () => {
+    lay('11.22 11..2 ..... ...22 .2..2', { phase: Phase.Move, pending: 1 });
+    expect(why(e, TAKE | at(0, 4))).toBeNull();
+    // This one is part of the one square, and the only stone that can get to the other.
+    expect(why(e, TAKE | at(3, 3))).toEqual({ t: 'blocks' });
+  });
+
+  test('standing in the way of a stone, though not where the enemy needs it', () => {
+    lay('1..22 1...2 ....1 ..... 1..2.', { phase: Phase.Move });
+    expect(why(e, mkMove(at(1, 0), at(1, 3)))).toEqual({ t: 'blocks' });
+    expect(why(e, mkMove(at(2, 4), at(2, 3)))).toBeNull();
+  });
+
   test('nothing in particular', () => {
     lay('..... ..... ..1.. ..... 2....', {});
     expect(why(e, PLACE | at(0, 4))).toBeNull();
@@ -74,6 +87,15 @@ describe('what speaks for a move', () => {
     expect(why(e, mkMove(at(1, 1), at(1, 2)))).toEqual({ t: 'sure' });
   });
 
+  /** Where a side could complete something if it were its turn. */
+  const goals = (from: Uint8Array, who: Side) => {
+    e.load(Uint8Array.from(from, (x, i) => (i === 0 ? who : i === 2 ? 0 : x)));
+    const { phase, hand } = e.view();
+    const all = phase === Phase.Place && !hand[who] ? [] : e.actions().filter((x) => kindOf(x) !== TAKE && e.gain(x) > 0);
+    e.load(from);
+    return new Set(all.map(toOf));
+  };
+
   // What is said has to be true under all rules, and the position must be the same afterwards.
   test.each(PRESETS.map((p) => [p.id, p.engine] as const))('is true in games by the rules of %s', (_, rule) => {
     const heard = new Map<string, number>();
@@ -96,9 +118,16 @@ describe('what speaks for a move', () => {
       expect(e.save()).toEqual(here);
       heard.set(w?.t ?? 'nothing', (heard.get(w?.t ?? 'nothing') ?? 0) + 1);
       const { side } = e.view();
+      const foe = (1 - side) as Side;
+      const threats = w?.t === 'blocks' ? goals(here, foe) : new Set<number>();
       const effect = e.apply(a)!;
       if (w?.t === 'makes') expect(effect.gain).toBeGreaterThan(0);
       if (w?.t === 'blocks' || w?.t === 'soon') expect([e.view().side, e.view().pending, effect.gain]).toEqual([1 - side, 0, 0]);
+      if (w?.t === 'blocks') {
+        // Without that stone nothing can be completed. A stone of one's own stands where it was needed.
+        if (kindOf(a) === TAKE) expect([threats.size > 0, goals(e.save(), foe).size]).toEqual([true, 0]);
+        else expect([...threats]).toContain(toOf(a));
+      }
       if (w?.t === 'sure') {
         const there = e.save();
         for (const r of e.actions()) {
