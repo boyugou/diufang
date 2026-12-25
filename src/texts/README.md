@@ -50,6 +50,7 @@ npm run texts es take mine.json     hands your translations in, and says what is
 | `by` | what stands beside it, in the same order; the text itself is in `[ ]` |
 | `so` | what the English looks like once something is put into its values |
 | `=` | a button or a page that this text calls by its name. You give it the same name here |
+| `ru` | for Russian alone: how the Chinese names in it are written there |
 
 Read all of a batch before you write any of it. Then write a file anywhere outside the repository, with the key and your text for each, and hand it in with `take`:
 
@@ -123,7 +124,7 @@ npm run texts es words sdtdf8 muev     mover is also mueve, mueven, muevas
 - **The name of the game** is **Diufang**, in Latin letters, and 丢方 in languages written with Chinese characters (丟方 in Traditional Chinese). It is never translated and never changes its form. One language has a name of its own for it: in Russian it is **дю фон**, as the Dungans say, who brought it to Central Asia. That is two words with a no-break space between them, in small letters within a sentence, never declined. `src/languages.ts` says so where it is the case.
 - Chinese words that the English has, with their pinyin: “dead (死子 sǐ zǐ)” becomes “muerta (死子 sǐ zǐ)”. The tool misses them if they are gone.
 - Points and moves: c3, c3-c4, d4xc3.
-- Names of people and of places as your language writes Chinese names: Шэньси, 陝西. Where it has no way of its own, as in the English. In Japanese and in Traditional Chinese they are written with your characters: 関中, 關中.
+- Names of people and of places as your language writes Chinese names: Шэньси, 陝西. Russian does it by a fixed table, and the tool shows the result. Where your language has no way of its own, as in the English. In Japanese and in Traditional Chinese they are written with your characters: 関中, 關中.
 - three.js, Preact, Wi-Fi, WeChat, SIL Open Font License and other names of programs. Where a text says what to tap in another program (Share, Add to Home Screen), take the very words that this program shows in your language.
 
 ## Values in curly brackets

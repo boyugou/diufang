@@ -16,6 +16,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const { collect, KINDS, names } = await load('/scripts/pairs.ts');
 const { notesOn, PAGES, valueOf } = await load('/scripts/notes.ts');
 const { inOrder, read, room, samples, teach, written } = await load('/scripts/translations.ts');
+const { palladius } = await load('/scripts/palladius.ts');
 const { check, glossary, lacking, review, save, termsIn, tidy } = await load('/scripts/check.ts');
 const { isLang, languageOf, LANGUAGES } = await load('/src/languages.ts');
 const { keyOf, parse } = await load('/src/i18n.ts');
@@ -101,6 +102,7 @@ if (what === 'next') {
       last = notes;
       for (const near of e.beside.slice(0, 3)) say(`   by  ${show(near)}`);
     }
+    if (l === 'ru' && e.names.length) say(`   ru  ${e.names.map((n) => `${n} ${palladius(n)}`).join(' · ')}`);
     for (const key of e.calls) {
       const other = entries.find((x) => x.key === key);
       say(`   =   ${other.en} is ${own.get(key)?.text ? `“${own.get(key).text}” in your language` : `a text of its own, ${key}: write the same there`}`);

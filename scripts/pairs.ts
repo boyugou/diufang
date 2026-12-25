@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { keyOf, parse, type Part } from '../src/i18n';
+import { namesIn } from './palladius';
 
 export interface Entry {
   /** what it is called in the files of src/texts */
@@ -25,6 +26,8 @@ export interface Entry {
   within: string[][];
   /** the keys of other texts that this one calls by their name, such as a button to press */
   calls: string[];
+  /** the Chinese names in the English */
+  names: string[];
 }
 
 /**
@@ -307,7 +310,7 @@ export function collect(root: string): { entries: Entry[]; wrong: string[] } {
     const key = keyOf(zh, en);
     if (node) found.push({ key, en, node });
     const had = known.get(key);
-    if (!had) known.set(key, { key, zh, en, values, at: [at], kinds: [kind], beside: [], within: [], calls: [] });
+    if (!had) known.set(key, { key, zh, en, values, at: [at], kinds: [kind], beside: [], within: [], calls: [], names: [] });
     else {
       if (had.zh !== zh || had.en !== en) wrong.push(`${at}: “${zh}” would have the same key as “${had.zh}”: change one of them a little`);
       had.at.push(at);
@@ -400,7 +403,9 @@ export function collect(root: string): { entries: Entry[]; wrong: string[] } {
   const entries = [...known.values()];
   const words = new Set(entries.filter((e) => e.at[0].startsWith('src/content/glossary.ts')).map((e) => e.zh));
   const named = entries.filter((e) => e.en.length <= SHORT && !e.values && !words.has(e.zh));
+  const small = new Set(entries.flatMap((e) => seen(e.en).match(/(?<![\p{L}’])\p{Ll}+/gu) ?? []));
   for (const e of entries) {
+    e.names = namesIn(seen(e.en), small);
     const quoted = [...e.zh.matchAll(/“([^”]+)”/g)].map((m) => m[1]);
     if (quoted.length) e.calls = named.filter((n) => n !== e && quoted.includes(n.zh) && /^\p{Lu}/u.test(n.en) && e.en.includes(n.en)).map((n) => n.key);
   }
