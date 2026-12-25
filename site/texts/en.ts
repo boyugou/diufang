@@ -1,11 +1,12 @@
-import type { Texts } from '../languages';
+import type { Texts } from './index';
 
 const en: Texts = {
   name: 'Diufang',
   skip: 'Skip to the text',
   menu: 'Contents',
   play: 'Play',
-  resume: 'Play on',
+  resume: 'Resume',
+  offer: 'This page is also in English',
   pages: { how: 'How to play', rules: 'Local rules', story: 'Origins', yours: 'Tell us', take: 'Take it home' },
 
   front: {
@@ -37,7 +38,7 @@ const en: Texts = {
     },
 
     story: {
-      title: 'Where it comes from',
+      title: 'Where the game comes from',
       lead: 'Nobody can say who thought of it, or how long ago. The county gazetteers give it a few lines; the rest lives with the people who play. We have copied out what we could find, and say where each piece comes from.',
       quotes: [
         { text: 'The two squat down, and it is war', from: 'Qianxian. Xu Yingshe, 2026' },
@@ -67,7 +68,7 @@ const en: Texts = {
     },
 
     yours: {
-      title: 'How did you play it?',
+      title: 'And how did you play it?',
       text: 'Does a full line take a stone, or three? Who loses when nobody can move? What was it called in your village? Most of this was never written down. If you have played it, you know. One sentence is enough.',
       link: 'Tell us',
       picture: 'At night, an oil lamp lights the board on the ground. Peanut shells lie beside it.',
@@ -180,7 +181,7 @@ const en: Texts = {
       dabian: 'A board of five lines by five drawn in the snow. One red date holds the centre and four more hold the points diagonal to it, all inside a red thread. Three ginkgo nuts are ringed to be taken.',
     },
     key: {
-      title: 'Find yours',
+      title: 'Which one is yours?',
       lead: 'How much do you remember? See which of the eleven gives the same answers.',
       none: 'None of them?',
       questions: {
@@ -287,7 +288,7 @@ const en: Texts = {
 
   footer: {
     line: 'The game belongs to everybody. Play it, and pass it on.',
-    source: 'The [source](source) is open under the [Apache-2.0](licence) licence. The typefaces are ZCOOL XiaoWei, Ma Shan Zheng, Noto Sans SC, Philosopher and Source Sans 3, all under the SIL Open Font License.',
+    source: 'The [source](source) is open under the [Apache-2.0](licence) licence. The typefaces are {fonts, and}, all under the SIL Open Font License.',
     pictures: 'The photographs were taken in the game’s own scenes. This site sets no cookies and does not count its visitors.',
     tell: 'Found a mistake? [Tell us](issues).',
   },

@@ -8,16 +8,16 @@ import { keyOf, locale, parse, type Lang, type Part } from '../src/i18n';
 import { languageOf, type Script } from '../src/languages';
 import { charactersOf, unwritten } from './letters';
 import { valueOf } from './notes';
-import { KINDS, LINK, names, seen, SHORT, shown, type Entry } from './pairs';
+import { isOfSite, KINDS, LINK, names, seen, SHORT, shown, type Entry } from './pairs';
 import { palladius } from './palladius';
-import { long, longest, room, samples, teach, wide, write, type Owns } from './translations';
+import { eachOf, isList, long, longest, room, samples, teach, wide, write, type Owns } from './translations';
 
 export interface Found {
   wrong: string[];
   odd: string[];
 }
 
-const runs = (s: string, what: RegExp) => s.match(what) ?? [];
+const runs = (s: string, what: RegExp): string[] => s.match(what) ?? [];
 const HAN = /[\u2e80-\u2fdf\u3005-\u3007\u3400-\u9fff\uf900-\ufaff]/;
 
 // ---- the values ----
@@ -26,6 +26,8 @@ const HAN = /[\u2e80-\u2fdf\u3005-\u3007\u3400-\u9fff\uf900-\ufaff]/;
 const literal = (parts: Part[]): string => parts.map((p) => (typeof p === 'string' ? p : `\u0000${Object.values(p.cases ?? {}).map(literal).join('\u0000')}\u0000`)).join('');
 /** Whether a value stands there as it is. */
 const shows = (parts: Part[], name: string): boolean => parts.some((p) => typeof p !== 'string' && (p.cases ? Object.values(p.cases).some((c) => shows(c, name)) : p.name === name));
+/** Whether a value stands everywhere as {name} and nothing else. */
+const asItIs = (parts: Part[], name: string): boolean => parts.every((p) => typeof p === 'string' || (p.name === name ? !p.capital && !p.how : Object.values(p.cases ?? {}).every((c) => asItIs(c, name))));
 /** The words that join the things of a list, where a message brings its own: {shapes, " or "}. */
 const joints = (parts: Part[]): string[] => parts.flatMap((p) => (typeof p === 'string' ? [] : [...(p.how?.startsWith('"') ? [p.how] : []), ...Object.values(p.cases ?? {}).flatMap(joints)]));
 /** A value that brings a capital letter into the middle of a sentence. */
@@ -74,6 +76,7 @@ function values(e: Entry, parts: Part[], l: Lang): Found {
       continue;
     }
     if (valueOf(e, name)?.chinese) wrong.push(`{${name}} is ${valueOf(e, name)!.what}`);
+    if (valueOf(e, name)?.plain && !asItIs(parts, name)) wrong.push(`{${name}} is put in as it is: no capital letter and no forms`);
     const known = new Set(['other', ...(had.get(name) ?? []), ...(hasZh.get(name) ?? []), ...(valueOf(e, name)?.forms ?? [])]);
     const byNumber = (form: string) => counted.get(name)?.has(form) && (/^=\d+$/.test(form) || new Intl.PluralRules(locale(l)).resolvedOptions().pluralCategories.includes(form as Intl.LDMLPluralRule));
     if (given.size && !given.has('other')) wrong.push(`{${name}} has no form \`other\``);
@@ -132,8 +135,11 @@ const HABITS: Partial<Record<Lang, [slip: RegExp, why: string][]>> = {
   es: [[/^[^¿]*\?/u, 'a question begins with ¿']],
 };
 
+/** Where the English has a number as a word. */
+const NUMBERS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+
 /** Names that stay in Latin letters everywhere. Others the Chinese has in Latin letters, too. */
-const LATIN = /^(?:Diufang|WeChat|Xiaomi|Enter|Dock|ZCOOL|XiaoWei|Noto|Sans|Shan|Zheng|SIL|Preact|three|Sohu)$/i;
+const LATIN = /^(?:Diufang|WeChat|Xiaomi|Android|iPhone|iPad|cookies?|Enter|Dock|ZCOOL|XiaoWei|Noto|Sans|Shan|Zheng|SIL|Preact|three|Sohu)$/i;
 
 const PAIRS = ['«»', '「」', '『』', '《》', '[]'];
 /** Whether every quotation mark and every bracket that is opened is closed again. */
@@ -157,6 +163,8 @@ export function check(e: Entry, text: string, l: Lang): Found {
   const wrong: string[] = [];
   const odd: string[] = [];
   const { dense, script, game } = languageOf(l);
+  /** A list of what people used has more in it where people had more. */
+  const open = e.kinds.some((k) => k === 'things' || k === 'lines');
   let [plain, zh, en] = [text, e.zh, e.en];
 
   if (e.values) {
@@ -184,7 +192,11 @@ export function check(e: Entry, text: string, l: Lang): Found {
   for (const where of leads) wrong.push(`one link to ${where} too many: the English has ${[...en.matchAll(LINK)].filter((m) => m[2] === where).length || 'none'}`);
   [plain, zh, en] = [seen(plain), seen(zh), seen(en)];
   if (/[[\]]/.test(plain) && !/[[\]]/.test(en) && !wrong.some((w) => w.includes('link'))) wrong.push('[ and ] are for links alone');
-  if (dense && e.kinds.includes('quote')) {
+  if (isList(e)) {
+    const [has, had] = [text.split(' | '), e.en.split(' | ')];
+    if (has.length !== text.split(/[|｜]/).length || has.some((x) => !x.trim())) wrong.push('between two things of the list stands one |, with a space on each side of it');
+    else if (!open && has.length !== had.length) wrong.push(`this list has ${has.length} things, and the English has ${had.length}`);
+  } else if (dense && e.kinds.includes('quote')) {
     const long = columns(plain).find((c) => c.length > COLUMN);
     if (long) odd.push(`it stands upright, in columns of ${COLUMN} characters at most, and “${long}” has ${long.length}. A new one begins after every comma, or, if there is any |, only there`);
   } else if (plain.includes('|') && !en.includes('|')) wrong.push('the | in the Chinese only divides its columns. Leave it out');
@@ -200,14 +212,20 @@ export function check(e: Entry, text: string, l: Lang): Found {
   const mixed = runs(plain, /\p{L}+/gu).find((w) => /\p{Script=Latin}/u.test(w) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(w));
   if (mixed) wrong.push(`“${mixed}” has letters of two alphabets that look alike`);
   const breaks = (s: string) => runs(s, /\n/g).length;
+  if (e.kinds.includes('file') && /[\\/:*?<>|]/.test(plain)) wrong.push('the name of a file has none of these: \\ / : * ? < > |');
   if (breaks(text) !== breaks(e.en)) wrong.push(`the English has ${breaks(e.en)} line breaks (\\n), and this has ${breaks(text)}`);
   if (closed(en) && !closed(plain)) odd.push('a quotation mark or a bracket is opened and not closed, or closed and not opened');
   if (OPENS.includes(plain[0]) && !OPENS.includes(en[0]) && /[»“”」』]$/.test(plain) && plain.split(plain[0]).length === 2) odd.push('all of it stands in quotation marks, and the English does not. Where something is quoted, the page shows that by itself');
 
+  const saved = /diufang\.\w+/.exec(en)?.[0];
+  if (saved && !plain.includes(saved) && !(dense && /[丢丟]方\.html/.test(plain))) wrong.push(`${saved} is missing. The name of the file stays as it is`);
   for (const point of new Set(runs(dense ? zh : en, /\b[a-o]\d{1,2}(?:x[a-o]\d{1,2})*\b/g))) if (!plain.includes(point)) wrong.push(`${point} is missing`);
   const name = game ? new RegExp(game.replace(/\s/g, '\\s'), 'iu') : /Diufang|丢方|丟方/i;
   // As the name of a file it may stay as it is.
-  if (/Diufang/i.test(en) && !/^diufang/.test(en) && (!dense || /丢方/.test(zh)) && !name.test(plain)) wrong.push(`the game is called ${game ?? 'Diufang (丢方)'} here`);
+  if (/Diufang/i.test(en.replace(/^diufang|diufang\.\w+/, '')) && (!dense || /丢方/.test(zh)) && !name.test(plain))
+    // The website may well say “the game”, but not in the title of a page.
+    if (isOfSite(e) && !e.kinds.includes('tab')) odd.push(`the English has the name of the game: ${game ?? 'Diufang'}`);
+    else wrong.push(`the game is called ${game ?? 'Diufang (丢方)'} here`);
   for (const [word, what] of [[new RegExp(`(?:${HAN.source})+`, 'g'), 'Chinese'], [/\p{Script=Cyrillic}+/gu, 'Cyrillic letters']] as const) {
     if (dense && what === 'Chinese') continue;
     for (const w of new Set(runs(en, word))) if (!plain.includes(w)) wrong.push(`${w} is missing: what the English has in ${what} stays`);
@@ -239,22 +257,25 @@ export function check(e: Entry, text: string, l: Lang): Found {
   }
 
   const model = dense ? zh : en;
-  const digits = (s: string) => runs(s, /\d+/g).sort();
+  // What the English has in words may be written in figures.
+  const inWords = runs(en.toLowerCase(), /\p{L}+/gu).flatMap((w) => (NUMBERS.includes(w) ? String(NUMBERS.indexOf(w)) : []));
+  const figures = runs(en, /\d+/g);
+  const digits = (s: string) => runs(s, /\d+/g).filter((n) => figures.includes(n) || !inWords.includes(n)).sort();
   // The 1870s and 80s may be written out: the 1870s and the 1880s.
   const alike = (a: string[], b: string[]) => a.length === b.length && b.every((n) => a.includes(n) || (n.length === 2 && a.some((long) => long.length === 4 && long.endsWith(n))));
-  if (!alike(digits(plain), digits(en)) && !alike(digits(plain), digits(zh))) odd.push(`other numbers than in the English: ${digits(plain).join(' ') || 'none'} and ${digits(en).join(' ') || 'none'}`);
+  if (!open && !alike(digits(plain), digits(en)) && !alike(digits(plain), digits(zh))) odd.push(`other numbers than in the English: ${digits(plain).join(' ') || 'none'} and ${digits(en).join(' ') || 'none'}`);
   const ends = (s: string) => /([.。…:：?？!！])[”»“」』)）]*\u0000*$/.exec(s)?.[1].replace('。', '.').replace('：', ':').replace('？', '?').replace('！', '!') ?? '';
   if (ends(plain) !== ends(model) && !(ends(model) === '!' && ends(plain) === '.')) odd.push(`it ends ${ends(plain) ? `with ${ends(plain)}` : 'without a stop'}, and the ${dense ? 'Chinese' : 'English'} ${ends(model) ? `with ${ends(model)}` : 'without'}`);
 
   const [all, allEn, allZh] = [samples(e, text, l), samples(e, e.en, 'en'), samples(e, e.zh, 'zh')];
   // What begins with a number goes on with a small letter.
   const small = (s: string) => /^[^\p{L}\p{N}]*\p{Ll}/u.test(s) && !/^\P{L}*[a-o]\d/u.test(s);
-  if (/^\p{Lu}/u.test(allEn[0]) && all.some(small)) odd.push(/^[^\p{L}{]*\{/u.test(text) ? 'it begins with a small letter once something is put in: write {Who} instead of {who}' : 'the English begins with a capital letter');
+  if (/^\p{Lu}/u.test(allEn[0]) && eachOf(e, all).some(small)) odd.push(/^[^\p{L}{]*\{/u.test(text) ? 'it begins with a small letter once something is put in: write {Who} instead of {who}' : 'the English begins with a capital letter');
   if (e.kinds.includes('word') && e.en === e.en.toLowerCase() && /^\p{Lu}/u.test(text) && !/^de\b/.test(languageOf(l).tag)) odd.push('the English begins with a small letter: this goes into the middle of sentences');
 
   const most = room(e, l);
   if (most) {
-    const is = Math.ceil(long(all, l));
+    const is = Math.ceil(long(eachOf(e, all), l));
     if (is > most.all) odd.push(`too long for ${KINDS[most.kind].what}: ${is}, and there is room for about ${most.all}`);
     const word = longest(all);
     const line = dense && most.kind === 'fifth' && all.flatMap((s) => s.split('\u200b')).find((s) => long([s], l) > 3);
@@ -264,7 +285,7 @@ export function check(e: Entry, text: string, l: Lang): Found {
   const size = (s: string) => [...seen(s)].length;
   const [is, was] = [size(all[0]), size((dense ? allZh : allEn)[0])];
   const share = is / was / ((script && LENGTH[script]) ?? 1.1);
-  if (was >= (wide(l) ? 12 : 24)) {
+  if (!open && was >= (wide(l) ? 12 : 24)) {
     if (share < 0.45) odd.push(`very short: ${is} letters, and the ${dense ? 'Chinese' : 'English'} has ${was}. Is something missing?`);
     else if (share > 2) odd.push(`very long: ${is} letters, and the ${dense ? 'Chinese' : 'English'} has ${was}`);
     else if (share < 0.8 && sentences(plain) < sentences(model)) odd.push(`${sentences(plain)} of ${sentences(model)} sentences, and shorter. Is something missing?`);
@@ -388,12 +409,12 @@ export function review(entries: Entry[], own: Owns, l: Lang) {
     else for (const e of without) note(odd, e, `“${word}” is your word for ${term.zh} ${term.en}, and it is not in here`);
   }
 
-  // The chapters of a page share one row, and the longest word pays for it.
-  const chapters = there.filter((e) => e.kinds.some((k) => k === 'chapter' || k === 'part')).map((e) => ({ e, n: Math.ceil(long([own.get(e.key)!.text], l)) }));
-  for (const page of new Set(chapters.flatMap(({ e }) => e.within.flat().filter((w) => /:(?:parts|names)$/.test(w))))) {
+  // The chapters of a page share one row, and the longest word pays for it. So do the four pages of the website.
+  const chapters = there.filter((e) => e.kinds.some((k) => k === 'chapter' || k === 'part' || k === 'strip') && !e.within.flat().includes('site/around:pages.take')).map((e) => ({ e, n: Math.ceil(long([own.get(e.key)!.text], l)) }));
+  for (const page of new Set(chapters.flatMap(({ e }) => e.within.flat().filter((w) => /:(?:parts|names|pages)$/.test(w))))) {
     const row = chapters.filter(({ e }) => e.within.flat().includes(page)).sort((a, b) => b.n - a.n);
-    const [all, most] = [row.reduce((n, x) => n + x.n, 0), wide(l) ? 22 : 43];
-    if (all > most) note(odd, row[0].e, `the ${row.length} words side by side have ${all} letters together, and there is room for about ${most}`);
+    const [all, most] = [row.reduce((n, x) => n + x.n, 0), (page.startsWith('site/') ? 56 : 43) * (wide(l) ? 0.51 : 1)];
+    if (all > most) note(odd, row[0].e, `the ${row.length} words side by side have ${all} letters together, and there is room for about ${Math.ceil(most)}`);
   }
 
   // What a text calls by its name has that name, and two things have two.

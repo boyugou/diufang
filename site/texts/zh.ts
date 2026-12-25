@@ -1,12 +1,15 @@
 // Everything the site says in Chinese, apart from the rules, their stories and the glossary, which it takes from
-// src/content. The other languages have the same keys. [words](where) is a link: to a page of the site, to a place on
-// it (#where), into the game (play/where), or to one of the places that site.tsx knows by name.
+// src/content. en.ts has the same keys, and all other languages find their words by the two: see index.ts.
+// [words](where) is a link: to a page of the site, to a place on it (#where), into the game (play/where), or to one of
+// the places that site.tsx knows by name. What the pages put into a text stands in { }, as in the texts of the game.
 export default {
   name: '丢方',
   skip: '跳到正文',
   menu: '目录',
   play: '开局',
   resume: '接着下',
+  /** What somebody reads on a page in another language than that of the browser. Every language names itself. */
+  offer: '这一页也有中文的',
   pages: { how: '咋下', rules: '各地的下法', story: '来历', yours: '你们那搭咋下', take: '带回家' },
 
   front: {
@@ -292,7 +295,7 @@ export default {
 
   footer: {
     line: '丢方是大家的，随便下，随便传。',
-    source: '[源代码](source)按 [Apache-2.0](licence) 许可公开。字体是 ZCOOL XiaoWei、Ma Shan Zheng、Noto Sans SC、Philosopher 和 Source Sans 3，都是 SIL Open Font License。',
+    source: '[源代码](source)按 [Apache-2.0](licence) 许可公开。字体是 {fonts}，都是 SIL Open Font License。',
     pictures: '照片是在游戏自己的场景里拍的。这个网站不用 Cookie，也不统计谁来过。',
     tell: '哪里写错了，[告诉我们](issues)。',
   },

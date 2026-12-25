@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { fill, lang } from '../src/i18n';
 import { together } from './render';
 import { LANGUAGES, Photo, file, page, play, say, spoken, t, to, up, type ShotName } from './site';
 
@@ -107,6 +108,8 @@ export function Shell({ title, about, open, early, data, css, children }: Head) 
   );
 }
 
+/** All of them are under the SIL Open Font License. */
+const FONTS = ['ZCOOL XiaoWei', 'Ma Shan Zheng', 'Noto Sans SC', 'Philosopher', 'Source Sans 3'];
 function Foot() {
   const { site, language, path, lost } = page();
   const { footer, pages, play: start, menu } = t();
@@ -135,7 +138,7 @@ function Foot() {
         </nav>
         <div class="small">
           <p>{say(footer.tell)}</p>
-          <p>{say(footer.source)}</p>
+          <p>{say(fill(footer.source, { fonts: FONTS }, lang.value))}</p>
           <p>{footer.pictures}</p>
         </div>
         <ul class="d" id="languages">

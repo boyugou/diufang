@@ -1,10 +1,11 @@
-// `npm run texts`: the texts of the game in all its languages. src/texts/README.md is about translating them.
+// `npm run texts`: the texts of the game and of its website in all languages. src/texts/README.md is about translating them.
 //
 //   npm run texts                          how far every language is, and what is wrong in the source
 //   npm run texts update                   after texts have changed in the source: brings the files of all languages in line,
 //                                          and those of the apps for iPhone, Mac and Android
 //   npm run texts es                       what is missing, wrong or odd in one language
-//   npm run texts es next [40] [lessons]   the next texts to translate, from files with this in their name
+//   npm run texts es next [40] [lessons]   the next texts to translate, from files with this in their name. Those of the
+//                                          website come last, and have the name site
 //   npm run texts es take file.json        takes in translations, { "key": "text" }, and says what is wrong with them
 //   npm run texts es read [lessons]        what is there already, with something in the place of every value
 //   npm run texts es words                 every word of the game: what it is, in which forms, and which texts do without
@@ -14,9 +15,9 @@ import { fileURLToPath } from 'node:url';
 import { load } from '../site/load.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const { collect, KINDS, names } = await load('/scripts/pairs.ts');
+const { collect, isOfSite, KINDS, names } = await load('/scripts/pairs.ts');
 const { notesOn, PAGES, valueOf } = await load('/scripts/notes.ts');
-const { inOrder, read, room, samples, teach, written } = await load('/scripts/translations.ts');
+const { inOrder, onSite, read, room, samples, teach, written } = await load('/scripts/translations.ts');
 const { palladius } = await load('/scripts/palladius.ts');
 const { check, glossary, lacking, review, save, termsIn, tidy } = await load('/scripts/check.ts');
 const { writeApps } = await load('/scripts/apps.ts');
@@ -25,6 +26,8 @@ const { keyOf, parse } = await load('/src/i18n.ts');
 const { TERMS } = await load('/src/content/glossary.ts');
 
 const { entries, wrong } = collect(root);
+const site = entries.filter(isOfSite);
+const game = entries.length - site.length;
 const [first, what, ...rest] = process.argv.slice(2);
 const say = (...lines) => console.log(lines.join('\n'));
 const fail = (why) => {
@@ -36,7 +39,7 @@ const show = (s) => s.replace(/\n/g, '\\n');
 const problems = (list, own) => list.map(([e, why]) => `${e.key}  ${show(e.en)}\n   =    ${show(own.get(e.key).text)}\n${why.map((w) => `        ${w}`).join('\n')}`);
 
 if (!first) {
-  say(...wrong, `${entries.length} texts in Chinese and English${wrong.length ? `, ${wrong.length} to be repaired` : ''}`);
+  say(...wrong, `${game} texts of the game and ${site.length} of the website in Chinese and English${wrong.length ? `, ${wrong.length} to be repaired` : ''}`);
   for (const { id, name } of LANGUAGES) {
     if (id === 'zh' || id === 'en') continue;
     if (!written(root).includes(id)) {
@@ -46,9 +49,12 @@ if (!first) {
     const own = read(root, id);
     const { missing, wrong: bad, odd, gone } = review(entries, own, id);
     const without = lacking(root, id, entries, own);
+    const more = missing.filter(isOfSite).length;
+    // A language without a file for the website has no pages there, and that is no news.
+    const pages = onSite(root, id);
     say(
-      `${id}  ${name}: ${entries.length - missing.length} of ${entries.length}` +
-        [[missing.length, 'missing'], [bad.length, 'wrong'], [odd.length, 'to be looked at'], [gone, 'no longer in the game']].map(([n, is]) => (n ? `, ${n} ${is}` : '')).join('') +
+      `${id}  ${name}: ${game - missing.length + more} of ${game}, ${pages ? `${site.length - more} of ${site.length} on the website` : 'none on the website yet'}` +
+        [[missing.length - (pages ? 0 : more), 'missing'], [bad.length, 'wrong'], [odd.length, 'to be looked at'], [gone, 'no longer there']].map(([n, is]) => (n ? `, ${n} ${is}` : '')).join('') +
         (without ? `. The fonts lack ${without}: npm run fonts` : ''),
     );
     if (bad.length) wrong.push(id);
@@ -75,8 +81,17 @@ if (!what) {
   const { missing, wrong: bad, odd, gone } = review(entries, own, l);
   if (odd.length) say(`To be looked at. These may be right as they are:`, '', ...problems(odd, own), '');
   if (bad.length) say(`Wrong. npm test fails until they are right:`, '', ...problems(bad, own), '');
-  say(`${name}: ${entries.length - missing.length} of ${entries.length}, ${missing.length} missing, ${bad.length} wrong, ${odd.length} to be looked at${gone ? `, ${gone} no longer in the game (npm run texts update)` : ''}`);
+  say(`${name}: ${entries.length - missing.length} of ${entries.length}, ${missing.length} missing, ${bad.length} wrong, ${odd.length} to be looked at${gone ? `, ${gone} no longer there (npm run texts update)` : ''}`);
   process.exit(bad.length ? 1 : 0);
+}
+
+/** What the game says in almost the same words as a text of the website, and how it writes the names in it: whoever comes from one to the other knows them again. */
+function alike(e) {
+  const known = entries.filter((x) => !isOfSite(x) && fileOf(x) !== 'src/content/glossary.ts' && own.get(x.key)?.text);
+  const same = known.filter((x) => x.zh === e.zh || (e.zh.length > 8 && x.zh.includes(e.zh))).slice(0, 3);
+  const pinyin = !script || script === 'latin' || script === 'vietnamese' || l === 'ru';
+  const named = (pinyin ? [] : e.names).flatMap((n) => known.filter((x) => x.names.includes(n) && x.en.length <= 60).sort((a, b) => a.en.length - b.en.length).slice(0, 1));
+  return [...new Set([...same, ...named])].slice(0, 6);
 }
 
 if (what === 'next') {
@@ -113,6 +128,7 @@ if (what === 'next') {
       const other = entries.find((x) => x.key === key);
       say(`   =   ${other.en} is ${own.get(key)?.text ? `“${own.get(key).text}” in your language` : `a text of its own, ${key}: write the same there`}`);
     }
+    if (isOfSite(e)) for (const x of alike(e)) say(`   ~   in the game: ${show(x.en)} = ${show(own.get(x.key).text)}`);
     if (e.values) {
       say(`   so  ${samples(e, e.en, 'en').slice(0, e.en.length > 120 ? 2 : 5).map(show).join(' | ')}`);
       for (const v of names(parse(e.en)).keys()) values.set(`{${v}}  ${valueOf(e, v)?.what ?? 'a value'}`, true);

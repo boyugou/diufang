@@ -1,6 +1,6 @@
 # Translating Diufang
 
-Every text of the game is written in Chinese and in English, side by side in the source. Every other language is one file in this folder: `es.json` is Spanish, `ja.json` is Japanese. This page is for whoever translates. You need nothing else: no code is changed, and the tool below tells you what is missing and what is wrong.
+Every text of the game is written in Chinese and in English, side by side in the source. Every other language is one file in this folder: `es.json` is Spanish, `ja.json` is Japanese. The website of the game has its texts beside its pages, in `site/texts`, and they come after those of the game. This page is for whoever translates. You need nothing else: no code is changed, and the tool below tells you what is missing and what is wrong.
 
 - [The game](#the-game)
 - [How to work](#how-to-work)
@@ -10,6 +10,7 @@ Every text of the game is written in Chinese and in English, side by side in the
 - [Values in curly brackets](#values-in-curly-brackets)
 - [Links and quotations](#links-and-quotations)
 - [Room](#room)
+- [The website](#the-website)
 - [Before you say that it is done](#before-you-say-that-it-is-done)
 
 ## The game
@@ -50,6 +51,7 @@ npm run texts es take mine.json     hands your translations in, and says what is
 | `by` | what stands beside it, in the same order; the text itself is in `[ ]` |
 | `so` | what the English looks like once something is put into its values |
 | `=` | a button or a page that this text calls by its name. You give it the same name here |
+| `~` | on the website: how the game says the same, or how it writes a name that is in the text. Whoever comes from one to the other should know it again |
 | `ru` | for Russian alone: how the Chinese names in it are written there |
 
 Read all of a batch before you write any of it. Then write a file anywhere outside the repository, with the key and your text for each, and hand it in with `take`:
@@ -61,7 +63,7 @@ Read all of a batch before you write any of it. Then write a file anywhere outsi
 }
 ```
 
-What is **wrong** is not taken; it says why, so repair it and hand it in again. What **looks like** a slip is taken, and you are asked to look at it once more. If it is right as it is, there is nothing to do. Then ask for the `next` ones, until nothing is missing. They come in an order that helps: first the words of the game, then what the players and the shapes are called, then the lessons, then everything else, file by file. If words of the game are there already when you begin, somebody has thought about them: keep to them.
+What is **wrong** is not taken; it says why, so repair it and hand it in again. What **looks like** a slip is taken, and you are asked to look at it once more. If it is right as it is, there is nothing to do. Then ask for the `next` ones, until nothing is missing. They come in an order that helps: first the words of the game, then what the players and the shapes are called, then the lessons, then everything else, file by file, and the website at the end. If words of the game are there already when you begin, somebody has thought about them: keep to them.
 
 - To change something later, hand in the same key again.
 - Never hand in a text that you have not understood, or English in the place of a translation. What you leave out is shown in English, and that is better than a guess. Say at the end which ones they are.
@@ -196,13 +198,24 @@ Japanese and Chinese are counted in characters, and there a word may be as long 
 
 Where nothing is said, there is room enough. A translation may then be as long as it needs to be, but the English is a good measure.
 
+## The website
+
+Whoever comes to the website has most likely never heard of the game, and will not see the English either. So these texts have to be clear by themselves. They speak like the game does, and use its words. `next` offers them once the game is complete, or at any time with `site` at the end: `npm run texts es next 40 site`. Some of them are of a kind that the game does not have:
+
+- **The title of a page** stands in the browser and in the list of a search engine. It has the name of the game in it, and the words with which people would look for such a game.
+- **What a search engine shows below the title** is cut off after about 150 letters, or 70 characters. Say first what matters most, in plain sentences.
+- **What a picture shows** is read to people who cannot see it. Say what is there, as the English does, and do not begin with “A picture of”.
+- **Several texts in one** have ` | ` between them: the answers to a question, or a few lines. Leave a space on each side of the `|`. The kind of text says whether yours are as many as in the English and in the same order, or as many as you need.
+- **What is printed on paper** has to fit on one sheet, which the English nearly fills. If you can say it in fewer letters, do.
+- **What to tap on a phone** has the name that the phone gives it in your language, to the letter. If you are not sure of one, say so when you hand your work in.
+
 ## Before you say that it is done
 
 ```
 npm run texts es                   what is missing, wrong, or has to be looked at
 npm run texts es words             whether every thing has one word
 npm run texts es read              everything you have written, with something in the place of the values
-npm run texts es read lessons      the same for one part, by the names of files that `next` shows
+npm run texts es read lessons      the same for one part, by the names of files that `next` shows; `site` is the website
 ```
 
 1. Nothing is missing and nothing is wrong. Of what is to be looked at, everything is either repaired or right as it is.

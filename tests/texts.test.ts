@@ -8,8 +8,11 @@ import { check, forms, glossary, lacking, review, save, termsIn, tidy } from '..
 import { charactersOf, unwritten } from '../scripts/letters';
 import { AROUND, NOTES, PAGES, valueOf } from '../scripts/notes';
 import { namesIn, palladius } from '../scripts/palladius';
-import { collect, LINK, names, shown, type Entry, type Kind } from '../scripts/pairs';
-import { longest, read, samples, written, type Owns } from '../scripts/translations';
+import { collect, isOfSite, LINK, names, shown, type Entry, type Kind } from '../scripts/pairs';
+import { longest, onSite, read, room, samples, written, type Owns } from '../scripts/translations';
+import { gameOf, textsOf } from '../site/texts';
+import en from '../site/texts/en';
+import zh from '../site/texts/zh';
 import { fill, keyOf, L, lang, learn, listed, named, parse, passage, percent, same, T, tr, type Lang, type Values } from '../src/i18n';
 import { isLang, isSource, LANGUAGES } from '../src/languages';
 import { num } from '../src/ui/words';
@@ -29,6 +32,9 @@ describe('the texts in the source', () => {
     expect(found('开局', 'Play')).toBe('src/ui/home.tsx');
     expect(found('{who}认输了', '{Who} resigned')).toBe('src/ui/words.ts');
     expect(found('关中七方', 'Guanzhong Seven')).toBe('rules/presets.json');
+    expect(found('跳到正文', 'Skip to the text')).toBe('site/around');
+    // What both have is the game's.
+    expect(found('学棋', 'Learn')).toBe('src/ui/home.tsx');
   });
 
   it('have forms for every number and every case', () => {
@@ -154,6 +160,7 @@ describe('a translation', () => {
     const plain = text('一人一子，先后各 13 子', 'Each places 13 stones');
     expect(odds(plain, 'Cada uno pone 13 piedras')).toBe('');
     expect(odds(plain, 'Cada uno pone 12 piedras')).toMatch('other numbers');
+    expect(odds(text('一家十三子', 'Thirteen stones each'), 'Cada uno, 13 piedras')).toBe('');
     expect(odds(plain, 'Cada uno pone 13 piedras.')).toMatch('it ends with .');
     expect(odds(plain, 'cada uno pone 13 piedras')).toMatch('capital');
     expect(odds(plain, plain.en)).toMatch('still the English');
@@ -294,6 +301,20 @@ describe('the file of a language', () => {
       expect(review(now, again, 'es').odd[0][1][0]).toMatch('“Play”');
     }));
 
+  it('has a second one for the website as soon as there is something in it', () =>
+    inFolder((folder) => {
+      mkdirSync(join(folder, 'site/texts'), { recursive: true });
+      const [skip, menu] = [text('跳到正文', 'Skip to the text', 'aloud', 'site/around:skip'), text('目录', 'Contents', 'top', 'site/around:menu')];
+      save(folder, 'es', [...all, skip, menu], own);
+      expect(onSite(folder, 'es')).toBe(false);
+      save(folder, 'es', [...all, skip, menu], new Map([...own, [skip.key, { zh: skip.zh, en: skip.en, text: 'Ir al texto' }]]));
+      expect(readFileSync(join(folder, 'site/texts/es.json'), 'utf8')).toBe(
+        `{\n  "site/around": {\n    "${skip.key}": { "zh": "跳到正文", "en": "Skip to the text", "es": "Ir al texto" },\n    "${menu.key}": { "zh": "目录", "en": "Contents", "es": "" }\n  }\n}\n`,
+      );
+      expect(readFileSync(join(folder, 'src/texts/es.json'), 'utf8')).not.toContain('Skip');
+      expect(read(folder, 'es').get(skip.key)?.text).toBe('Ir al texto');
+    }));
+
   it('writes down what is better for the lines of a page, in a file that is older than the rule as well', () =>
     inFolder((folder) => {
       const [play] = all;
@@ -318,6 +339,65 @@ describe('the apps for iPhone, Mac and Android', () => {
     const project = readFileSync(join(root, 'apple/Diufang.xcodeproj/project.pbxproj'), 'utf8');
     const known = /knownRegions = \(([^)]*)\)/.exec(project)![1].match(/[\w-]+/g);
     expect(known, 'add it to knownRegions in the project').toEqual(expect.arrayContaining(all.map(appleTag)));
+  });
+});
+
+describe('the texts of the website', () => {
+  const answers = text('不算 | 算', 'No | Yes', 'answers', 'site/rules:key.questions.slant.answers');
+  const names_ = text('丢方 | 丁方', 'diufang | dingfang', 'things', 'site/yours:questions.name.answers');
+  const wrongs = (e: Entry, own: string, l: Lang = 'es') => check(e, own, l).wrong.join('; ');
+  const odds = (e: Entry, own: string, l: Lang = 'es') => check(e, own, l).odd.join('; ');
+
+  it('are the same tree in every language', () => {
+    expect(textsOf('zh')).toBe(zh);
+    expect(textsOf('en')).toBe(en);
+    // An empty file is enough for pages, and what is missing is English.
+    const shape = (x: unknown): unknown => (Array.isArray(x) ? (typeof x[0] === 'string' ? 'texts' : x.map(shape)) : typeof x === 'object' ? Object.fromEntries(Object.entries(x!).map(([k, v]) => [k, shape(v)])) : typeof x);
+    for (const l of written(root).filter(isLang)) {
+      const own = textsOf(l);
+      expect(!!own, l).toBe(onSite(root, l));
+      if (!own) continue;
+      expect(shape(own)).toEqual(shape(zh));
+      expect(own.rules.key.questions.placed.answers).toHaveLength(zh.rules.key.questions.placed.answers.length);
+      expect(own.pages.story).toBe(Object.values(gameOf(l)!).flatMap((x) => Object.values(x)).find((x) => x.zh === '来历' && x.en === 'Origins')![l]);
+    }
+    const { name, front, yours } = textsOf('ru')!;
+    expect([name, front.lines.length, yours.said.comma, yours.questions.where.answers, yours.sheet.file]).toEqual(['Дю\u00a0фон', 3, ', ', [], 'Как у вас играли в дю фон']);
+  });
+
+  it('are asked for once, and after those of the game', () => {
+    const site = entries.filter(isOfSite);
+    expect(site.length).toBeGreaterThan(250);
+    expect(site.every((e) => !shown(e))).toBe(true);
+    expect(entries.findIndex(isOfSite)).toBe(entries.length - site.length);
+    for (const place of ['name', 'yours.said.comma']) expect(site.some((e) => e.at.some((at) => at.endsWith(`:${place}`)))).toBe(false);
+  });
+
+  it('are lists where several belong together', () => {
+    expect(wrongs(answers, 'No | Sí')).toBe('');
+    expect(wrongs(answers, 'No, sí')).toMatch('1 things, and the English has 2');
+    expect(wrongs(answers, 'No|Sí')).toMatch('with a space on each side');
+    expect(wrongs(answers, 'No | ')).toMatch('with a space on each side');
+    expect(odds(answers, 'No | sí')).toMatch('capital');
+    expect(odds(answers, 'No | Sí, y siempre, de cualquier modo y en todas partes')).toMatch('room for about 40');
+    // Here every country has its own.
+    expect(wrongs(names_, 'diufang | dingfang | tianfang')).toBe('');
+    expect(odds(names_, 'diufang | dingfang | tianfang')).toBe('');
+    expect(room(names_, 'es')).toMatchObject({ kind: 'things', all: 24 });
+  });
+
+  it('keep what is not theirs to change', () => {
+    const file = text('下载 丢方.html', 'Download diufang.html', 'button', 'site/front:take.file.link');
+    expect(wrongs(file, 'Descargar diufang.html')).toBe('');
+    expect(wrongs(file, 'diufang.html を保存', 'ja')).toBe('');
+    expect(wrongs(file, 'Descargar el juego')).toMatch('diufang.html is missing');
+    const title = text('{name}咋下', '{name}: the rules', 'tab', 'site/rules:set.title');
+    expect(wrongs(title, '{name}: las reglas')).toBe('');
+    expect(wrongs(title, '{Name}: las reglas')).toMatch('no capital letter and no forms');
+    expect(wrongs(text('丢方棋盘', 'Diufang board', 'file', 'site/how:sheet.file'), '¿Diufang?')).toMatch('the name of a file');
+    // A sentence may say “the game”, the title of a page may not.
+    expect(odds(text('丢方', 'About Diufang', 'prose', 'site/how:lead'), 'Sobre el juego')).toMatch('has the name of the game');
+    expect(wrongs(text('丢方', 'About Diufang', 'tab', 'site/how:title'), 'Sobre el juego')).toMatch('the game is called');
   });
 });
 
