@@ -622,7 +622,7 @@
     "r4su5w": { "zh": "汽水瓶盖，碎娃攒了一抽屉。一家正着放，一家反着放。这是我们添的。", "en": "Soda caps, a drawer full of them. One side lays them face up, the other face down. Our own idea, too.", "ja": "サイダーの王冠が、引き出し一つぶん。片方は表向きに、もう片方は裏向きに置きます。これも、わたしたちの思いつきです。" },
     "1t14ur4": { "zh": "开元通宝，长安城里花过的钱；青花瓷片，犁地翻出来的。这一副也是我们配的。", "en": "Kaiyuan coins, as people spent them in Tang dynasty Chang’an, and shards of blue and white that the plough turned up. Our own idea as well.", "ja": "開元通宝は、唐の長安で人々が使ったお金。染付のかけらは、畑を耕すと出てきたもの。この組み合わせも、わたしたちの思いつきです。" },
     "kozalx": { "zh": "围棋子，光溜、分明，眼花了也看得清。", "en": "The stones of Go: smooth, and easy to tell apart even for tired eyes.", "ja": "碁石は、つるつるして、はっきり見分けがつきます。目が疲れていても大丈夫です。" },
-    "138aws0": { "zh": "关中是周人的老家。他们拿圆璧敬天，拿方琮敬地。真拿玉在地上下的，怕是没有。", "en": "Guanzhong was the home of the Zhou, who honoured heaven with a round disc of jade and the earth with a square block of it. Hardly anybody will ever have played with jade on bare ground.", "ja": "関中は、周の人たちのふるさとです。周の人は、丸い玉の璧で天を、四角い玉の琮で地を祀りました。本当に玉を地面に置いて打ちた人は、まずいないでしょう。" }
+    "138aws0": { "zh": "关中是周人的老家。他们拿圆璧敬天，拿方琮敬地。真拿玉在地上下的，怕是没有。", "en": "Guanzhong was the home of the Zhou, who honoured heaven with a round disc of jade and the earth with a square block of it. Hardly anybody will ever have played with jade on bare ground.", "ja": "関中は、周の人たちのふるさとです。周の人は、丸い玉の璧で天を、四角い玉の琮で地を祀りました。本当に玉を地面に置いて打った人は、まずいないでしょう。" }
   },
   "src/content/tradition.ts": {
     "1ohp3n6": { "zh": "没人说得清。", "en": "Nobody can say.", "ja": "誰にも、​はっきりとは​言えません。" },
