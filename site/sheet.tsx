@@ -113,7 +113,7 @@ export function Sheet() {
         <header>
           <b class="earth" lang="zh-CN">丢方</b>
           {!/^\p{Script=Han}+$/u.test(name) && <i class="d">{name}</i>}
-          <p class="d">{sheet.line}</p>
+          <div class="line d">{sheet.line}</div>
         </header>
         <figure>
           <Shape cells={[5, 6, 9, 10]} />

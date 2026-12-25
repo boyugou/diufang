@@ -50,6 +50,13 @@ function troubles(size) {
     room('the head of the sheet', head.bottom - fits.top);
     room('the columns', fits.bottom - foot.top);
   } else {
+    const column = at('.beside');
+    for (const e of document.querySelectorAll('.beside .d')) {
+      const words = document.createRange();
+      words.selectNodeContents(e);
+      const { left, right } = words.getBoundingClientRect();
+      room(`“${e.textContent}” beside the board`, Math.max(column.left - left, right - column.right) - 4);
+    }
     room('what stands beside the board', beside.bottom - rules.top);
     room('the rules', rules.bottom - foot.top);
   }
