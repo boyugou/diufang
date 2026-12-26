@@ -4,6 +4,7 @@
 //                                     or diufang-<version>-own.apk if the key is not that of the released app
 //   node scripts/apk.mjs              the same from the dist/ that is there
 //   node scripts/apk.mjs --web <dir>  takes the web app from another folder
+//   node scripts/apk.mjs --verify-release <file>  checks an APK without opening the signing key
 //   node scripts/apk.mjs --debug      open to chrome://inspect; installs beside the real app, with a key of its own
 //
 // docs/android.md has the rest, above all how to look after the signing key.
@@ -34,11 +35,6 @@ function stop(...lines) {
   console.error(['', ...lines, ''].join('\n  '));
   process.exit(1);
 }
-if (!existsSync(join(web, 'index.html'))) stop(`There is no web app in ${web}.`, 'Run `npm run build` first, or `npm run apk`, which does both.');
-/** The oldest Chromium the page is built for. A phone whose WebView is older is told so, instead of being shown nothing. */
-const chrome = /['"]chrome(\d+)['"]/.exec(readFileSync(join(root, 'vite.config.ts'), 'utf8'))?.[1];
-if (!chrome) stop('build.target in vite.config.ts names no version of Chrome, so the app cannot know which phones are too old.', "It should have an entry like 'chrome86'.");
-
 // ---- the tools ----
 
 const sdk = [
@@ -71,8 +67,9 @@ function part(folder, tried, least, file) {
   }
   return join(sdk, folder, best);
 }
-const tools = part('build-tools', `${TARGET}.0.0`, 35, 'lib/d8.jar');
-const android = join(part('platforms', `android-${TARGET}`, TARGET, 'android.jar'), 'android.jar');
+const verify = process.argv.includes('--verify-release');
+const tools = part('build-tools', `${TARGET}.0.0`, 35, verify ? 'lib/apksigner.jar' : 'lib/d8.jar');
+const required = verify ? ['java'] : ['java', 'javac', 'jar', 'keytool'];
 
 const exe = process.platform === 'win32' ? '.exe' : '';
 const list = (d) => (existsSync(d) ? readdirSync(d).map((x) => join(d, x)) : []);
@@ -84,8 +81,9 @@ const jdk = [
   ...list('/Library/Java/JavaVirtualMachines').map((d) => join(d, 'Contents/Home')),
   ...list('/usr/lib/jvm'),
   '/Applications/Android Studio.app/Contents/jbr/Contents/Home',
+  ...(verify ? ['/Applications/PyCharm.app/Contents/jbr/Contents/Home'] : []),
   'C:/Program Files/Android/Android Studio/jbr',
-].find((d) => d && ['javac', 'jar', 'keytool'].every((x) => existsSync(join(d, 'bin', x + exe))) && javaIn(d) >= 17);
+].find((d) => d && required.every((x) => existsSync(join(d, 'bin', x + exe))) && javaIn(d) >= 17);
 if (!jdk) {
   stop(
     'No Java Development Kit from version 17 on was found.',
@@ -102,6 +100,29 @@ function run(tool, args, env = {}) {
   }
 }
 const java = (tool, args, env) => run(join(jdk, 'bin', tool + exe), args, env);
+
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+// Newer versions of Java print warnings about how this tool works inside, unless told that it is fine.
+const signer = [...(javaIn(jdk) >= 24 ? ['--enable-native-access=ALL-UNNAMED'] : []), '-jar', join(tools, 'lib/apksigner.jar')];
+function fingerprint(file) {
+  const certs = java('java', [...signer, 'verify', '--print-certs', file]);
+  return /Signer #1 certificate SHA-256 digest: (\w+)/.exec(certs)?.[1];
+}
+if (verify) {
+  const file = option('--verify-release');
+  if (!file || fingerprint(file) !== RELEASED) stop('The APK needs the Android release signature.');
+  const info = run(join(tools, 'aapt2' + exe), ['dump', 'badging', file]).split('\n')[0];
+  if (!info.startsWith(`package: name='${APP_ID}' `) || !info.includes(` versionName='${version}'`)) {
+    stop(`Expected ${APP_ID} ${version} in the APK.`);
+  }
+  process.exit(0);
+}
+
+const android = join(part('platforms', `android-${TARGET}`, TARGET, 'android.jar'), 'android.jar');
+if (!existsSync(join(web, 'index.html'))) stop(`There is no web app in ${web}.`, 'Run `npm run build` first, or `npm run apk`, which does both.');
+/** The oldest Chromium the page is built for. A phone whose WebView is older is told so, instead of being shown nothing. */
+const chrome = /['"]chrome(\d+)['"]/.exec(readFileSync(join(root, 'vite.config.ts'), 'utf8'))?.[1];
+if (!chrome) stop('build.target in vite.config.ts names no version of Chrome, so the app cannot know which phones are too old.', "It should have an entry like 'chrome86'.");
 
 // ---- the key ----
 
@@ -138,7 +159,6 @@ function key() {
 
 rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
-const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const [major, minor, patch] = version.split(/[.-]/).map(Number);
 const code = major * 1_000_000 + minor * 1_000 + patch;
 const id = debug ? APP_ID + '.debug' : APP_ID;
@@ -172,10 +192,8 @@ try {
 } catch {
   stop(`The signing key ${file} cannot be opened.`, 'Either the password is not the right one, or the file is damaged. Take both from the copy you keep.');
 }
-// Newer versions of Java print warnings about how this tool works inside, unless told that it is fine.
-const signer = [...(javaIn(jdk) >= 24 ? ['--enable-native-access=ALL-UNNAMED'] : []), '-jar', join(tools, 'lib/apksigner.jar')];
 java('java', [...signer, 'sign', '--ks', file, '--ks-pass', 'env:KEY_PASSWORD', '--v4-signing-enabled', 'false', '--out', at('signed.apk'), at('aligned.apk')], { KEY_PASSWORD: password });
-const print = /SHA-256 digest: (\w+)/.exec(java('java', [...signer, 'verify', '--print-certs', at('signed.apk')]))[1];
+const print = fingerprint(at('signed.apk'));
 // Under a name of its own, an app with another key does not get among the released ones by mistake.
 const kind = debug ? '-debug' : print === RELEASED ? '' : '-own';
 const apk = join(build, `diufang-${version}${kind}.apk`);

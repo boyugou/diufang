@@ -12,7 +12,7 @@ It also keeps a tradition: what is on record about the game, and where, matters 
 - `npm run wasm`: rebuild `src/engine/diufang.wasm`. Run it after any change in `engine/src`; the output is committed
 - `npm run texts`: how far the languages in `src/texts/` are. After changing interface text, `npm run texts update`
 - `npm run fonts`: re-subset the fonts. Run it after adding interface text, or new characters will fall back to a system font
-- `npm run apk`, `npm run release`: the Android app, and the folder for people who just want to play
+- Every release requires `diufang.apk`, `diufang.html` and `diufang.dmg` together. Build the signed APK and notarized DMG first. Follow [Releasing](docs/development.md#releasing) and use `npm run release -- --publish` to verify all three on the draft before publication.
 - `npm run mac`, `npm run ios`: the Apple apps, on a Mac with Xcode. [docs/apple.md](docs/apple.md) says who may publish them, and how
 - `scripts/train-all.sh [scale]`: train every network, then pack them into `src/nets/`
 

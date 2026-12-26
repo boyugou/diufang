@@ -77,15 +77,7 @@ npm run apk
 
 ### 发新版
 
-钥匙不离开你的电脑，要发布的文件也就在这台电脑上打。先把 `package.json` 里的 `version` 往上加，再跑：
-
-```bash
-npm run apk
-npm run release -- --github
-gh release create v<版本> release/diufang.html release/diufang.apk --title "丢方 Diufang <版本>" --notes-file release/notes.md
-```
-
-发布前要查啥、发布后还要做啥，[development.md](development.md#releasing) 里有全部步骤（英文）。
+带着正式签名的 APK、单文件 HTML 和经过苹果公证的 DMG，三样齐了才能发布。用保管签名钥匙的电脑运行 `npm run apk`，把 APK 交给打包的 Mac，钥匙留在原处。再按[完整发布步骤](development.md#releasing)核对三份文件并发布。
 
 ## 应用的 ID
 
@@ -191,15 +183,7 @@ The last line that `npm run apk` prints has the fingerprint of the key (SHA-256)
 
 #### Publish a new version
 
-The key never leaves your computer, so the files for downloading are made there too. Raise `version` in `package.json`, then:
-
-```bash
-npm run apk
-npm run release -- --github
-gh release create v<version> release/diufang.html release/diufang.apk --title "丢方 Diufang <version>" --notes-file release/notes.md
-```
-
-[development.md](development.md#releasing) has the whole list, with the checks before and the website after.
+Run `npm run apk` on the computer with the release key. Keep the key there and transfer the signed APK to the Mac that prepares the release. Follow [Releasing](development.md#releasing) to verify and publish the APK, single HTML file and notarized DMG together.
 
 ### The application id
 

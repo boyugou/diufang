@@ -2,7 +2,7 @@
 
 The Swift app runs the bundled game locally. On Apple Vision Pro it also draws a playable board in a RealityKit volume. This page is for people who change it, and for the owner, who alone can publish it.
 
-The [Mac download](https://github.com/boyugou/diufang/releases/download/v1.1.0/diufang.dmg) is signed and notarized. The Mac App Store, iOS and visionOS share one App Store Connect record with separate signed builds.
+The [Mac download](https://github.com/boyugou/diufang/releases/latest/download/diufang.dmg) is signed and notarized. The Mac App Store, iOS and visionOS share one App Store Connect record with separate signed builds.
 
 - [Build it](#build-it)
 - [How it works](#how-it-works)
@@ -114,8 +114,8 @@ What Apple asks for was read on its pages in December 2026. Look again before yo
 
 1. Run `npm run mac` with the variables, as above. The first time, macOS asks whether `codesign` may use the key: “Always Allow”. The notary looks at two files, mostly for a few minutes each. If it refuses, its reasons are printed and no file is left that looks finished.
 2. Look at what no script can see. Send the image to another Mac, for example by AirDrop, so that it carries the mark of a download. Open it: the window shows the app, an arrow and the folder. Drag the app over, open it there, and macOS [asks once](https://support.apple.com/102445) whether you want to open something from the internet. If it says that Apple could not check the app, stop. Play a few moves, quit, open again: they are still there.
-3. Go on with [Releasing](development.md#releasing): `npm run release` now adds `diufang.dmg` to the other files.
-4. Check the public download against the local SHA-256. Update the pinned links on the site and in both READMEs. Update the version and SHA-256 in `Casks/diufang.rb` in the public Homebrew tap and verify its install job.
+3. Go on with [Releasing](development.md#releasing): `npm run release` requires the HTML file, signed APK and notarized DMG together. It checks the image and the app inside it.
+4. Check the public download against the local SHA-256. The site and both READMEs link to the latest release. Update the version and SHA-256 in `Casks/diufang.rb` in the public Homebrew tap and verify its install job.
 
 ### App Store
 

@@ -32,7 +32,7 @@ Node 22 or later. Rust ([rustup.rs](https://rustup.rs) and `rustup target add wa
 | `npm run budget` | fails when players would have to download too much |
 | `npm run apk` | the Android app, in `android/build/`. Needs the Android SDK and a JDK, no Gradle |
 | `npm run mac`, `npm run ios`, `npm run vision` | the apps for Mac, iPhone and iPad, and Apple Vision Pro, in `apple/build/`. Needs a Mac with Xcode 26, see [apple.md](apple.md) |
-| `npm run release` | the folder for people who just want to play, in `release/` |
+| `npm run release` | the HTML file, signed APK and notarized DMG together in `release/`. Use `npm run build:single` for the HTML file alone |
 | `npm run site` | the website with the game under `play/`, in `site/dist/`. Its sheets to print and the cards that chats show for a link are made with Google Chrome; if one of them is missing or has no room for its words, there is no website. For all languages this takes half a minute, and from then on only those are made again that have changed (`.cache/prints`). `node site/build.mjs --pages` writes the pages alone, in four seconds and without the game or a browser |
 
 ## What has to be made again after which change
@@ -212,11 +212,13 @@ In `wufang`, `liuzhou`, `wuhu` and `dabian` a side that cannot move has not lost
 
 The web page follows `main` by itself: every push runs the checks and then publishes the site and the game (`.github/workflows/pages.yml`). Sheets and cards that have not changed since the last time are kept from then, so it takes a few minutes. The files for downloading are made on the owner's machine, because the key that signs the Android app never leaves it.
 
-1. Raise `version` in `package.json` and write the section in [CHANGELOG.md](../CHANGELOG.md).
-2. `npm test`, `npm run test:engine`, `npm run apk`, `npm run release -- --github`. If there is to be an app for the Mac, `npm run mac` comes before the last one. It has to be signed and checked by Apple, or it is not taken: [apple.md](apple.md#a-version-for-the-mac).
-3. Commit and push, wait for the checks, then
-   `gh release create v<version> release/diufang.html release/diufang.apk --title "丢方 Diufang <version>" --notes-file release/notes.md`, with `release/diufang.dmg` behind the other two if it is there.
-4. Run the workflow “Website” once more by hand, so that the site offers the new Android app.
+Every release includes **diufang.apk, diufang.html and diufang.dmg** from the same version. A missing file, an APK signed with another key or a Mac build without a stapled notarization ticket blocks the release.
+
+1. Raise `version` in `package.json` and write the section in [CHANGELOG.md](../CHANGELOG.md). Run `npm test` and `npm run test:engine`. Commit and push to main, then wait for the checks.
+2. Build `npm run apk` with the [Android release key](android.md) and `npm run mac` with [Developer ID and notarization](apple.md#a-version-for-the-mac) from that commit. If built separately, copy the signed APK to `android/build/diufang-<version>.apk` on the Mac. It needs Android SDK build tools and Java 17 or later to verify the APK, without the signing key.
+3. Run `npm run release -- --github` on the Mac to build the single HTML file, check all three downloads and prepare the notes locally. Inspect the files in `release/`.
+4. Tag that clean commit with `git tag -a v<version> -m "Diufang <version>"` and `git push origin v<version>`. Run `npm run release -- --publish`. It repeats the checks, uploads all three files to a draft and checks each SHA-256 on GitHub before publishing. If an upload fails, inspect the draft and resolve the failure before publishing.
+5. Check the “Release downloads” workflow, which downloads and verifies all three public files even for a release made by hand. Update the [Homebrew cask](apple.md#a-version-for-the-mac) and run “Website” once more by hand so the site offers the new Android app.
 
 Four things hold from the first release on:
 

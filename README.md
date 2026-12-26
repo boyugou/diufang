@@ -16,7 +16,7 @@
 
 | 你用的是 | 怎么下 |
 |---|---|
-| Mac | [下载 diufang.dmg](https://github.com/boyugou/diufang/releases/download/v1.1.0/diufang.dmg) 用 macOS 12 或更新的系统，打开磁盘映像，把“丢方”拖进“应用程序”。先头在浏览器里下过的棋，拿游戏“设置”里的“搬家”带过去。 |
+| Mac | [下载 diufang.dmg](https://github.com/boyugou/diufang/releases/latest/download/diufang.dmg) 用 macOS 12 或更新的系统，打开磁盘映像，把“丢方”拖进“应用程序”。先头在浏览器里下过的棋，拿游戏“设置”里的“搬家”带过去。 |
 | 电脑 | 下载 [diufang.html](https://github.com/boyugou/diufang/releases/latest/download/diufang.html)，双击，浏览器一打开就能下 |
 | 安卓手机、平板 | 下载 [diufang.apk](https://github.com/boyugou/diufang/releases/latest/download/diufang.apk)，点开，照着提示装上。[一步一步的说明](docs/android.md) |
 | 苹果手机、平板 | 用 Safari 打开[网页版](https://boyugou.github.io/diufang/play/)，挨个点“…”“共享”“查看更多”“添加到主屏幕”，哪个没有就跳过去。头一回从主屏幕上打开，要连着网 |

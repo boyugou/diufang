@@ -1,0 +1,27 @@
+# Also catch a release made by hand outside scripts/release.mjs.
+name: Release downloads
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  downloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download all three public files and compare their SHA-256 digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ github.event.release.id || 'latest' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE" > release.json
+          for file in diufang.apk diufang.html diufang.dmg; do
+            echo "Checking $file"
+            asset=$(jq -ce --arg file "$file" '.assets[] | select(.name == $file and .state == "uploaded" and .size > 0)' release.json)
+            url=$(jq -r .browser_download_url <<< "$asset")
+            digest=$(jq -r .digest <<< "$asset")
+            curl --fail --silent --show-error --location --retry 3 "$url" -o "$file"
+            echo "${digest#sha256:}  $file" | shasum -a 256 --check
+          done

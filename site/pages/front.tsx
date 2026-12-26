@@ -225,7 +225,7 @@ function Take() {
     { ...take.file, text: take.file.text.replace('{size}', megabytes(site.html)), href: file('diufang.html'), more: saved(take.file.link) },
     site.apk ? { ...take.apk, text: take.apk.text.replace('{size}', megabytes(site.apk)), href: file('diufang.apk'), more: saved(take.apk.link) } : take.android,
     take.apple,
-    { ...take.mac, href: 'https://github.com/boyugou/diufang/releases/download/v1.1.0/diufang.dmg' },
+    { ...take.mac, href: 'https://github.com/boyugou/diufang/releases/latest/download/diufang.dmg' },
     { ...take.paper, href: to('how/#sheet'), more: {} },
   ] as { title: string; text: string; tongues?: string; link?: string; href?: string; more?: Record<string, unknown> }[];
   return (
